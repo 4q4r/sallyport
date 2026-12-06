@@ -3248,13 +3248,14 @@
     "additionalProperties": false,
     "properties": {
       "data_base64": {
-        "maxLength": 4194304,
-        "minLength": 0,
+        "maxLength": 87384,
+        "minLength": 4,
         "type": "string"
       },
       "offset": {
         "maximum": 268435456,
         "minimum": 0,
+        "multipleOf": 65536,
         "type": "integer"
       },
       "upload_id": {
@@ -3724,13 +3725,14 @@
     "additionalProperties": false,
     "properties": {
       "data_base64": {
-        "maxLength": 4194304,
-        "minLength": 0,
+        "maxLength": 87384,
+        "minLength": 4,
         "type": "string"
       },
       "offset": {
         "maximum": 268435456,
         "minimum": 0,
+        "multipleOf": 65536,
         "type": "integer"
       },
       "upload_id": {

@@ -17,6 +17,7 @@ type fieldSpec struct {
 	def                  any
 	min, max             float64
 	minLength, maxLength int
+	multipleOf           int64
 	pattern              string
 	enum                 []string
 	normalize            string
@@ -218,6 +219,9 @@ func rawValue(v reflect.Value) any {
 }
 
 func schemaFor(name contract.ToolName, limits contract.Limits) (map[string]any, error) {
+	if (name == "ssh_upload_chunk" || name == "rdp_upload_chunk") && limits.Input.ChunkBytes <= 0 {
+		return nil, argError("data_base64", "invalid effective chunk policy")
+	}
 	spec, ok := specifications(limits)[name]
 	if !ok {
 		return nil, argError("name", "unknown tool")
@@ -232,6 +236,9 @@ func schemaFor(name contract.ToolName, limits contract.Limits) (map[string]any, 
 		}
 		if f.integerMax != nil {
 			p["maximum"] = *f.integerMax
+		}
+		if f.multipleOf > 0 {
+			p["multipleOf"] = f.multipleOf
 		}
 		if f.unsigned {
 			p["minimum"] = 1

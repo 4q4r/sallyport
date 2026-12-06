@@ -225,6 +225,9 @@ func crossValidate(spec toolSpec, raw, n map[string]any, l contract.Limits) erro
 		if l.Input.ChunkBytes <= 0 {
 			return argError("data_base64", "invalid effective chunk policy")
 		}
+		if stringValue(n, "data_base64") == "" {
+			return argError("data_base64", "staged upload chunks must contain data")
+		}
 		if err := canonicalBase64(stringValue(n, "data_base64"), l.Input.ChunkBytes); err != nil {
 			return err
 		}

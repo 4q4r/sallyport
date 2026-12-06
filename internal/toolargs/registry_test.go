@@ -2,6 +2,7 @@ package toolargs
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"go/ast"
 	"go/parser"
@@ -293,6 +294,7 @@ func TestAdditionalToolPolicyAndExactIntegers(t *testing.T) {
 		{"ssh_jobs_resume", `{"connection_id":"` + testID + `","job_ids":["` + testID + `","` + testID + `"]}`, false},
 		{"rdp_upload_chunk", `{"upload_id":"` + testID + `","offset":1,"data_base64":"Zg=="}`, false},
 		{"rdp_upload_chunk", `{"upload_id":"` + testID + `","offset":0,"data_base64":"Zg=="}`, true},
+		{"rdp_upload_chunk", `{"upload_id":"` + testID + `","offset":0,"data_base64":""}`, false},
 	} {
 		t.Run(tc.name+tc.raw, func(t *testing.T) {
 			spec := specifications(testLimits())[contract.ToolName(tc.name)]
@@ -305,6 +307,135 @@ func TestAdditionalToolPolicyAndExactIntegers(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUploadChunkSchemaMatchesRuntimeBoundaries(t *testing.T) {
+	limits := testLimits()
+	limits.Input.ChunkBytes = 65535
+	limits.Input.MaxUploadBytes = limits.Input.ChunkBytes * 4
+	const wantEncodedMax = 87380 // ceil(65535/3)*4
+	for _, name := range []contract.ToolName{"ssh_upload_chunk", "rdp_upload_chunk"} {
+		t.Run(string(name), func(t *testing.T) {
+			schema, err := schemaFor(name, limits)
+			if err != nil {
+				t.Fatal(err)
+			}
+			fields := schema["properties"].(map[string]any)
+			dataSchema := fields["data_base64"].(map[string]any)
+			offsetSchema := fields["offset"].(map[string]any)
+			if dataSchema["minLength"] != 4 || dataSchema["maxLength"] != wantEncodedMax {
+				t.Fatalf("data_base64 bounds: %#v", dataSchema)
+			}
+			if offsetSchema["maximum"] != limits.Input.MaxUploadBytes || offsetSchema["multipleOf"] != limits.Input.ChunkBytes {
+				t.Fatalf("offset bounds: %#v", offsetSchema)
+			}
+
+			sizes := []int64{0, 1, limits.Input.ChunkBytes, limits.Input.ChunkBytes + 1}
+			offsets := []int64{0, limits.Input.ChunkBytes, limits.Input.ChunkBytes + 1, limits.Input.MaxUploadBytes, limits.Input.MaxUploadBytes + 1}
+			spec := specifications(limits)[name]
+			for _, size := range sizes {
+				encoded := base64.StdEncoding.EncodeToString(make([]byte, int(size)))
+				for _, offset := range offsets {
+					value := map[string]any{"upload_id": testID, "data_base64": encoded, "offset": offset}
+					schemaOK := schemaAcceptsChunk(schema, value)
+					runtimeOK := runtimeAcceptsChunk(spec, value, limits)
+					if schemaOK != runtimeOK {
+						t.Errorf("size=%d offset=%d schema=%v runtime=%v", size, offset, schemaOK, runtimeOK)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestUploadChunkSchemaMaximumBoundary(t *testing.T) {
+	limits := testLimits()
+	limits.Input.ChunkBytes = 1
+	limits.Input.MaxUploadBytes = 1 << 53
+	for _, name := range []contract.ToolName{"ssh_upload_chunk", "rdp_upload_chunk"} {
+		t.Run(string(name), func(t *testing.T) {
+			schema, err := schemaFor(name, limits)
+			if err != nil {
+				t.Fatal(err)
+			}
+			fields := schema["properties"].(map[string]any)
+			offsetSchema := fields["offset"].(map[string]any)
+			if got := offsetSchema["maximum"]; got != limits.Input.MaxUploadBytes {
+				t.Fatalf("offset maximum=%v want %d", got, limits.Input.MaxUploadBytes)
+			}
+			if offsetSchema["multipleOf"] != int64(1) {
+				t.Fatalf("offset multipleOf=%v want 1", offsetSchema["multipleOf"])
+			}
+
+			spec := specifications(limits)[name]
+			for _, offset := range []int64{limits.Input.MaxUploadBytes, limits.Input.MaxUploadBytes + 1} {
+				value := map[string]any{"upload_id": testID, "data_base64": "Zg==", "offset": offset}
+				schemaOK := schemaAcceptsChunk(schema, value)
+				runtimeOK := runtimeAcceptsChunk(spec, value, limits)
+				if schemaOK != runtimeOK {
+					t.Errorf("offset=%d schema=%v runtime=%v", offset, schemaOK, runtimeOK)
+				}
+				if schemaOK != (offset == limits.Input.MaxUploadBytes) {
+					t.Errorf("offset=%d schema acceptance=%v", offset, schemaOK)
+				}
+			}
+		})
+	}
+}
+
+func TestUploadChunkNonpositivePolicyFails(t *testing.T) {
+	for _, chunkBytes := range []int64{0, -1} {
+		limits := testLimits()
+		limits.Input.ChunkBytes = chunkBytes
+		for _, name := range []contract.ToolName{"ssh_upload_chunk", "rdp_upload_chunk"} {
+			if _, err := schemaFor(name, limits); err == nil {
+				t.Errorf("%s schema accepted ChunkBytes=%d", name, chunkBytes)
+			}
+			spec := specifications(limits)[name]
+			if runtimeAcceptsChunk(spec, map[string]any{"upload_id": testID, "offset": int64(0), "data_base64": "Zg=="}, limits) {
+				t.Errorf("%s runtime accepted ChunkBytes=%d", name, chunkBytes)
+			}
+		}
+	}
+}
+
+func runtimeAcceptsChunk(spec toolSpec, value map[string]any, limits contract.Limits) bool {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return false
+	}
+	values, err := strictObject(raw, spec, limits)
+	if err == nil {
+		_, err = validateFields(spec, values, limits)
+	}
+	return err == nil
+}
+
+func schemaAcceptsChunk(schema map[string]any, value map[string]any) bool {
+	if !schemaAccepts(schema, value) {
+		return false
+	}
+	fields := schema["properties"].(map[string]any)
+	for name, raw := range value {
+		field := fields[name].(map[string]any)
+		switch value := raw.(type) {
+		case string:
+			if min, ok := field["minLength"].(int); ok && len(value) < min {
+				return false
+			}
+			if max, ok := field["maxLength"].(int); ok && len(value) > max {
+				return false
+			}
+		case int64:
+			if max, ok := field["maximum"].(int64); ok && value > max {
+				return false
+			}
+			if multiple, ok := field["multipleOf"].(int64); ok && multiple > 0 && value%multiple != 0 {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func TestSchemaSelectorAlternatives(t *testing.T) {

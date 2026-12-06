@@ -257,9 +257,12 @@ func addAdditional(result map[contract.ToolName]toolSpec, l contract.Limits) {
 	add("ssh_upload_begin", map[string]fieldSpec{"connection_id": id, "size_bytes": size, "sha256": digest})
 	for _, prefix := range []string{"ssh", "rdp"} {
 		data := text(true)
-		data.minLength = 0
-		data.maxLength = int(min(max(l.MaxArgumentBytes, 0), math.MaxInt32))
-		add(prefix+"_upload_chunk", map[string]fieldSpec{"upload_id": id, "offset": {kind: "integer", required: true, min: 0, max: float64(uploadMax), integerMax: &uploadMax}, "data_base64": data})
+		data.minLength = 4
+		data.maxLength = min(base64EncodedLength(l.Input.ChunkBytes), int(min(max(l.MaxArgumentBytes, 0), math.MaxInt32)))
+		chunkBytes := l.Input.ChunkBytes
+		offset := fieldSpec{kind: "integer", required: true, min: 0, max: float64(uploadMax), integerMax: &uploadMax}
+		offset.multipleOf = chunkBytes
+		add(prefix+"_upload_chunk", map[string]fieldSpec{"upload_id": id, "offset": offset, "data_base64": data})
 		for _, suffix := range []string{"commit", "abort", "status"} {
 			add(prefix+"_upload_"+suffix, map[string]fieldSpec{"upload_id": id})
 		}
@@ -305,4 +308,18 @@ func addAdditional(result map[contract.ToolName]toolSpec, l contract.Limits) {
 		}
 		result[contract.ToolName(name)] = spec
 	}
+}
+
+func base64EncodedLength(decodedBytes int64) int {
+	if decodedBytes <= 0 {
+		return 0
+	}
+	groups := decodedBytes / 3
+	if decodedBytes%3 != 0 {
+		groups++
+	}
+	if groups > math.MaxInt32/4 {
+		return math.MaxInt32
+	}
+	return int(groups * 4)
 }
