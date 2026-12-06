@@ -493,9 +493,9 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/cliprdr_generic.go",
       "source_sha256": "f886efd2fe3c0c705810ab432bbbca2eedd4c0c9ddc0627af441f1ae7a3763dc",
-      "destination_sha256": "333c25f89dab4f7d7f4ac00b0e8b3e6670b4cf7a7c06b0c0e5d933850162bfd5",
+      "destination_sha256": "dd34a1487c08aebc338ce70d6f5ee1d259b491115fe888c86f2e5859322ab720",
       "modifications": [
-        "W0-Q 2026-12-06: Document two exact unused-field exceptions preserving the generic COM handle declarations."
+        "W0-Q 2026-12-06: Document two exact unused-field exceptions preserving imported generic COM handle declarations; no alternate Windows implementation is asserted."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "0b0a228e1faf059c2c39ee30ad7f83d14fe91508",
