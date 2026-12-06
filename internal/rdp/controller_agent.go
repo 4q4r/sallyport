@@ -543,5 +543,8 @@ func copyFileSized(src, dst string) (int64, error) {
 	if err := out.Close(); err != nil {
 		return n, errors.Join(err, os.Remove(tmp))
 	}
-	return n, os.Rename(tmp, dst)
+	if err := os.Rename(tmp, dst); err != nil {
+		return n, errors.Join(err, os.Remove(tmp))
+	}
+	return n, nil
 }

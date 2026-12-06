@@ -11,6 +11,7 @@ import (
 	"remote-any-mcp/internal/grdp/emission"
 	"remote-any-mcp/internal/grdp/protocol/t125/ber"
 	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
+	"remote-any-mcp/internal/grdp/protocol/t125/per"
 )
 
 // errorTransport injects real interface-boundary I/O failures for unit tests.
@@ -90,6 +91,69 @@ func TestMCSStaticJoinRequestsPreserveChannelOrder(t *testing.T) {
 		if got := binary.BigEndian.Uint16(transport.writes[i][3:5]); got != want {
 			t.Errorf("write %d requested channel %d, want %d", i, got, want)
 		}
+	}
+}
+
+func TestMCSRecvDataRejectsTruncatedFrameBeforeDispatch(t *testing.T) {
+	transport := &recordingMCSTransport{Emitter: *emission.NewEmitter()}
+	c := NewMCSClient(transport, 0, 0, 0)
+	var errorsSeen []error
+	var secEvents int
+	c.On("error", func(err error) { errorsSeen = append(errorsSeen, err) })
+	c.On("sec", func(string, []byte) { secEvents++ })
+
+	frame := &bytes.Buffer{}
+	writeMCSPDUHeader(SEND_DATA_INDICATION, 0, frame)
+	per.WriteInteger16(c.userId-MCS_USERCHANNEL_BASE, frame)
+	per.WriteInteger16(MCS_GLOBAL_CHANNEL_ID, frame)
+	core.BufferUInt8(0x70, frame)
+	payload := bytes.Repeat([]byte{1}, 130)
+	per.WriteLength(len(payload), frame)
+	core.BufferBytes(payload, frame)
+
+	for cut := 0; cut < frame.Len(); cut++ {
+		errorsSeen = nil
+		c.recvData(frame.Bytes()[:cut])
+		if len(errorsSeen) != 1 || errorsSeen[0] == nil {
+			t.Fatalf("prefix %d: got errors %v, want one parse error", cut, errorsSeen)
+		}
+		if secEvents != 0 {
+			t.Fatalf("prefix %d: dispatched %d sec events", cut, secEvents)
+		}
+	}
+}
+
+func TestMCSRecvDataRejectsTruncatedAutoDetectPayloadBeforeHandling(t *testing.T) {
+	transport := &recordingMCSTransport{Emitter: *emission.NewEmitter()}
+	c := NewMCSClient(transport, 0, 0, 0)
+	c.messageChannelId = 2000
+	var got error
+	c.On("error", func(err error) { got = err })
+
+	payload := &bytes.Buffer{}
+	core.BufferUInt16LE(secAutoDetectReq, payload)
+	core.BufferUInt16LE(0, payload)
+	core.BufferUInt8(6, payload)    // headerLength
+	core.BufferUInt8(1, payload)    // headerTypeId
+	core.BufferUInt16LE(1, payload) // sequence number
+	core.BufferUInt16LE(rdpBwStartConnecttime, payload)
+	frame := &bytes.Buffer{}
+	writeMCSPDUHeader(SEND_DATA_INDICATION, 0, frame)
+	per.WriteInteger16(c.userId-MCS_USERCHANNEL_BASE, frame)
+	per.WriteInteger16(c.messageChannelId, frame)
+	core.BufferUInt8(0x70, frame)
+	per.WriteLength(payload.Len()+2, frame)
+	core.BufferBytes(payload.Bytes(), frame)
+
+	c.recvData(frame.Bytes())
+	if got == nil {
+		t.Fatal("truncated auto-detect payload did not emit a parse error")
+	}
+	if !c.bwStartTime.IsZero() {
+		t.Fatalf("truncated payload changed bandwidth start time to %v", c.bwStartTime)
+	}
+	if len(transport.writes) != 0 {
+		t.Fatalf("truncated payload wrote %d responses", len(transport.writes))
 	}
 }
 

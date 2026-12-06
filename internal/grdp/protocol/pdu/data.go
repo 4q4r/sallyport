@@ -1359,20 +1359,49 @@ func ParseSurfaceCommands(data []byte) SurfaceCommandsResult {
 func decodeSurfaceBitsCmd(r io.Reader) (*BitmapData, error) {
 	destLeft, err := core.ReadUint16LE(r)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read surface destLeft: %w", err)
 	}
-	destTop, _ := core.ReadUint16LE(r)
-	destRight, _ := core.ReadUint16LE(r)
-	destBottom, _ := core.ReadUint16LE(r)
+	destTop, err := core.ReadUint16LE(r)
+	if err != nil {
+		return nil, fmt.Errorf("read surface destTop: %w", err)
+	}
+	destRight, err := core.ReadUint16LE(r)
+	if err != nil {
+		return nil, fmt.Errorf("read surface destRight: %w", err)
+	}
+	destBottom, err := core.ReadUint16LE(r)
+	if err != nil {
+		return nil, fmt.Errorf("read surface destBottom: %w", err)
+	}
 
 	// TS_BITMAP_DATA_EX
-	bpp, _ := core.ReadUInt8(r)
-	flags, _ := core.ReadUInt8(r)
-	_, _ = core.ReadUInt8(r) // reserved
-	codecID, _ := core.ReadUInt8(r)
-	width, _ := core.ReadUint16LE(r)
-	height, _ := core.ReadUint16LE(r)
-	bitmapDataLength, _ := core.ReadUInt32LE(r)
+	bpp, err := core.ReadUInt8(r)
+	if err != nil {
+		return nil, fmt.Errorf("read surface bpp: %w", err)
+	}
+	flags, err := core.ReadUInt8(r)
+	if err != nil {
+		return nil, fmt.Errorf("read surface flags: %w", err)
+	}
+	if _, err := core.ReadUInt8(r); err != nil { // reserved
+		return nil, fmt.Errorf("read surface reserved: %w", err)
+	}
+	codecID, err := core.ReadUInt8(r)
+	if err != nil {
+		return nil, fmt.Errorf("read surface codecID: %w", err)
+	}
+	width, err := core.ReadUint16LE(r)
+	if err != nil {
+		return nil, fmt.Errorf("read surface width: %w", err)
+	}
+	height, err := core.ReadUint16LE(r)
+	if err != nil {
+		return nil, fmt.Errorf("read surface height: %w", err)
+	}
+	bitmapDataLength, err := core.ReadUInt32LE(r)
+	if err != nil {
+		return nil, fmt.Errorf("read surface bitmapDataLength: %w", err)
+	}
 
 	// Skip extended compressed bitmap header if present (24 bytes).
 	// bitmapDataLength includes this header size when the flag is set.

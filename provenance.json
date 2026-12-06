@@ -1119,10 +1119,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/data.go",
       "source_sha256": "910363bf279d6803887af53e6ef31e84acd35aa28289fd9da06872210782f30a",
-      "destination_sha256": "66ee2d8fac314455722b59ec3ce2b77bed47b2c8bbbf8d0977140396e5b525bd",
+      "destination_sha256": "10abc51ce0514a66e68a9b0fdb8c83d52286b4706e8aee6f51ca344a1c743520",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Propagate activation/bitmap/logon read errors and serialization failures; check extended-header bounds; document reconnect layout retention; store plane-buffer pointers; fix round 1 parses the Extended Logon optional flags independently in specification order and consumes padding once."
+        "W0-Q 2026-12-06: Propagate activation/bitmap/logon read errors and serialization failures; check extended-header bounds; document reconnect layout retention; store plane-buffer pointers; fix round 1 parses the Extended Logon optional flags independently in specification order and consumes padding once; fix round 2 reports every truncated surface fixed-header field with context."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3267534208ef8ecbf567b95fdf31281f48ad2109",
@@ -1137,8 +1137,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: Resuming-reader fault tests for activation, compressed/uncompressed bitmaps, all changed logon branches, order caches, and extended surface headers; retained NSCodec characterization; fix round 1 tests all four independent Extended Logon flag combinations, packet length, and reader consumption.",
-      "destination_sha256": "145b7f7bde37f9cad4b6449e64781ed96e2971b74d083e06831a6128ab73f33d"
+      "reason": "W0-Q 2026-12-06: Resuming-reader fault tests for activation, compressed/uncompressed bitmaps, all changed logon branches, order caches, and extended surface headers; retained NSCodec characterization; fix round 1 tests all four independent Extended Logon flag combinations, packet length, and reader consumption; fix round 2 asserts field-context errors for all truncated fixed-header prefixes.",
+      "destination_sha256": "32fa3cc112b01806a9dc0af159fa0afc077b9b760ed320498beacfc11f6475df"
     },
     {
       "path": "internal/grdp/protocol/pdu/orders.go",
@@ -1355,10 +1355,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/mcs.go",
       "source_sha256": "28dd91c45f997547f9c7ad374fedf66eaff40174fb9895ac20bd6f21e8cdaa11",
-      "destination_sha256": "1675e61d93dbe63840ee0e964fba10b6ff54acaeefbf5d422915185201119b16",
+      "destination_sha256": "7b331f774a05cdda0b2609a8df562ece4c65caaba3e257ebd6c08d60a46054a6",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Propagate domain/connect/read/send failures and preserve parsed domain fields; stop channel progression after failed sends; fix round 1 advances the static-channel request cursor only after a successful write."
+        "W0-Q 2026-12-06: Propagate domain/connect/read/send failures and preserve parsed domain fields; stop channel progression after failed sends; fix round 1 advances the static-channel request cursor only after a successful write; fix round 2 reports PER length and auto-detect payload read failures before dispatch."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "c576c083fe9dc1a282d64e83ddfcfcf278b35594",
@@ -1391,8 +1391,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: MCS send faults and complete domain-parameter parsing/truncation tests; fix round 1 covers failed-write cursor stability and successful static-channel order.",
-      "destination_sha256": "66b981f7dfa35855f3f60e6b655db6370cc08852fcf03807c602a5b335499ac8"
+      "reason": "W0-Q 2026-12-06: MCS send faults and complete domain-parameter parsing/truncation tests; fix round 1 covers failed-write cursor stability and successful static-channel order; fix round 2 tests reject truncated receive frames and auto-detect payloads before dispatch/state changes.",
+      "destination_sha256": "e734cdbacd45ebfd6c2ca6d3dd73d488f4efd9e973cb1ef677a4b228c92f5eef"
     },
     {
       "path": "internal/grdp/protocol/tpkt/tpkt.go",
@@ -1573,11 +1573,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "1be59daba1ae7ed47a399772679e98342b65fda8280ea8fcfba0523414941b6b",
+      "destination_sha256": "54e8c27d6cf3107cda578ad10a7d692801dcd0b1f497513b35db0e5ae65dd78d",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Observe source/staged cleanup errors and join file-copy failure cleanup results."
+        "W0-Q 2026-12-06: Observe source/staged cleanup errors and join file-copy failure cleanup results, including failed final rename cleanup."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
@@ -1926,8 +1926,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: File-copy failure preserves the destination and removes its scratch file.",
-      "destination_sha256": "7f30fa130e8152678cbb02843b96c2edb4f169ef897de0641920451a2ace9362"
+      "reason": "W0-Q 2026-12-06: File-copy failure preserves the destination and removes its scratch file; fix round 2 covers cleanup after a failed destination rename.",
+      "destination_sha256": "4890bb4580192081a05eb214cba8782826bbdf49a7081b608aff77aacce14aba"
     },
     {
       "path": "internal/rdp/registry_other.go",
@@ -2476,7 +2476,8 @@
     "reviewed_base": "8669ea761186db3342ba7e4b30ede65f373b215d",
     "scope": "Full imported lint inventory Q1, unreachable wrapper Q2 and whitespace Q3; no unified application or IF-1 contracts.",
     "fix_rounds": [
-      "2026-12-06 R1/R2/R3: independent Extended Logon optional fields, static-channel cursor advances only after successful writes, and display-update activation readiness requires successful send."
+      "2026-12-06 R1/R2/R3: independent Extended Logon optional fields, static-channel cursor advances only after successful writes, and display-update activation readiness requires successful send.",
+      "2026-12-06 fix round 2: surface truncated MCS and bitmap fixed-header read errors, and remove scratch files after destination rename failures."
     ]
   }
 }

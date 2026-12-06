@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"testing"
 )
 
@@ -262,6 +263,27 @@ func TestSurfaceExtendedHeaderRejectsTruncationAndLengthUnderflow(t *testing.T) 
 	copy(data[44:], []byte{1, 2, 3, 255})
 	if _, err := decodeSurfaceBitsCmd(bytes.NewReader(data)); err != nil {
 		t.Fatal(err)
+	}
+	fixedHeaderFields := []struct {
+		end  int
+		name string
+	}{
+		{2, "destLeft"}, {4, "destTop"}, {6, "destRight"}, {8, "destBottom"},
+		{9, "bpp"}, {10, "flags"}, {11, "reserved"}, {12, "codecID"},
+		{14, "width"}, {16, "height"}, {20, "bitmapDataLength"},
+	}
+	for cut := 0; cut < 20; cut++ {
+		wantField := ""
+		for _, field := range fixedHeaderFields {
+			if cut < field.end {
+				wantField = field.name
+				break
+			}
+		}
+		_, err := decodeSurfaceBitsCmd(bytes.NewReader(data[:cut]))
+		if err == nil || !strings.Contains(err.Error(), wantField) {
+			t.Fatalf("fixed-header prefix %d: got %v, want error for %s", cut, err, wantField)
+		}
 	}
 	for cut := 20; cut < len(data); cut++ {
 		if _, err := decodeSurfaceBitsCmd(bytes.NewReader(data[:cut])); err == nil {

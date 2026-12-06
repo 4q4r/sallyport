@@ -524,7 +524,11 @@ func (c *MCSClient) recvData(s []byte) {
 		c.Emit("error", err)
 		return
 	}
-	size, _ := per.ReadLength(r)
+	size, err := per.ReadLength(r)
+	if err != nil {
+		c.Emit("error", err)
+		return
+	}
 	// channel ID doesn't match a requested layer
 	found := false
 	channelName := ""
@@ -537,7 +541,11 @@ func (c *MCSClient) recvData(s []byte) {
 	}
 	if !found {
 		if c.messageChannelId != 0 && channelId == c.messageChannelId {
-			data, _ := core.ReadBytes(int(size), r)
+			data, err := core.ReadBytes(int(size), r)
+			if err != nil {
+				c.Emit("error", fmt.Errorf("mcs recvData get auto-detect data error: %w", err))
+				return
+			}
 			c.handleAutoDetect(data)
 			return
 		}
@@ -546,7 +554,7 @@ func (c *MCSClient) recvData(s []byte) {
 	}
 	left, err := core.ReadBytes(int(size), r)
 	if err != nil {
-		c.Emit("error", fmt.Errorf("mcs recvData get data error %v", err))
+		c.Emit("error", fmt.Errorf("mcs recvData get data error: %w", err))
 		return
 	}
 	c.Emit("sec", channelName, left)
