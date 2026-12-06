@@ -151,11 +151,11 @@ func GetFileInfo(sys any) (uint32, []byte, uint32, uint32) {
 
 // IDataObject stub - not used in text-only mode
 type IDataObject struct {
-	ptr uintptr
+	ptr uintptr //nolint:unused // Retain the same COM handle shape as IDataObject in the Windows implementation.
 }
 
 type IUnknown struct {
-	ptr uintptr
+	ptr uintptr //nolint:unused // Retain the same COM handle shape as IUnknown in the Windows implementation.
 }
 
 type FORMATETC struct {

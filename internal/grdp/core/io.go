@@ -1,9 +1,36 @@
 package core
 
 import (
+	"bytes"
 	"encoding/binary"
 	"io"
 )
+
+// Buffer encoders accept a concrete in-memory destination. Unlike the io.Writer
+// helpers below, bytes.Buffer.Write/WriteByte cannot return an I/O error. Keep
+// network/file writes on the error-returning helpers.
+func BufferUInt8(data uint8, b *bytes.Buffer)  { b.WriteByte(data) }
+func BufferBytes(data []byte, b *bytes.Buffer) { b.Write(data) }
+func BufferUInt16LE(data uint16, b *bytes.Buffer) {
+	var buf [2]byte
+	binary.LittleEndian.PutUint16(buf[:], data)
+	b.Write(buf[:])
+}
+func BufferUInt16BE(data uint16, b *bytes.Buffer) {
+	var buf [2]byte
+	binary.BigEndian.PutUint16(buf[:], data)
+	b.Write(buf[:])
+}
+func BufferUInt32LE(data uint32, b *bytes.Buffer) {
+	var buf [4]byte
+	binary.LittleEndian.PutUint32(buf[:], data)
+	b.Write(buf[:])
+}
+func BufferUInt32BE(data uint32, b *bytes.Buffer) {
+	var buf [4]byte
+	binary.BigEndian.PutUint32(buf[:], data)
+	b.Write(buf[:])
+}
 
 type ReadBytesComplete func(result []byte, err error)
 

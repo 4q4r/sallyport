@@ -43,15 +43,25 @@ func selfSignedCertificate(t *testing.T) tls.Certificate {
 func startTLSAgainst(t *testing.T, cert tls.Certificate, trust ServerTrust) error {
 	t.Helper()
 	clientConn, serverConn := net.Pipe()
-	defer clientConn.Close()
+	defer func() {
+		if err := clientConn.Close(); err != nil {
+			t.Errorf("closing client pipe: %v", err)
+		}
+	}()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		defer serverConn.Close()
+		defer func() {
+			if err := serverConn.Close(); err != nil {
+				t.Errorf("closing server pipe: %v", err)
+			}
+		}()
 		_ = tls.Server(serverConn, &tls.Config{Certificates: []tls.Certificate{cert}}).Handshake()
 	}()
 	err := NewSocketLayer(clientConn, testServerName, trust).StartTLS()
-	clientConn.Close()
+	if err := clientConn.Close(); err != nil {
+		t.Fatal(err)
+	}
 	<-done
 	return err
 }

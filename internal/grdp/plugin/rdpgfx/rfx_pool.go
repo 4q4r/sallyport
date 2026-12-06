@@ -32,11 +32,11 @@ var idwtBufPool = sync.Pool{
 // The plane size varies (w×h bytes), so the pool stores capacity-keyed slices;
 // acquirePlaneBuf re-slices to exactly `size` when the capacity is sufficient.
 var planeBufPool = sync.Pool{
-	New: func() any { return []byte(nil) },
+	New: func() any { return new([]byte) },
 }
 
 func acquirePlaneBuf(size int) []byte {
-	b := planeBufPool.Get().([]byte)
+	b := *planeBufPool.Get().(*[]byte)
 	if cap(b) >= size {
 		return b[:size]
 	}
@@ -45,6 +45,7 @@ func acquirePlaneBuf(size int) []byte {
 
 func releasePlaneBuf(b []byte) {
 	if b != nil {
-		planeBufPool.Put(b[:cap(b)])
+		b = b[:cap(b)]
+		planeBufPool.Put(&b)
 	}
 }

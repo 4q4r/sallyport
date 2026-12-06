@@ -3,6 +3,7 @@ package rdpgfx
 // AVC420 / AVC444 bitmap stream parsing (MS-RDPEGFX 2.2.4.6 / 2.2.4.7).
 
 import (
+	"context"
 	"encoding/binary"
 	"fmt"
 	"log/slog"
@@ -100,7 +101,6 @@ func parseAVC444Stream(data []byte) (stream1, stream2 *avc420Stream, lc uint8, e
 			if err != nil {
 				slog.Debug("RDPGFX: AVC444 stream2 parse error (LC=0)", "err", err)
 				stream2 = nil
-				err = nil
 			}
 		}
 		return stream1, stream2, lc, nil
@@ -317,7 +317,7 @@ func (g *GfxHandler) decodeAVC420(data []byte, destX, destY, destW, destH int) (
 		g.requestKeyframe()
 		return nil, nil, false
 	}
-	if slog.Default().Enabled(nil, slog.LevelDebug) {
+	if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 		slog.Debug("RDPGFX: AVC420 decoded", "frameW", frame.Width, "frameH", frame.Height, "destW", destW, "destH", destH, "regions", len(stream.regions), "h264Len", len(stream.h264Data))
 	}
 	g.noteSuccessfulDecode()
@@ -481,7 +481,7 @@ func (g *GfxHandler) decodeAVC444(data []byte, destX, destY, destW, destH int) (
 			}
 		}
 	}
-	if slog.Default().Enabled(nil, slog.LevelDebug) {
+	if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 		slog.Debug("RDPGFX: AVC444 decoded", "frameW", frame.Width, "frameH", frame.Height,
 			"destW", destW, "destH", destH, "h264Len", len(stream1.h264Data))
 	}
@@ -551,7 +551,7 @@ func (g *GfxHandler) decodeAVC420WithI420(data []byte, destX, destY, destW, dest
 	}
 	g.noteSuccessfulDecode()
 	if frame != nil {
-		if slog.Default().Enabled(nil, slog.LevelDebug) {
+		if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 			slog.Debug("RDPGFX: AVC420 decoded (WithI420)", "frameW", frame.Width, "frameH", frame.Height,
 				"destW", destW, "destH", destH, "hasI420", i420 != nil,
 				"regions", len(stream.regions), "h264Len", len(stream.h264Data))
@@ -622,7 +622,7 @@ func (g *GfxHandler) decodeAVC420WithNV12(data []byte, destX, destY, destW, dest
 	}
 	g.noteSuccessfulDecode()
 	if frame != nil {
-		if slog.Default().Enabled(nil, slog.LevelDebug) {
+		if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 			slog.Debug("RDPGFX: AVC420 decoded (WithNV12)", "frameW", frame.Width, "frameH", frame.Height,
 				"destW", destW, "destH", destH, "hasNV12", nv12 != nil,
 				"regions", len(stream.regions), "h264Len", len(stream.h264Data))
@@ -712,7 +712,7 @@ func (g *GfxHandler) decodeAVC444WithI420(data []byte, destX, destY, destW, dest
 	}
 	g.noteSuccessfulDecode()
 	if frame != nil {
-		if slog.Default().Enabled(nil, slog.LevelDebug) {
+		if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 			slog.Debug("RDPGFX: AVC444 decoded (WithI420)", "frameW", frame.Width, "frameH", frame.Height,
 				"destW", destW, "destH", destH, "hasI420", i420 != nil, "h264Len", len(stream1.h264Data))
 		}
@@ -821,7 +821,7 @@ func (g *GfxHandler) decodeAVC444WithNV12(data []byte, destX, destY, destW, dest
 	}
 	g.noteSuccessfulDecode()
 	if frame != nil {
-		if slog.Default().Enabled(nil, slog.LevelDebug) {
+		if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 			slog.Debug("RDPGFX: AVC444 decoded (WithNV12)", "frameW", frame.Width, "frameH", frame.Height,
 				"destW", destW, "destH", destH, "hasNV12", nv12 != nil, "h264Len", len(stream1.h264Data))
 		}

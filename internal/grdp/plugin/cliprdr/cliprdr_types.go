@@ -2,6 +2,7 @@ package cliprdr
 
 import (
 	"bytes"
+	"log/slog"
 
 	"github.com/lunixbochs/struc"
 
@@ -101,9 +102,9 @@ func NewCliprdrPDUHeader(mType, flags uint16, ln uint32) *CliprdrPDUHeader {
 }
 func (h *CliprdrPDUHeader) serialize() []byte {
 	b := &bytes.Buffer{}
-	core.WriteUInt16LE(h.MsgType, b)
-	core.WriteUInt16LE(h.MsgFlags, b)
-	core.WriteUInt32LE(h.DataLen, b)
+	core.BufferUInt16LE(h.MsgType, b)
+	core.BufferUInt16LE(h.MsgFlags, b)
+	core.BufferUInt32LE(h.DataLen, b)
 	return b.Bytes()
 }
 
@@ -195,13 +196,13 @@ func (f *FileGroupDescriptor) Unpack(b []byte) error {
 
 func (f *FileDescriptor) serialize() []byte {
 	b := &bytes.Buffer{}
-	core.WriteUInt32LE(f.Flags, b)
+	core.BufferUInt32LE(f.Flags, b)
 	b.Write(fileDescriptorZero[:32])
-	core.WriteUInt32LE(f.FileAttributes, b)
+	core.BufferUInt32LE(f.FileAttributes, b)
 	b.Write(fileDescriptorZero[:16])
-	core.WriteBytes(f.LastWriteTime[:], b)
-	core.WriteUInt32LE(f.FileSizeHigh, b)
-	core.WriteUInt32LE(f.FileSizeLow, b)
+	core.BufferBytes(f.LastWriteTime[:], b)
+	core.BufferUInt32LE(f.FileSizeHigh, b)
+	core.BufferUInt32LE(f.FileSizeLow, b)
 	b.Write(f.FileName)
 	if pad := 512 - len(f.FileName); pad > 0 {
 		b.Write(fileDescriptorZero[:pad])
@@ -305,9 +306,11 @@ func (resp *CliprdrFileContentsResponse) Unpack(b []byte) {
 // (msgType + msgFlags + dataLen) prepended to body.
 func sendClipPDU(sender core.ChannelSender, msgType, msgFlags uint16, body []byte) {
 	b := &bytes.Buffer{}
-	core.WriteUInt16LE(msgType, b)
-	core.WriteUInt16LE(msgFlags, b)
-	core.WriteUInt32LE(uint32(len(body)), b)
+	core.BufferUInt16LE(msgType, b)
+	core.BufferUInt16LE(msgFlags, b)
+	core.BufferUInt32LE(uint32(len(body)), b)
 	b.Write(body)
-	sender.SendToChannel(ChannelName, b.Bytes())
+	if _, err := sender.SendToChannel(ChannelName, b.Bytes()); err != nil {
+		slog.Warn("clipboard send failed", "err", err)
+	}
 }

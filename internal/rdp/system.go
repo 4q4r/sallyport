@@ -247,7 +247,9 @@ func portCheckTool(ctx context.Context, args arguments) (toolResult, error) {
 	if err != nil {
 		return textResult("Port %d on %s is CLOSED (%v)", port, target, err), nil
 	}
-	conn.Close()
+	if err := conn.Close(); err != nil {
+		logf("closing port probe: %v", err)
+	}
 	return textResult("Port %d on %s is OPEN", port, target), nil
 }
 
@@ -339,12 +341,17 @@ func playSoundTool(ctx context.Context, args arguments) (toolResult, error) {
 		if err != nil {
 			return toolResult{}, err
 		}
-		defer os.Remove(tmp.Name())
+		defer func() {
+			if err := os.Remove(tmp.Name()); err != nil {
+				logf("removing sound scratch file: %v", err)
+			}
+		}()
 		if _, err := tmp.Write(data); err != nil {
-			tmp.Close()
+			return toolResult{}, errors.Join(err, tmp.Close())
+		}
+		if err := tmp.Close(); err != nil {
 			return toolResult{}, err
 		}
-		tmp.Close()
 		path = tmp.Name()
 	}
 
@@ -394,8 +401,10 @@ func fileWriteTool(_ context.Context, args arguments) (toolResult, error) {
 	if err != nil {
 		return toolResult{}, err
 	}
-	defer f.Close()
 	if _, err := f.WriteString(content); err != nil {
+		return toolResult{}, errors.Join(err, f.Close())
+	}
+	if err := f.Close(); err != nil {
 		return toolResult{}, err
 	}
 	return textResult("Wrote %d characters to %s", len([]rune(content)), path), nil
@@ -625,12 +634,22 @@ func table(headers []string, rows func(func([]string) bool)) string {
 	var b strings.Builder
 	w := tabwriter.NewWriter(&b, 0, 0, 2, ' ', 0)
 
-	fmt.Fprintln(w, strings.Join(headers, "\t"))
-	fmt.Fprintln(w, strings.Join(underlines(headers), "\t"))
-	for row := range rows {
-		fmt.Fprintln(w, strings.Join(row, "\t"))
+	// The only sink is strings.Builder, whose writes cannot fail. Any error
+	// here would violate that local invariant; it must not yield a partial table.
+	if _, err := fmt.Fprintln(w, strings.Join(headers, "\t")); err != nil {
+		panic(err)
 	}
-	w.Flush()
+	if _, err := fmt.Fprintln(w, strings.Join(underlines(headers), "\t")); err != nil {
+		panic(err)
+	}
+	for row := range rows {
+		if _, err := fmt.Fprintln(w, strings.Join(row, "\t")); err != nil {
+			panic(err)
+		}
+	}
+	if err := w.Flush(); err != nil {
+		panic(err)
+	}
 	return strings.TrimRight(b.String(), "\n")
 }
 

@@ -78,9 +78,12 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "W0-Q 2026-12-06: Add the dated W0-Q quality modification mark and its runtime/provenance limits."
+      ],
       "reason": "New attribution and modification notice with retained license references and distribution boundary.",
-      "destination_sha256": "b70fcf9514bd9b67170688cd92bb66feacaf9fa9b7824bbb63e5fbc8d0ace448"
+      "destination_sha256": "bf64396285bb2fa940adda693d14ed4aeae246e1baeea31730b3af5d7476a004",
+      "reviewed_base_destination_sha256": "b70fcf9514bd9b67170688cd92bb66feacaf9fa9b7824bbb63e5fbc8d0ace448"
     },
     {
       "path": "README.md",
@@ -209,31 +212,37 @@
     },
     {
       "path": "internal/grdp/core/io.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/core/io.go",
       "source_sha256": "3ee40eb3c0b7314735c1e988110c0d5ca9f429eaca38be35883b6273b608aae8",
-      "destination_sha256": "3ee40eb3c0b7314735c1e988110c0d5ca9f429eaca38be35883b6273b608aae8",
-      "modifications": [],
+      "destination_sha256": "9c1b5af26f764aff72799346e253a6c1c725380a0aea4b660d1fd124cb25ac93",
+      "modifications": [
+        "W0-Q 2026-12-06: Add concrete bytes.Buffer integer/byte encoders; keep fallible io.Writer helpers separate."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "bf1aa20c5cbc39ea4d8d6017824a9912cc2432ef",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "3ee40eb3c0b7314735c1e988110c0d5ca9f429eaca38be35883b6273b608aae8"
     },
     {
       "path": "internal/grdp/core/io_test.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/core/io_test.go",
       "source_sha256": "1e1913ffef82d6e64a9f2c5f1bd0f3786eff5f7cdbf5c82ec726efc13d67bfff",
-      "destination_sha256": "1e1913ffef82d6e64a9f2c5f1bd0f3786eff5f7cdbf5c82ec726efc13d67bfff",
-      "modifications": [],
+      "destination_sha256": "971ae654af9c0e04eba08bfab7e56a18630a5a80b3be991beacafaff7933a3fd",
+      "modifications": [
+        "W0-Q 2026-12-06: Assert the existing encoder error result."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "fc2731bc26a0e3cc4c91095de7c185eaba26c218",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "1e1913ffef82d6e64a9f2c5f1bd0f3786eff5f7cdbf5c82ec726efc13d67bfff"
     },
     {
       "path": "internal/grdp/core/log.go",
@@ -251,45 +260,54 @@
     },
     {
       "path": "internal/grdp/core/rle.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/core/rle.go",
       "source_sha256": "295b916d1f324cee24c4068839535ae7a08975660348b96b5c855910521fdfa2",
-      "destination_sha256": "295b916d1f324cee24c4068839535ae7a08975660348b96b5c855910521fdfa2",
-      "modifications": [],
+      "destination_sha256": "3c3dda3cc0d6534306e50e27a189bc903f2eec2599a6d1060b55c6bc7c906a55",
+      "modifications": [
+        "W0-Q 2026-12-06: Remove ineffective switch breaks and dead byte-count bookkeeping; simplify equivalent conditions; store pool slice pointers."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "62305803ae9763937e8cabb9bafdb8c4e68b2513",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "295b916d1f324cee24c4068839535ae7a08975660348b96b5c855910521fdfa2"
     },
     {
       "path": "internal/grdp/core/rle_test.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/core/rle_test.go",
       "source_sha256": "f7d82a8d36983a9cfb6f20c0dbb779033bac05a46c7c69289273eea8558007b4",
-      "destination_sha256": "f7d82a8d36983a9cfb6f20c0dbb779033bac05a46c7c69289273eea8558007b4",
-      "modifications": [],
+      "destination_sha256": "aa8eb925ec1a221b61ad57f58ec136486fb47e305cce331e0646952d6920b132",
+      "modifications": [
+        "W0-Q 2026-12-06: Use explicit string conversion for the existing diagnostic output."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "bc74ca256bfc1a59bf1a79080ffc551a6cc09056",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "f7d82a8d36983a9cfb6f20c0dbb779033bac05a46c7c69289273eea8558007b4"
     },
     {
       "path": "internal/grdp/core/socket.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/core/socket.go",
       "source_sha256": "00efef2bd1fe36f7833d9558008ec3452836b398917faad9fab4945710b6913e",
-      "destination_sha256": "00efef2bd1fe36f7833d9558008ec3452836b398917faad9fab4945710b6913e",
-      "modifications": [],
+      "destination_sha256": "3221a0b7802c46cf382dc1d0473920a38378a9d42ed6a18460d25576e4be3ef3",
+      "modifications": [
+        "W0-Q 2026-12-06: Observe TCP hint failures and combine TLS/underlying close results."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "8131679ef8d0158cac85f305bcd737c1b75efacf",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "00efef2bd1fe36f7833d9558008ec3452836b398917faad9fab4945710b6913e"
     },
     {
       "path": "internal/grdp/core/trust.go",
@@ -307,17 +325,20 @@
     },
     {
       "path": "internal/grdp/core/trust_test.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/core/trust_test.go",
       "source_sha256": "b22c6a532e881e60e7aafab9e33366b2b63251d59cf24d742be7379890ff6344",
-      "destination_sha256": "b22c6a532e881e60e7aafab9e33366b2b63251d59cf24d742be7379890ff6344",
-      "modifications": [],
+      "destination_sha256": "9e32850bccd6a5f3a07889d1b6df9e9f6723132af1b8bebff94dc02d780ed50a",
+      "modifications": [
+        "W0-Q 2026-12-06: Observe in-memory connection close failures."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f2ffe34c673bfacac95e2aed20fbe152126b31ef",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "b22c6a532e881e60e7aafab9e33366b2b63251d59cf24d742be7379890ff6344"
     },
     {
       "path": "internal/grdp/core/types.go",
@@ -351,17 +372,20 @@
     },
     {
       "path": "internal/grdp/emission/emitter.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/emission/emitter.go",
       "source_sha256": "37cd9373b0fd3ec0aee6f6a0f42fa5ea0693c9dddab006552060da97a1ff4c5c",
-      "destination_sha256": "37cd9373b0fd3ec0aee6f6a0f42fa5ea0693c9dddab006552060da97a1ff4c5c",
-      "modifications": [],
+      "destination_sha256": "6432f385793a0a41e656a300da407762b8275aff072064a462e9f63d2436d6f2",
+      "modifications": [
+        "W0-Q 2026-12-06: Send listener-limit warnings through slog and normalize the error string."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "dbdf99f621a8d721e8f82752779c0481b7c23d8d",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "37cd9373b0fd3ec0aee6f6a0f42fa5ea0693c9dddab006552060da97a1ff4c5c"
     },
     {
       "path": "internal/grdp/grdp.go",
@@ -371,13 +395,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/grdp.go",
       "source_sha256": "4caccce9faf93138db0542b5bd578c2c97bcced4cdda7b5ad3e7ae4a8c91c826",
-      "destination_sha256": "fb29cdf8e13c4a311342ed22070e9e8cd2189ffb8abb0d1cbe33a6b773cfec68",
+      "destination_sha256": "5062315c2efc35ab4b114907562d57016a0f67784e1a536cf9471f3139f12d6f",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Observe transport cleanup failures and store pointer-valued decompression/line-buffer pool entries."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "cc90a008d48504674167391d3ea451e3b53f011b",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "fb29cdf8e13c4a311342ed22070e9e8cd2189ffb8abb0d1cbe33a6b773cfec68"
     },
     {
       "path": "internal/grdp/grdp_test.go",
@@ -415,13 +441,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/channel.go",
       "source_sha256": "964bbd42dee4947b3910ef12a1d6ab3096b2f6f65c74f7a461adc8e7d81a0769",
-      "destination_sha256": "c51b046bb8bb6a90bbeff5a3f374b7be3f0cc45a7d06921c24f53e53c4869bd3",
+      "destination_sha256": "617258cc9e599094032f5e99d24a5434a1af5ba0f8dde9167d603032e40981de",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Use a persistent pointer holder for outbound chunk buffers and normalize the unregistered-channel error."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3921e387657626c3576e1b5cf9ab38c915b203d5",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "c51b046bb8bb6a90bbeff5a3f374b7be3f0cc45a7d06921c24f53e53c4869bd3"
     },
     {
       "path": "internal/grdp/plugin/channel_test.go",
@@ -447,27 +475,32 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/cliprdr.go",
       "source_sha256": "610c8c37461786b5e7de330204bf837b122244e89bb57795f95af1ac9ce6ba4c",
-      "destination_sha256": "8297cb0ac937faa9bf4bdf307b97f35772a2324684e94369b1c349a242f10299",
+      "destination_sha256": "5c4d1333e55db495de76c3a54075b780f6058706925662beb2949ee1739ab09e",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Use concrete buffer encoders, check capability packing, and remove the uncalled logging-only temporary-directory no-op."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "235784452f1f99c22ec80c1209d7ed4b3f69c50b",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "8297cb0ac937faa9bf4bdf307b97f35772a2324684e94369b1c349a242f10299"
     },
     {
       "path": "internal/grdp/plugin/cliprdr/cliprdr_generic.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/cliprdr_generic.go",
       "source_sha256": "f886efd2fe3c0c705810ab432bbbca2eedd4c0c9ddc0627af441f1ae7a3763dc",
-      "destination_sha256": "f886efd2fe3c0c705810ab432bbbca2eedd4c0c9ddc0627af441f1ae7a3763dc",
-      "modifications": [],
+      "destination_sha256": "333c25f89dab4f7d7f4ac00b0e8b3e6670b4cf7a7c06b0c0e5d933850162bfd5",
+      "modifications": [
+        "W0-Q 2026-12-06: Document two exact unused-field exceptions preserving the generic COM handle declarations."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "0b0a228e1faf059c2c39ee30ad7f83d14fe91508",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "f886efd2fe3c0c705810ab432bbbca2eedd4c0c9ddc0627af441f1ae7a3763dc"
     },
     {
       "path": "internal/grdp/plugin/cliprdr/cliprdr_test.go",
@@ -493,13 +526,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/cliprdr_types.go",
       "source_sha256": "f40db77577a74d11ff537f2181970ba8609f8d2b63f0c9eaa29c8bc799c14de8",
-      "destination_sha256": "523ea9b2563eb706c07b0c1fc117fda2b48f60db2b35f459068eab09ebb47371",
+      "destination_sha256": "459f315aa68e200ee7df66341d5afebcea6c1a3d9fb83a445d9710eda6224d9b",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Use concrete buffer encoders and log failed clipboard sends."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "790ec16944d307d64657ed24f8c627619415d14d",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "523ea9b2563eb706c07b0c1fc117fda2b48f60db2b35f459068eab09ebb47371"
     },
     {
       "path": "internal/grdp/plugin/cliprdr/handler.go",
@@ -509,13 +544,26 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/handler.go",
       "source_sha256": "dc87484cccb92477622a411715b5465d0920d56ecc7afaedbf22e3fcc3340a15",
-      "destination_sha256": "566793bbbb38bfed665babe6e9190a3c589c4730b919a54b023bd969510437b8",
+      "destination_sha256": "39fe453f9748019b53daa6e0a981d57d07d7de05c96a48b6d86e5cd2444fd991",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Replace fallible binary.Write calls on concrete buffers with equivalent fixed-width encoders."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "28c3cb2258641f97aba804fd95ea4fc5b1dbf6c0",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "566793bbbb38bfed665babe6e9190a3c589c4730b919a54b023bd969510437b8"
+    },
+    {
+      "path": "internal/grdp/plugin/cliprdr/quality_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W0-Q 2026-12-06: Clipboard wire framing/file descriptor characterization and channel-send fault observation.",
+      "destination_sha256": "78d23b0f71e9abfc9e84e2ae1eafeb4bd9f9ed0707a997fe60543add630b2a6c"
     },
     {
       "path": "internal/grdp/plugin/drdynvc/dvc.go",
@@ -525,27 +573,32 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/drdynvc/dvc.go",
       "source_sha256": "35954dd66ff41a2adfc85f78c464b3d8f902240a41957f2c9cfdbaaf0b41da47",
-      "destination_sha256": "039792ec7fec086e1ce511969df9327953963b3e4b4cf82bfb25e2e88de7be05",
+      "destination_sha256": "7eaa142c1f688ffa9caeefbe80ae246e6400f72c84518d07ad41bd17434129cc",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Remove the never-read ChannelClient map/type; preserve DVC framing, reject truncated controls, and prevent activation/negotiation after failed sends."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "832661f981db626c63022e163eb5ad58574fa5d2",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "039792ec7fec086e1ce511969df9327953963b3e4b4cf82bfb25e2e88de7be05"
     },
     {
       "path": "internal/grdp/plugin/drdynvc/dvc_test.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/drdynvc/dvc_test.go",
       "source_sha256": "79064f0885f1c65acfcf5a5095cc228909fe4f2ddb13fbd50739cadefd17d74f",
-      "destination_sha256": "79064f0885f1c65acfcf5a5095cc228909fe4f2ddb13fbd50739cadefd17d74f",
-      "modifications": [],
+      "destination_sha256": "2a51684d7dbd04a523818f94405cac4e714daba289432ae0dc523936f3f9a624",
+      "modifications": [
+        "W0-Q 2026-12-06: Add explicit failed-send and truncated-control tests."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "0f0214fb063770ff9ce54cd87643fa50ad47929e",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "79064f0885f1c65acfcf5a5095cc228909fe4f2ddb13fbd50739cadefd17d74f"
     },
     {
       "path": "internal/grdp/plugin/rdpedisp/rdpedisp.go",
@@ -577,17 +630,20 @@
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/avc.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/avc.go",
       "source_sha256": "10bd0676ed627428419bc1037f3a75298858667334abe86c8793bf92be4fc774",
-      "destination_sha256": "10bd0676ed627428419bc1037f3a75298858667334abe86c8793bf92be4fc774",
-      "modifications": [],
+      "destination_sha256": "9c7956787fa7c584f93e91ae952fc0f2a63356e721280d70dd2196dd9f557362",
+      "modifications": [
+        "W0-Q 2026-12-06: Use nonnil logging contexts and remove a redundant auxiliary-stream error assignment."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "8bfd79083804269f7e32a6aa383c33c1912d6710",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "10bd0676ed627428419bc1037f3a75298858667334abe86c8793bf92be4fc774"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/avc_test.go",
@@ -605,17 +661,20 @@
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/clearcodec_test.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/clearcodec_test.go",
       "source_sha256": "b2e29b3461df5e815b4a8df0f64cf21ccff968b9cede8b00a3d7aff253937edf",
-      "destination_sha256": "b2e29b3461df5e815b4a8df0f64cf21ccff968b9cede8b00a3d7aff253937edf",
-      "modifications": [],
+      "destination_sha256": "10f88e89c46b18b23f7d0601462742b924f56ae3b994bc0ef7a38ebddc9ffbbd",
+      "modifications": [
+        "W0-Q 2026-12-06: Remove an identity bitwise operation."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "71610c0c972d87b80a8c5eee260eb0506ba424bc",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "b2e29b3461df5e815b4a8df0f64cf21ccff968b9cede8b00a3d7aff253937edf"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/convert_parallel_test.go",
@@ -717,17 +776,20 @@
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/nscodec.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/nscodec.go",
       "source_sha256": "cfe5e55221dc15d40e62baf34c1fb1f8e18060b5b93a525233b318d161029c0c",
-      "destination_sha256": "cfe5e55221dc15d40e62baf34c1fb1f8e18060b5b93a525233b318d161029c0c",
-      "modifications": [],
+      "destination_sha256": "6a0b185e222c7237b71d278f04758ba2cabc8a062affcfc57ee1dde9cbe01818",
+      "modifications": [
+        "W0-Q 2026-12-06: Store plane-buffer pointers in sync.Pool; preserve helper contracts."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "40d941a81374e19e79194649082268f9cbb15756",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "cfe5e55221dc15d40e62baf34c1fb1f8e18060b5b93a525233b318d161029c0c"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/nscodec_test.go",
@@ -758,6 +820,17 @@
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
     },
     {
+      "path": "internal/grdp/plugin/rdpgfx/quality_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W0-Q 2026-12-06: AVC444, BT.709, decoder availability, bit reader and bitmap output ownership characterization.",
+      "destination_sha256": "940a41a586709eaf20d2667922608f9a0883f6c19f1e646a45782532566d22ed"
+    },
+    {
       "path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -765,13 +838,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
       "source_sha256": "ebe59042672114fb454507b92515fef51423bcaa709f851dfd52fb0c599eb494",
-      "destination_sha256": "83d3a53b412931431e38e5fa964668ee82275aa331bff013cd48bddf737b27e0",
+      "destination_sha256": "888c8a31fc690b9aa614e6a1d1c515b257b1235e5093bcaf611f684b5725b800",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Remove an uncalled region pool; use pointer-valued PDU/ACK pools and nonnil logging contexts; simplify an equivalent switch."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f487aaa4bcc5f84405229cef6ba612c5e4667d46",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "83d3a53b412931431e38e5fa964668ee82275aa331bff013cd48bddf737b27e0"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/rfx.go",
@@ -789,45 +864,54 @@
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/rfx_pool.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/rfx_pool.go",
       "source_sha256": "c040cb578cafd7bda399c1eff145fc72627473358adaec35a570b3d42a2a6dcf",
-      "destination_sha256": "c040cb578cafd7bda399c1eff145fc72627473358adaec35a570b3d42a2a6dcf",
-      "modifications": [],
+      "destination_sha256": "25a7d1e2043cbbb2d57002af6a0021169aec4aa7129523fcb4a4374c9629ae76",
+      "modifications": [
+        "W0-Q 2026-12-06: Store plane-buffer pointers in sync.Pool; preserve helper contracts."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "68c6060c99bada9da85494dca968d46fe3bb5141",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "c040cb578cafd7bda399c1eff145fc72627473358adaec35a570b3d42a2a6dcf"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/rfx_progressive.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/rfx_progressive.go",
       "source_sha256": "cbb07f5b1bd12045da50777cd17cfd9d582ba5fc8a4b600c22cc33d396a1f3be",
-      "destination_sha256": "cbb07f5b1bd12045da50777cd17cfd9d582ba5fc8a4b600c22cc33d396a1f3be",
-      "modifications": [],
+      "destination_sha256": "83eea284c5def0260ab8f3ba0d5a7f0f1a07e2086498cf7e969d63e29dad6fa5",
+      "modifications": [
+        "W0-Q 2026-12-06: Remove post-last-use low-band index increments."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "eefb2d1797246baeffea8d2d2c67e5be3257f76b",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "cbb07f5b1bd12045da50777cd17cfd9d582ba5fc8a4b600c22cc33d396a1f3be"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/rfx_progressive_test.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/rfx_progressive_test.go",
       "source_sha256": "dd2e8a87b9ca575d9e847d02d22bee8a37174468f21f9b8de5b4c44d34d1073f",
-      "destination_sha256": "dd2e8a87b9ca575d9e847d02d22bee8a37174468f21f9b8de5b4c44d34d1073f",
-      "modifications": [],
+      "destination_sha256": "77795a2f36ba5272baa7b9dc0766c1d03abe80d749ac4a9fd78ecaa3b7f9ac90",
+      "modifications": [
+        "W0-Q 2026-12-06: Remove the overwritten benchmark-local assignment; benchmarks were not executed."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "6b6108987d5767efdbda841af88d83cc33b04b91",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "dd2e8a87b9ca575d9e847d02d22bee8a37174468f21f9b8de5b4c44d34d1073f"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/rfx_rlgr.go",
@@ -893,27 +977,32 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/lic/lic.go",
       "source_sha256": "6079a23a9e5838a32872b514ba113a3e73aa11085d94a6672fe3fc8f74a3a73c",
-      "destination_sha256": "0c206c457da9364ac98e9cc547954ba700611ed75320e032eddf8d18d6f345cb",
+      "destination_sha256": "c7bddcf7f08424be0b7ee9b41d2138b3a8b896d433f1c554eb4abe81a6ecc046",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Q3: change only comment indentation, preserving attribution and code."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "016b759bd12e12cc4007b5e7194c6d8969611711",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "0c206c457da9364ac98e9cc547954ba700611ed75320e032eddf8d18d6f345cb"
     },
     {
       "path": "internal/grdp/protocol/nla/cssp.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/nla/cssp.go",
       "source_sha256": "17618b04f26c6c2ae8ad117f4f424e5169eeeaa2beebc81c10793a833e765940",
-      "destination_sha256": "17618b04f26c6c2ae8ad117f4f424e5169eeeaa2beebc81c10793a833e765940",
-      "modifications": [],
+      "destination_sha256": "a3b95817e383cca8549f09edc41d4ffd38d3fbbdb7fd451a2e3ffd18fd47d9b1",
+      "modifications": [
+        "W0-Q 2026-12-06: Return DER/message serialization failures to callers."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "e30b14a85b9ab007d59c639384334969f2ae34ce",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "17618b04f26c6c2ae8ad117f4f424e5169eeeaa2beebc81c10793a833e765940"
     },
     {
       "path": "internal/grdp/protocol/nla/cssp_test.go",
@@ -923,13 +1012,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/nla/cssp_test.go",
       "source_sha256": "3523cb6e9a51f9b46ec75dbdf62761ad3268a8a38d9647ec1a539df851153f66",
-      "destination_sha256": "ca5c562b29f1b543d540cbe8180400f80fc16c7f4d1e8fb9fd6e09c86611c1ea",
+      "destination_sha256": "9a65d16ddd5b3953a43641ef1f57a1f59ced314c8d7795b30815a3cdb4bec097",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Keep the golden DER fixture and add serialization/MIC fault tests."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "7e76ba2158907a63b351d07deaa6bda07794e079",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "ca5c562b29f1b543d540cbe8180400f80fc16c7f4d1e8fb9fd6e09c86611c1ea"
     },
     {
       "path": "internal/grdp/protocol/nla/encode.go",
@@ -939,14 +1030,16 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/nla/encode.go",
       "source_sha256": "c0358a587c07bf18331606b7956f4aabeaa2bf468dc2c0404a5995d82dcabaea",
-      "destination_sha256": "c158b60db9ef083e95b447ce92fd7dfe54b7c42fd20fa0a14e70f5a364f62d94",
+      "destination_sha256": "5217fbfc8f71355024cea59d77ceb4e99f17a9c78d012d819c017e43b9483c9a",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "Apply gofmt import-order normalization required by the shorter owned module prefix."
+        "Apply gofmt import-order normalization required by the shorter owned module prefix.",
+        "W0-Q 2026-12-06: Retain protocol-required MD4 with one SA1019 compatibility explanation."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5cd3add0897f48ae947a46be428c51ec9c05554e",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "c158b60db9ef083e95b447ce92fd7dfe54b7c42fd20fa0a14e70f5a364f62d94"
     },
     {
       "path": "internal/grdp/protocol/nla/encode_test.go",
@@ -972,13 +1065,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/nla/ntlm.go",
       "source_sha256": "9c975c4678cbdad084054f77d74d3c34738efa9115fd87396e15e6bbdfa7e172",
-      "destination_sha256": "8333257962d0cf049b48d67327b050b08062219f2b43c94b214844ef70d56e8d",
+      "destination_sha256": "2b303872d9caee95883439bed758e5c22279e60e7db5f873e3dcc93b9af60f6b",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Return packing/MIC errors and propagate them through authentication."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3f1839f7065b8e9a8d0e4e4cc9d63890a4e35782",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "8333257962d0cf049b48d67327b050b08062219f2b43c94b214844ef70d56e8d"
     },
     {
       "path": "internal/grdp/protocol/nla/ntlm_test.go",
@@ -988,13 +1083,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/nla/ntlm_test.go",
       "source_sha256": "1041da2b21d46d6cdbbfa30ec1620ab70b180cc27fa147bb3228ed81ad27535f",
-      "destination_sha256": "9a71a0bef2e356c616d654d259135baa3fb9941330956d391b5234514b1f6af6",
+      "destination_sha256": "ec7870e1efa2d640e2768984ab2e628387f45c0328750f98caff606c1351d2f1",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Check the golden negotiate-message packing result."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "51a89a5801bf6fe4717bb9f86fe35e8998255f05",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "9a71a0bef2e356c616d654d259135baa3fb9941330956d391b5234514b1f6af6"
     },
     {
       "path": "internal/grdp/protocol/pdu/caps.go",
@@ -1004,13 +1101,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/caps.go",
       "source_sha256": "8871b52dc8061c599980412c486f6c0a251c812e83b28ef2f918b89f2765e685",
-      "destination_sha256": "9dca47366d4eb67ccf38b1621021daa212f99e9d12a5a6980a8fcbe148e29086",
+      "destination_sha256": "a1120ae9686315938bcaff47c4a995f3dfcef39c7a6c99d6e10635836ee4fb32",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Give grouped constants explicit existing types and simplify error construction."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d08d32f310c629f41e42313a815c221e210b0427",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "9dca47366d4eb67ccf38b1621021daa212f99e9d12a5a6980a8fcbe148e29086"
     },
     {
       "path": "internal/grdp/protocol/pdu/data.go",
@@ -1020,13 +1119,26 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/data.go",
       "source_sha256": "910363bf279d6803887af53e6ef31e84acd35aa28289fd9da06872210782f30a",
-      "destination_sha256": "0478c60b2f327f454f659afc9c3af5289449222251475095b00b9b84658ccdf3",
+      "destination_sha256": "74a782ade80a9babe22f4e33ab4d4425bc55db317650ba4f09a19b82e727db08",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Propagate activation/bitmap/logon read errors and serialization failures; check extended-header bounds; document reconnect layout retention; store plane-buffer pointers."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3267534208ef8ecbf567b95fdf31281f48ad2109",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "0478c60b2f327f454f659afc9c3af5289449222251475095b00b9b84658ccdf3"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/data_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W0-Q 2026-12-06: Resuming-reader fault tests for activation, compressed/uncompressed bitmaps, all changed logon branches, order caches, and extended surface headers; retained NSCodec characterization.",
+      "destination_sha256": "95912bfddaae9f604d242d63385dd2c00e463f487bffdb53315b6a50f9c33049"
     },
     {
       "path": "internal/grdp/protocol/pdu/orders.go",
@@ -1036,13 +1148,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/orders.go",
       "source_sha256": "14649cefc1b85e7260d36b980c0f6595516e89927873a455e353f82e6bc641b1",
-      "destination_sha256": "834a007e3e577b2a109e2a3375540e57990222a7179793d5613e459d99aa4c8c",
+      "destination_sha256": "5b60a3e4e9ceb608e4824af72392c4acd378a98a0677d4258fd2181c448d8247",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Propagate order/color/cache parse errors; fix four-byte color-table stride; remove unreferenced OrderInfo bookkeeping."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "cbcd7bb11b7d5d522485fdcf3b41a898729d401a",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "834a007e3e577b2a109e2a3375540e57990222a7179793d5613e459d99aa4c8c"
     },
     {
       "path": "internal/grdp/protocol/pdu/pdu.go",
@@ -1052,13 +1166,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/pdu.go",
       "source_sha256": "3ce4280d2b28e5c1391ac175e1ddca08f007a0a0f01f09f18408c498ada5cd39",
-      "destination_sha256": "fadf29e3b0855c5f86f5377f85236a1075fdd3e16d3a7ca67281c4349800dba9",
+      "destination_sha256": "03820e2055c4b18164cd5b2416485b5090a1f32ae61b623e2806442076d27ffe",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Expose send/serialization errors via existing events; store input-pool holders; simplify equivalent dispatch switches."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "94411570d36d52d11e18ad212d3ba8c7d1d945c4",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "fadf29e3b0855c5f86f5377f85236a1075fdd3e16d3a7ca67281c4349800dba9"
     },
     {
       "path": "internal/grdp/protocol/pdu/pdu_test.go",
@@ -1068,13 +1184,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/pdu_test.go",
       "source_sha256": "b979276309ffe7e0ccbab4f444e2c1f1002ceca8ea5dfad84e86bbd04c1a5a05",
-      "destination_sha256": "75421f8581d559ed6e6263c1360fdd2a9a467c80628cde2b5d61a895e0f2e121",
+      "destination_sha256": "93fca3fabb0089cf6dce83adac15040c1f72827d437d61ea880f35f57fac71f9",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Test send and packing failures before transport writes; retain capability wire fixtures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "8b723e84f0bc53081e5411e69d7ec0d0ae504b06",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "75421f8581d559ed6e6263c1360fdd2a9a467c80628cde2b5d61a895e0f2e121"
     },
     {
       "path": "internal/grdp/protocol/pdu/ycbcr_amd64.go",
@@ -1154,13 +1272,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/sec/sec.go",
       "source_sha256": "32057a89b0bc9b136d383d3ada6bbc73aa614cec90eeb05014a4daf2858d2ffc",
-      "destination_sha256": "3e1ec66aef4bafea5f647306458286dfe7f4766204c23df1c003bf247eaaf708",
+      "destination_sha256": "ac902143e07256b9c2aa8c8ca287fa2c2d690eb2e4a4faea621fab9612ecbb09",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Type existing constants; use concrete buffer encoding; expose license/read/pack/send/crypto errors; remove unused SEC state/getter; preserve upstream RSA encoding with a narrow SA1019 comment."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a309cb1c96f1e6fdb16292d0c6a65a2d33620002",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "3e1ec66aef4bafea5f647306458286dfe7f4766204c23df1c003bf247eaaf708"
     },
     {
       "path": "internal/grdp/protocol/sec/sec_test.go",
@@ -1170,13 +1290,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/sec/sec_test.go",
       "source_sha256": "0734d0cf688c6cdbf56c8aa8e00920de8e72ca685c6c7d85c438b2eb0cbe7a15",
-      "destination_sha256": "5317a078b6aef4cec81dcba422d185c07be495526a7dfed21ebedc59ccf68faf",
+      "destination_sha256": "3f9ab09f297de4cda46c8d167b94d5e3b6964263c577ec4c6120d83eecea8319",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Test security send failures, truncated license input and RSA failure without partial packet transmission."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "ed964733f6bc9b0c71d88142813f4cc3efb9f62c",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "5317a078b6aef4cec81dcba422d185c07be495526a7dfed21ebedc59ccf68faf"
     },
     {
       "path": "internal/grdp/protocol/t125/ber/ber.go",
@@ -1186,13 +1308,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/ber/ber.go",
       "source_sha256": "826961f1242cdd8c0798e8d29dc15ce5a2dc4c55fb54b450dbac31cb2a7cf4cf",
-      "destination_sha256": "26afe382572d3a3e83d048b96167675e71bfec51cd845060cf130990f5cba16e",
+      "destination_sha256": "4624a36ad2c37f165780c897f2c02580901402ba02c2733b65bb968ba87457b9",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Use concrete encoding buffers and explicit constant types; propagate length/integer read errors."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f8a892fcbba3dbff2a35404d9736ab487601bd03",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "26afe382572d3a3e83d048b96167675e71bfec51cd845060cf130990f5cba16e"
     },
     {
       "path": "internal/grdp/protocol/t125/gcc/gcc.go",
@@ -1202,13 +1326,26 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/gcc/gcc.go",
       "source_sha256": "108b5a2cb272e2c405d13c144ad5480b217ddaf88cd2068d2e8c8c8d52f9a233",
-      "destination_sha256": "7cf3b8619fc10088d3042872c12d9da98dfeee5e8050551242a1466359b89d4f",
+      "destination_sha256": "e0c97e2ebd262c437520cea6020872e0305d6c2c3faed5076db884dc05ff7e6d",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Use typed constants and concrete encoders; return packing errors and reject truncated/invalid GCC blocks while skipping unknown extensions."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "28ff51fa649cd8a6faf45c259e4b1a2811c114cd",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "7cf3b8619fc10088d3042872c12d9da98dfeee5e8050551242a1466359b89d4f"
+    },
+    {
+      "path": "internal/grdp/protocol/t125/gcc/quality_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W0-Q 2026-12-06: GCC framing/unknown-extension/truncation and core-block wire-length tests.",
+      "destination_sha256": "6082c16db2822b9b6640d98e7d6b9b6a0ec43fbfbebd126e817bc65eddb527d3"
     },
     {
       "path": "internal/grdp/protocol/t125/mcs.go",
@@ -1218,13 +1355,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/mcs.go",
       "source_sha256": "28dd91c45f997547f9c7ad374fedf66eaff40174fb9895ac20bd6f21e8cdaa11",
-      "destination_sha256": "da63c45764a04bc36f7b2994519b1d9cfe36d6e8e849f231883d172021334bd0",
+      "destination_sha256": "a95fcdb559f183c32a7f115a7f906c85f3b10152c79b300ada14ab93a2646f89",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Propagate domain/connect/read/send failures and preserve parsed domain fields; stop channel progression after failed sends."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "c576c083fe9dc1a282d64e83ddfcfcf278b35594",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "da63c45764a04bc36f7b2994519b1d9cfe36d6e8e849f231883d172021334bd0"
     },
     {
       "path": "internal/grdp/protocol/t125/per/per.go",
@@ -1234,13 +1373,26 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/per/per.go",
       "source_sha256": "4ce134ff5d5af5fd120caecca098b933b36568207ea1f6e175b496193b729190",
-      "destination_sha256": "a570cfb58f6a66e805308b7458d79129fa844d3046a2aa8cc7c408e918cd6994",
+      "destination_sha256": "a3f99fa8791ecb993c9048833646f15cb97743b701eeb44236be0abf45fcbe0c",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Use concrete buffers and propagate both missing length bytes."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "b34771cccdd6775efbb7a135a9b6cc3413d0e6f8",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "a570cfb58f6a66e805308b7458d79129fa844d3046a2aa8cc7c408e918cd6994"
+    },
+    {
+      "path": "internal/grdp/protocol/t125/quality_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W0-Q 2026-12-06: MCS send faults and complete domain-parameter parsing/truncation tests.",
+      "destination_sha256": "b1ec07398d04c617cfa08dc3796a602a7ff7f69c174b857b5b825586ed575cd6"
     },
     {
       "path": "internal/grdp/protocol/tpkt/tpkt.go",
@@ -1250,13 +1402,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/tpkt/tpkt.go",
       "source_sha256": "36375fb6ea7399c75e740827d53b3b157d90bdafd67bc1b9065a9f6802807125",
-      "destination_sha256": "83c97773fc47e1c6941bd418e21b006e95b7d76defca05a310901000c7cb2a99",
+      "destination_sha256": "ab3bb33f089e449100debde7d1a057b0ad26381a1e947204beef25ad4ce855f4",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Use pointer pool entries; inspect deadline results and propagate DER serialization errors."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "778f5b254fc3e634c82cde61a28eaa175615a1d0",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "83c97773fc47e1c6941bd418e21b006e95b7d76defca05a310901000c7cb2a99"
     },
     {
       "path": "internal/grdp/protocol/x224/x224.go",
@@ -1266,13 +1420,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/x224/x224.go",
       "source_sha256": "1b651ed1d355cc1cd95b6904ef42f2262299e40d17ba3e69401437b51a3f0c14",
-      "destination_sha256": "37eb8fe352031fae13a580293ec8d20a359dc1409aea3dd5a287e526cbd05c52",
+      "destination_sha256": "f9bb3518c375ab8cdd5ec2e2700b74191d6f2537b99993596cb5e62ec0d6094e",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Type constants, remove unused failureCode, return serialization failures and stop failed connects; observe cleanup failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "55a0bb78c2979f0d2714aaa62d76b1a5a52ca601",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "37eb8fe352031fae13a580293ec8d20a359dc1409aea3dd5a287e526cbd05c52"
     },
     {
       "path": "internal/grdp/protocol/x224/x224_test.go",
@@ -1282,13 +1438,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/x224/x224_test.go",
       "source_sha256": "58d177317158b5a23fcfc35b5401b51e8b1db7108382139212fcee1c10f95a74",
-      "destination_sha256": "642fdfa8b6bddb74046189b539239177490d33eae0f9568f9b5ccf59c359e28a",
+      "destination_sha256": "6ee090e54a0f3286817d91cdcb7c62c5ef568adb5616bb0c2f8e7473294424c6",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Adapt the existing negotiation fixture to the explicitly typed constant."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "b3ee65e705a70077ae17a1f36ef2ec7828309eb4",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "642fdfa8b6bddb74046189b539239177490d33eae0f9568f9b5ccf59c359e28a"
     },
     {
       "path": "internal/rdp/agent_channel.go",
@@ -1330,13 +1488,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "agent_channel_windows.go",
       "source_sha256": "db2c0d26f1885262ad48c8988b1262a2d399bc027d15bd7ef0fda876dfe9a356",
-      "destination_sha256": "9ea7b480f1d1a3ab61206471782bdbb9124a68543317a2aad80ef6a24263d761",
+      "destination_sha256": "e9136dbe4a927c0dfa5bb139b49165d88fb179e28cdc322bdf1b0afaef0a466f",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Join startup cleanup failures and log log-file cleanup failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "9506536c135ecf5e2f4447a8d4c9e848f0bb0d6c",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "9ea7b480f1d1a3ab61206471782bdbb9124a68543317a2aad80ef6a24263d761"
     },
     {
       "path": "internal/rdp/args.go",
@@ -1394,14 +1554,16 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller.go",
       "source_sha256": "bde375140cf6a5c9ea986deba8694a2e56adcf2f1ec74f3f21fe32037afe090c",
-      "destination_sha256": "ce6b0377cae4db53209b521d01caa7028c3a42cf719a8bd2338e94a9f9855dd8",
+      "destination_sha256": "6c9e5792a1b6037247e5eed945b513c188707714c354dfff218eefbedaa0f27a",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Observe usage-output failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "511362ba80f26ba118906a7c5305a80c49ef6740",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "ce6b0377cae4db53209b521d01caa7028c3a42cf719a8bd2338e94a9f9855dd8"
     },
     {
       "path": "internal/rdp/controller_agent.go",
@@ -1411,14 +1573,16 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "449bc7110c24f50889bc8e7d31483c29ac60f95ad9aebd390b932ba8d47ae5e3",
+      "destination_sha256": "1be59daba1ae7ed47a399772679e98342b65fda8280ea8fcfba0523414941b6b",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Observe source/staged cleanup errors and join file-copy failure cleanup results."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "449bc7110c24f50889bc8e7d31483c29ac60f95ad9aebd390b932ba8d47ae5e3"
     },
     {
       "path": "internal/rdp/controller_input.go",
@@ -1462,14 +1626,16 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_session.go",
       "source_sha256": "335aac248a5a6745a70395f8f062083e43d71f6cf706b8c129c6f11ac606cdb8",
-      "destination_sha256": "b5d5547d358c74c698a04ae3c9efa074569ede39f60ec83ba1145d4532e8059e",
+      "destination_sha256": "91822fda0c9127de2585674e4f8d59038132c004e66611ea66d2e44741f1958e",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Join redirected-drive creation and scratch cleanup failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d391fc598495170b98d26b6b9f77ad40af1e79dc",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "b5d5547d358c74c698a04ae3c9efa074569ede39f60ec83ba1145d4532e8059e"
     },
     {
       "path": "internal/rdp/controller_test.go",
@@ -1496,13 +1662,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "desktop.go",
       "source_sha256": "ee665ab6ecc0b60a7796bdc1d808a9899d027ecd6b1da05f2fe6872371a6e182",
-      "destination_sha256": "d2391626a1b5f69f3ed3c358ba8a7c79d8ebde2ab231649c6185ed51fdde38bc",
+      "destination_sha256": "cca50f3dcc86d57ad3284eb935e91b8cbd129045f018197b57f2cee61e04d467",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Observe OCR scratch write/close/removal failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "ba216f8bcb8401df964b46bf1a19c889491ddbe3",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "d2391626a1b5f69f3ed3c358ba8a7c79d8ebde2ab231649c6185ed51fdde38bc"
     },
     {
       "path": "internal/rdp/e2e_test.go",
@@ -1608,13 +1776,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "main.go",
       "source_sha256": "0dc155796545b7374b54d32a4a3547d94005464fbec57833971c7ef3a39b8230",
-      "destination_sha256": "35f45684cdfddd6065669971a6380d8876719991d6c89fc0fb75bb0a3bdae7f4",
+      "destination_sha256": "a770f9fc681438770ae4ea8779d100bf93a7fb5fe2d25950af555786c3a72855",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Q2: remove only the unreachable main wrapper; retain run/actions; observe usage-output failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d88669914f81a9abb799e7f4883e6467044b8380",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "35f45684cdfddd6065669971a6380d8876719991d6c89fc0fb75bb0a3bdae7f4"
     },
     {
       "path": "internal/rdp/oauth.go",
@@ -1686,13 +1856,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "ping_other.go",
       "source_sha256": "a480e82c1b8d67bcbfbcac5636c3e29bf86c88f94e5412cee0f2962e9d55603d",
-      "destination_sha256": "d47c5ff3b27ff420985647fb2d5966f4670a7fda90e2d93b33ba0244f36fea0f",
+      "destination_sha256": "67453dae49d3a7f75043d6ec8426b6e93a18234737684616ae99f8e84cfd1a39",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Observe ICMP socket cleanup failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "e3215f8e13c3931bf790e2f3ad89ca1f081dab0f",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "d47c5ff3b27ff420985647fb2d5966f4670a7fda90e2d93b33ba0244f36fea0f"
     },
     {
       "path": "internal/rdp/platform.go",
@@ -1718,13 +1890,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "platform_other.go",
       "source_sha256": "ba7db7fbb7a677515bf17bfd5601ad6d2549d625abf05feeb65e617182b375f4",
-      "destination_sha256": "4acada8f0c7d199e01a59bd0c580afc4dd0466065e0ef2c582e4b6439e87d023",
+      "destination_sha256": "b0312994bbb6deaa57706037911baf7da56339b9c22f4c606c7a6af51398c11c",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Document the exact retained non-Windows initialization counterpart."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "401be80b723a73ec6fa7277c146cd928c426cf92",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "4acada8f0c7d199e01a59bd0c580afc4dd0466065e0ef2c582e4b6439e87d023"
     },
     {
       "path": "internal/rdp/platform_windows.go",
@@ -1734,13 +1908,26 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "platform_windows.go",
       "source_sha256": "9f2f695be89521dc23be18f9c46d1717c608fd6b8ae70028906d7af547e5faa7",
-      "destination_sha256": "09ea53f104cf0bb15d7bdf98b1ad16666cc49f5e0103be61b3c439c91734f1cb",
+      "destination_sha256": "34cd71ae34a57c2bea8686168a056f2988e5c2b4fca322ab9e65c3c8a85f9f0d",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Inspect Win32 cleanup/DPI/enumeration/cursor/clipboard results; preserve ShowWindow semantics; retain one documented GlobalLock conversion exception."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "81a68d01735e533db2245b31125687111e2200f0",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "09ea53f104cf0bb15d7bdf98b1ad16666cc49f5e0103be61b3c439c91734f1cb"
+    },
+    {
+      "path": "internal/rdp/quality_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W0-Q 2026-12-06: File-copy failure preserves the destination and removes its scratch file.",
+      "destination_sha256": "7f30fa130e8152678cbb02843b96c2edb4f169ef897de0641920451a2ace9362"
     },
     {
       "path": "internal/rdp/registry_other.go",
@@ -1766,13 +1953,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "registry_windows.go",
       "source_sha256": "86fe49a91ae8b9e1fa1d0f8eb6a6e4d5e4e33701cd5659863f14f2d93152308c",
-      "destination_sha256": "ee5075f165c08606ad73576cb7f0ba120e50f50afd035d9564014608ee182e92",
+      "destination_sha256": "79f17d80f69d5c1f2b5e4cf9ba428bbf189b2a2f5ac6392382dffeed5c18ea0b",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Observe registry-handle cleanup failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "006e0a69f4bf5ef096e3250928845b18e6543cb8",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "ee5075f165c08606ad73576cb7f0ba120e50f50afd035d9564014608ee182e92"
     },
     {
       "path": "internal/rdp/result.go",
@@ -1814,13 +2003,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "rpc_test.go",
       "source_sha256": "dfecbae7d4fb7a2befa2ef7331d9be796cf45266b1f819057b1f17224eb36277",
-      "destination_sha256": "0583d5d3ae66def324f5afc9d6b716b6ccedc11b0b5a7bded690ee7ae9d366f9",
+      "destination_sha256": "a6532835aa444f06ae2aac97aeeb6577de542b5f06ba6516e0887d36367d86e2",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Assert frame writes and observe the unconfigured-agent goroutine result."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "cd86e2b6e9d735950404682ea39e0aba0d9aecea",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "0583d5d3ae66def324f5afc9d6b716b6ccedc11b0b5a7bded690ee7ae9d366f9"
     },
     {
       "path": "internal/rdp/screendiff.go",
@@ -1862,13 +2053,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "security.go",
       "source_sha256": "bf8ab18d7bc739aebde22d90c089ca76fbcfa6b00c54ac4e3e9a2eb574452135",
-      "destination_sha256": "9369c13725ecdb8e1413c54ab80a782df8c2e675b38e4908ced1f8dd5d66af2a",
+      "destination_sha256": "be5760f9eb9a3c1b6b22d645599006f915df05edc5f21d0fd2d1ce571321f95a",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Observe response-body cleanup and HTTP error-output failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "b97dc224ed98569b3cbb548c376e0c5fb3882647",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "9369c13725ecdb8e1413c54ab80a782df8c2e675b38e4908ced1f8dd5d66af2a"
     },
     {
       "path": "internal/rdp/security_test.go",
@@ -1894,13 +2087,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "smoke_test.go",
       "source_sha256": "552adc9b906dd99c4cf8b11d9b4eb039b36e44194d0e0f2ba011b6d090305aed",
-      "destination_sha256": "10a210a34b856ca984bb391536ca052bc50b3e39e935fd854c916d139cfda723",
+      "destination_sha256": "8aee5fec3b14737bdf4537a216b31842c94ac51f9835f8ded0a41ec7e75f1af5",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Observe local stdio MCP session cleanup."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "add5b751521f0cffe9bb80f70af6133ac62dc5ed",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "10a210a34b856ca984bb391536ca052bc50b3e39e935fd854c916d139cfda723"
     },
     {
       "path": "internal/rdp/sysadmin.go",
@@ -1942,13 +2137,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "sysadmin_windows.go",
       "source_sha256": "aa0452ef8dfd9214b780a74e8844f9de28a1c022cfd074a9b706d41284ce495e",
-      "destination_sha256": "3dc78b8b45a2682f6d9c5a51ac8a88a68f8dd82295907f6facabf2ad633022c1",
+      "destination_sha256": "cf66c918d0989d9f4bb8a9bd957dd3120a1730368d61da8406501385574e671c",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Inspect audio/service/ICMP/event cleanup and handle event-buffer sizing return contracts."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f789baa63f14b68f9ae0daa516ab32b8f4f1796a",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "3dc78b8b45a2682f6d9c5a51ac8a88a68f8dd82295907f6facabf2ad633022c1"
     },
     {
       "path": "internal/rdp/system.go",
@@ -1958,13 +2155,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "system.go",
       "source_sha256": "3dcdba62f982bab9eb73ea181922fc94f4872c11203c5a47b8ef1827048704cd",
-      "destination_sha256": "9b08f7a685b5eb37a93cbbf8bcfde838c95112427d1cb1b04543c95f1cf4635d",
+      "destination_sha256": "91e60a447ba689aea1a4c87a4a7dc097ceecdca5059b6a3671bdcf95cef69896",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Observe probe/sound/file-write close errors; make the in-memory table sink invariant explicit."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "e13e478ff97caac8533789de65c8795a739fa3e2",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "9b08f7a685b5eb37a93cbbf8bcfde838c95112427d1cb1b04543c95f1cf4635d"
     },
     {
       "path": "internal/rdp/tasks.go",
@@ -1990,13 +2189,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "tasks_windows.go",
       "source_sha256": "d26f169053fb1fae96065481a3c4910c80d686a2e9359178d02375b63983f999",
-      "destination_sha256": "c813a8272076fd4b7b4cdeeae9b5b534009ecda8e363049556cc65951b0569ce",
+      "destination_sha256": "26c9e78a0635ae028fe13f6d61a53eee931d3d2e2d46d0ebe41c336edfe09c10",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Observe COM variant clear failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "67ff480fa7f88d24c03797770657e92b8765053d",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "c813a8272076fd4b7b4cdeeae9b5b534009ecda8e363049556cc65951b0569ce"
     },
     {
       "path": "internal/rdp/tiers.go",
@@ -2048,17 +2249,20 @@
     },
     {
       "path": "internal/rdp/tools.json",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "tools.json",
       "source_sha256": "485911719f4bc0cf51d73beee4c18ff9d970d7779bf42058e475150cf5c7e774",
-      "destination_sha256": "485911719f4bc0cf51d73beee4c18ff9d970d7779bf42058e475150cf5c7e774",
-      "modifications": [],
+      "destination_sha256": "7029d3941ca033456468e97296123d0b3440677e4ef9db76e86bec59f8509642",
+      "modifications": [
+        "W0-Q 2026-12-06: Q3: remove trailing whitespace only; parsed content is unchanged."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "8cb1e9905c94f9fe20105121ec900e0eb87433fc",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "485911719f4bc0cf51d73beee4c18ff9d970d7779bf42058e475150cf5c7e774"
     },
     {
       "path": "internal/rdp/tools_test.go",
@@ -2116,13 +2320,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "uia_windows.go",
       "source_sha256": "52a23b1de79c3cd771dae20374f3b492611be002010da115b31152d40529e8f9",
-      "destination_sha256": "a401dc75aca2a09ac142303b7023ec3caeb52fa87ef79134f0b04b3dffe8a4e5",
+      "destination_sha256": "661b2d277f2f87a048b262ed25e8cff19504ad75be039f5b37223c31ef4e6840",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "W0-Q 2026-12-06: Keep COM addresses as unsafe.Pointer and use unsafe.Add for vtable traversal; observe BSTR cleanup."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "493e04f92c8017f44e439c7b4b1a54bb0f10b3ad",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "a401dc75aca2a09ac142303b7023ec3caeb52fa87ef79134f0b04b3dffe8a4e5"
     },
     {
       "path": "internal/rdp/win-rdp-mcp.example.toml",
@@ -2174,41 +2380,49 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/rdpdr/drive.go",
       "source_sha256": "0b7af706f5506e33b1045cdf3c6a9233fda2259f61da58dcf4baa59dc5f77c80",
-      "destination_sha256": "a5cc25900f5d8ea8a4f236ad49a7a95523a388f3b9b6c31ac61536cbfc063bec",
+      "destination_sha256": "dbb5e757e79bb3b0d81e5a014ff1230ff098b88e33dc9194a7cd4ca0d034d58e",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "W0-Q 2026-12-06: Observe open-file and directory-handle cleanup failures."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "8a7ab26d4c074f32a7dd4bdd84b495830b71f7a3",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "a5cc25900f5d8ea8a4f236ad49a7a95523a388f3b9b6c31ac61536cbfc063bec"
     },
     {
       "path": "internal/rdpdr/drive_test.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/rdpdr/drive_test.go",
       "source_sha256": "d59784236af35a1e4210c7d099bc36e7806e2dc0fe8e5e5e95b2424b88928073",
-      "destination_sha256": "d59784236af35a1e4210c7d099bc36e7806e2dc0fe8e5e5e95b2424b88928073",
-      "modifications": [],
+      "destination_sha256": "55a298a6721e1edcc903a25ae67a81a6b26fa6363b9c3261323bb2b067087739",
+      "modifications": [
+        "W0-Q 2026-12-06: Assert cleanup results, accepting only an absent escape-test scratch path."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d0b550ec5b1ec61b581ee8a5d15d50fee8394f15",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "d59784236af35a1e4210c7d099bc36e7806e2dc0fe8e5e5e95b2424b88928073"
     },
     {
       "path": "internal/rdpdr/file.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/rdpdr/file.go",
       "source_sha256": "56ce92572cb49fac4640d4ab5b123cd9aadd6c21169f2b1f989116db4c70332f",
-      "destination_sha256": "56ce92572cb49fac4640d4ab5b123cd9aadd6c21169f2b1f989116db4c70332f",
-      "modifications": [],
+      "destination_sha256": "5912fcb303550b5b1b7a4cecd174a487f4347fcf1d44850bfc7ff6af131d8fc0",
+      "modifications": [
+        "W0-Q 2026-12-06: Inspect delete-pending directory read/close failures, retaining EOF-as-empty semantics."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "c22f7b4f010ec0bca6ec4f027686c59c057beef2",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "56ce92572cb49fac4640d4ab5b123cd9aadd6c21169f2b1f989116db4c70332f"
     },
     {
       "path": "internal/rdpdr/status.go",
@@ -2255,5 +2469,11 @@
     "ssh_source": "SSH source and APIs belong to a later assigned implementation wave.",
     "rdp_internal_cmd": "Standalone tools-list CLI is not a runtime dependency of the imported RDP packages.",
     "rdp_release_and_packaging": "No executable, Nix/npm publication, CI/release automation or packaging is introduced by this bootstrap."
+  },
+  "quality_pass": {
+    "name": "W0-Q",
+    "date": "2026-12-06",
+    "reviewed_base": "8669ea761186db3342ba7e4b30ede65f373b215d",
+    "scope": "Full imported lint inventory Q1, unreachable wrapper Q2 and whitespace Q3; no unified application or IF-1 contracts."
   }
 }

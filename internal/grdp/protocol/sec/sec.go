@@ -10,10 +10,11 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"github.com/lunixbochs/struc"
 	"io"
 	"log/slog"
 	"unicode/utf16"
+
+	"github.com/lunixbochs/struc"
 
 	"remote-any-mcp/internal/grdp/core"
 	"remote-any-mcp/internal/grdp/emission"
@@ -44,59 +45,59 @@ func init() {
  */
 const (
 	EXCHANGE_PKT       uint16 = 0x0001
-	TRANSPORT_REQ             = 0x0002
-	TRANSPORT_RSP             = 0x0004
-	ENCRYPT                   = 0x0008
-	RESET_SEQNO               = 0x0010
-	IGNORE_SEQNO              = 0x0020
-	INFO_PKT                  = 0x0040
-	LICENSE_PKT               = 0x0080
-	LICENSE_ENCRYPT_CS        = 0x0200
-	LICENSE_ENCRYPT_SC        = 0x0200
-	REDIRECTION_PKT           = 0x0400
-	SECURE_CHECKSUM           = 0x0800
-	AUTODETECT_REQ            = 0x1000
-	AUTODETECT_RSP            = 0x2000
-	HEARTBEAT                 = 0x4000
-	FLAGSHI_VALID             = 0x8000
+	TRANSPORT_REQ      uint16 = 0x0002
+	TRANSPORT_RSP      uint16 = 0x0004
+	ENCRYPT            uint16 = 0x0008
+	RESET_SEQNO        uint16 = 0x0010
+	IGNORE_SEQNO       uint16 = 0x0020
+	INFO_PKT           uint16 = 0x0040
+	LICENSE_PKT        uint16 = 0x0080
+	LICENSE_ENCRYPT_CS uint16 = 0x0200
+	LICENSE_ENCRYPT_SC uint16 = 0x0200
+	REDIRECTION_PKT    uint16 = 0x0400
+	SECURE_CHECKSUM    uint16 = 0x0800
+	AUTODETECT_REQ     uint16 = 0x1000
+	AUTODETECT_RSP     uint16 = 0x2000
+	HEARTBEAT          uint16 = 0x4000
+	FLAGSHI_VALID      uint16 = 0x8000
 )
 
 const (
 	INFO_MOUSE                  uint32 = 0x00000001
-	INFO_DISABLECTRLALTDEL             = 0x00000002
-	INFO_AUTOLOGON                     = 0x00000008
-	INFO_UNICODE                       = 0x00000010
-	INFO_MAXIMIZESHELL                 = 0x00000020
-	INFO_LOGONNOTIFY                   = 0x00000040
-	INFO_COMPRESSION                   = 0x00000080
-	INFO_ENABLEWINDOWSKEY              = 0x00000100
-	INFO_REMOTECONSOLEAUDIO            = 0x00002000
-	INFO_FORCE_ENCRYPTED_CS_PDU        = 0x00004000
-	INFO_RAIL                          = 0x00008000
-	INFO_LOGONERRORS                   = 0x00010000
-	INFO_MOUSE_HAS_WHEEL               = 0x00020000
-	INFO_PASSWORD_IS_SC_PIN            = 0x00040000
-	INFO_NOAUDIOPLAYBACK               = 0x00080000
-	INFO_USING_SAVED_CREDS             = 0x00100000
-	INFO_AUDIOCAPTURE                  = 0x00200000
-	INFO_VIDEO_DISABLE                 = 0x00400000
-	INFO_CompressionTypeMask           = 0x00001E00
+	INFO_DISABLECTRLALTDEL      uint32 = 0x00000002
+	INFO_AUTOLOGON              uint32 = 0x00000008
+	INFO_UNICODE                uint32 = 0x00000010
+	INFO_MAXIMIZESHELL          uint32 = 0x00000020
+	INFO_LOGONNOTIFY            uint32 = 0x00000040
+	INFO_COMPRESSION            uint32 = 0x00000080
+	INFO_ENABLEWINDOWSKEY       uint32 = 0x00000100
+	INFO_REMOTECONSOLEAUDIO     uint32 = 0x00002000
+	INFO_FORCE_ENCRYPTED_CS_PDU uint32 = 0x00004000
+	INFO_RAIL                   uint32 = 0x00008000
+	INFO_LOGONERRORS            uint32 = 0x00010000
+	INFO_MOUSE_HAS_WHEEL        uint32 = 0x00020000
+	INFO_PASSWORD_IS_SC_PIN     uint32 = 0x00040000
+	INFO_NOAUDIOPLAYBACK        uint32 = 0x00080000
+	INFO_USING_SAVED_CREDS      uint32 = 0x00100000
+	INFO_AUDIOCAPTURE           uint32 = 0x00200000
+	INFO_VIDEO_DISABLE          uint32 = 0x00400000
+	INFO_CompressionTypeMask    uint32 = 0x00001E00
 )
 
 const (
 	AF_INET  uint16 = 0x00002
-	AF_INET6        = 0x0017
+	AF_INET6 uint16 = 0x0017
 )
 
 const (
 	PERF_DISABLE_WALLPAPER          uint32 = 0x00000001
-	PERF_DISABLE_FULLWINDOWDRAG            = 0x00000002
-	PERF_DISABLE_MENUANIMATIONS            = 0x00000004
-	PERF_DISABLE_THEMING                   = 0x00000008
-	PERF_DISABLE_CURSOR_SHADOW             = 0x00000020
-	PERF_DISABLE_CURSORSETTINGS            = 0x00000040
-	PERF_ENABLE_FONT_SMOOTHING             = 0x00000080
-	PERF_ENABLE_DESKTOP_COMPOSITION        = 0x00000100
+	PERF_DISABLE_FULLWINDOWDRAG     uint32 = 0x00000002
+	PERF_DISABLE_MENUANIMATIONS     uint32 = 0x00000004
+	PERF_DISABLE_THEMING            uint32 = 0x00000008
+	PERF_DISABLE_CURSOR_SHADOW      uint32 = 0x00000020
+	PERF_DISABLE_CURSORSETTINGS     uint32 = 0x00000040
+	PERF_ENABLE_FONT_SMOOTHING      uint32 = 0x00000080
+	PERF_ENABLE_DESKTOP_COMPOSITION uint32 = 0x00000100
 )
 
 const (
@@ -152,21 +153,21 @@ func NewExtendedInfo(auto *ClientAutoReconnect) *RDPExtendedInfo {
 
 func (o *RDPExtendedInfo) Serialize() []byte {
 	buff := &bytes.Buffer{}
-	core.WriteUInt16LE(o.ClientAddressFamily, buff)
-	core.WriteUInt16LE(uint16(len(o.ClientAddress)), buff)
-	core.WriteBytes(o.ClientAddress, buff)
-	core.WriteUInt16LE(uint16(len(o.ClientDir)), buff)
-	core.WriteBytes(o.ClientDir, buff)
-	core.WriteBytes(o.ClientTimeZone, buff)
-	core.WriteUInt32LE(o.ClientSessionId, buff)
-	core.WriteUInt32LE(o.PerformanceFlags, buff)
+	core.BufferUInt16LE(o.ClientAddressFamily, buff)
+	core.BufferUInt16LE(uint16(len(o.ClientAddress)), buff)
+	core.BufferBytes(o.ClientAddress, buff)
+	core.BufferUInt16LE(uint16(len(o.ClientDir)), buff)
+	core.BufferBytes(o.ClientDir, buff)
+	core.BufferBytes(o.ClientTimeZone, buff)
+	core.BufferUInt32LE(o.ClientSessionId, buff)
+	core.BufferUInt32LE(o.PerformanceFlags, buff)
 
 	if o.AutoReconnect != nil {
-		core.WriteUInt16LE(o.AutoReconnect.CbAutoReconnectLen, buff)
-		core.WriteUInt32LE(o.AutoReconnect.CbLen, buff)
-		core.WriteUInt32LE(o.AutoReconnect.Version, buff)
-		core.WriteUInt32LE(o.AutoReconnect.LogonId, buff)
-		core.WriteBytes(o.AutoReconnect.SecVerifier, buff)
+		core.BufferUInt16LE(o.AutoReconnect.CbAutoReconnectLen, buff)
+		core.BufferUInt32LE(o.AutoReconnect.CbLen, buff)
+		core.BufferUInt32LE(o.AutoReconnect.Version, buff)
+		core.BufferUInt32LE(o.AutoReconnect.LogonId, buff)
+		core.BufferBytes(o.AutoReconnect.SecVerifier, buff)
 	}
 
 	return buff.Bytes()
@@ -213,20 +214,20 @@ func (o *RDPInfo) SetClientInfo() {
 
 func (o *RDPInfo) Serialize(hasExtended bool) []byte {
 	buff := &bytes.Buffer{}
-	core.WriteUInt32LE(o.CodePage, buff)                      // 0000000
-	core.WriteUInt32LE(o.Flag, buff)                          // 0530101
-	core.WriteUInt16LE(uint16(len(o.Domain)-2), buff)         // 001c
-	core.WriteUInt16LE(uint16(len(o.UserName)-2), buff)       // 0008
-	core.WriteUInt16LE(uint16(len(o.Password)-2), buff)       //000c
-	core.WriteUInt16LE(uint16(len(o.AlternateShell)-2), buff) //0000
-	core.WriteUInt16LE(uint16(len(o.WorkingDir)-2), buff)     //0000
-	core.WriteBytes(o.Domain, buff)
-	core.WriteBytes(o.UserName, buff)
-	core.WriteBytes(o.Password, buff)
-	core.WriteBytes(o.AlternateShell, buff)
-	core.WriteBytes(o.WorkingDir, buff)
+	core.BufferUInt32LE(o.CodePage, buff)                      // 0000000
+	core.BufferUInt32LE(o.Flag, buff)                          // 0530101
+	core.BufferUInt16LE(uint16(len(o.Domain)-2), buff)         // 001c
+	core.BufferUInt16LE(uint16(len(o.UserName)-2), buff)       // 0008
+	core.BufferUInt16LE(uint16(len(o.Password)-2), buff)       //000c
+	core.BufferUInt16LE(uint16(len(o.AlternateShell)-2), buff) //0000
+	core.BufferUInt16LE(uint16(len(o.WorkingDir)-2), buff)     //0000
+	core.BufferBytes(o.Domain, buff)
+	core.BufferBytes(o.UserName, buff)
+	core.BufferBytes(o.Password, buff)
+	core.BufferBytes(o.AlternateShell, buff)
+	core.BufferBytes(o.WorkingDir, buff)
 	if hasExtended {
-		core.WriteBytes(o.ExtendedInfo.Serialize(), buff)
+		core.BufferBytes(o.ExtendedInfo.Serialize(), buff)
 	}
 	return buff.Bytes()
 }
@@ -245,11 +246,10 @@ func readSecurityHeader(r io.Reader) *SecurityHeader {
 
 type SEC struct {
 	emission.Emitter
-	transport   core.Transport
-	info        *RDPInfo
-	machineName string
-	clientData  []any
-	serverData  []any
+	transport  core.Transport
+	info       *RDPInfo
+	clientData []any
+	serverData []any
 
 	// fastPathSender is the underlying transport (typically TPKT) that knows
 	// how to wrap a payload in a fast-path frame.  Set via SetFastPathSender
@@ -363,9 +363,9 @@ func (c *Client) SetClientAutoReconnect(id uint32, random []byte) {
 func (c *Client) SetAlternateShell(shell string) {
 	buff := &bytes.Buffer{}
 	for _, ch := range utf16.Encode([]rune(shell)) {
-		core.WriteUInt16LE(ch, buff)
+		core.BufferUInt16LE(ch, buff)
 	}
-	core.WriteUInt16LE(0, buff)
+	core.BufferUInt16LE(0, buff)
 	c.info.AlternateShell = buff.Bytes()
 	c.info.Flag |= INFO_RAIL
 }
@@ -373,27 +373,27 @@ func (c *Client) SetAlternateShell(shell string) {
 func (c *Client) SetUser(user string) {
 	buff := &bytes.Buffer{}
 	for _, ch := range utf16.Encode([]rune(user)) {
-		core.WriteUInt16LE(ch, buff)
+		core.BufferUInt16LE(ch, buff)
 	}
-	core.WriteUInt16LE(0, buff)
+	core.BufferUInt16LE(0, buff)
 	c.info.UserName = buff.Bytes()
 }
 
 func (c *Client) SetPwd(pwd string) {
 	buff := &bytes.Buffer{}
 	for _, ch := range utf16.Encode([]rune(pwd)) {
-		core.WriteUInt16LE(ch, buff)
+		core.BufferUInt16LE(ch, buff)
 	}
-	core.WriteUInt16LE(0, buff)
+	core.BufferUInt16LE(0, buff)
 	c.info.Password = buff.Bytes()
 }
 
 func (c *Client) SetDomain(domain string) {
 	buff := &bytes.Buffer{}
 	for _, ch := range utf16.Encode([]rune(domain)) {
-		core.WriteUInt16LE(ch, buff)
+		core.BufferUInt16LE(ch, buff)
 	}
-	core.WriteUInt16LE(0, buff)
+	core.BufferUInt16LE(0, buff)
 	c.info.Domain = buff.Bytes()
 }
 
@@ -422,9 +422,6 @@ func (c *Client) ClientNetworkData() *gcc.ClientNetworkData {
 	return c.clientData[2].(*gcc.ClientNetworkData)
 }
 
-func (c *Client) serverCoreData() *gcc.ServerCoreData {
-	return c.serverData[0].(*gcc.ServerCoreData)
-}
 func (c *Client) ServerSecurityData() *gcc.ServerSecurityData {
 	return c.serverData[1].(*gcc.ServerSecurityData)
 }
@@ -490,7 +487,9 @@ func masterSecret(secret, random1, random2 []byte) []byte {
 func (c *Client) sendInfoPkt() {
 	extended := c.ClientCoreData().RdpVersion >= gcc.RDP_VERSION_5_PLUS
 	slog.Debug("sendInfoPkt", "hasExtended", extended)
-	c.sendFlagged(INFO_PKT, c.info.Serialize(extended))
+	if _, err := c.sendFlagged(INFO_PKT, c.info.Serialize(extended)); err != nil {
+		c.Emit("error", err)
+	}
 }
 
 func (c *Client) recvLicenceInfo(channel string, s []byte) {
@@ -525,7 +524,7 @@ func (c *Client) recvLicenceInfo(channel string, s []byte) {
 		goto retry
 	default:
 		slog.Error("Not a valid license packet")
-		c.Emit("error", errors.New("Not a valid license packet"))
+		c.Emit("error", errors.New("not a valid license packet"))
 		return
 	}
 
@@ -536,12 +535,14 @@ connect:
 
 retry:
 	c.transport.Once("sec", c.recvLicenceInfo)
-	return
 }
 
 func (c *Client) sendClientNewLicenseRequest(data []byte) {
 	var req lic.ServerLicenseRequest
-	struc.Unpack(bytes.NewReader(data), &req)
+	if err := struc.Unpack(bytes.NewReader(data), &req); err != nil {
+		c.Emit("error", err)
+		return
+	}
 
 	var sc gcc.ServerCertificate
 	if c.ServerSecurityData().ServerCertificate.DwVersion != 0 {
@@ -550,7 +551,7 @@ func (c *Client) sendClientNewLicenseRequest(data []byte) {
 		rd := bytes.NewReader(req.ServerCertificate.BlobData)
 		err := sc.Unpack(rd)
 		if err != nil {
-			slog.Error("sendClientNewLicenseRequest", "err", err)
+			c.Emit("error", err)
 			return
 		}
 	}
@@ -571,10 +572,19 @@ func (c *Client) sendClientNewLicenseRequest(data []byte) {
 
 	buff := &bytes.Buffer{}
 
-	serverPubKey, _ := sc.CertData.GetPublicKey()
-	ret, err := rsa.EncryptPKCS1v15(rand.Reader, serverPubKey, core.Reverse(preMasterSecret))
+	serverPubKey, err := sc.CertData.GetPublicKey()
 	if err != nil {
-		slog.Error("sendClientNewLicenseRequest", "err", err)
+		c.Emit("error", err)
+		return
+	}
+	// Keep the imported X.509 licensing encoding; OAEP changes the wire format.
+	// MS-RDPELE 5.1.1.1 requires RSA, but does not specify PKCS #1 v1.5 padding.
+	// This narrow compatibility retention is not a claim that v1.5 is required
+	// by that specification; peer interoperability remains a Windows runtime gate.
+	ret, err := rsa.EncryptPKCS1v15(rand.Reader, serverPubKey, core.Reverse(preMasterSecret)) //nolint:staticcheck // SA1019: preserve this upstream licensing branch during W0 characterization.
+	if err != nil {
+		c.Emit("error", err)
+		return
 	}
 
 	buff.Write(core.Reverse(ret))
@@ -600,15 +610,21 @@ func (c *Client) sendClientNewLicenseRequest(data []byte) {
 	buff.Reset()
 	err = struc.Pack(buff, message)
 	if err != nil {
-		slog.Error("sendClientNewLicenseRequest", "err", err)
+		c.Emit("error", err)
+		return
 	}
 
-	c.sendFlagged(LICENSE_PKT, buff.Bytes())
+	if _, err := c.sendFlagged(LICENSE_PKT, buff.Bytes()); err != nil {
+		c.Emit("error", err)
+	}
 }
 
 func (c *Client) sendClientChallengeResponse(data []byte) {
 	var pc lic.ServerPlatformChallenge
-	struc.Unpack(bytes.NewReader(data), &pc)
+	if err := struc.Unpack(bytes.NewReader(data), &pc); err != nil {
+		c.Emit("error", err)
+		return
+	}
 
 	serverEncryptedChallenge := pc.EncryptedPlatformChallenge.BlobData
 	//decrypt server challenge
@@ -641,8 +657,13 @@ func (c *Client) sendClientChallengeResponse(data []byte) {
 	message.MACData = macData(c.licenseMacSaltKey, b.Bytes())[:16]
 
 	b.Reset()
-	struc.Pack(b, message)
-	c.sendFlagged(LICENSE_PKT, b.Bytes())
+	if err := struc.Pack(b, message); err != nil {
+		c.Emit("error", err)
+		return
+	}
+	if _, err := c.sendFlagged(LICENSE_PKT, b.Bytes()); err != nil {
+		c.Emit("error", err)
+	}
 }
 
 func (c *Client) recvData(channel string, data []byte) {

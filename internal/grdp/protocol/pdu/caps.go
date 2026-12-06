@@ -3,47 +3,47 @@ package pdu
 import (
 	"bytes"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 
-	"github.com/lunixbochs/struc"
 	"remote-any-mcp/internal/grdp/core"
 	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
+
+	"github.com/lunixbochs/struc"
 )
 
 type CapsType uint16
 
 const (
 	CAPSTYPE_GENERAL                 CapsType = 0x0001
-	CAPSTYPE_BITMAP                           = 0x0002
-	CAPSTYPE_ORDER                            = 0x0003
-	CAPSTYPE_BITMAPCACHE                      = 0x0004
-	CAPSTYPE_CONTROL                          = 0x0005
-	CAPSTYPE_ACTIVATION                       = 0x0007
-	CAPSTYPE_POINTER                          = 0x0008
-	CAPSTYPE_SHARE                            = 0x0009
-	CAPSTYPE_COLORCACHE                       = 0x000A
-	CAPSTYPE_SOUND                            = 0x000C
-	CAPSTYPE_INPUT                            = 0x000D
-	CAPSTYPE_FONT                             = 0x000E
-	CAPSTYPE_BRUSH                            = 0x000F
-	CAPSTYPE_GLYPHCACHE                       = 0x0010
-	CAPSTYPE_OFFSCREENCACHE                   = 0x0011
-	CAPSTYPE_BITMAPCACHE_HOSTSUPPORT          = 0x0012
-	CAPSTYPE_BITMAPCACHE_REV2                 = 0x0013
-	CAPSTYPE_VIRTUALCHANNEL                   = 0x0014
-	CAPSTYPE_DRAWNINEGRIDCACHE                = 0x0015
-	CAPSTYPE_DRAWGDIPLUS                      = 0x0016
-	CAPSTYPE_RAIL                             = 0x0017
-	CAPSTYPE_WINDOW                           = 0x0018
-	CAPSETTYPE_COMPDESK                       = 0x0019
-	CAPSETTYPE_MULTIFRAGMENTUPDATE            = 0x001A
-	CAPSETTYPE_LARGE_POINTER                  = 0x001B
-	CAPSETTYPE_SURFACE_COMMANDS               = 0x001C
-	CAPSETTYPE_BITMAP_CODECS                  = 0x001D
-	CAPSSETTYPE_FRAME_ACKNOWLEDGE             = 0x001E
+	CAPSTYPE_BITMAP                  CapsType = 0x0002
+	CAPSTYPE_ORDER                   CapsType = 0x0003
+	CAPSTYPE_BITMAPCACHE             CapsType = 0x0004
+	CAPSTYPE_CONTROL                 CapsType = 0x0005
+	CAPSTYPE_ACTIVATION              CapsType = 0x0007
+	CAPSTYPE_POINTER                 CapsType = 0x0008
+	CAPSTYPE_SHARE                   CapsType = 0x0009
+	CAPSTYPE_COLORCACHE              CapsType = 0x000A
+	CAPSTYPE_SOUND                   CapsType = 0x000C
+	CAPSTYPE_INPUT                   CapsType = 0x000D
+	CAPSTYPE_FONT                    CapsType = 0x000E
+	CAPSTYPE_BRUSH                   CapsType = 0x000F
+	CAPSTYPE_GLYPHCACHE              CapsType = 0x0010
+	CAPSTYPE_OFFSCREENCACHE          CapsType = 0x0011
+	CAPSTYPE_BITMAPCACHE_HOSTSUPPORT CapsType = 0x0012
+	CAPSTYPE_BITMAPCACHE_REV2        CapsType = 0x0013
+	CAPSTYPE_VIRTUALCHANNEL          CapsType = 0x0014
+	CAPSTYPE_DRAWNINEGRIDCACHE       CapsType = 0x0015
+	CAPSTYPE_DRAWGDIPLUS             CapsType = 0x0016
+	CAPSTYPE_RAIL                    CapsType = 0x0017
+	CAPSTYPE_WINDOW                  CapsType = 0x0018
+	CAPSETTYPE_COMPDESK              CapsType = 0x0019
+	CAPSETTYPE_MULTIFRAGMENTUPDATE   CapsType = 0x001A
+	CAPSETTYPE_LARGE_POINTER         CapsType = 0x001B
+	CAPSETTYPE_SURFACE_COMMANDS      CapsType = 0x001C
+	CAPSETTYPE_BITMAP_CODECS         CapsType = 0x001D
+	CAPSSETTYPE_FRAME_ACKNOWLEDGE    CapsType = 0x001E
 )
 
 func (c CapsType) String() string {
@@ -113,46 +113,46 @@ type MajorType uint16
 
 const (
 	OSMAJORTYPE_UNSPECIFIED MajorType = 0x0000
-	OSMAJORTYPE_WINDOWS               = 0x0001
-	OSMAJORTYPE_OS2                   = 0x0002
-	OSMAJORTYPE_MACINTOSH             = 0x0003
-	OSMAJORTYPE_UNIX                  = 0x0004
-	OSMAJORTYPE_IOS                   = 0x0005
-	OSMAJORTYPE_OSX                   = 0x0006
-	OSMAJORTYPE_ANDROID               = 0x0007
+	OSMAJORTYPE_WINDOWS     MajorType = 0x0001
+	OSMAJORTYPE_OS2         MajorType = 0x0002
+	OSMAJORTYPE_MACINTOSH   MajorType = 0x0003
+	OSMAJORTYPE_UNIX        MajorType = 0x0004
+	OSMAJORTYPE_IOS         MajorType = 0x0005
+	OSMAJORTYPE_OSX         MajorType = 0x0006
+	OSMAJORTYPE_ANDROID     MajorType = 0x0007
 )
 
 type MinorType uint16
 
 const (
 	OSMINORTYPE_UNSPECIFIED    MinorType = 0x0000
-	OSMINORTYPE_WINDOWS_31X              = 0x0001
-	OSMINORTYPE_WINDOWS_95               = 0x0002
-	OSMINORTYPE_WINDOWS_NT               = 0x0003
-	OSMINORTYPE_OS2_V21                  = 0x0004
-	OSMINORTYPE_POWER_PC                 = 0x0005
-	OSMINORTYPE_MACINTOSH                = 0x0006
-	OSMINORTYPE_NATIVE_XSERVER           = 0x0007
-	OSMINORTYPE_PSEUDO_XSERVER           = 0x0008
-	OSMINORTYPE_WINDOWS_RT               = 0x0009
+	OSMINORTYPE_WINDOWS_31X    MinorType = 0x0001
+	OSMINORTYPE_WINDOWS_95     MinorType = 0x0002
+	OSMINORTYPE_WINDOWS_NT     MinorType = 0x0003
+	OSMINORTYPE_OS2_V21        MinorType = 0x0004
+	OSMINORTYPE_POWER_PC       MinorType = 0x0005
+	OSMINORTYPE_MACINTOSH      MinorType = 0x0006
+	OSMINORTYPE_NATIVE_XSERVER MinorType = 0x0007
+	OSMINORTYPE_PSEUDO_XSERVER MinorType = 0x0008
+	OSMINORTYPE_WINDOWS_RT     MinorType = 0x0009
 )
 
 const (
 	FASTPATH_OUTPUT_SUPPORTED  uint16 = 0x0001
-	NO_BITMAP_COMPRESSION_HDR         = 0x0400
-	LONG_CREDENTIALS_SUPPORTED        = 0x0004
-	AUTORECONNECT_SUPPORTED           = 0x0008
-	ENC_SALTED_CHECKSUM               = 0x0010
+	NO_BITMAP_COMPRESSION_HDR  uint16 = 0x0400
+	LONG_CREDENTIALS_SUPPORTED uint16 = 0x0004
+	AUTORECONNECT_SUPPORTED    uint16 = 0x0008
+	ENC_SALTED_CHECKSUM        uint16 = 0x0010
 )
 
 type OrderFlag uint16
 
 const (
 	NEGOTIATEORDERSUPPORT   OrderFlag = 0x0002
-	ZEROBOUNDSDELTASSUPPORT           = 0x0008
-	COLORINDEXSUPPORT                 = 0x0020
-	SOLIDPATTERNBRUSHONLY             = 0x0040
-	ORDERFLAGS_EXTRA_FLAGS            = 0x0080
+	ZEROBOUNDSDELTASSUPPORT OrderFlag = 0x0008
+	COLORINDEXSUPPORT       OrderFlag = 0x0020
+	SOLIDPATTERNBRUSHONLY   OrderFlag = 0x0040
+	ORDERFLAGS_EXTRA_FLAGS  OrderFlag = 0x0080
 )
 
 /**
@@ -162,33 +162,33 @@ type Order uint8
 
 const (
 	TS_NEG_DSTBLT_INDEX             Order = 0x00
-	TS_NEG_PATBLT_INDEX                   = 0x01
-	TS_NEG_SCRBLT_INDEX                   = 0x02
-	TS_NEG_MEMBLT_INDEX                   = 0x03
-	TS_NEG_MEM3BLT_INDEX                  = 0x04
-	TS_NEG_DRAWNINEGRID_INDEX             = 0x07
-	TS_NEG_LINETO_INDEX                   = 0x08
-	TS_NEG_MULTI_DRAWNINEGRID_INDEX       = 0x09
-	TS_NEG_SAVEBITMAP_INDEX               = 0x0B
-	TS_NEG_MULTIDSTBLT_INDEX              = 0x0F
-	TS_NEG_MULTIPATBLT_INDEX              = 0x10
-	TS_NEG_MULTISCRBLT_INDEX              = 0x11
-	TS_NEG_MULTIOPAQUERECT_INDEX          = 0x12
-	TS_NEG_FAST_INDEX_INDEX               = 0x13
-	TS_NEG_POLYGON_SC_INDEX               = 0x14
-	TS_NEG_POLYGON_CB_INDEX               = 0x15
-	TS_NEG_POLYLINE_INDEX                 = 0x16
-	TS_NEG_FAST_GLYPH_INDEX               = 0x18
-	TS_NEG_ELLIPSE_SC_INDEX               = 0x19
-	TS_NEG_ELLIPSE_CB_INDEX               = 0x1A
-	TS_NEG_GLYPH_INDEX_INDEX              = 0x1B
+	TS_NEG_PATBLT_INDEX             Order = 0x01
+	TS_NEG_SCRBLT_INDEX             Order = 0x02
+	TS_NEG_MEMBLT_INDEX             Order = 0x03
+	TS_NEG_MEM3BLT_INDEX            Order = 0x04
+	TS_NEG_DRAWNINEGRID_INDEX       Order = 0x07
+	TS_NEG_LINETO_INDEX             Order = 0x08
+	TS_NEG_MULTI_DRAWNINEGRID_INDEX Order = 0x09
+	TS_NEG_SAVEBITMAP_INDEX         Order = 0x0B
+	TS_NEG_MULTIDSTBLT_INDEX        Order = 0x0F
+	TS_NEG_MULTIPATBLT_INDEX        Order = 0x10
+	TS_NEG_MULTISCRBLT_INDEX        Order = 0x11
+	TS_NEG_MULTIOPAQUERECT_INDEX    Order = 0x12
+	TS_NEG_FAST_INDEX_INDEX         Order = 0x13
+	TS_NEG_POLYGON_SC_INDEX         Order = 0x14
+	TS_NEG_POLYGON_CB_INDEX         Order = 0x15
+	TS_NEG_POLYLINE_INDEX           Order = 0x16
+	TS_NEG_FAST_GLYPH_INDEX         Order = 0x18
+	TS_NEG_ELLIPSE_SC_INDEX         Order = 0x19
+	TS_NEG_ELLIPSE_CB_INDEX         Order = 0x1A
+	TS_NEG_GLYPH_INDEX_INDEX        Order = 0x1B
 )
 
 type OrderEx uint16
 
 const (
 	ORDERFLAGS_EX_CACHE_BITMAP_REV3_SUPPORT   OrderEx = 0x0002
-	ORDERFLAGS_EX_ALTSEC_FRAME_MARKER_SUPPORT         = 0x0004
+	ORDERFLAGS_EX_ALTSEC_FRAME_MARKER_SUPPORT OrderEx = 0x0004
 )
 
 /**
@@ -197,13 +197,13 @@ const (
 
 const (
 	INPUT_FLAG_SCANCODES       uint16 = 0x0001
-	INPUT_FLAG_MOUSEX                 = 0x0004
-	INPUT_FLAG_FASTPATH_INPUT         = 0x0008
-	INPUT_FLAG_UNICODE                = 0x0010
-	INPUT_FLAG_FASTPATH_INPUT2        = 0x0020
-	INPUT_FLAG_UNUSED1                = 0x0040
-	INPUT_FLAG_UNUSED2                = 0x0080
-	INPUT_FLAG_MOUSE_HWHEEL           = 0x0100
+	INPUT_FLAG_MOUSEX          uint16 = 0x0004
+	INPUT_FLAG_FASTPATH_INPUT  uint16 = 0x0008
+	INPUT_FLAG_UNICODE         uint16 = 0x0010
+	INPUT_FLAG_FASTPATH_INPUT2 uint16 = 0x0020
+	INPUT_FLAG_UNUSED1         uint16 = 0x0040
+	INPUT_FLAG_UNUSED2         uint16 = 0x0080
+	INPUT_FLAG_MOUSE_HWHEEL    uint16 = 0x0100
 )
 
 /**
@@ -213,8 +213,8 @@ type BrushSupport uint32
 
 const (
 	BRUSH_DEFAULT    BrushSupport = 0x00000000
-	BRUSH_COLOR_8x8               = 0x00000001
-	BRUSH_COLOR_FULL              = 0x00000002
+	BRUSH_COLOR_8x8  BrushSupport = 0x00000001
+	BRUSH_COLOR_FULL BrushSupport = 0x00000002
 )
 
 /**
@@ -224,9 +224,9 @@ type GlyphSupport uint16
 
 const (
 	GLYPH_SUPPORT_NONE    GlyphSupport = 0x0000
-	GLYPH_SUPPORT_PARTIAL              = 0x0001
-	GLYPH_SUPPORT_FULL                 = 0x0002
-	GLYPH_SUPPORT_ENCODE               = 0x0003
+	GLYPH_SUPPORT_PARTIAL GlyphSupport = 0x0001
+	GLYPH_SUPPORT_FULL    GlyphSupport = 0x0002
+	GLYPH_SUPPORT_ENCODE  GlyphSupport = 0x0003
 )
 
 /**
@@ -236,7 +236,7 @@ type OffscreenSupportLevel uint32
 
 const (
 	OSL_FALSE OffscreenSupportLevel = 0x00000000
-	OSL_TRUE                        = 0x00000001
+	OSL_TRUE  OffscreenSupportLevel = 0x00000001
 )
 
 /**
@@ -246,15 +246,15 @@ type VirtualChannelCompressionFlag uint32
 
 const (
 	VCCAPS_NO_COMPR    VirtualChannelCompressionFlag = 0x00000000
-	VCCAPS_COMPR_SC                                  = 0x00000001
-	VCCAPS_COMPR_CS_8K                               = 0x00000002
+	VCCAPS_COMPR_SC    VirtualChannelCompressionFlag = 0x00000001
+	VCCAPS_COMPR_CS_8K VirtualChannelCompressionFlag = 0x00000002
 )
 
 type SoundFlag uint16
 
 const (
 	SOUND_NONE       SoundFlag = 0x0000
-	SOUND_BEEPS_FLAG           = 0x0001
+	SOUND_BEEPS_FLAG SoundFlag = 0x0001
 )
 
 type RailsupportLevel uint32
@@ -755,7 +755,7 @@ func readCapability(r io.Reader) (Capability, error) {
 		return nil, err
 	}
 	if int(capLen)-4 <= 0 {
-		return nil, errors.New(fmt.Sprintf("Capability length expected %d", capLen))
+		return nil, fmt.Errorf("Capability length expected %d", capLen)
 	}
 
 	capBytes, err := core.ReadBytes(int(capLen)-4, r)
@@ -824,7 +824,7 @@ func readCapability(r io.Reader) (Capability, error) {
 	case CAPSSETTYPE_FRAME_ACKNOWLEDGE:
 		c = &FrameAcknowledgeCapability{}
 	default:
-		err := errors.New(fmt.Sprintf("unsupported Capability type 0x%04x", capType))
+		err := fmt.Errorf("unsupported Capability type 0x%04x", capType)
 		slog.Error("readCapability", "err", err)
 		return nil, err
 	}

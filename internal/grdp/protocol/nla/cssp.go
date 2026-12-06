@@ -43,7 +43,7 @@ type TSSmartCardCreds struct {
 	DomainHint string            `asn1:"explicit,tag:3"`
 }
 
-func EncodeDERTRequest(msgs []Message, authInfo []byte, pubKeyAuth []byte) []byte {
+func EncodeDERTRequest(msgs []Message, authInfo []byte, pubKeyAuth []byte) ([]byte, error) {
 	req := TSRequest{
 		Version: 2,
 	}
@@ -53,7 +53,11 @@ func EncodeDERTRequest(msgs []Message, authInfo []byte, pubKeyAuth []byte) []byt
 	}
 
 	for _, msg := range msgs {
-		token := NegoToken{msg.Serialize()}
+		data, err := msg.Serialize()
+		if err != nil {
+			return nil, err
+		}
+		token := NegoToken{data}
 		req.NegoTokens = append(req.NegoTokens, token)
 	}
 
@@ -65,11 +69,7 @@ func EncodeDERTRequest(msgs []Message, authInfo []byte, pubKeyAuth []byte) []byt
 		req.PubKeyAuth = pubKeyAuth
 	}
 
-	result, err := asn1.Marshal(req)
-	if err != nil {
-		slog.Error("EncodeDERTRequest", "err", err)
-	}
-	return result
+	return asn1.Marshal(req)
 }
 
 func DecodeDERTRequest(s []byte) (*TSRequest, error) {

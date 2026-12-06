@@ -148,15 +148,15 @@ func (h *CliprdrHandler) processClipCaps(body []byte) {
 func (h *CliprdrHandler) sendClipCaps() {
 	b := &bytes.Buffer{}
 	// General capability set: type(2) + length(2) + version(4) + flags(4)
-	binary.Write(b, binary.LittleEndian, uint16(CB_CAPSTYPE_GENERAL))
-	binary.Write(b, binary.LittleEndian, uint16(12))
-	binary.Write(b, binary.LittleEndian, uint32(CB_CAPS_VERSION_2))
-	binary.Write(b, binary.LittleEndian, uint32(CB_USE_LONG_FORMAT_NAMES))
+	core.BufferUInt16LE(CB_CAPSTYPE_GENERAL, b)
+	core.BufferUInt16LE(12, b)
+	core.BufferUInt32LE(CB_CAPS_VERSION_2, b)
+	core.BufferUInt32LE(CB_USE_LONG_FORMAT_NAMES, b)
 
 	// cCapabilitySets(2) + pad1(2) + capabilitySet
 	body := &bytes.Buffer{}
-	binary.Write(body, binary.LittleEndian, uint16(1))
-	binary.Write(body, binary.LittleEndian, uint16(0))
+	core.BufferUInt16LE(1, body)
+	core.BufferUInt16LE(0, body)
 	body.Write(b.Bytes())
 
 	h.sendPDU(CB_CLIP_CAPS, 0, body.Bytes())
@@ -183,11 +183,11 @@ func (h *CliprdrHandler) sendFormatList() {
 	b := &bytes.Buffer{}
 	if h.useLongFormatNames {
 		// Long Format Name: formatId(4) + wszFormatName(null-terminated UTF-16LE)
-		binary.Write(b, binary.LittleEndian, uint32(CF_UNICODETEXT))
+		core.BufferUInt32LE(CF_UNICODETEXT, b)
 		b.Write([]byte{0, 0}) // empty name = standard format
 	} else {
 		// Short Format Name: formatId(4) + formatName[32]
-		binary.Write(b, binary.LittleEndian, uint32(CF_UNICODETEXT))
+		core.BufferUInt32LE(CF_UNICODETEXT, b)
 		b.Write(make([]byte, 32))
 	}
 	h.sendPDU(CB_FORMAT_LIST, 0, b.Bytes())

@@ -318,7 +318,9 @@ func (d *Drive) onDeviceReply(r *reader) error {
 
 func (d *Drive) closeAllLocked() {
 	for id, f := range d.files {
-		f.close()
+		if err := f.close(); err != nil {
+			slog.Warn("rdpdr: closing file failed", "err", err)
+		}
 		delete(d.files, id)
 	}
 }
@@ -958,7 +960,11 @@ func (d *Drive) list(query string) ([]listedEntry, ntStatus) {
 		}
 		return nil, statusFor(err)
 	}
-	defer h.Close()
+	defer func() {
+		if err := h.Close(); err != nil {
+			slog.Warn("rdpdr: closing directory failed", "err", err)
+		}
+	}()
 	dirEntries, err := h.ReadDir(-1)
 	if err != nil {
 		return nil, statusFor(err)

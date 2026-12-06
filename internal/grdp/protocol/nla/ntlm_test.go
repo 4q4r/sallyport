@@ -9,16 +9,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lunixbochs/struc"
 	"remote-any-mcp/internal/grdp/core"
 	"remote-any-mcp/internal/grdp/protocol/nla"
+
+	"github.com/lunixbochs/struc"
 )
 
 func TestNewNegotiateMessage(t *testing.T) {
 	ntlm := nla.NewNTLMv2("", "", "")
 	negoMsg := ntlm.GetNegotiateMessage()
 	buff := &bytes.Buffer{}
-	struc.Pack(buff, negoMsg)
+	if err := struc.Pack(buff, negoMsg); err != nil {
+		t.Fatal(err)
+	}
 
 	result := hex.EncodeToString(buff.Bytes())
 	expected := "4e544c4d53535000010000003582086000000000000000000000000000000000"

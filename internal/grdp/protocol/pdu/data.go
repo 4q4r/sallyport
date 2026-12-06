@@ -8,8 +8,9 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/lunixbochs/struc"
 	"remote-any-mcp/internal/grdp/core"
+
+	"github.com/lunixbochs/struc"
 )
 
 // capBuffPool pools bytes.Buffer instances used to serialize individual
@@ -23,11 +24,11 @@ var capBuffPool = sync.Pool{
 // decodeNSCodec. The planes are local to the decode call and released before
 // the function returns, so pool re-use is safe.
 var nscPlaneBufPool = sync.Pool{
-	New: func() any { return []byte(nil) },
+	New: func() any { return new([]byte) },
 }
 
 func acquireNSCPlaneBuf(size int) []byte {
-	b := nscPlaneBufPool.Get().([]byte)
+	b := *nscPlaneBufPool.Get().(*[]byte)
 	if cap(b) >= size {
 		return b[:size]
 	}
@@ -36,7 +37,8 @@ func acquireNSCPlaneBuf(size int) []byte {
 
 func releaseNSCPlaneBuf(b []byte) {
 	if b != nil {
-		nscPlaneBufPool.Put(b[:cap(b)])
+		b = b[:cap(b)]
+		nscPlaneBufPool.Put(&b)
 	}
 }
 
@@ -249,7 +251,7 @@ func NewShareDataHeader(size int, type2 uint8, shareId uint32) *ShareDataHeader 
 
 type PDUMessage interface {
 	Type() uint16
-	Serialize() []byte
+	Serialize() ([]byte, error)
 }
 
 type DemandActivePDU struct {
@@ -267,26 +269,28 @@ func (d *DemandActivePDU) Type() uint16 {
 	return PDUTYPE_DEMANDACTIVEPDU
 }
 
-func (d *DemandActivePDU) Serialize() []byte {
+func (d *DemandActivePDU) Serialize() ([]byte, error) {
 	buff := &bytes.Buffer{}
-	core.WriteUInt32LE(d.SharedId, buff)
-	core.WriteUInt16LE(d.LengthSourceDescriptor, buff)
-	core.WriteUInt16LE(d.LengthCombinedCapabilities, buff)
-	core.WriteBytes([]byte(d.SourceDescriptor), buff)
-	core.WriteUInt16LE(uint16(len(d.CapabilitySets)), buff)
-	core.WriteUInt16LE(d.Pad2Octets, buff)
+	core.BufferUInt32LE(d.SharedId, buff)
+	core.BufferUInt16LE(d.LengthSourceDescriptor, buff)
+	core.BufferUInt16LE(d.LengthCombinedCapabilities, buff)
+	core.BufferBytes([]byte(d.SourceDescriptor), buff)
+	core.BufferUInt16LE(uint16(len(d.CapabilitySets)), buff)
+	core.BufferUInt16LE(d.Pad2Octets, buff)
 	capBuff := capBuffPool.Get().(*bytes.Buffer)
+	defer capBuffPool.Put(capBuff)
 	for _, cap := range d.CapabilitySets {
-		core.WriteUInt16LE(uint16(cap.Type()), buff)
+		core.BufferUInt16LE(uint16(cap.Type()), buff)
 		capBuff.Reset()
-		struc.Pack(capBuff, cap)
+		if err := struc.Pack(capBuff, cap); err != nil {
+			return nil, err
+		}
 		capBytes := capBuff.Bytes()
-		core.WriteUInt16LE(uint16(len(capBytes)+4), buff)
-		core.WriteBytes(capBytes, buff)
+		core.BufferUInt16LE(uint16(len(capBytes)+4), buff)
+		core.BufferBytes(capBytes, buff)
 	}
-	capBuffPool.Put(capBuff)
-	core.WriteUInt32LE(d.SessionId, buff)
-	return buff.Bytes()
+	core.BufferUInt32LE(d.SessionId, buff)
+	return buff.Bytes(), nil
 }
 
 func readDemandActivePDU(r io.Reader) (*DemandActivePDU, error) {
@@ -297,14 +301,26 @@ func readDemandActivePDU(r io.Reader) (*DemandActivePDU, error) {
 		return nil, err
 	}
 	d.LengthSourceDescriptor, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	d.LengthCombinedCapabilities, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	sourceDescriptorBytes, err := core.ReadBytes(int(d.LengthSourceDescriptor), r)
 	if err != nil {
 		return nil, err
 	}
 	d.SourceDescriptor = sourceDescriptorBytes
 	d.NumberCapabilities, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	d.Pad2Octets, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	d.CapabilitySets = make([]Capability, 0, d.NumberCapabilities)
 	for i := 0; i < int(d.NumberCapabilities); i++ {
 		c, err := readCapability(r)
@@ -337,31 +353,33 @@ func (*ConfirmActivePDU) Type() uint16 {
 	return PDUTYPE_CONFIRMACTIVEPDU
 }
 
-func (c *ConfirmActivePDU) Serialize() []byte {
+func (c *ConfirmActivePDU) Serialize() ([]byte, error) {
 	buff := &bytes.Buffer{}
-	core.WriteUInt32LE(c.SharedId, buff)
-	core.WriteUInt16LE(c.OriginatorId, buff)
-	core.WriteUInt16LE(uint16(len(c.SourceDescriptor)), buff)
+	core.BufferUInt32LE(c.SharedId, buff)
+	core.BufferUInt16LE(c.OriginatorId, buff)
+	core.BufferUInt16LE(uint16(len(c.SourceDescriptor)), buff)
 
 	capsBuff := &bytes.Buffer{}
 	capBuff := capBuffPool.Get().(*bytes.Buffer)
+	defer capBuffPool.Put(capBuff)
 	for _, capa := range c.CapabilitySets {
-		core.WriteUInt16LE(uint16(capa.Type()), capsBuff)
+		core.BufferUInt16LE(uint16(capa.Type()), capsBuff)
 		capBuff.Reset()
-		struc.Pack(capBuff, capa)
+		if err := struc.Pack(capBuff, capa); err != nil {
+			return nil, err
+		}
 		capBytes := capBuff.Bytes()
-		core.WriteUInt16LE(uint16(len(capBytes)+4), capsBuff)
-		core.WriteBytes(capBytes, capsBuff)
+		core.BufferUInt16LE(uint16(len(capBytes)+4), capsBuff)
+		core.BufferBytes(capBytes, capsBuff)
 	}
-	capBuffPool.Put(capBuff)
 	capsBytes := capsBuff.Bytes()
 
-	core.WriteUInt16LE(uint16(2+2+len(capsBytes)), buff)
-	core.WriteBytes(c.SourceDescriptor, buff)
-	core.WriteUInt16LE(c.NumberCapabilities, buff)
-	core.WriteUInt16LE(c.Pad2Octets, buff)
-	core.WriteBytes(capsBytes, buff)
-	return buff.Bytes()
+	core.BufferUInt16LE(uint16(2+2+len(capsBytes)), buff)
+	core.BufferBytes(c.SourceDescriptor, buff)
+	core.BufferUInt16LE(c.NumberCapabilities, buff)
+	core.BufferUInt16LE(c.Pad2Octets, buff)
+	core.BufferBytes(capsBytes, buff)
+	return buff.Bytes(), nil
 }
 
 // 9401 => share control header
@@ -404,8 +422,17 @@ func readConfirmActivePDU(r io.Reader) (*ConfirmActivePDU, error) {
 		return nil, err
 	}
 	p.OriginatorId, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	p.LengthSourceDescriptor, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	p.LengthCombinedCapabilities, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 
 	sourceDescriptorBytes, err := core.ReadBytes(int(p.LengthSourceDescriptor), r)
 	if err != nil {
@@ -413,7 +440,13 @@ func readConfirmActivePDU(r io.Reader) (*ConfirmActivePDU, error) {
 	}
 	p.SourceDescriptor = sourceDescriptorBytes
 	p.NumberCapabilities, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	p.Pad2Octets, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 
 	p.CapabilitySets = make([]Capability, 0, p.NumberCapabilities)
 	for i := 0; i < int(p.NumberCapabilities); i++ {
@@ -438,10 +471,12 @@ func (*DeactiveAllPDU) Type() uint16 {
 	return PDUTYPE_DEACTIVATEALLPDU
 }
 
-func (d *DeactiveAllPDU) Serialize() []byte {
+func (d *DeactiveAllPDU) Serialize() ([]byte, error) {
 	buff := &bytes.Buffer{}
-	struc.Pack(buff, d)
-	return buff.Bytes()
+	if err := struc.Pack(buff, d); err != nil {
+		return nil, err
+	}
+	return buff.Bytes(), nil
 }
 
 func readDeactiveAllPDU(r io.Reader) (*DeactiveAllPDU, error) {
@@ -471,8 +506,8 @@ func (*ServerRedirectionPDU) Type() uint16 {
 	return PDUTYPE_SERVER_REDIR_PKT
 }
 
-func (d *ServerRedirectionPDU) Serialize() []byte {
-	return nil
+func (d *ServerRedirectionPDU) Serialize() ([]byte, error) {
+	return nil, errors.New("server redirection is receive-only")
 }
 
 func readServerRedirectionPDU(r io.Reader) (*ServerRedirectionPDU, error) {
@@ -536,25 +571,26 @@ func (*DataPDU) Type() uint16 {
 	return PDUTYPE_DATAPDU
 }
 
-func (d *DataPDU) Serialize() []byte {
+func (d *DataPDU) Serialize() ([]byte, error) {
 	buff := &bytes.Buffer{}
-	struc.Pack(buff, d.Header)
-	struc.Pack(buff, d.Data)
-	return buff.Bytes()
+	if err := struc.Pack(buff, d.Header); err != nil {
+		return nil, err
+	}
+	if err := struc.Pack(buff, d.Data); err != nil {
+		return nil, err
+	}
+	return buff.Bytes(), nil
 }
 
-func NewDataPDU(data DataPDUData, shareId uint32) *DataPDU {
+func NewDataPDU(data DataPDUData, shareId uint32) (*DataPDU, error) {
 	dataLen, err := struc.Sizeof(data)
 	if err != nil {
-		// Fallback: pack to measure length
-		dataBuff := &bytes.Buffer{}
-		struc.Pack(dataBuff, data)
-		dataLen = dataBuff.Len()
+		return nil, err
 	}
 	return &DataPDU{
 		Header: NewShareDataHeader(dataLen, data.Type2(), shareId),
 		Data:   data,
-	}
+	}, nil
 }
 
 func readDataPDU(r io.Reader) (*DataPDU, error) {
@@ -600,7 +636,7 @@ func readDataPDU(r io.Reader) (*DataPDU, error) {
 		d = &SetKeyboardIndicatorsDataPDU{}
 
 	default:
-		err = fmt.Errorf("Unknown data pdu type2 0x%02x", header.PDUType2)
+		err = fmt.Errorf("unknown data pdu type2 0x%02x", header.PDUType2)
 		slog.Error("readDataPDU", "err", err)
 		return nil, err
 	}
@@ -634,6 +670,9 @@ func (*UpdateDataPDU) Type2() uint8 {
 func (d *UpdateDataPDU) Unpack(r io.Reader) (err error) {
 	//slow path update
 	d.UpdateType, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
 	slog.Debug("FastPathUpdate", "type", d.UpdateType)
 	var p UpdateData
 	switch d.UpdateType {
@@ -650,7 +689,7 @@ func (d *UpdateDataPDU) Unpack(r io.Reader) (err error) {
 			return err
 		}
 	} else {
-		return fmt.Errorf("Unsupport slow update type 0x%x", d.UpdateType)
+		return fmt.Errorf("unsupported slow update type 0x%x", d.UpdateType)
 	}
 
 	d.Udata = p
@@ -700,8 +739,8 @@ func (d *PointerDataPDU) Unpack(r io.Reader) error {
 	return nil
 }
 
-func (d *PointerDataPDU) Serialize() []byte {
-	return nil
+func (d *PointerDataPDU) Serialize() ([]byte, error) {
+	return nil, errors.New("pointer data serialization is not supported")
 }
 
 type BitmapUpdateDataPDU struct {
@@ -715,29 +754,74 @@ func (*BitmapUpdateDataPDU) FastPathUpdateType() uint8 {
 func (f *BitmapUpdateDataPDU) Unpack(r io.Reader) error {
 	var err error
 	f.NumberRectangles, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
 	f.Rectangles = make([]BitmapData, 0, f.NumberRectangles)
 	for i := 0; i < int(f.NumberRectangles); i++ {
 		rect := BitmapData{}
 		rect.DestLeft, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.DestTop, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.DestRight, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.DestBottom, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.Width, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.Height, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.BitsPerPixel, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.Flags, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.BitmapLength, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		ln := rect.BitmapLength
 		if rect.Flags&BITMAP_COMPRESSION != 0 && (rect.Flags&NO_BITMAP_COMPRESSION_HDR == 0) {
 			rect.BitmapComprHdr = new(BitmapCompressedDataHeader)
 			rect.BitmapComprHdr.CbCompFirstRowSize, err = core.ReadUint16LE(r)
+			if err != nil {
+				return err
+			}
 			rect.BitmapComprHdr.CbCompMainBodySize, err = core.ReadUint16LE(r)
+			if err != nil {
+				return err
+			}
 			rect.BitmapComprHdr.CbScanWidth, err = core.ReadUint16LE(r)
+			if err != nil {
+				return err
+			}
 			rect.BitmapComprHdr.CbUncompressedSize, err = core.ReadUint16LE(r)
+			if err != nil {
+				return err
+			}
 			ln = rect.BitmapComprHdr.CbCompMainBodySize
 		}
 
 		rect.BitmapDataStream, err = core.ReadBytes(int(ln), r)
+		if err != nil {
+			return err
+		}
 		f.Rectangles = append(f.Rectangles, rect)
 	}
 	return err
@@ -900,7 +984,7 @@ type LogonFields struct {
 	Len        uint32   //28 `struc:"little"`
 	Version    uint32   // 1 `struc:"little"`
 	LogonId    uint32   `struc:"little"`
-	random     [16]byte //16 `struc:"little"`
+	random     [16]byte //nolint:unused // Retain the 16-byte reconnect-cookie field in this imported wire-layout declaration.
 }
 type SaveSessionInfo struct {
 	InfoType      uint32
@@ -911,69 +995,133 @@ type SaveSessionInfo struct {
 }
 
 func (s *SaveSessionInfo) logonInfoV1(r io.Reader) (err error) {
-	core.ReadUInt32LE(r) // cbDomain
-	b, _ := core.ReadBytes(52, r)
+	if _, err = core.ReadUInt32LE(r); err != nil {
+		return err
+	} // cbDomain
+	b, err := core.ReadBytes(52, r)
+	if err != nil {
+		return err
+	}
 	domain := core.UnicodeDecode(b)
 
-	core.ReadUInt32LE(r) // cbUserName
-	b, _ = core.ReadBytes(512, r)
+	if _, err = core.ReadUInt32LE(r); err != nil {
+		return err
+	} // cbUserName
+	b, err = core.ReadBytes(512, r)
+	if err != nil {
+		return err
+	}
 	userName := core.UnicodeDecode(b)
 
-	sessionId, _ := core.ReadUInt32LE(r)
+	sessionId, err := core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
 	s.LogonId = sessionId
 	slog.Debug("logonInfo", "sessionId", s.LogonId, "userName", userName, "domain", domain)
 	return err
 }
 func (s *SaveSessionInfo) logonInfoV2(r io.Reader) (err error) {
-	core.ReadUint16LE(r)
-	core.ReadUInt32LE(r)
-	sessionId, _ := core.ReadUInt32LE(r)
+	if _, err = core.ReadUint16LE(r); err != nil {
+		return err
+	}
+	if _, err = core.ReadUInt32LE(r); err != nil {
+		return err
+	}
+	sessionId, err := core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
 	s.LogonId = sessionId
-	cbDomain, _ := core.ReadUInt32LE(r)
-	cbUserName, _ := core.ReadUInt32LE(r)
-	core.ReadBytes(558, r)
+	cbDomain, err := core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	cbUserName, err := core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	if _, err = core.ReadBytes(558, r); err != nil {
+		return err
+	}
 
-	b, _ := core.ReadBytes(int(cbDomain), r)
+	b, err := core.ReadBytes(int(cbDomain), r)
+	if err != nil {
+		return err
+	}
 	domain := core.UnicodeDecode(b)
-	b, _ = core.ReadBytes(int(cbUserName), r)
+	b, err = core.ReadBytes(int(cbUserName), r)
+	if err != nil {
+		return err
+	}
 	userName := core.UnicodeDecode(b)
 	slog.Debug("logonInfoV2", "sessionId", s.LogonId, "userName", userName, "domain", domain)
 
 	return err
 }
 func (s *SaveSessionInfo) logonPlainNotify(r io.Reader) (err error) {
-	core.ReadBytes(576, r) /* pad (576 bytes) */
+	_, err = core.ReadBytes(576, r) /* pad (576 bytes) */
 	return err
 }
 func (s *SaveSessionInfo) logonInfoExtended(r io.Reader) (err error) {
 	s.Length, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
 	s.FieldsPresent, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
 	//slog.Debug("FieldsPresent:", s.FieldsPresent)
 	// auto reconnect cookie
 	if s.FieldsPresent&LOGON_EX_AUTORECONNECTCOOKIE != 0 {
-		core.ReadUInt32LE(r)
-		b, _ := core.ReadUInt32LE(r)
+		if _, err = core.ReadUInt32LE(r); err != nil {
+			return err
+		}
+		b, err := core.ReadUInt32LE(r)
+		if err != nil {
+			return err
+		}
 		if b != 28 {
 			return errors.New("invalid length in Auto-Reconnect packet")
 		}
-		b, _ = core.ReadUInt32LE(r)
+		b, err = core.ReadUInt32LE(r)
+		if err != nil {
+			return err
+		}
 		if b != 1 {
 			return errors.New("unsupported version of Auto-Reconnect packet")
 		}
-		b, _ = core.ReadUInt32LE(r)
+		b, err = core.ReadUInt32LE(r)
+		if err != nil {
+			return err
+		}
 		s.LogonId = b
-		s.Random, _ = core.ReadBytes(16, r)
+		s.Random, err = core.ReadBytes(16, r)
+		if err != nil {
+			return err
+		}
 	} else { // logon error info
-		core.ReadUInt32LE(r)
-		b, _ := core.ReadUInt32LE(r)
-		b, _ = core.ReadUInt32LE(r)
+		if _, err = core.ReadUInt32LE(r); err != nil {
+			return err
+		}
+		if _, err = core.ReadUInt32LE(r); err != nil {
+			return err
+		}
+		b, err := core.ReadUInt32LE(r)
+		if err != nil {
+			return err
+		}
 		s.LogonId = b
 	}
-	core.ReadBytes(570, r)
+	_, err = core.ReadBytes(570, r)
 	return err
 }
 func (s *SaveSessionInfo) Unpack(r io.Reader) (err error) {
 	s.InfoType, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
 	switch s.InfoType {
 	case INFOTYPE_LOGON:
 		err = s.logonInfoV1(r)
@@ -984,7 +1132,7 @@ func (s *SaveSessionInfo) Unpack(r io.Reader) (err error) {
 	case INFOTYPE_LOGON_EXTENDED_INFO:
 		err = s.logonInfoExtended(r)
 	default:
-		return fmt.Errorf("Unhandled saveSessionInfo type 0x%x", s.InfoType)
+		return fmt.Errorf("unhandled saveSessionInfo type 0x%x", s.InfoType)
 	}
 
 	return err
@@ -1053,30 +1201,78 @@ type FastPathBitmapUpdateDataPDU struct {
 func (f *FastPathBitmapUpdateDataPDU) Unpack(r io.Reader) error {
 	var err error
 	f.Header, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
 	f.NumberRectangles, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
 	f.Rectangles = make([]BitmapData, 0, f.NumberRectangles)
 	for i := 0; i < int(f.NumberRectangles); i++ {
 		rect := BitmapData{}
 		rect.DestLeft, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.DestTop, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.DestRight, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.DestBottom, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.Width, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.Height, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.BitsPerPixel, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.Flags, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		rect.BitmapLength, err = core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		ln := rect.BitmapLength
 		if rect.Flags&BITMAP_COMPRESSION != 0 && (rect.Flags&NO_BITMAP_COMPRESSION_HDR == 0) {
 			rect.BitmapComprHdr = new(BitmapCompressedDataHeader)
 			rect.BitmapComprHdr.CbCompFirstRowSize, err = core.ReadUint16LE(r)
+			if err != nil {
+				return err
+			}
 			rect.BitmapComprHdr.CbCompMainBodySize, err = core.ReadUint16LE(r)
+			if err != nil {
+				return err
+			}
 			rect.BitmapComprHdr.CbScanWidth, err = core.ReadUint16LE(r)
+			if err != nil {
+				return err
+			}
 			rect.BitmapComprHdr.CbUncompressedSize, err = core.ReadUint16LE(r)
+			if err != nil {
+				return err
+			}
 			ln = rect.BitmapComprHdr.CbCompMainBodySize
 		}
 
 		rect.BitmapDataStream, err = core.ReadBytes(int(ln), r)
+		if err != nil {
+			return err
+		}
 		f.Rectangles = append(f.Rectangles, rect)
 	}
 	return err
@@ -1179,7 +1375,12 @@ func decodeSurfaceBitsCmd(r io.Reader) (*BitmapData, error) {
 	// Skip extended compressed bitmap header if present (24 bytes).
 	// bitmapDataLength includes this header size when the flag is set.
 	if flags&0x01 != 0 {
-		core.ReadBytes(24, r)
+		if bitmapDataLength < 24 {
+			return nil, errors.New("surface bitmap header exceeds declared length")
+		}
+		if _, err := core.ReadBytes(24, r); err != nil {
+			return nil, err
+		}
 		bitmapDataLength -= 24
 	}
 
@@ -1682,7 +1883,7 @@ func readFastPathUpdatePDU(r io.Reader, code uint8) (*FastPathUpdatePDU, error) 
 		d = &FastPathUpdatePointerPDU{}
 	case FASTPATH_UPDATETYPE_LARGE_POINTER:
 	default:
-		return f, fmt.Errorf("Unknown FastPathPDU type 0x%x", code)
+		return f, fmt.Errorf("unknown FastPathPDU type 0x%x", code)
 	}
 	if d != nil {
 		err = d.Unpack(r)
@@ -1691,7 +1892,7 @@ func readFastPathUpdatePDU(r io.Reader, code uint8) (*FastPathUpdatePDU, error) 
 			return nil, err
 		}
 	} else {
-		return nil, fmt.Errorf("Unsupport FastPathPDU type 0x%x", code)
+		return nil, fmt.Errorf("unsupported FastPathPDU type 0x%x", code)
 	}
 
 	f.Data = d
@@ -1712,9 +1913,8 @@ type PDU struct {
 func NewPDU(userId uint16, message PDUMessage) *PDU {
 	pdu := &PDU{}
 	pdu.ShareCtrlHeader = &ShareControlHeader{
-		TotalLength: uint16(len(message.Serialize()) + 6),
-		PDUType:     message.Type(),
-		PDUSource:   userId,
+		PDUType:   message.Type(),
+		PDUSource: userId,
 	}
 	pdu.Message = message
 	return pdu
@@ -1758,11 +1958,18 @@ func readPDU(r io.Reader) (*PDU, error) {
 	return pdu, err
 }
 
-func (p *PDU) serialize() []byte {
+func (p *PDU) serialize() ([]byte, error) {
+	body, err := p.Message.Serialize()
+	if err != nil {
+		return nil, err
+	}
+	p.ShareCtrlHeader.TotalLength = uint16(len(body) + 6)
 	buff := &bytes.Buffer{}
-	struc.Pack(buff, p.ShareCtrlHeader)
-	core.WriteBytes(p.Message.Serialize(), buff)
-	return buff.Bytes()
+	if err := struc.Pack(buff, p.ShareCtrlHeader); err != nil {
+		return nil, err
+	}
+	core.BufferBytes(body, buff)
+	return buff.Bytes(), nil
 }
 
 type SlowPathInputEvent struct {

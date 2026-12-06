@@ -16,7 +16,7 @@ import (
 // chunkBufPool reuses the header+payload buffers for outbound channel chunks.
 // Each buffer is pre-sized to the largest possible chunk (8-byte header + 1600 bytes data).
 var chunkBufPool = sync.Pool{
-	New: func() any { return make([]byte, 0, 8+CHANNEL_CHUNK_LENGTH) },
+	New: func() any { b := make([]byte, 0, 8+CHANNEL_CHUNK_LENGTH); return &b },
 }
 
 const (
@@ -254,15 +254,16 @@ func (c *Channels) SendToChannel(channel string, s []byte) (int, error) {
 	cli, ok := c.channels[channel]
 	if !ok {
 		slog.Warn("No register", "channel", channel)
-		return 0, fmt.Errorf("No register channel: %s", channel)
+		return 0, fmt.Errorf("channel not registered: %s", channel)
 	}
 	totalLen := len(s)
 	baseFlag := uint32(0)
 	if cli.Options&CHANNEL_OPTION_SHOW_PROTOCOL != 0 {
 		baseFlag |= CHANNEL_FLAG_SHOW_PROTOCOL
 	}
-	buf := chunkBufPool.Get().([]byte)
-	defer func() { chunkBufPool.Put(buf[:0]) }()
+	holder := chunkBufPool.Get().(*[]byte)
+	buf := *holder
+	defer func() { *holder = buf[:0]; chunkBufPool.Put(holder) }()
 	first := true
 	remaining := totalLen
 	for chunk := range slices.Chunk(s, CHANNEL_CHUNK_LENGTH) {

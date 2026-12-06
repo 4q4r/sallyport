@@ -35,7 +35,11 @@ func TestStdioSmoke(t *testing.T) {
 	if err != nil {
 		t.Fatalf("connecting to the stdio server: %v", err)
 	}
-	defer session.Close()
+	defer func() {
+		if err := session.Close(); err != nil {
+			t.Errorf("closing smoke session: %v", err)
+		}
+	}()
 
 	list, err := session.ListTools(ctx, nil)
 	if err != nil {

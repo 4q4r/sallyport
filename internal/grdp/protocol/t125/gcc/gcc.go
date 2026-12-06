@@ -7,14 +7,16 @@ import (
 	"crypto/x509/pkix"
 	"encoding/asn1"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"math/big"
 	"os"
 
-	"github.com/lunixbochs/struc"
 	"remote-any-mcp/internal/grdp/core"
 	"remote-any-mcp/internal/grdp/protocol/t125/per"
+
+	"github.com/lunixbochs/struc"
 )
 
 var t124_02_98_oid = []byte{0, 0, 20, 124, 0, 1}
@@ -29,9 +31,9 @@ type Message uint16
 const (
 	//server -> client
 	SC_CORE           Message = 0x0C01
-	SC_SECURITY               = 0x0C02
-	SC_NET                    = 0x0C03
-	SC_MCS_MSGCHANNEL         = 0x0C04 // TS_UD_SC_MCS_MSGCHANNEL
+	SC_SECURITY       Message = 0x0C02
+	SC_NET            Message = 0x0C03
+	SC_MCS_MSGCHANNEL Message = 0x0C04 // TS_UD_SC_MCS_MSGCHANNEL
 	//client -> server
 	CS_CORE           = 0xC001
 	CS_SECURITY       = 0xC002
@@ -48,9 +50,9 @@ type ColorDepth uint16
 
 const (
 	RNS_UD_COLOR_8BPP      ColorDepth = 0xCA01
-	RNS_UD_COLOR_16BPP_555            = 0xCA02
-	RNS_UD_COLOR_16BPP_565            = 0xCA03
-	RNS_UD_COLOR_24BPP                = 0xCA04
+	RNS_UD_COLOR_16BPP_555 ColorDepth = 0xCA02
+	RNS_UD_COLOR_16BPP_565 ColorDepth = 0xCA03
+	RNS_UD_COLOR_24BPP     ColorDepth = 0xCA04
 )
 
 /**
@@ -60,10 +62,10 @@ type HighColor uint16
 
 const (
 	HIGH_COLOR_4BPP  HighColor = 0x0004
-	HIGH_COLOR_8BPP            = 0x0008
-	HIGH_COLOR_15BPP           = 0x000f
-	HIGH_COLOR_16BPP           = 0x0010
-	HIGH_COLOR_24BPP           = 0x0018
+	HIGH_COLOR_8BPP  HighColor = 0x0008
+	HIGH_COLOR_15BPP HighColor = 0x000f
+	HIGH_COLOR_16BPP HighColor = 0x0010
+	HIGH_COLOR_24BPP HighColor = 0x0018
 )
 
 /**
@@ -73,9 +75,9 @@ type Support uint16
 
 const (
 	RNS_UD_24BPP_SUPPORT uint16 = 0x0001
-	RNS_UD_16BPP_SUPPORT        = 0x0002
-	RNS_UD_15BPP_SUPPORT        = 0x0004
-	RNS_UD_32BPP_SUPPORT        = 0x0008
+	RNS_UD_16BPP_SUPPORT uint16 = 0x0002
+	RNS_UD_15BPP_SUPPORT uint16 = 0x0004
+	RNS_UD_32BPP_SUPPORT uint16 = 0x0008
 )
 
 /**
@@ -85,16 +87,16 @@ type CapabilityFlag uint16
 
 const (
 	RNS_UD_CS_SUPPORT_ERRINFO_PDU        uint16 = 0x0001
-	RNS_UD_CS_WANT_32BPP_SESSION                = 0x0002
-	RNS_UD_CS_SUPPORT_STATUSINFO_PDU            = 0x0004
-	RNS_UD_CS_STRONG_ASYMMETRIC_KEYS            = 0x0008
-	RNS_UD_CS_UNUSED                            = 0x0010
-	RNS_UD_CS_VALID_CONNECTION_TYPE             = 0x0020
-	RNS_UD_CS_SUPPORT_MONITOR_LAYOUT_PDU        = 0x0040
-	RNS_UD_CS_SUPPORT_NETCHAR_AUTODETECT        = 0x0080
-	RNS_UD_CS_SUPPORT_DYNVC_GFX_PROTOCOL        = 0x0100
-	RNS_UD_CS_SUPPORT_DYNAMIC_TIME_ZONE         = 0x0200
-	RNS_UD_CS_SUPPORT_HEARTBEAT_PDU             = 0x0400
+	RNS_UD_CS_WANT_32BPP_SESSION         uint16 = 0x0002
+	RNS_UD_CS_SUPPORT_STATUSINFO_PDU     uint16 = 0x0004
+	RNS_UD_CS_STRONG_ASYMMETRIC_KEYS     uint16 = 0x0008
+	RNS_UD_CS_UNUSED                     uint16 = 0x0010
+	RNS_UD_CS_VALID_CONNECTION_TYPE      uint16 = 0x0020
+	RNS_UD_CS_SUPPORT_MONITOR_LAYOUT_PDU uint16 = 0x0040
+	RNS_UD_CS_SUPPORT_NETCHAR_AUTODETECT uint16 = 0x0080
+	RNS_UD_CS_SUPPORT_DYNVC_GFX_PROTOCOL uint16 = 0x0100
+	RNS_UD_CS_SUPPORT_DYNAMIC_TIME_ZONE  uint16 = 0x0200
+	RNS_UD_CS_SUPPORT_HEARTBEAT_PDU      uint16 = 0x0400
 )
 
 /**
@@ -104,12 +106,12 @@ type ConnectionType uint8
 
 const (
 	CONNECTION_TYPE_MODEM          ConnectionType = 0x01
-	CONNECTION_TYPE_BROADBAND_LOW                 = 0x02
-	CONNECTION_TYPE_SATELLITEV                    = 0x03
-	CONNECTION_TYPE_BROADBAND_HIGH                = 0x04
-	CONNECTION_TYPE_WAN                           = 0x05
-	CONNECTION_TYPE_LAN                           = 0x06
-	CONNECTION_TYPE_AUTODETECT                    = 0x07
+	CONNECTION_TYPE_BROADBAND_LOW  ConnectionType = 0x02
+	CONNECTION_TYPE_SATELLITEV     ConnectionType = 0x03
+	CONNECTION_TYPE_BROADBAND_HIGH ConnectionType = 0x04
+	CONNECTION_TYPE_WAN            ConnectionType = 0x05
+	CONNECTION_TYPE_LAN            ConnectionType = 0x06
+	CONNECTION_TYPE_AUTODETECT     ConnectionType = 0x07
 )
 
 /**
@@ -119,10 +121,10 @@ type VERSION uint32
 
 const (
 	RDP_VERSION_4      VERSION = 0x00080001
-	RDP_VERSION_5_PLUS         = 0x00080004
-	RDP_VERSION_10             = 0x00080005
-	RDP_VERSION_10_1           = 0x00080006
-	RDP_VERSION_10_2           = 0x00080007
+	RDP_VERSION_5_PLUS VERSION = 0x00080004
+	RDP_VERSION_10     VERSION = 0x00080005
+	RDP_VERSION_10_1   VERSION = 0x00080006
+	RDP_VERSION_10_2   VERSION = 0x00080007
 )
 
 type Sequence uint16
@@ -138,9 +140,9 @@ type EncryptionMethod uint32
 
 const (
 	ENCRYPTION_FLAG_40BIT  uint32 = 0x00000001
-	ENCRYPTION_FLAG_128BIT        = 0x00000002
-	ENCRYPTION_FLAG_56BIT         = 0x00000008
-	FIPS_ENCRYPTION_FLAG          = 0x00000010
+	ENCRYPTION_FLAG_128BIT uint32 = 0x00000002
+	ENCRYPTION_FLAG_56BIT  uint32 = 0x00000008
+	FIPS_ENCRYPTION_FLAG   uint32 = 0x00000010
 )
 
 /**
@@ -150,10 +152,10 @@ type EncryptionLevel uint32
 
 const (
 	ENCRYPTION_LEVEL_NONE              EncryptionLevel = 0x00000000
-	ENCRYPTION_LEVEL_LOW                               = 0x00000001
-	ENCRYPTION_LEVEL_CLIENT_COMPATIBLE                 = 0x00000002
-	ENCRYPTION_LEVEL_HIGH                              = 0x00000003
-	ENCRYPTION_LEVEL_FIPS                              = 0x00000004
+	ENCRYPTION_LEVEL_LOW               EncryptionLevel = 0x00000001
+	ENCRYPTION_LEVEL_CLIENT_COMPATIBLE EncryptionLevel = 0x00000002
+	ENCRYPTION_LEVEL_HIGH              EncryptionLevel = 0x00000003
+	ENCRYPTION_LEVEL_FIPS              EncryptionLevel = 0x00000004
 )
 
 /**
@@ -163,16 +165,16 @@ type ChannelOptions uint32
 
 const (
 	CHANNEL_OPTION_INITIALIZED   ChannelOptions = 0x80000000
-	CHANNEL_OPTION_ENCRYPT_RDP                  = 0x40000000
-	CHANNEL_OPTION_ENCRYPT_SC                   = 0x20000000
-	CHANNEL_OPTION_ENCRYPT_CS                   = 0x10000000
-	CHANNEL_OPTION_PRI_HIGH                     = 0x08000000
-	CHANNEL_OPTION_PRI_MED                      = 0x04000000
-	CHANNEL_OPTION_PRI_LOW                      = 0x02000000
-	CHANNEL_OPTION_COMPRESS_RDP                 = 0x00800000
-	CHANNEL_OPTION_COMPRESS                     = 0x00400000
-	CHANNEL_OPTION_SHOW_PROTOCOL                = 0x00200000
-	REMOTE_CONTROL_PERSISTENT                   = 0x00100000
+	CHANNEL_OPTION_ENCRYPT_RDP   ChannelOptions = 0x40000000
+	CHANNEL_OPTION_ENCRYPT_SC    ChannelOptions = 0x20000000
+	CHANNEL_OPTION_ENCRYPT_CS    ChannelOptions = 0x10000000
+	CHANNEL_OPTION_PRI_HIGH      ChannelOptions = 0x08000000
+	CHANNEL_OPTION_PRI_MED       ChannelOptions = 0x04000000
+	CHANNEL_OPTION_PRI_LOW       ChannelOptions = 0x02000000
+	CHANNEL_OPTION_COMPRESS_RDP  ChannelOptions = 0x00800000
+	CHANNEL_OPTION_COMPRESS      ChannelOptions = 0x00400000
+	CHANNEL_OPTION_SHOW_PROTOCOL ChannelOptions = 0x00200000
+	REMOTE_CONTROL_PERSISTENT    ChannelOptions = 0x00100000
 )
 
 /**
@@ -182,12 +184,12 @@ type KeyboardType uint32
 
 const (
 	KT_IBM_PC_XT_83_KEY KeyboardType = 0x00000001
-	KT_OLIVETTI                      = 0x00000002
-	KT_IBM_PC_AT_84_KEY              = 0x00000003
-	KT_IBM_101_102_KEYS              = 0x00000004
-	KT_NOKIA_1050                    = 0x00000005
-	KT_NOKIA_9140                    = 0x00000006
-	KT_JAPANESE                      = 0x00000007
+	KT_OLIVETTI         KeyboardType = 0x00000002
+	KT_IBM_PC_AT_84_KEY KeyboardType = 0x00000003
+	KT_IBM_101_102_KEYS KeyboardType = 0x00000004
+	KT_NOKIA_1050       KeyboardType = 0x00000005
+	KT_NOKIA_9140       KeyboardType = 0x00000006
+	KT_JAPANESE         KeyboardType = 0x00000007
 )
 
 /**
@@ -197,24 +199,24 @@ type KeyboardLayout uint32
 
 const (
 	ARABIC              KeyboardLayout = 0x00000401
-	BULGARIAN                          = 0x00000402
-	CHINESE_US_KEYBOARD                = 0x00000404
-	CZECH                              = 0x00000405
-	DANISH                             = 0x00000406
-	GERMAN                             = 0x00000407
-	GREEK                              = 0x00000408
-	US                                 = 0x00000409
-	SPANISH                            = 0x0000040a
-	FINNISH                            = 0x0000040b
-	FRENCH                             = 0x0000040c
-	HEBREW                             = 0x0000040d
-	HUNGARIAN                          = 0x0000040e
-	ICELANDIC                          = 0x0000040f
-	ITALIAN                            = 0x00000410
-	JAPANESE                           = 0x00000411
-	KOREAN                             = 0x00000412
-	DUTCH                              = 0x00000413
-	NORWEGIAN                          = 0x00000414
+	BULGARIAN           KeyboardLayout = 0x00000402
+	CHINESE_US_KEYBOARD KeyboardLayout = 0x00000404
+	CZECH               KeyboardLayout = 0x00000405
+	DANISH              KeyboardLayout = 0x00000406
+	GERMAN              KeyboardLayout = 0x00000407
+	GREEK               KeyboardLayout = 0x00000408
+	US                  KeyboardLayout = 0x00000409
+	SPANISH             KeyboardLayout = 0x0000040a
+	FINNISH             KeyboardLayout = 0x0000040b
+	FRENCH              KeyboardLayout = 0x0000040c
+	HEBREW              KeyboardLayout = 0x0000040d
+	HUNGARIAN           KeyboardLayout = 0x0000040e
+	ICELANDIC           KeyboardLayout = 0x0000040f
+	ITALIAN             KeyboardLayout = 0x00000410
+	JAPANESE            KeyboardLayout = 0x00000411
+	KOREAN              KeyboardLayout = 0x00000412
+	DUTCH               KeyboardLayout = 0x00000413
+	NORWEGIAN           KeyboardLayout = 0x00000414
 )
 
 /**
@@ -224,7 +226,7 @@ type CertificateType uint32
 
 const (
 	CERT_CHAIN_VERSION_1 CertificateType = 0x00000001
-	CERT_CHAIN_VERSION_2                 = 0x00000002
+	CERT_CHAIN_VERSION_2 CertificateType = 0x00000002
 )
 
 type ChannelDef struct {
@@ -270,12 +272,14 @@ func NewClientCoreData(kbdLayout uint32, keyboardType uint32, keyboardSubType ui
 		[64]byte{}, uint8(CONNECTION_TYPE_LAN), 0, 0}
 }
 
-func (data *ClientCoreData) Pack() []byte {
+func (data *ClientCoreData) Pack() ([]byte, error) {
 	buff := &bytes.Buffer{}
-	core.WriteUInt16LE(CS_CORE, buff) // 01C0
-	core.WriteUInt16LE(0xd8, buff)    // d800
-	struc.Pack(buff, data)
-	return buff.Bytes()
+	core.BufferUInt16LE(CS_CORE, buff) // 01C0
+	core.BufferUInt16LE(0xd8, buff)    // d800
+	if err := struc.Pack(buff, data); err != nil {
+		return nil, err
+	}
+	return buff.Bytes(), nil
 }
 
 type ClientNetworkData struct {
@@ -311,16 +315,16 @@ func (n *ClientNetworkData) AddVirtualChannel(name string, option uint32) {
 
 func (n *ClientNetworkData) Pack() []byte {
 	buff := &bytes.Buffer{}
-	core.WriteUInt16LE(CS_NET, buff) // type
+	core.BufferUInt16LE(CS_NET, buff) // type
 	length := uint16(n.ChannelCount*12 + 8)
-	core.WriteUInt16LE(length, buff) // len 8
-	core.WriteUInt32LE(n.ChannelCount, buff)
+	core.BufferUInt16LE(length, buff) // len 8
+	core.BufferUInt32LE(n.ChannelCount, buff)
 	for i := 0; i < int(n.ChannelCount); i++ {
 		v := n.ChannelDefArray[i]
 		var name [8]byte
 		copy(name[:], v.Name)
-		core.WriteBytes(name[:], buff)
-		core.WriteUInt32LE(v.Options, buff)
+		core.BufferBytes(name[:], buff)
+		core.BufferUInt32LE(v.Options, buff)
 	}
 	return buff.Bytes()
 }
@@ -338,10 +342,10 @@ func NewClientSecurityData() *ClientSecurityData {
 
 func (d *ClientSecurityData) Pack() []byte {
 	buff := &bytes.Buffer{}
-	core.WriteUInt16LE(CS_SECURITY, buff) // type
-	core.WriteUInt16LE(0x0c, buff)        // len 12
-	core.WriteUInt32LE(d.EncryptionMethods, buff)
-	core.WriteUInt32LE(d.ExtEncryptionMethods, buff)
+	core.BufferUInt16LE(CS_SECURITY, buff) // type
+	core.BufferUInt16LE(0x0c, buff)        // len 12
+	core.BufferUInt32LE(d.EncryptionMethods, buff)
+	core.BufferUInt32LE(d.ExtEncryptionMethods, buff)
 	return buff.Bytes()
 }
 
@@ -516,7 +520,7 @@ func (sc *ServerCertificate) Unpack(r io.Reader) error {
 		cd = &X509CertificateChain{}
 	default:
 		slog.Error("Unpack", "Unsupported version", sc.DwVersion&0x7fffffff)
-		return errors.New("Unsupported version")
+		return errors.New("unsupported version")
 	}
 	if cd != nil {
 		err := cd.Unpack(r)
@@ -549,7 +553,7 @@ func (d *ServerSecurityData) ScType() Message {
 func (s *ServerSecurityData) Unpack(r io.Reader) error {
 	s.EncryptionMethod, _ = core.ReadUInt32LE(r)
 	s.EncryptionLevel, _ = core.ReadUInt32LE(r)
-	if !(s.EncryptionMethod == 0 && s.EncryptionLevel == 0) {
+	if s.EncryptionMethod != 0 || s.EncryptionLevel != 0 {
 		s.ServerRandomLen, _ = core.ReadUInt32LE(r)
 		s.ServerCertLen, _ = core.ReadUInt32LE(r)
 		s.ServerRandom, _ = core.ReadBytes(int(s.ServerRandomLen), r)
@@ -587,9 +591,9 @@ func (d *ServerMsgChannelData) Unpack(r io.Reader) error {
 // channel for connect-time network auto-detection (RTT/BW measurements).
 func PackClientMsgChannelData() []byte {
 	buff := &bytes.Buffer{}
-	core.WriteUInt16LE(CS_MCS_MSGCHANNEL, buff) // type 0xC006
-	core.WriteUInt16LE(0x08, buff)              // length = 8
-	core.WriteUInt32LE(0, buff)                 // flags = 0
+	core.BufferUInt16LE(CS_MCS_MSGCHANNEL, buff) // type 0xC006
+	core.BufferUInt16LE(0x08, buff)              // length = 8
+	core.BufferUInt32LE(0, buff)                 // flags = 0
 	return buff.Bytes()
 }
 
@@ -614,33 +618,64 @@ type ScData interface {
 	Unpack(io.Reader) error
 }
 
-func ReadConferenceCreateResponse(data []byte) []any {
+func ReadConferenceCreateResponse(data []byte) ([]any, error) {
 	ret := make([]any, 0, 3)
 
 	r := bytes.NewReader(data)
+	if r.Len() < 1 {
+		return nil, io.ErrUnexpectedEOF
+	}
 	per.ReadChoice(r)
 	if !per.ReadObjectIdentifier(r, t124_02_98_oid) {
-		slog.Error("NODE_RDP_PROTOCOL_T125_GCC_BAD_OBJECT_IDENTIFIER_T124")
-		return ret
+		return nil, errors.New("invalid GCC object identifier")
 	}
-	per.ReadLength(r)
+	if _, err := per.ReadLength(r); err != nil {
+		return nil, err
+	}
+	if r.Len() < 1 {
+		return nil, io.ErrUnexpectedEOF
+	}
 	per.ReadChoice(r)
-	per.ReadInteger16(r)
+	if _, err := per.ReadInteger16(r); err != nil {
+		return nil, err
+	}
+	if r.Len() < 1 {
+		return nil, io.ErrUnexpectedEOF
+	}
 	per.ReadInteger(r)
-	per.ReadEnumerates(r)
+	if _, err := per.ReadEnumerates(r); err != nil {
+		return nil, err
+	}
+	if r.Len() < 2 {
+		return nil, io.ErrUnexpectedEOF
+	}
 	per.ReadNumberOfSet(r)
 	per.ReadChoice(r)
 
 	if !per.ReadOctetStream(r, h221_sc_key, 4) {
-		slog.Error("NODE_RDP_PROTOCOL_T125_GCC_BAD_H221_SC_KEY")
-		return ret
+		return nil, errors.New("invalid GCC H221 server key")
 	}
 
-	ln, _ := per.ReadLength(r)
+	ln, err := per.ReadLength(r)
+	if err != nil {
+		return nil, err
+	}
 	for ln > 0 {
-		t, _ := core.ReadUint16LE(r)
-		l, _ := core.ReadUint16LE(r)
-		dataBytes, _ := core.ReadBytes(int(l)-4, r)
+		t, err := core.ReadUint16LE(r)
+		if err != nil {
+			return nil, err
+		}
+		l, err := core.ReadUint16LE(r)
+		if err != nil {
+			return nil, err
+		}
+		if l < 4 || l > ln {
+			return nil, fmt.Errorf("invalid GCC block length %d (remaining %d)", l, ln)
+		}
+		dataBytes, err := core.ReadBytes(int(l)-4, r)
+		if err != nil {
+			return nil, err
+		}
 		ln = ln - l
 		var d ScData
 		switch Message(t) {
@@ -661,11 +696,11 @@ func ReadConferenceCreateResponse(data []byte) []any {
 			r := bytes.NewReader(dataBytes)
 			err := d.Unpack(r)
 			if err != nil {
-				slog.Warn("ReadConferenceCreateResponse", "err", err)
+				return nil, err
 			}
 			ret = append(ret, d)
 		}
 	}
 
-	return ret
+	return ret, nil
 }

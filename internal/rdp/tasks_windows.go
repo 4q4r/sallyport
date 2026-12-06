@@ -46,8 +46,7 @@ func dispatchResult(v *ole.VARIANT, err error, what string) (*ole.IDispatch, err
 	}
 	disp := v.ToIDispatch()
 	if disp == nil {
-		v.Clear()
-		return nil, fmt.Errorf("%s returned no object", what)
+		return nil, errors.Join(fmt.Errorf("%s returned no object", what), v.Clear())
 	}
 	return disp, nil
 }
@@ -75,7 +74,11 @@ func getValue(d *ole.IDispatch, prop string) (any, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading %s: %w", prop, err)
 	}
-	defer v.Clear()
+	defer func() {
+		if err := v.Clear(); err != nil {
+			logf("clearing COM value: %v", err)
+		}
+	}()
 	return v.Value(), nil
 }
 
@@ -95,7 +98,9 @@ func withTaskService(f func(service, root *ole.IDispatch) error) error {
 		if err != nil {
 			return fmt.Errorf("connecting to the Task Scheduler: %w", err)
 		}
-		connected.Clear()
+		if err := connected.Clear(); err != nil {
+			return err
+		}
 		root, err := callObject(service, "GetFolder", `\`)
 		if err != nil {
 			return err

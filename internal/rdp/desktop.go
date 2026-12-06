@@ -2,6 +2,7 @@ package rdp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"os"
@@ -404,12 +405,17 @@ func ocrTool(ctx context.Context, args arguments) (toolResult, error) {
 	if err != nil {
 		return toolResult{}, err
 	}
-	defer os.Remove(tmp.Name())
+	defer func() {
+		if err := os.Remove(tmp.Name()); err != nil {
+			logf("removing OCR scratch file: %v", err)
+		}
+	}()
 	if _, err := tmp.Write(png); err != nil {
-		tmp.Close()
+		return toolResult{}, errors.Join(err, tmp.Close())
+	}
+	if err := tmp.Close(); err != nil {
 		return toolResult{}, err
 	}
-	tmp.Close()
 
 	text, err := windowsBuiltinOCR(ctx, tmp.Name())
 	if err != nil {

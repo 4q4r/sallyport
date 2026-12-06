@@ -147,7 +147,11 @@ func fetchValidated(ctx context.Context, rawURL string, header http.Header, maxB
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			logf("closing HTTP response: %v", err)
+		}
+	}()
 
 	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
 		return nil, fmt.Errorf("redirects are not allowed (HTTP %d to %q)", resp.StatusCode, resp.Header.Get("Location"))
@@ -184,7 +188,9 @@ var publicPaths = map[string]bool{
 func writeJSONError(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	fmt.Fprintf(w, `{"error":%q}`+"\n", msg)
+	if _, err := fmt.Fprintf(w, `{"error":%q}`+"\n", msg); err != nil {
+		logf("writing HTTP error: %v", err)
+	}
 }
 
 // ipAllowlistMiddleware rejects clients outside the configured networks. /health

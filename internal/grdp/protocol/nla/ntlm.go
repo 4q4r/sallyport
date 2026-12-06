@@ -10,8 +10,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/lunixbochs/struc"
 	"remote-any-mcp/internal/grdp/core"
+
+	"github.com/lunixbochs/struc"
 )
 
 const (
@@ -87,7 +88,7 @@ func NewNVersion() NVersion {
 }
 
 type Message interface {
-	Serialize() []byte
+	Serialize() ([]byte, error)
 }
 
 type NegotiateMessage struct {
@@ -111,14 +112,16 @@ func NewNegotiateMessage() *NegotiateMessage {
 	}
 }
 
-func (m *NegotiateMessage) Serialize() []byte {
+func (m *NegotiateMessage) Serialize() ([]byte, error) {
 	if (m.NegotiateFlags & NTLMSSP_NEGOTIATE_VERSION) != 0 {
 		m.Version = NewNVersion()
 	}
 	buff := &bytes.Buffer{}
-	struc.Pack(buff, m)
+	if err := struc.Pack(buff, m); err != nil {
+		return nil, err
+	}
 
-	return buff.Bytes()
+	return buff.Bytes(), nil
 }
 
 type ChallengeMessage struct {
@@ -138,14 +141,18 @@ type ChallengeMessage struct {
 	Payload                []byte   `struc:"skip"`
 }
 
-func (m *ChallengeMessage) Serialize() []byte {
+func (m *ChallengeMessage) Serialize() ([]byte, error) {
 	buff := &bytes.Buffer{}
-	struc.Pack(buff, m)
+	if err := struc.Pack(buff, m); err != nil {
+		return nil, err
+	}
 	if (m.NegotiateFlags & NTLMSSP_NEGOTIATE_VERSION) != 0 {
-		struc.Pack(buff, m.Version)
+		if err := struc.Pack(buff, m.Version); err != nil {
+			return nil, err
+		}
 	}
 	buff.Write(m.Payload)
-	return buff.Bytes()
+	return buff.Bytes(), nil
 }
 
 func NewChallengeMessage() *ChallengeMessage {
@@ -272,11 +279,13 @@ func NewAuthenticateMessage(negFlag uint32, domain, user, workstation []byte,
 	return msg
 }
 
-func (m *AuthenticateMessage) Serialize() []byte {
+func (m *AuthenticateMessage) Serialize() ([]byte, error) {
 	buff := &bytes.Buffer{}
-	struc.Pack(buff, m)
+	if err := struc.Pack(buff, m); err != nil {
+		return nil, err
+	}
 	buff.Write(m.Payload)
-	return buff.Bytes()
+	return buff.Bytes(), nil
 }
 
 type NTLMv2 struct {
@@ -349,15 +358,24 @@ func (n *NTLMv2) ComputeResponseV2(respKeyNT, respKeyLM, serverChallenge, client
 	return
 }
 
-func MIC(exportedSessionKey []byte, negotiateMessage, challengeMessage, authenticateMessage Message) []byte {
-	neg := negotiateMessage.Serialize()
-	chal := challengeMessage.Serialize()
-	auth := authenticateMessage.Serialize()
+func MIC(exportedSessionKey []byte, negotiateMessage, challengeMessage, authenticateMessage Message) ([]byte, error) {
+	neg, err := negotiateMessage.Serialize()
+	if err != nil {
+		return nil, err
+	}
+	chal, err := challengeMessage.Serialize()
+	if err != nil {
+		return nil, err
+	}
+	auth, err := authenticateMessage.Serialize()
+	if err != nil {
+		return nil, err
+	}
 	data := make([]byte, 0, len(neg)+len(chal)+len(auth))
 	data = append(data, neg...)
 	data = append(data, chal...)
 	data = append(data, auth...)
-	return HMAC_MD5(exportedSessionKey, data)
+	return HMAC_MD5(exportedSessionKey, data), nil
 }
 
 func concat(bs ...[]byte) []byte {
@@ -426,7 +444,11 @@ func (n *NTLMv2) GetAuthenticateMessage(s []byte) (*AuthenticateMessage, *NTLMv2
 		domain, user, []byte(""), lmChallengeResponse, ntChallengeResponse, EncryptedRandomSessionKey)
 
 	if computeMIC {
-		copy(n.authenticateMessage.MIC[:], MIC(exportedSessionKey, n.negotiateMessage, n.challengeMessage, n.authenticateMessage)[:16])
+		mic, err := MIC(exportedSessionKey, n.negotiateMessage, n.challengeMessage, n.authenticateMessage)
+		if err != nil {
+			return nil, nil, err
+		}
+		copy(n.authenticateMessage.MIC[:], mic[:16])
 	}
 
 	md := md5.New()

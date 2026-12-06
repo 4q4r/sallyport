@@ -10,12 +10,13 @@ import (
 
 var nscPlanePool = sync.Pool{
 	New: func() any {
-		return make([]byte, 0, 64*64)
+		b := make([]byte, 0, 64*64)
+		return &b
 	},
 }
 
 func acquireNSCBuf(size int) []byte {
-	b := nscPlanePool.Get().([]byte)
+	b := *nscPlanePool.Get().(*[]byte)
 	if cap(b) < size {
 		return make([]byte, size)
 	}
@@ -24,7 +25,8 @@ func acquireNSCBuf(size int) []byte {
 
 func releaseNSCBuf(b []byte) {
 	if b != nil {
-		nscPlanePool.Put(b[:0])
+		b = b[:0]
+		nscPlanePool.Put(&b)
 	}
 }
 

@@ -13,7 +13,7 @@ package emission
 import (
 	"errors"
 	"fmt"
-	"os"
+	"log/slog"
 	"reflect"
 	"slices"
 	"sync"
@@ -23,7 +23,7 @@ import (
 const DefaultMaxListeners = 10
 
 // Error presented when an invalid argument is provided as a listener function
-var ErrNoneFunction = errors.New("Kind of Value for listener is not Func.")
+var ErrNoneFunction = errors.New("listener value is not a function")
 
 // RecoveryListener ...
 type RecoveryListener func(any, any, error)
@@ -81,8 +81,7 @@ func (e *Emitter) AddListener(event, listener any) *Emitter {
 		return e
 	}
 	if e.maxListeners != -1 && e.maxListeners < len(e.events[event])+1 {
-		fmt.Fprintf(os.Stdout, "Warning: event `%v` has exceeded the maximum "+
-			"number of listeners of %d.\n", event, e.maxListeners)
+		slog.Warn("event exceeded maximum listeners", "event", event, "limit", e.maxListeners)
 	}
 	e.events[event] = append(e.events[event], entry)
 	return e
@@ -128,8 +127,7 @@ func (e *Emitter) Once(event, listener any) *Emitter {
 		return e
 	}
 	if e.maxListeners != -1 && e.maxListeners < len(e.onces[event])+1 {
-		fmt.Fprintf(os.Stdout, "Warning: event `%v` has exceeded the maximum "+
-			"number of listeners of %d.\n", event, e.maxListeners)
+		slog.Warn("event exceeded maximum listeners", "event", event, "limit", e.maxListeners)
 	}
 	e.onces[event] = append(e.onces[event], entry)
 	return e

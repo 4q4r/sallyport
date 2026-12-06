@@ -6,8 +6,9 @@ import (
 	"crypto/rc4"
 	"strings"
 
-	"golang.org/x/crypto/md4"
 	"remote-any-mcp/internal/grdp/core"
+
+	"golang.org/x/crypto/md4" //nolint:staticcheck // SA1019: MS-NLMP 3.3.2 mandates MD4(UNICODE(password)) for NTOWFv2; not general-purpose hashing.
 )
 
 func MD4(data []byte) []byte {

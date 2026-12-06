@@ -30,13 +30,6 @@ func logf(format string, args ...any) {
 	fmt.Fprintf(os.Stderr, "[win-rdp-mcp] "+format+"\n", args...)
 }
 
-func main() {
-	if err := run(os.Args[1:]); err != nil {
-		logf("%v", err)
-		os.Exit(1)
-	}
-}
-
 func run(argv []string) error {
 	// Subcommands come before flag parsing so `win-rdp-mcp install` does not
 	// have to look like a server invocation.
@@ -123,9 +116,14 @@ func parseOptions(argv []string) (options, error) {
 	fs := pflag.NewFlagSet("win-rdp-mcp", pflag.ContinueOnError)
 	fs.SortFlags = false
 	fs.Usage = func() {
-		fmt.Fprintf(fs.Output(), "win-rdp-mcp %s — control a Windows desktop over MCP\n\n"+
-			"Usage:\n  win-rdp-mcp [flags]\n  win-rdp-mcp control | install | uninstall | health\n\nFlags:\n", Version)
-		fmt.Fprint(fs.Output(), fs.FlagUsages())
+		if _, err := fmt.Fprintf(fs.Output(), "win-rdp-mcp %s — control a Windows desktop over MCP\n\n"+
+			"Usage:\n  win-rdp-mcp [flags]\n  win-rdp-mcp control | install | uninstall | health\n\nFlags:\n", Version); err != nil {
+			logf("writing usage: %v", err)
+			return
+		}
+		if _, err := fmt.Fprint(fs.Output(), fs.FlagUsages()); err != nil {
+			logf("writing flags: %v", err)
+		}
 	}
 
 	var (

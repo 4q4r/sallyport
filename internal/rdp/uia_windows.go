@@ -44,12 +44,12 @@ var controlTypeNames = map[int32]string{
 	50039: "SemanticZoom", 50040: "AppBar",
 }
 
-type comObject struct{ ptr uintptr }
+type comObject struct{ ptr unsafe.Pointer }
 
 func (o comObject) call(index int, args ...uintptr) error {
-	vtbl := *(*uintptr)(unsafe.Pointer(o.ptr))
-	fn := *(*uintptr)(unsafe.Pointer(vtbl + uintptr(index)*unsafe.Sizeof(uintptr(0))))
-	hr, _, _ := syscall.SyscallN(fn, append([]uintptr{o.ptr}, args...)...)
+	vtbl := *(*unsafe.Pointer)(o.ptr)
+	fn := *(*uintptr)(unsafe.Add(vtbl, uintptr(index)*unsafe.Sizeof(uintptr(0))))
+	hr, _, _ := syscall.SyscallN(fn, append([]uintptr{uintptr(o.ptr)}, args...)...)
 	if int32(hr) < 0 {
 		return ole.NewError(hr)
 	}
@@ -57,17 +57,17 @@ func (o comObject) call(index int, args ...uintptr) error {
 }
 
 func (o comObject) release() {
-	if o.ptr != 0 {
-		(*ole.IUnknown)(unsafe.Pointer(o.ptr)).Release()
+	if o.ptr != nil {
+		(*ole.IUnknown)(o.ptr).Release()
 	}
 }
 
 func (o comObject) object(index int, args ...uintptr) (comObject, error) {
-	var out uintptr
+	var out unsafe.Pointer
 	if err := o.call(index, append(args, uintptr(unsafe.Pointer(&out)))...); err != nil {
 		return comObject{}, err
 	}
-	if out == 0 {
+	if out == nil {
 		return comObject{}, fmt.Errorf("UI Automation returned no object from method %d", index)
 	}
 	return comObject{out}, nil
@@ -87,7 +87,11 @@ func (o comObject) stringValue(index int) (string, error) {
 	if bstr == nil {
 		return "", nil
 	}
-	defer ole.SysFreeString((*int16)(unsafe.Pointer(bstr)))
+	defer func() {
+		if err := ole.SysFreeString((*int16)(unsafe.Pointer(bstr))); err != nil {
+			logf("freeing COM string: %v", err)
+		}
+	}()
 	return ole.BstrToString(bstr), nil
 }
 
@@ -98,7 +102,7 @@ func automationElements(hwnd uintptr) ([]uiElement, error) {
 		if err != nil {
 			return fmt.Errorf("creating the UI Automation client: %w", err)
 		}
-		automation := comObject{uintptr(unsafe.Pointer(unknown))}
+		automation := comObject{unsafe.Pointer(unknown)}
 		defer automation.release()
 
 		root, err := automation.object(uiaElementFromHandle, hwnd)
@@ -114,7 +118,7 @@ func automationElements(hwnd uintptr) ([]uiElement, error) {
 		}
 		defer condition.release()
 
-		found, err := root.object(uiaElementFindAll, uiaTreeScopeDescendants, condition.ptr)
+		found, err := root.object(uiaElementFindAll, uiaTreeScopeDescendants, uintptr(condition.ptr))
 		if err != nil {
 			return fmt.Errorf("finding interactive elements: %w", err)
 		}

@@ -23,7 +23,7 @@ func confirmWithoutNegotiation() []byte {
 }
 
 func confirmSelecting(protocol uint32) []byte {
-	b := []byte{14, byte(TPDU_CONNECTION_CONFIRM), 0, 0, 0, 0, 0, TYPE_RDP_NEG_RSP, 0, 8, 0, 0, 0, 0, 0}
+	b := []byte{14, byte(TPDU_CONNECTION_CONFIRM), 0, 0, 0, 0, 0, byte(TYPE_RDP_NEG_RSP), 0, 8, 0, 0, 0, 0, 0}
 	binary.LittleEndian.PutUint32(b[11:], protocol)
 	return b
 }

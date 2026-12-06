@@ -295,8 +295,7 @@ func (s *rdpSession) prepareDrive() error {
 	}
 	drive, err := rdpdr.NewDrive(driveName, dir)
 	if err != nil {
-		os.RemoveAll(dir)
-		return err
+		return errors.Join(err, os.RemoveAll(dir))
 	}
 	s.workdir, s.drive = dir, drive
 	return nil

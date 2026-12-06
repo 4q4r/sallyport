@@ -27,25 +27,25 @@ type MCSMessage uint8
 
 const (
 	MCS_TYPE_CONNECT_INITIAL  MCSMessage = 0x65
-	MCS_TYPE_CONNECT_RESPONSE            = 0x66
+	MCS_TYPE_CONNECT_RESPONSE MCSMessage = 0x66
 )
 
 type MCSDomainPDU uint16
 
 const (
 	ERECT_DOMAIN_REQUEST          MCSDomainPDU = 1
-	DISCONNECT_PROVIDER_ULTIMATUM              = 8
-	ATTACH_USER_REQUEST                        = 10
-	ATTACH_USER_CONFIRM                        = 11
-	CHANNEL_JOIN_REQUEST                       = 14
-	CHANNEL_JOIN_CONFIRM                       = 15
-	SEND_DATA_REQUEST                          = 25
-	SEND_DATA_INDICATION                       = 26
+	DISCONNECT_PROVIDER_ULTIMATUM MCSDomainPDU = 8
+	ATTACH_USER_REQUEST           MCSDomainPDU = 10
+	ATTACH_USER_CONFIRM           MCSDomainPDU = 11
+	CHANNEL_JOIN_REQUEST          MCSDomainPDU = 14
+	CHANNEL_JOIN_CONFIRM          MCSDomainPDU = 15
+	SEND_DATA_REQUEST             MCSDomainPDU = 25
+	SEND_DATA_INDICATION          MCSDomainPDU = 26
 )
 
 const (
 	MCS_GLOBAL_CHANNEL_ID uint16 = 1003
-	MCS_USERCHANNEL_BASE         = 1001
+	MCS_USERCHANNEL_BASE  uint16 = 1001
 )
 
 const (
@@ -58,8 +58,8 @@ const (
  * @param options {integer}
  * @returns {type.UInt8} headers
  */
-func writeMCSPDUHeader(mcsPdu MCSDomainPDU, options uint8, w io.Writer) {
-	core.WriteUInt8((uint8(mcsPdu)<<2)|options, w)
+func writeMCSPDUHeader(mcsPdu MCSDomainPDU, options uint8, w *bytes.Buffer) {
+	core.BufferUInt8((uint8(mcsPdu)<<2)|options, w)
 }
 
 func readMCSPDUHeader(options uint8, mcsPdu MCSDomainPDU) bool {
@@ -112,16 +112,16 @@ func ReadDomainParameters(r io.Reader) (*DomainParameters, error) {
 		return nil, errors.New("bad BER tags")
 	}
 	d := &DomainParameters{}
-	ber.ReadLength(r)
-
-	d.MaxChannelIds, _ = ber.ReadInteger(r)
-	d.MaxUserIds, _ = ber.ReadInteger(r)
-	d.MaxTokenIds, _ = ber.ReadInteger(r)
-	ber.ReadInteger(r)
-	ber.ReadInteger(r)
-	ber.ReadInteger(r)
-	d.MaxMCSPDUsize, _ = ber.ReadInteger(r)
-	ber.ReadInteger(r)
+	if _, err := ber.ReadLength(r); err != nil {
+		return nil, err
+	}
+	for _, field := range []*int{&d.MaxChannelIds, &d.MaxUserIds, &d.MaxTokenIds, &d.NumPriorities, &d.MinThoughput, &d.MaxHeight, &d.MaxMCSPDUsize, &d.ProtocolVersion} {
+		value, err := ber.ReadInteger(r)
+		if err != nil {
+			return nil, err
+		}
+		*field = value
+	}
 	return d, nil
 }
 
@@ -184,7 +184,7 @@ func NewConnectResponse(userData []byte) *ConnectResponse {
 func ReadConnectResponse(r io.Reader) (*ConnectResponse, error) {
 	c := &ConnectResponse{}
 	var err error
-	_, err = ber.ReadApplicationTag(MCS_TYPE_CONNECT_RESPONSE, r)
+	_, err = ber.ReadApplicationTag(uint8(MCS_TYPE_CONNECT_RESPONSE), r)
 	if err != nil {
 		return nil, err
 	}
@@ -194,6 +194,9 @@ func ReadConnectResponse(r io.Reader) (*ConnectResponse, error) {
 	}
 
 	c.calledConnectId, err = ber.ReadInteger(r)
+	if err != nil {
+		return nil, err
+	}
 	c.domainParameters, err = ReadDomainParameters(r)
 	if err != nil {
 		return nil, err
@@ -307,7 +310,12 @@ func (c *MCSClient) connect(selectedProtocol uint32) {
 	slog.Debug("connect", "clientSecurityData", c.clientSecurityData)
 	// sendConnectclientCoreDataInitial
 	userDataBuff := bytes.Buffer{}
-	userDataBuff.Write(c.clientCoreData.Pack())
+	coreData, err := c.clientCoreData.Pack()
+	if err != nil {
+		c.Emit("error", err)
+		return
+	}
+	userDataBuff.Write(coreData)
 	userDataBuff.Write(c.clientNetworkData.Pack())
 	userDataBuff.Write(c.clientSecurityData.Pack())
 	userDataBuff.Write(gcc.PackClientMsgChannelData())
@@ -323,9 +331,9 @@ func (c *MCSClient) connect(selectedProtocol uint32) {
 	dataBuff.Write(connectInitialBerEncoded)
 	slog.Debug("send connet initial", "data", core.Hex(dataBuff.Bytes()), "len", len(dataBuff.Bytes()))
 
-	_, err := c.transport.Write(dataBuff.Bytes())
+	_, err = c.transport.Write(dataBuff.Bytes())
 	if err != nil {
-		c.Emit("error", errors.New(fmt.Sprintf("mcs sendConnectInitial write error %v", err)))
+		c.Emit("error", fmt.Errorf("mcs sendConnectInitial write error %v", err))
 		return
 	}
 	slog.Debug("mcs wait for data event")
@@ -336,48 +344,60 @@ func (c *MCSClient) recvConnectResponse(s []byte) {
 	slog.Debug("mcs recvConnectResponse", "s", core.Hex(s))
 	cResp, err := ReadConnectResponse(bytes.NewReader(s))
 	if err != nil {
-		c.Emit("error", errors.New(fmt.Sprintf("ReadConnectResponse %v", err)))
+		c.Emit("error", fmt.Errorf("ReadConnectResponse %v", err))
 		return
 	}
 	// record server gcc block
-	serverSettings := gcc.ReadConferenceCreateResponse(cResp.userData)
+	serverSettings, err := gcc.ReadConferenceCreateResponse(cResp.userData)
+	if err != nil {
+		c.Emit("error", err)
+		return
+	}
 	for _, v := range serverSettings {
-		switch v.(type) {
+		switch v := v.(type) {
 		case *gcc.ServerSecurityData:
-			c.serverSecurityData = v.(*gcc.ServerSecurityData)
+			c.serverSecurityData = v
 
 		case *gcc.ServerCoreData:
-			c.serverCoreData = v.(*gcc.ServerCoreData)
+			c.serverCoreData = v
 
 		case *gcc.ServerNetworkData:
-			c.serverNetworkData = v.(*gcc.ServerNetworkData)
+			c.serverNetworkData = v
 
 		case *gcc.ServerMsgChannelData:
-			c.messageChannelId = v.(*gcc.ServerMsgChannelData).MCSChannelId
+			c.messageChannelId = v.MCSChannelId
 			slog.Debug("SC_MCS_MSGCHANNEL", "messageChannelId", c.messageChannelId)
 
 		default:
 			slog.Warn("recvConnectResponse: unhandled server gcc block", "type", reflect.TypeOf(v))
 		}
 	}
-	c.sendErectDomainRequest()
-	c.sendAttachUserRequest()
+	if err := c.sendErectDomainRequest(); err != nil {
+		c.Emit("error", err)
+		return
+	}
+	if err := c.sendAttachUserRequest(); err != nil {
+		c.Emit("error", err)
+		return
+	}
 
 	c.transport.Once("data", c.recvAttachUserConfirm)
 }
 
-func (c *MCSClient) sendErectDomainRequest() {
+func (c *MCSClient) sendErectDomainRequest() error {
 	buff := &bytes.Buffer{}
 	writeMCSPDUHeader(ERECT_DOMAIN_REQUEST, 0, buff)
 	per.WriteInteger(0, buff)
 	per.WriteInteger(0, buff)
-	c.transport.Write(buff.Bytes())
+	_, err := c.transport.Write(buff.Bytes())
+	return err
 }
 
-func (c *MCSClient) sendAttachUserRequest() {
+func (c *MCSClient) sendAttachUserRequest() error {
 	buff := &bytes.Buffer{}
 	writeMCSPDUHeader(ATTACH_USER_REQUEST, 0, buff)
-	c.transport.Write(buff.Bytes())
+	_, err := c.transport.Write(buff.Bytes())
+	return err
 }
 
 func (c *MCSClient) recvAttachUserConfirm(s []byte) {
@@ -405,7 +425,11 @@ func (c *MCSClient) recvAttachUserConfirm(s []byte) {
 		return
 	}
 
-	userId, _ := per.ReadInteger16(r)
+	userId, err := per.ReadInteger16(r)
+	if err != nil {
+		c.Emit("error", err)
+		return
+	}
 	userId += MCS_USERCHANNEL_BASE
 	c.userId = userId
 
@@ -418,8 +442,11 @@ func (c *MCSClient) connectChannels() {
 	if c.channelsConnected >= len(c.channels) {
 		// Join the message channel (for connect-time auto-detection) before SVCs.
 		if c.messageChannelId != 0 && !c.messageChannelJoined {
+			if err := c.sendChannelJoinRequest(c.messageChannelId); err != nil {
+				c.Emit("error", err)
+				return
+			}
 			c.messageChannelJoined = true
-			c.sendChannelJoinRequest(c.messageChannelId)
 			c.transport.Once("data", c.recvChannelJoinConfirm)
 			return
 		}
@@ -428,7 +455,10 @@ func (c *MCSClient) connectChannels() {
 			//static virtual channel
 			chanId := c.serverNetworkData.ChannelIdArray[c.nbChannelRequested]
 			c.nbChannelRequested++
-			c.sendChannelJoinRequest(chanId)
+			if err := c.sendChannelJoinRequest(chanId); err != nil {
+				c.Emit("error", err)
+				return
+			}
 			c.transport.Once("data", c.recvChannelJoinConfirm)
 			return
 		}
@@ -447,18 +477,22 @@ func (c *MCSClient) connectChannels() {
 	}
 
 	// sendChannelJoinRequest
-	c.sendChannelJoinRequest(c.channels[c.channelsConnected].ID)
+	if err := c.sendChannelJoinRequest(c.channels[c.channelsConnected].ID); err != nil {
+		c.Emit("error", err)
+		return
+	}
 
 	c.transport.Once("data", c.recvChannelJoinConfirm)
 }
 
-func (c *MCSClient) sendChannelJoinRequest(channelId uint16) {
+func (c *MCSClient) sendChannelJoinRequest(channelId uint16) error {
 	slog.Debug("sendChannelJoinRequest", "channelId", channelId)
 	buff := &bytes.Buffer{}
 	writeMCSPDUHeader(CHANNEL_JOIN_REQUEST, 0, buff)
 	per.WriteInteger16(c.userId-MCS_USERCHANNEL_BASE, buff)
 	per.WriteInteger16(channelId, buff)
-	c.transport.Write(buff.Bytes())
+	_, err := c.transport.Write(buff.Bytes())
+	return err
 }
 
 func (c *MCSClient) recvData(s []byte) {
@@ -471,18 +505,25 @@ func (c *MCSClient) recvData(s []byte) {
 
 	if readMCSPDUHeader(option, DISCONNECT_PROVIDER_ULTIMATUM) {
 		c.Emit("error", errors.New("MCS DISCONNECT_PROVIDER_ULTIMATUM"))
-		c.transport.Close()
+		if err := c.transport.Close(); err != nil {
+			slog.Warn("MCS close failed", "err", err)
+		}
 		return
 	} else if !readMCSPDUHeader(option, c.recvOpCode) {
-		c.Emit("error", errors.New("Invalid expected MCS opcode receive data"))
+		c.Emit("error", errors.New("invalid expected MCS opcode receive data"))
 		return
 	}
 
-	userId, _ := per.ReadInteger16(r)
-	userId += MCS_USERCHANNEL_BASE
+	if _, err := per.ReadInteger16(r); err != nil {
+		c.Emit("error", err)
+		return
+	}
 
 	channelId, _ := per.ReadInteger16(r)
-	per.ReadEnumerates(r)
+	if _, err := per.ReadEnumerates(r); err != nil {
+		c.Emit("error", err)
+		return
+	}
 	size, _ := per.ReadLength(r)
 	// channel ID doesn't match a requested layer
 	found := false
@@ -505,7 +546,7 @@ func (c *MCSClient) recvData(s []byte) {
 	}
 	left, err := core.ReadBytes(int(size), r)
 	if err != nil {
-		c.Emit("error", errors.New(fmt.Sprintf("mcs recvData get data error %v", err)))
+		c.Emit("error", fmt.Errorf("mcs recvData get data error %v", err))
 		return
 	}
 	c.Emit("sec", channelName, left)
@@ -578,14 +619,20 @@ const (
 func (c *MCSClient) handleAutoDetect(data []byte) {
 	r := bytes.NewReader(data)
 	secFlag, _ := core.ReadUint16LE(r)
-	core.ReadUint16LE(r) // secFlagHi
+	if _, err := core.ReadUint16LE(r); err != nil {
+		c.Emit("error", err)
+		return
+	} // secFlagHi
 
 	if secFlag&secAutoDetectReq == 0 {
 		return
 	}
 
 	_, _ = core.ReadUInt8(r) // headerLength
-	core.ReadUInt8(r)        // headerTypeId
+	if _, err := core.ReadUInt8(r); err != nil {
+		c.Emit("error", err)
+		return
+	} // headerTypeId
 	seqNum, _ := core.ReadUint16LE(r)
 	reqType, _ := core.ReadUint16LE(r)
 
@@ -621,18 +668,20 @@ func (c *MCSClient) sendAutoDetectResponse(sequenceNumber uint16, responseType u
 	}
 
 	payload := &bytes.Buffer{}
-	core.WriteUInt16LE(secAutoDetectRsp, payload)
-	core.WriteUInt16LE(0, payload)
-	core.WriteUInt8(headerLength, payload)
-	core.WriteUInt8(typeIDAutodetectResponse, payload)
-	core.WriteUInt16LE(sequenceNumber, payload)
-	core.WriteUInt16LE(responseType, payload)
+	core.BufferUInt16LE(secAutoDetectRsp, payload)
+	core.BufferUInt16LE(0, payload)
+	core.BufferUInt8(headerLength, payload)
+	core.BufferUInt8(typeIDAutodetectResponse, payload)
+	core.BufferUInt16LE(sequenceNumber, payload)
+	core.BufferUInt16LE(responseType, payload)
 	if includeBW {
-		core.WriteUInt32LE(timeDelta, payload) // timeDelta in milliseconds
-		core.WriteUInt32LE(0, payload)         // byteCount (no BW_PAYLOAD was sent)
+		core.BufferUInt32LE(timeDelta, payload) // timeDelta in milliseconds
+		core.BufferUInt32LE(0, payload)         // byteCount (no BW_PAYLOAD was sent)
 	}
 
-	c.transport.Write(c.Pack(payload.Bytes(), c.messageChannelId))
+	if _, err := c.transport.Write(c.Pack(payload.Bytes(), c.messageChannelId)); err != nil {
+		c.Emit("error", err)
+	}
 }
 
 func (c *MCSClient) Pack(data []byte, channelId uint16) []byte {
@@ -640,9 +689,9 @@ func (c *MCSClient) Pack(data []byte, channelId uint16) []byte {
 	writeMCSPDUHeader(c.sendOpCode, 0, buff)
 	per.WriteInteger16(c.userId-MCS_USERCHANNEL_BASE, buff)
 	per.WriteInteger16(channelId, buff)
-	core.WriteUInt8(0x70, buff)
+	core.BufferUInt8(0x70, buff)
 	per.WriteLength(len(data), buff)
-	core.WriteBytes(data, buff)
+	core.BufferBytes(data, buff)
 	return buff.Bytes()
 }
 

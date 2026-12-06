@@ -37,7 +37,7 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 	var (
 		prevline, line, count            int
 		offset, code                     int
-		x                                int = width
+		x                                = width
 		opcode                           int
 		lastopcode                       int8 = -1
 		insertmix, bicolour, isfillormix bool
@@ -57,7 +57,6 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 			opcode -= 6
 			count = int(code & 0xf)
 			offset = 16
-			break
 		case 0xf:
 			opcode = code & 0xf
 			if opcode < 9 {
@@ -70,12 +69,10 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 			}
 			offset = 0
-			break
 		default:
 			opcode >>= 1
 			count = int(code & 0x1f)
 			offset = 32
-			break
 		}
 		/* Handle strange cases for counts */
 		if offset != 0 {
@@ -93,33 +90,27 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 		/* Read preliminary data */
 		switch opcode {
 		case 0: /* Fill */
-			if (lastopcode == int8(opcode)) && !((x == width) && (prevline == 0)) {
+			if lastopcode == int8(opcode) && (x != width || prevline != 0) {
 				insertmix = true
 			}
-			break
 		case 8: /* Bicolour */
 			colour1 = uint8(CVAL(&input))
 			colour2 = uint8(CVAL(&input))
-			break
 		case 3: /* Colour */
 			colour2 = uint8(CVAL(&input))
-			break
 		case 6: /* SetMix/Mix */
 			fallthrough
 		case 7: /* SetMix/FillOrMix */
 			mix = uint8(CVAL(&input))
 			opcode -= 5
-			break
 		case 9: /* FillOrMix_1 */
 			mask = 0x03
 			opcode = 0x02
 			fom_mask = 3
-			break
 		case 0x0a: /* FillOrMix_2 */
 			mask = 0x05
 			opcode = 0x02
 			fom_mask = 5
-			break
 		}
 		lastopcode = int8(opcode)
 		mixmask = 0
@@ -155,7 +146,6 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n
 				x += n
-				break
 			case 1: /* Mix */
 				n := min(count, width-x)
 				if prevline == 0 {
@@ -172,7 +162,6 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n
 				x += n
-				break
 			case 2: /* Fill or Mix */
 				if prevline == 0 {
 					for count > 0 && x < width {
@@ -213,7 +202,6 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 						x++
 					}
 				}
-				break
 			case 3: /* Colour */
 				n := min(count, width-x)
 				seg := out[x+line : x+line+n]
@@ -222,7 +210,6 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n
 				x += n
-				break
 			case 4: /* Copy */
 				for count > 0 && x < width {
 					n := min(count, width-x)
@@ -234,7 +221,6 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 					count -= n
 					x += n
 				}
-				break
 			case 8: /* Bicolour */
 				for count > 0 && x < width {
 					if bicolour {
@@ -250,8 +236,6 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 					x++
 				}
 
-				break
-
 			case 0xd: /* White */
 				n := min(count, width-x)
 				seg := out[x+line : x+line+n]
@@ -260,13 +244,11 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n
 				x += n
-				break
 			case 0xe: /* Black */
 				n := min(count, width-x)
 				clear(out[x+line : x+line+n])
 				count -= n
 				x += n
-				break
 			default:
 				fmt.Printf("bitmap opcode 0x%x\n", opcode)
 				return false
@@ -286,7 +268,7 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 
 	var out []uint16
 	if v := decompress2Pool.Get(); v != nil {
-		out = v.([]uint16)
+		out = *v.(*[]uint16)
 		if cap(out) < needed {
 			out = make([]uint16, needed)
 		} else {
@@ -295,14 +277,14 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 	} else {
 		out = make([]uint16, needed)
 	}
-	defer func() { decompress2Pool.Put(out[:cap(out)]) }()
+	defer func() { out = out[:cap(out)]; decompress2Pool.Put(&out) }()
 
 	var (
 		prevline, line, count            int
 		offset, code                     int
-		x                                int = width
+		x                                = width
 		opcode                           int
-		lastopcode                       int = -1
+		lastopcode                       = -1
 		insertmix, bicolour, isfillormix bool
 		mixmask, mask                    uint8
 		colour1, colour2                 uint16
@@ -320,7 +302,6 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 			opcode -= 6
 			count = code & 0xf
 			offset = 16
-			break
 		case 0xf:
 			opcode = code & 0xf
 			if opcode < 9 {
@@ -333,12 +314,10 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 			}
 			offset = 0
-			break
 		default:
 			opcode >>= 1
 			count = code & 0x1f
 			offset = 32
-			break
 		}
 
 		/* Handle strange cases for counts */
@@ -357,33 +336,27 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 		/* Read preliminary data */
 		switch opcode {
 		case 0: /* Fill */
-			if (lastopcode == opcode) && !((x == width) && (prevline == 0)) {
+			if lastopcode == opcode && (x != width || prevline != 0) {
 				insertmix = true
 			}
-			break
 		case 8: /* Bicolour */
 			CVAL2(&input, &colour1)
 			CVAL2(&input, &colour2)
-			break
 		case 3: /* Colour */
 			CVAL2(&input, &colour2)
-			break
 		case 6: /* SetMix/Mix */
 			fallthrough
 		case 7: /* SetMix/FillOrMix */
 			CVAL2(&input, &mix)
 			opcode -= 5
-			break
 		case 9: /* FillOrMix_1 */
 			mask = 0x03
 			opcode = 0x02
 			fom_mask = 3
-			break
 		case 0x0a: /* FillOrMix_2 */
 			mask = 0x05
 			opcode = 0x02
 			fom_mask = 5
-			break
 		}
 		lastopcode = opcode
 		mixmask = 0
@@ -419,7 +392,6 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n
 				x += n
-				break
 			case 1: /* Mix */
 				n := min(count, width-x)
 				if prevline == 0 {
@@ -436,7 +408,6 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n
 				x += n
-				break
 			case 2: /* Fill or Mix */
 				if prevline == 0 {
 					for count > 0 && x < width {
@@ -477,7 +448,6 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 						x++
 					}
 				}
-				break
 			case 3: /* Colour */
 				n := min(count, width-x)
 				seg := out[x+line : x+line+n]
@@ -486,7 +456,6 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n
 				x += n
-				break
 			case 4: /* Copy */
 				for count > 0 && x < width {
 					n := min(count, width-x)
@@ -499,7 +468,6 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 					x += n
 				}
 
-				break
 			case 8: /* Bicolour */
 				for count > 0 && x < width {
 					if bicolour {
@@ -515,7 +483,6 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 					x++
 				}
 
-				break
 			case 0xd: /* White */
 				n2 := min(count, width-x)
 				seg2 := out[x+line : x+line+n2]
@@ -524,13 +491,11 @@ func decompress2(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n2
 				x += n2
-				break
 			case 0xe: /* Black */
 				n3 := min(count, width-x)
 				clear(out[x+line : x+line+n3])
 				count -= n3
 				x += n3
-				break
 			default:
 				fmt.Printf("bitmap opcode 0x%x\n", opcode)
 				return false
@@ -550,8 +515,8 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 	var (
 		prevline, line, count            int
 		opcode, offset, code             int
-		x                                int = width
-		lastopcode                       int = -1
+		x                                = width
+		lastopcode                       = -1
 		insertmix, bicolour, isfillormix bool
 		mixmask, mask                    uint8
 		colour1                          = [3]uint8{0, 0, 0}
@@ -570,7 +535,6 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 			opcode -= 6
 			count = code & 0xf
 			offset = 16
-			break
 		case 0xf:
 			opcode = code & 0xf
 			if opcode < 9 {
@@ -583,12 +547,10 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 			}
 			offset = 0
-			break
 		default:
 			opcode >>= 1
 			count = code & 0x1f
 			offset = 32
-			break
 		}
 
 		/* Handle strange cases for counts */
@@ -607,33 +569,27 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 		/* Read preliminary data */
 		switch opcode {
 		case 0: /* Fill */
-			if (lastopcode == opcode) && !((x == width) && (prevline == 0)) {
+			if lastopcode == opcode && (x != width || prevline != 0) {
 				insertmix = true
 			}
-			break
 		case 8: /* Bicolour */
 			CVAL3(&input, &colour1)
 			CVAL3(&input, &colour2)
-			break
 		case 3: /* Colour */
 			CVAL3(&input, &colour2)
-			break
 		case 6: /* SetMix/Mix */
 			fallthrough
 		case 7: /* SetMix/FillOrMix */
 			CVAL3(&input, &mix)
 			opcode -= 5
-			break
 		case 9: /* FillOrMix_1 */
 			mask = 0x03
 			opcode = 0x02
 			fom_mask = 3
-			break
 		case 0x0a: /* FillOrMix_2 */
 			mask = 0x05
 			opcode = 0x02
 			fom_mask = 5
-			break
 		}
 
 		lastopcode = opcode
@@ -676,7 +632,6 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n
 				x += n
-				break
 			case 1: /* Mix */
 				n := min(count, width-x)
 				dst1 := out[3*x+line : 3*x+line+3*n]
@@ -696,7 +651,6 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n
 				x += n
-				break
 			case 2: /* Fill or Mix */
 				if prevline == 0 {
 					base := 3*x + line
@@ -749,7 +703,6 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 						x++
 					}
 				}
-				break
 			case 3: /* Colour */
 				n := min(count, width-x)
 				seg3 := out[3*x+line : 3*x+line+3*n]
@@ -759,7 +712,6 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n
 				x += n
-				break
 			case 4: /* Copy */
 				for count > 0 && x < width {
 					n := min(count, width-x)
@@ -771,7 +723,6 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 					count -= n
 					x += n
 				}
-				break
 			case 8: /* Bicolour */
 				base8 := 3*x + line
 				for count > 0 && x < width {
@@ -791,7 +742,6 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 					count--
 					x++
 				}
-				break
 			case 0xd: /* White */
 				n3 := min(count, width-x)
 				seg3 := out[3*x+line : 3*x+line+3*n3]
@@ -800,13 +750,11 @@ func decompress3(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 				count -= n3
 				x += n3
-				break
 			case 0xe: /* Black */
 				n2 := min(count, width-x)
 				clear(out[3*x+line : 3*x+line+3*n2])
 				count -= n2
 				x += n2
-				break
 			default:
 				fmt.Printf("bitmap opcode 0x%x\n", opcode)
 				return false
@@ -915,12 +863,7 @@ func processPlane(in *[]uint8, width, height int, output *[]uint8, j int) int {
 
 /* 4 byte bitmap decompress */
 func decompress4(output *[]uint8, width, height int, input []uint8, size int) bool {
-	var (
-		code             int
-		onceBytes, total int
-	)
-
-	code = CVAL(&input)
+	code := CVAL(&input)
 	rle := code&0x10 != 0
 	noAlpha := code&0x20 != 0
 
@@ -928,7 +871,6 @@ func decompress4(output *[]uint8, width, height int, input []uint8, size int) bo
 		return false
 	}
 
-	total = 1
 	out := *output
 
 	if noAlpha {
@@ -937,18 +879,14 @@ func decompress4(output *[]uint8, width, height int, input []uint8, size int) bo
 			out[i] = 0xFF
 		}
 	} else {
-		onceBytes = processPlane(&input, width, height, output, 3)
-		total += onceBytes
+		processPlane(&input, width, height, output, 3)
 	}
 
-	onceBytes = processPlane(&input, width, height, output, 2)
-	total += onceBytes
+	processPlane(&input, width, height, output, 2)
 
-	onceBytes = processPlane(&input, width, height, output, 1)
-	total += onceBytes
+	processPlane(&input, width, height, output, 1)
 
-	onceBytes = processPlane(&input, width, height, output, 0)
-	total += onceBytes
+	processPlane(&input, width, height, output, 0)
 
 	return true
 }

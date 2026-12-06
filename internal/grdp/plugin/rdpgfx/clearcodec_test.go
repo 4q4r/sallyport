@@ -79,7 +79,7 @@ func TestClearCodecBands(t *testing.T) {
 
 	// Column 1: SHORT_VBAR_CACHE_HIT
 	// Header: bits 15..14 = 01 (0x4000). Index = 0 => 0x4000
-	vBar1 := uint16(0x4000 | 0)
+	vBar1 := uint16(0x4000)
 	bandsData = binary.LittleEndian.AppendUint16(bandsData, vBar1)
 	bandsData = append(bandsData, 2) // yOn = 2
 

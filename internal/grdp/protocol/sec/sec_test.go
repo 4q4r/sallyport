@@ -2,18 +2,93 @@ package sec
 
 import (
 	"bytes"
+	"crypto/rsa"
 	"encoding/hex"
+	"errors"
+	"io"
 	"log/slog"
+	"math/big"
 	"strings"
 	"testing"
 
+	"github.com/lunixbochs/struc"
+
 	"remote-any-mcp/internal/grdp/emission"
+	"remote-any-mcp/internal/grdp/protocol/lic"
 	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
 )
 
 type recordingTransport struct {
 	emission.Emitter
 	written bytes.Buffer
+}
+
+type failingTransport struct {
+	recordingTransport
+	err error
+}
+
+func (t *failingTransport) Write([]byte) (int, error) { return 0, t.err }
+
+func TestInfoPacketEmitsSendFailure(t *testing.T) {
+	fault := errors.New("injected security packet write")
+	transport := &failingTransport{recordingTransport: recordingTransport{Emitter: *emission.NewEmitter()}, err: fault}
+	c := NewClient(transport)
+	c.clientData = []any{gcc.NewClientCoreData(0, 0, 0)}
+	var got error
+	c.On("error", func(err error) { got = err })
+	c.sendInfoPkt()
+	if !errors.Is(got, fault) {
+		t.Fatalf("send failure %v", got)
+	}
+}
+
+type invalidLicenseCertificate struct{}
+
+func (*invalidLicenseCertificate) Verify() bool           { return true }
+func (*invalidLicenseCertificate) Unpack(io.Reader) error { return nil }
+func (*invalidLicenseCertificate) GetPublicKey() (*rsa.PublicKey, error) {
+	// A public modulus too small to encode the premaster secret; no private key.
+	return &rsa.PublicKey{N: big.NewInt(65537), E: 3}, nil
+}
+
+func TestLicenseEncryptionFailureDoesNotSendPartialPacket(t *testing.T) {
+	transport := &recordingTransport{Emitter: *emission.NewEmitter()}
+	c := NewClient(transport)
+	c.clientData = []any{gcc.NewClientCoreData(0, 0, 0)}
+	c.serverData = []any{nil, &gcc.ServerSecurityData{ServerCertificate: gcc.ServerCertificate{DwVersion: 1, CertData: &invalidLicenseCertificate{}}}}
+	var got error
+	c.On("error", func(err error) { got = err })
+	var request bytes.Buffer
+	if err := struc.Pack(&request, &lic.ServerLicenseRequest{ServerRandom: make([]byte, 32)}); err != nil {
+		t.Fatal(err)
+	}
+	c.sendClientNewLicenseRequest(request.Bytes())
+	if got == nil || transport.written.Len() != 0 {
+		t.Fatalf("encryption failure: %v, bytes sent=%d", got, transport.written.Len())
+	}
+}
+
+func TestTruncatedLicensePacketsEmitErrorWithoutSending(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		challenge bool
+	}{{"request", false}, {"challenge", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			transport := &recordingTransport{Emitter: *emission.NewEmitter()}
+			c := NewClient(transport)
+			var got error
+			c.On("error", func(err error) { got = err })
+			if tc.challenge {
+				c.sendClientChallengeResponse([]byte{1})
+			} else {
+				c.sendClientNewLicenseRequest([]byte{1})
+			}
+			if got == nil || transport.written.Len() != 0 {
+				t.Fatalf("truncated licensing: %v, bytes sent=%d", got, transport.written.Len())
+			}
+		})
+	}
 }
 
 func (r *recordingTransport) Read([]byte) (int, error)    { return 0, nil }

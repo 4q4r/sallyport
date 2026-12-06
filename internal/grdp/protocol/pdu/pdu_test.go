@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -20,6 +21,63 @@ type recordingTransport struct {
 func (r *recordingTransport) Read([]byte) (int, error)    { return 0, nil }
 func (r *recordingTransport) Write(b []byte) (int, error) { return r.written.Write(b) }
 func (r *recordingTransport) Close() error                { return nil }
+
+type failingTransport struct {
+	recordingTransport
+	err error
+}
+
+func (f *failingTransport) Write([]byte) (int, error) { return 0, f.err }
+
+func TestSendPDUEmitsTransportFailure(t *testing.T) {
+	fault := errors.New("injected PDU write")
+	transport := &failingTransport{recordingTransport: recordingTransport{Emitter: *emission.NewEmitter()}, err: fault}
+	p := NewPDULayer(transport)
+	var got error
+	p.On("error", func(err error) { got = err })
+	p.sendDataPDU(NewSynchronizeDataPDU(1001))
+	if !errors.Is(got, fault) {
+		t.Fatalf("got %v, want injected error", got)
+	}
+}
+
+type failingPDUMessage struct{ err error }
+
+func (*failingPDUMessage) Type() uint16                 { return PDUTYPE_DATAPDU }
+func (m *failingPDUMessage) Serialize() ([]byte, error) { return nil, m.err }
+
+// Unsupported fields exercise the actual packing boundary rather than replacing it.
+type invalidCapability struct{ Unsupported chan int }
+
+func (*invalidCapability) Type() CapsType { return CAPSTYPE_GENERAL }
+
+func TestSendPDUStopsBeforeTransportOnSerializationFailure(t *testing.T) {
+	transport := &recordingTransport{Emitter: *emission.NewEmitter()}
+	p := NewPDULayer(transport)
+	fault := errors.New("injected PDU serialization")
+	var got error
+	p.On("error", func(err error) { got = err })
+	p.sendPDU(&failingPDUMessage{err: fault})
+	if !errors.Is(got, fault) || transport.written.Len() != 0 {
+		t.Fatalf("serialization failure: %v, bytes sent=%d", got, transport.written.Len())
+	}
+}
+
+func TestCapabilitySerializationErrorsReachCaller(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		message PDUMessage
+	}{
+		{"demand", &DemandActivePDU{CapabilitySets: []Capability{&invalidCapability{}}}},
+		{"confirm", &ConfirmActivePDU{CapabilitySets: []Capability{&invalidCapability{}}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if data, err := tc.message.Serialize(); err == nil || data != nil {
+				t.Fatalf("invalid capability returned %x, %v", data, err)
+			}
+		})
+	}
+}
 
 func confirmActiveCapabilitySets(t *testing.T, b []byte) map[CapsType][]byte {
 	t.Helper()

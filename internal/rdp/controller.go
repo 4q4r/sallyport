@@ -14,10 +14,11 @@ import (
 	"syscall"
 	"time"
 
+	"remote-any-mcp/internal/grdp/core"
+
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/pflag"
-	"remote-any-mcp/internal/grdp/core"
 )
 
 var desktopTools = map[string]bool{
@@ -39,12 +40,17 @@ func parseControlOptions(argv []string) (controlOptions, error) {
 	fs := pflag.NewFlagSet("win-rdp-mcp control", pflag.ContinueOnError)
 	fs.SortFlags = false
 	fs.Usage = func() {
-		fmt.Fprintf(fs.Output(), "win-rdp-mcp control %s — drive a Windows target over RDP, expose it as MCP\n\n"+
+		if _, err := fmt.Fprintf(fs.Output(), "win-rdp-mcp control %s — drive a Windows target over RDP, expose it as MCP\n\n"+
 			"Usage:\n  win-rdp-mcp control --target HOST --user USER [flags]\n\n"+
 			"Every setting can instead live in %s (~/.config/win-rdp-mcp/ or the current\n"+
 			"directory, or --config); a flag wins over the file. The password comes from --pass-file, $%s,\n"+
-			"or password / pass_file under [target] in the file. Flags:\n", Version, configFileName, envTargetPass)
-		fmt.Fprint(fs.Output(), fs.FlagUsages())
+			"or password / pass_file under [target] in the file. Flags:\n", Version, configFileName, envTargetPass); err != nil {
+			logf("writing control usage: %v", err)
+			return
+		}
+		if _, err := fmt.Fprint(fs.Output(), fs.FlagUsages()); err != nil {
+			logf("writing control flags: %v", err)
+		}
 	}
 
 	var (

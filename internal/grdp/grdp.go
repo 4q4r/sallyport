@@ -359,10 +359,10 @@ func NewRdpClient(host string, width, height int, trust core.ServerTrust, dialer
 		keyboardSubType: 0,
 		dialer:          dialer,
 		decompressPool: sync.Pool{
-			New: func() any { return []uint8(nil) },
+			New: func() any { return new([]uint8) },
 		},
 		flipLinePool: sync.Pool{
-			New: func() any { return []uint8(nil) },
+			New: func() any { return new([]uint8) },
 		},
 	}
 	// Point the cached single-element slices at the cached PDU fields so
@@ -680,19 +680,25 @@ func (g *RdpClient) doLogin(routingToken []byte) error {
 	select {
 	case r := <-ch:
 		if r.err != nil {
-			g.tpkt.Close()
+			if err := g.tpkt.Close(); err != nil {
+				slog.Warn("RDP close failed", "err", err)
+			}
 			return fmt.Errorf("[connection err] %w", r.err)
 		}
 		if r.redirect != nil {
 			slog.Debug("Server redirect", "loadBalanceInfo", string(r.redirect.LoadBalanceInfo))
-			g.tpkt.Close()
+			if err := g.tpkt.Close(); err != nil {
+				slog.Warn("RDP close failed", "err", err)
+			}
 			g.eventReady.Store(false)
 			return g.doLogin(r.redirect.LoadBalanceInfo)
 		}
 		// "ready" received — session established.
 		return nil
 	case <-time.After(30 * time.Second):
-		g.tpkt.Close()
+		if err := g.tpkt.Close(); err != nil {
+			slog.Warn("RDP close failed", "err", err)
+		}
 		return fmt.Errorf("[connection timeout]")
 	}
 }
@@ -702,7 +708,9 @@ func (g *RdpClient) doLogin(routingToken []byte) error {
 func (g *RdpClient) handleRedirect(redir *pdu.ServerRedirectionPDU) {
 	slog.Debug("Async server redirect", "loadBalanceInfo", string(redir.LoadBalanceInfo))
 	g.reconnecting.Store(true)
-	g.tpkt.Close()
+	if err := g.tpkt.Close(); err != nil {
+		slog.Warn("RDP close failed", "err", err)
+	}
 	g.eventReady.Store(false)
 
 	err := g.doLogin(redir.LoadBalanceInfo)
@@ -776,7 +784,7 @@ func (g *RdpClient) OnBitmap(paint func([]Bitmap)) *RdpClient {
 			if v.Flags&pdu.BITMAP_NO_PROCESSING != 0 {
 				// Surface command: data is already decoded top-down BGRA
 			} else if v.IsCompress() {
-				buf := g.decompressPool.Get().([]uint8)
+				buf := *g.decompressPool.Get().(*[]uint8)
 				buf = core.DecompressInto(v.BitmapDataStream, buf, int(v.Width), int(v.Height), Bpp)
 				data = buf
 				pooled = append(pooled, buf)
@@ -790,7 +798,8 @@ func (g *RdpClient) OnBitmap(paint func([]Bitmap)) *RdpClient {
 					slog.Warn("skipping truncated bitmap", "len", len(data), "need", stride*h)
 					continue
 				}
-				tmp := g.flipLinePool.Get().([]byte)
+				holder := g.flipLinePool.Get().(*[]byte)
+				tmp := *holder
 				if cap(tmp) < stride {
 					tmp = make([]byte, stride)
 				} else {
@@ -803,7 +812,8 @@ func (g *RdpClient) OnBitmap(paint func([]Bitmap)) *RdpClient {
 					copy(data[top:top+stride], data[bot:bot+stride])
 					copy(data[bot:bot+stride], tmp)
 				}
-				g.flipLinePool.Put(tmp[:cap(tmp)])
+				*holder = tmp[:cap(tmp)]
+				g.flipLinePool.Put(holder)
 			}
 
 			b := Bitmap{int(v.DestLeft), int(v.DestTop), int(v.DestRight), int(v.DestBottom),
@@ -813,7 +823,8 @@ func (g *RdpClient) OnBitmap(paint func([]Bitmap)) *RdpClient {
 		paint(bs)
 
 		for _, buf := range pooled {
-			g.decompressPool.Put(buf[:cap(buf)])
+			buf = buf[:cap(buf)]
+			g.decompressPool.Put(&buf)
 		}
 	})
 	return g
@@ -1105,7 +1116,9 @@ func (g *RdpClient) closeTransport() {
 		g.gfxHandler = nil
 	}
 	if g.tpkt != nil {
-		g.tpkt.Close()
+		if err := g.tpkt.Close(); err != nil {
+			slog.Warn("RDP close failed", "err", err)
+		}
 	}
 }
 

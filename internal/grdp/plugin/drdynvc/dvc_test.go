@@ -3,6 +3,7 @@ package drdynvc
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"sync"
 	"testing"
 )
@@ -10,6 +11,52 @@ import (
 type pduSink struct {
 	mu   sync.Mutex
 	pdus [][]byte
+}
+
+type failedSink struct {
+	err   error
+	calls int
+}
+
+func (s *failedSink) SendToChannel(_ string, _ []byte) (int, error) { s.calls++; return 0, s.err }
+
+func TestCreateFailureDoesNotActivateHandler(t *testing.T) {
+	c := NewDvcClient()
+	sink := &failedSink{err: errors.New("injected create response failure")}
+	c.Sender(sink)
+	rec := &recorder{}
+	c.RegisterHandler("Test", rec)
+	c.Process(append([]byte{DYNVC_CREATE_REQ << 4, 7}, "Test\x00"...))
+	if rec.created != 0 {
+		t.Fatalf("handler activated %d times after failed response", rec.created)
+	}
+	if err := c.SendDvcData(7, []byte("x")); err == nil {
+		t.Fatal("failed channel remained open")
+	}
+	if sink.calls != 1 {
+		t.Fatalf("sent %d packets after failed create, want one", sink.calls)
+	}
+}
+
+func TestCapsFailureDoesNotNegotiate(t *testing.T) {
+	c := NewDvcClient()
+	c.Sender(&failedSink{err: errors.New("injected capabilities response failure")})
+	c.Process([]byte{DYNVC_CAPABILITIES << 4, 0, 3, 0})
+	if c.negotiatedVersion != 0 {
+		t.Fatalf("negotiated version %d despite send failure", c.negotiatedVersion)
+	}
+}
+
+func TestTruncatedControlPDUDoesNotSend(t *testing.T) {
+	for _, data := range [][]byte{{DYNVC_CAPABILITIES << 4}, {DYNVC_CAPABILITIES << 4, 0}, {DYNVC_SOFT_SYNC_REQUEST << 4}, {DYNVC_CREATE_REQ << 4}} {
+		c := NewDvcClient()
+		sink := &pduSink{}
+		c.Sender(sink)
+		c.Process(data)
+		if len(sink.pdus) != 0 {
+			t.Fatalf("sent %x in response to truncated %x", sink.pdus, data)
+		}
+	}
 }
 
 func (s *pduSink) SendToChannel(_ string, b []byte) (int, error) {

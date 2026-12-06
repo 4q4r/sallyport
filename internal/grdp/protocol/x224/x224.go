@@ -7,10 +7,11 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/lunixbochs/struc"
 	"remote-any-mcp/internal/grdp/core"
 	"remote-any-mcp/internal/grdp/emission"
 	"remote-any-mcp/internal/grdp/protocol/tpkt"
+
+	"github.com/lunixbochs/struc"
 )
 
 var x224WritePool = sync.Pool{
@@ -26,10 +27,10 @@ type MessageType byte
 
 const (
 	TPDU_CONNECTION_REQUEST MessageType = 0xE0
-	TPDU_CONNECTION_CONFIRM             = 0xD0
-	TPDU_DISCONNECT_REQUEST             = 0x80
-	TPDU_DATA                           = 0xF0
-	TPDU_ERROR                          = 0x70
+	TPDU_CONNECTION_CONFIRM MessageType = 0xD0
+	TPDU_DISCONNECT_REQUEST MessageType = 0x80
+	TPDU_DATA               MessageType = 0xF0
+	TPDU_ERROR              MessageType = 0x70
 )
 
 /**
@@ -39,8 +40,8 @@ type NegotiationType byte
 
 const (
 	TYPE_RDP_NEG_REQ     NegotiationType = 0x01
-	TYPE_RDP_NEG_RSP                     = 0x02
-	TYPE_RDP_NEG_FAILURE                 = 0x03
+	TYPE_RDP_NEG_RSP     NegotiationType = 0x02
+	TYPE_RDP_NEG_FAILURE NegotiationType = 0x03
 )
 
 /**
@@ -49,9 +50,9 @@ const (
 
 const (
 	PROTOCOL_RDP       uint32 = 0x00000000
-	PROTOCOL_SSL              = 0x00000001
-	PROTOCOL_HYBRID           = 0x00000002
-	PROTOCOL_HYBRID_EX        = 0x00000008
+	PROTOCOL_SSL       uint32 = 0x00000001
+	PROTOCOL_HYBRID    uint32 = 0x00000002
+	PROTOCOL_HYBRID_EX uint32 = 0x00000008
 )
 
 /**
@@ -72,8 +73,6 @@ type Negotiation struct {
 func NewNegotiation() *Negotiation {
 	return &Negotiation{0, 0, 0x0008 /*constant*/, PROTOCOL_RDP}
 }
-
-type failureCode int
 
 const (
 	//The server requires that the client support Enhanced RDP Security (section 5.4) with either TLS 1.0, 1.1 or 1.2 (section 5.4.5.1) or CredSSP (section 5.4.5.2). If only CredSSP was requested then the server only supports TLS.
@@ -126,25 +125,27 @@ func NewClientConnectionRequestPDU(cookie []byte, requestedProtocol uint32) *Cli
 	return &x
 }
 
-func (x *ClientConnectionRequestPDU) Serialize() []byte {
+func (x *ClientConnectionRequestPDU) Serialize() ([]byte, error) {
 	buff := &bytes.Buffer{}
-	core.WriteUInt8(x.Len, buff)
-	core.WriteUInt8(uint8(x.Code), buff)
-	core.WriteUInt16BE(x.Padding1, buff)
-	core.WriteUInt16BE(x.Padding2, buff)
-	core.WriteUInt8(x.Padding3, buff)
+	core.BufferUInt8(x.Len, buff)
+	core.BufferUInt8(uint8(x.Code), buff)
+	core.BufferUInt16BE(x.Padding1, buff)
+	core.BufferUInt16BE(x.Padding2, buff)
+	core.BufferUInt8(x.Padding3, buff)
 
 	if len(x.Cookie) > 0 {
 		buff.Write(x.Cookie)
-		core.WriteUInt8(0x0D, buff)
-		core.WriteUInt8(0x0A, buff)
+		core.BufferUInt8(0x0D, buff)
+		core.BufferUInt8(0x0A, buff)
 	}
 
 	if x.requestedProtocol > PROTOCOL_RDP {
-		struc.Pack(buff, x.ProtocolNeg)
+		if err := struc.Pack(buff, x.ProtocolNeg); err != nil {
+			return nil, err
+		}
 	}
 
-	return buff.Bytes()
+	return buff.Bytes(), nil
 }
 
 /**
@@ -262,8 +263,15 @@ func (x *X224) Connect() error {
 	message.ProtocolNeg.Type = TYPE_RDP_NEG_REQ
 	message.ProtocolNeg.Result = uint32(x.requestedProtocol)
 
-	slog.Debug("x224 Connect", "message", core.Hex(message.Serialize()))
-	_, err := x.transport.Write(message.Serialize())
+	data, err := message.Serialize()
+	if err != nil {
+		return err
+	}
+	slog.Debug("x224 Connect", "message", core.Hex(data))
+	_, err = x.transport.Write(data)
+	if err != nil {
+		return err
+	}
 	x.transport.Once("data", x.recvConnectionConfirm)
 	return err
 }
@@ -289,7 +297,9 @@ func (x *X224) recvConnectionConfirm(s []byte) {
 				slog.Debug("Only use Standard RDP Security mechanisms, Reconnect with Standard RDP")
 			}
 			x.Emit("error", negErr)
-			x.Close()
+			if err := x.Close(); err != nil {
+				slog.Warn("X224 close failed", "err", err)
+			}
 			return
 		}
 
@@ -304,7 +314,9 @@ func (x *X224) recvConnectionConfirm(s []byte) {
 	if err := x.checkSelectedProtocol(); err != nil {
 		slog.Error(err.Error())
 		x.Emit("error", err)
-		x.Close()
+		if err := x.Close(); err != nil {
+			slog.Warn("X224 close failed", "err", err)
+		}
 		return
 	}
 

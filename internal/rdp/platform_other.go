@@ -17,6 +17,7 @@ import (
 
 var errWindowsOnly = errors.New("this tool is only available when the server runs on Windows")
 
+//nolint:unused // Preserve the non-Windows counterpart of platform_windows.go's initialization hook.
 func initPlatform() {}
 
 func captureRect(image.Rectangle) (*image.RGBA, error) { return nil, errWindowsOnly }

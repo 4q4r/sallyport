@@ -146,7 +146,7 @@ type ServerLicenseRequest struct {
 @summary:  Send by client to ask new license for client.
             RDPY doesn'support license reuse, need it in futur version
 @see: http://msdn.microsoft.com/en-us/library/cc241918.aspx
- 	#RSA and must be only RSA
+    #RSA and must be only RSA
     #pure microsoft client ;-)
     #http://msdn.microsoft.com/en-us/library/1040af38-c733-4fb3-acd1-8db8cc979eda#id10
 */

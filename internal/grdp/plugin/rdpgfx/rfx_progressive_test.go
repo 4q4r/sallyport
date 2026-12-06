@@ -42,7 +42,6 @@ func BenchmarkRfxDecodeComponent(b *testing.B) {
 	for b.Loop() {
 		dst = rfxDecodeComponent(data, quant, 1)
 		coeffPool.Put((*coeffArr)(dst))
-		dst = nil
 	}
 }
 

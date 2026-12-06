@@ -116,7 +116,9 @@ func mciSend(command string) (string, error) {
 	code, _, _ := procMciSendStringW.Call(uintptr(unsafe.Pointer(cmd)), uintptr(unsafe.Pointer(&ret[0])), uintptr(len(ret)), 0)
 	if code != 0 {
 		msg := make([]uint16, 256)
-		procMciGetErrorStringW.Call(code, uintptr(unsafe.Pointer(&msg[0])), uintptr(len(msg)))
+		if ok, _, _ := procMciGetErrorStringW.Call(code, uintptr(unsafe.Pointer(&msg[0])), uintptr(len(msg))); ok == 0 {
+			return "", fmt.Errorf("MCI %q: error %d (description unavailable)", command, code)
+		}
 		return "", fmt.Errorf("MCI %q: %s (error %d)", command, windows.UTF16ToString(msg), code)
 	}
 	return windows.UTF16ToString(ret), nil
@@ -137,7 +139,11 @@ func playAudio(ctx context.Context, path string) error {
 	if _, err := mciSend(fmt.Sprintf(`open "%s" type %s alias %s`, path, device, alias)); err != nil {
 		return err
 	}
-	defer mciSend("close " + alias)
+	defer func() {
+		if _, err := mciSend("close " + alias); err != nil {
+			logf("closing audio device: %v", err)
+		}
+	}()
 	if _, err := mciSend("play " + alias); err != nil {
 		return err
 	}
@@ -175,7 +181,11 @@ func withSCManager(access uint32, f func(windows.Handle) error) error {
 	if err != nil {
 		return fmt.Errorf("opening the service control manager: %w", err)
 	}
-	defer windows.CloseServiceHandle(h)
+	defer func() {
+		if err := windows.CloseServiceHandle(h); err != nil {
+			logf("closing service manager: %v", err)
+		}
+	}()
 	return f(h)
 }
 
@@ -228,7 +238,11 @@ func withService(name string, access uint32, f func(*mgr.Service) error) error {
 			return fmt.Errorf("opening service %s: %w", name, err)
 		}
 		s := &mgr.Service{Name: name, Handle: h}
-		defer s.Close()
+		defer func() {
+			if err := s.Close(); err != nil {
+				logf("closing service handle: %v", err)
+			}
+		}()
 		return f(s)
 	})
 }
@@ -320,7 +334,11 @@ func pingOnce(_ context.Context, ip net.IP, timeout time.Duration) (time.Duratio
 	if windows.Handle(h) == windows.InvalidHandle {
 		return 0, fmt.Errorf("opening an ICMP handle: %w", e)
 	}
-	defer procIcmpCloseHandle.Call(h)
+	defer func() {
+		if ok, _, err := procIcmpCloseHandle.Call(h); ok == 0 {
+			logf("closing ICMP handle: %v", err)
+		}
+	}()
 
 	payload := []byte(icmpPayload)
 	reply := make([]byte, icmpReplyHeaderSize+len(payload)+8)
@@ -380,7 +398,9 @@ const (
 
 func evtClose(h uintptr) {
 	if h != 0 {
-		procEvtClose.Call(h)
+		if ok, _, err := procEvtClose.Call(h); ok == 0 {
+			logf("closing event handle: %v", err)
+		}
 	}
 }
 
@@ -443,7 +463,9 @@ func readEventLog(logName string, level uint8, count int) ([]eventRecord, error)
 
 func renderEvent(render, ev uintptr, publishers map[string]uintptr) (eventRecord, error) {
 	var used, props uint32
-	procEvtRender.Call(render, ev, evtRenderEventValues, 0, 0, uintptr(unsafe.Pointer(&used)), uintptr(unsafe.Pointer(&props)))
+	if ok, _, err := procEvtRender.Call(render, ev, evtRenderEventValues, 0, 0, uintptr(unsafe.Pointer(&used)), uintptr(unsafe.Pointer(&props))); ok == 0 && !errors.Is(err, windows.ERROR_INSUFFICIENT_BUFFER) {
+		return eventRecord{}, fmt.Errorf("sizing event render buffer: %w", err)
+	}
 	if used == 0 {
 		return eventRecord{}, errors.New("rendering an event: empty size")
 	}
@@ -503,7 +525,9 @@ func formatEventMessage(ev uintptr, provider string, publishers map[string]uintp
 		return "(message unavailable: no publisher metadata for " + provider + ")"
 	}
 	var used uint32
-	procEvtFormatMessage.Call(meta, ev, 0, 0, 0, evtFormatMessageEvent, 0, 0, uintptr(unsafe.Pointer(&used)))
+	if ok, _, err := procEvtFormatMessage.Call(meta, ev, 0, 0, 0, evtFormatMessageEvent, 0, 0, uintptr(unsafe.Pointer(&used))); ok == 0 && !errors.Is(err, windows.ERROR_INSUFFICIENT_BUFFER) {
+		return fmt.Sprintf("(message unavailable: %v)", err)
+	}
 	if used == 0 {
 		return "(no message)"
 	}

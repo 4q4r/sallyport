@@ -2,6 +2,7 @@ package rdpdr
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 )
@@ -88,7 +89,13 @@ func (o *openFile) setDeletePending(pending bool) ntStatus {
 			return statusFor(err)
 		}
 		names, err := h.Readdirnames(1)
-		h.Close()
+		closeErr := h.Close()
+		if err != nil && !errors.Is(err, io.EOF) {
+			return statusFor(err)
+		}
+		if closeErr != nil {
+			return statusFor(closeErr)
+		}
 		if err == nil && len(names) > 0 {
 			return statusDirectoryNotEmpty
 		}

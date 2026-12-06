@@ -42,7 +42,7 @@
         "button": { "type": "string", "enum": ["left", "right", "middle"], "default": "left" },
         "action": { "type": "string", "enum": ["click", "double", "hover"], "default": "click" }
       },
-      
+
       "additionalProperties": false
     }
   },

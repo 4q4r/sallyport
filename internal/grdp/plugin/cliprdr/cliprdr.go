@@ -185,14 +185,13 @@ func (c *CliprdrClient) sendClientCapabilitiesPDU() {
 	// Text-only mode: only use long format names
 	cs.GeneralFlags = CB_USE_LONG_FORMAT_NAMES
 	body := &bytes.Buffer{}
-	core.WriteUInt16LE(1, body) // cCapabilitiesSets
-	core.WriteUInt16LE(0, body) // pad
-	struc.Pack(body, cs)
+	core.BufferUInt16LE(1, body) // cCapabilitiesSets
+	core.BufferUInt16LE(0, body) // pad
+	if err := struc.Pack(body, cs); err != nil {
+		slog.Error("clipboard capability encoding failed", "err", err)
+		return
+	}
 	sendClipPDU(c.w, CB_CLIP_CAPS, 0, body.Bytes())
-}
-
-func (c *CliprdrClient) sendTemporaryDirectoryPDU() {
-	slog.Debug("Send Temporary Directory PDU (ignored in text-only mode)")
 }
 
 func (c *CliprdrClient) sendFormatListPDU() {
@@ -202,12 +201,12 @@ func (c *CliprdrClient) sendFormatListPDU() {
 
 	body := &bytes.Buffer{}
 	for _, v := range formats {
-		core.WriteUInt32LE(v.FormatId, body)
+		core.BufferUInt32LE(v.FormatId, body)
 		if v.FormatName == "" {
-			core.WriteUInt16LE(0, body)
+			core.BufferUInt16LE(0, body)
 		} else {
 			n := core.UnicodeEncode(v.FormatName)
-			core.WriteBytes(n, body)
+			core.BufferBytes(n, body)
 			body.Write([]byte{0, 0})
 		}
 	}
@@ -255,7 +254,7 @@ func (c *CliprdrClient) sendFormatListResponse(flags uint16) {
 func (c *CliprdrClient) sendFormatDataRequest(id uint32) {
 	slog.Debug("Send Format Data Request")
 	body := &bytes.Buffer{}
-	core.WriteUInt32LE(id, body)
+	core.BufferUInt32LE(id, body)
 	sendClipPDU(c.w, CB_FORMAT_DATA_REQUEST, 0, body.Bytes())
 }
 

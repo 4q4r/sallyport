@@ -13,6 +13,14 @@ the Go module to remote-any-mcp. New repository documentation/provenance is
 identified in provenance.json. These modifications are not attributed to the
 original authors. No upstream feature or security repair is claimed here.
 
+W0-Q quality corrections dated 2026-12-06 remove the unreachable package-main
+wrapper, make imported parser/serialization/send and cleanup failures observable,
+correct the color-table entry stride, and add isolated characterization/fault
+tests. Mechanical lint, buffer-pool representation, COM pointer handling,
+format/import and the two whitespace corrections are also marked per file in
+provenance.json. Required legacy cryptographic encodings and platform resources
+are retained; this pass does not certify peer interoperability or Windows runtime.
+
 The imported grdp code retains its existing references to other origins,
 including chuckpreslar/emission, FreeRDP, RDPY and gordp. Those comments and the
 nested GPL license are preserved; this bootstrap does not claim independent

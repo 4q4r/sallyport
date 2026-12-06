@@ -40,7 +40,11 @@ func regReadTool(_ context.Context, args arguments) (toolResult, error) {
 	if err != nil {
 		return toolResult{}, fmt.Errorf("opening %s: %w", args.stringOr("key", ""), err)
 	}
-	defer k.Close()
+	defer func() {
+		if err := k.Close(); err != nil {
+			logf("closing registry key: %v", err)
+		}
+	}()
 
 	name := args.stringOr("value_name", "")
 	// A zero-length read reports the value's type without fetching it, which is
@@ -110,7 +114,11 @@ func regWriteTool(_ context.Context, args arguments) (toolResult, error) {
 	if err != nil {
 		return toolResult{}, fmt.Errorf("opening %s for write: %w", keyPath, err)
 	}
-	defer k.Close()
+	defer func() {
+		if err := k.Close(); err != nil {
+			logf("closing registry key: %v", err)
+		}
+	}()
 
 	regType := strings.ToUpper(args.stringOr("reg_type", "REG_SZ"))
 	switch regType {

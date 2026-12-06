@@ -115,7 +115,9 @@ var initPlatform = sync.OnceFunc(func() {
 	if r, _, _ := procSetProcessDpiAwareness.Call(2); r == 0 {
 		return
 	}
-	procSetProcessDPIAware.Call()
+	if ok, _, _ := procSetProcessDPIAware.Call(); ok == 0 {
+		logf("setting legacy process DPI awareness failed")
+	}
 })
 
 // ── Screen capture ───────────────────────────────────────────────────────────
@@ -172,7 +174,9 @@ func listMonitors() []image.Rectangle {
 		}
 		return 1
 	})
-	procEnumDisplayMonitors.Call(0, 0, cb, 0)
+	if ok, _, err := procEnumDisplayMonitors.Call(0, 0, cb, 0); ok == 0 {
+		logf("enumerating display monitors: %v", err)
+	}
 	return out
 }
 
@@ -189,22 +193,38 @@ func captureRect(r image.Rectangle) (*image.RGBA, error) {
 	if screenDC == 0 {
 		return nil, fmt.Errorf("GetDC failed: %w", err)
 	}
-	defer procReleaseDC.Call(0, screenDC)
+	defer func() {
+		if ok, _, _ := procReleaseDC.Call(0, screenDC); ok == 0 {
+			logf("releasing screen DC failed")
+		}
+	}()
 
 	memDC, _, err := procCreateCompatibleDC.Call(screenDC)
 	if memDC == 0 {
 		return nil, fmt.Errorf("CreateCompatibleDC failed: %w", err)
 	}
-	defer procDeleteDC.Call(memDC)
+	defer func() {
+		if ok, _, _ := procDeleteDC.Call(memDC); ok == 0 {
+			logf("deleting memory DC failed")
+		}
+	}()
 
 	bitmap, _, err := procCreateCompatibleBitmap.Call(screenDC, uintptr(w), uintptr(h))
 	if bitmap == 0 {
 		return nil, fmt.Errorf("CreateCompatibleBitmap failed: %w", err)
 	}
-	defer procDeleteObject.Call(bitmap)
+	defer func() {
+		if ok, _, _ := procDeleteObject.Call(bitmap); ok == 0 {
+			logf("deleting capture bitmap failed")
+		}
+	}()
 
 	old, _, _ := procSelectObject.Call(memDC, bitmap)
-	defer procSelectObject.Call(memDC, old)
+	defer func() {
+		if replaced, _, _ := procSelectObject.Call(memDC, old); replaced == 0 {
+			logf("restoring capture bitmap selection failed")
+		}
+	}()
 
 	// CAPTUREBLT includes layered windows (tooltips, some menus) that a plain
 	// SRCCOPY silently drops.
@@ -296,7 +316,10 @@ func enumerateWindows() ([]windowInfo, error) {
 			return 1
 		}
 		var pid uint32
-		procGetWindowThreadProcessId.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
+		if thread, _, err := procGetWindowThreadProcessId.Call(hwnd, uintptr(unsafe.Pointer(&pid))); thread == 0 {
+			logf("reading window process id: %v", err)
+			return 1
+		}
 		out = append(out, windowInfo{Handle: int64(hwnd), Title: title, Rect: r, PID: pid})
 		return 1
 	})
@@ -338,7 +361,8 @@ func focusWindow(title string, handle int64) (string, error) {
 	}
 
 	if iconic, _, _ := procIsIconic.Call(hwnd); iconic != 0 {
-		procShowWindow.Call(hwnd, swRestore)
+		// ShowWindow reports previous visibility, not success (MS Win32 API).
+		procShowWindow.Call(hwnd, swRestore) //nolint:errcheck // Its zero result means previously hidden; GetLastError is not an error contract.
 	}
 	if ok, _, err := procSetForegroundWindow.Call(hwnd); ok == 0 {
 		return "", fmt.Errorf("SetForegroundWindow failed: %w", err)
@@ -431,10 +455,12 @@ func buttonFlags(button string) (down, up uint32, err error) {
 	return 0, 0, fmt.Errorf("unknown mouse button %q (use left, right or middle)", button)
 }
 
-func cursorPos() (int, int) {
+func cursorPos() (int, int, error) {
 	var pt struct{ X, Y int32 }
-	procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
-	return int(pt.X), int(pt.Y)
+	if ok, _, err := procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt))); ok == 0 {
+		return 0, 0, fmt.Errorf("GetCursorPos failed: %w", err)
+	}
+	return int(pt.X), int(pt.Y), nil
 }
 
 func mouseClick(x, y int, button, action string) (string, error) {
@@ -479,7 +505,10 @@ func mouseMove(x, y int, duration time.Duration) error {
 		return sendInputs([]winInput{absoluteMouseMove(x, y)})
 	}
 
-	startX, startY := cursorPos()
+	startX, startY, err := cursorPos()
+	if err != nil {
+		return err
+	}
 	for step := 1; step <= steps; step++ {
 		frac := float64(step) / float64(steps)
 		ix := startX + int(float64(x-startX)*frac)
@@ -591,7 +620,9 @@ func openClipboard() error {
 }
 
 func closeClipboard() {
-	procCloseClipboard.Call()
+	if ok, _, err := procCloseClipboard.Call(); ok == 0 {
+		logf("closing clipboard: %v", err)
+	}
 	runtime.UnlockOSThread()
 }
 
@@ -614,7 +645,11 @@ func getClipboard() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer procGlobalUnlock.Call(h)
+	defer func() {
+		if err := globalUnlock(h); err != nil {
+			logf("unlocking clipboard memory: %v", err)
+		}
+	}()
 	return windows.UTF16PtrToString(ptr), nil
 }
 
@@ -631,7 +666,22 @@ func globalLock(h uintptr) (*uint16, error) {
 	if ptr == 0 {
 		return nil, fmt.Errorf("GlobalLock failed: %w", err)
 	}
-	return (*uint16)(unsafe.Pointer(ptr)), nil
+	return (*uint16)(unsafe.Pointer(ptr)), nil //nolint:govet // unsafeptr: GlobalLock returns a stable address in non-Go HGLOBAL memory until GlobalUnlock.
+}
+
+func globalUnlock(h uintptr) error {
+	// A zero result also means the final lock was released successfully.
+	if locked, _, err := procGlobalUnlock.Call(h); locked == 0 && err != nil && !errors.Is(err, syscall.Errno(0)) {
+		return fmt.Errorf("GlobalUnlock failed: %w", err)
+	}
+	return nil
+}
+
+func globalFree(h uintptr) error {
+	if remaining, _, err := procGlobalFree.Call(h); remaining != 0 {
+		return fmt.Errorf("GlobalFree failed: %w", err)
+	}
+	return nil
 }
 
 func setClipboard(text string) error {
@@ -655,17 +705,17 @@ func setClipboard(text string) error {
 	}
 	ptr, err := globalLock(mem)
 	if err != nil {
-		procGlobalFree.Call(mem)
-		return err
+		return errors.Join(err, globalFree(mem))
 	}
 	copy(unsafe.Slice(ptr, len(utf16)), utf16)
-	procGlobalUnlock.Call(mem)
+	if err := globalUnlock(mem); err != nil {
+		return errors.Join(err, globalFree(mem))
+	}
 
 	if ok, _, err := procSetClipboardData.Call(cfUnicodeText, mem); ok == 0 {
 		// Ownership only transfers on success, so on failure the block is ours
 		// to free.
-		procGlobalFree.Call(mem)
-		return fmt.Errorf("SetClipboardData failed: %w", err)
+		return errors.Join(fmt.Errorf("SetClipboardData failed: %w", err), globalFree(mem))
 	}
 	return nil
 }

@@ -1055,7 +1055,6 @@ func rfxIDWTX(pLow, pHigh, pDst []int16, nLowStep, nHighStep, nDstStep, nLowCoun
 				pDst[pX+1] = clampi16(int32(X2) + 2*H0)
 			} else {
 				L0 = int32(pLow[pL])
-				pL++
 				X0 = clampi16(L0 - H0)
 				pDst[pX] = X2
 				pDst[pX+1] = clampi16(((int32(X0) + int32(X2)) / 2) + 2*H0)
@@ -1110,7 +1109,6 @@ func rfxIDWTY(pLow, pHigh, pDst []int16, nLowStep, nHighStep, nDstStep, nLowCoun
 				pDst[pX] = clampi16(int32(X2) + 2*H0)
 			} else {
 				L0 = int32(pLow[pL])
-				pL += nLowStep
 				X0 = clampi16(L0 - H0)
 				pDst[pX] = X2
 				pX += nDstStep

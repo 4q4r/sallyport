@@ -1,6 +1,7 @@
 package rdpgfx
 
 import (
+	"context"
 	"encoding/binary"
 	"log/slog"
 	"sync"
@@ -9,12 +10,6 @@ import (
 
 	"remote-any-mcp/internal/grdp/plugin"
 )
-
-// regionPool reuses byte slices for progressive codec rectangle extraction,
-// avoiding per-rectangle allocations that cause GC pressure.
-var regionPool = sync.Pool{
-	New: func() any { return []byte(nil) },
-}
 
 const (
 	ChannelName = plugin.RDPGFX_DVC_CHANNEL_NAME
@@ -786,8 +781,9 @@ func (g *GfxHandler) OnChannelCreated() {
 // The client must advertise its capabilities before the server will
 // send any graphics data (MS-RDPEGFX 2.2.3.1).
 func (g *GfxHandler) sendCapsAdvertise() {
-	p := pduBufPool.Get().([]byte)[:0]
-	defer pduBufPool.Put(p[:0])
+	holder := pduBufPool.Get().(*[]byte)
+	p := (*holder)[:0]
+	defer func() { *holder = p[:0]; pduBufPool.Put(holder) }()
 
 	// AVC capsets are advertised when we can deliver decoded frames either
 	// in-process (h264dec) or by handing the raw NALs off to the embedder
@@ -1222,7 +1218,7 @@ func (g *GfxHandler) writeLoop() {
 			if g.sendFn != nil {
 				g.sendFn(pdu)
 			}
-			ackPDUPool.Put(pdu)
+			ackPDUPool.Put((*[20]byte)(pdu))
 		}
 	}
 }
@@ -1232,27 +1228,29 @@ func (g *GfxHandler) writeLoop() {
 // pduBufPool reuses scratch byte slices for assembling outbound PDU frames,
 // avoiding per-call heap allocations on the sendPdu hot path.
 var pduBufPool = sync.Pool{
-	New: func() any { return make([]byte, 0, headerSize+256) },
+	New: func() any { b := make([]byte, 0, headerSize+256); return &b },
 }
 
 // ackPDUPool reuses the fixed-size 20-byte slices used for FRAME_ACKNOWLEDGE
 // PDUs (~60/s during video), eliminating per-frame heap allocations.
 var ackPDUPool = sync.Pool{
-	New: func() any { return make([]byte, 20) },
+	New: func() any { return new([20]byte) },
 }
 
 func (g *GfxHandler) sendPdu(cmdId uint16, payload []byte) {
 	if g.sendFn == nil {
 		return
 	}
-	buf := pduBufPool.Get().([]byte)
+	holder := pduBufPool.Get().(*[]byte)
+	buf := *holder
 	buf = buf[:0]
 	buf = binary.LittleEndian.AppendUint16(buf, cmdId)
 	buf = binary.LittleEndian.AppendUint16(buf, 0) // flags
 	buf = binary.LittleEndian.AppendUint32(buf, uint32(headerSize+len(payload)))
 	buf = append(buf, payload...)
 	g.sendFn(buf)
-	pduBufPool.Put(buf[:0])
+	*holder = buf[:0]
+	pduBufPool.Put(holder)
 }
 
 // --- Command Handlers ---
@@ -1390,7 +1388,7 @@ func (g *GfxHandler) onMapSurfaceToScaledOutput(data []byte) {
 func (g *GfxHandler) sendFrameAck(frameId uint32, queueDepth uint32) {
 	decoded := g.framesDecoded.Add(1)
 	// 8-byte RDPGFX header + 12-byte FRAME_ACKNOWLEDGE payload = 20 bytes.
-	pdu := ackPDUPool.Get().([]byte)
+	pdu := ackPDUPool.Get().(*[20]byte)[:]
 	binary.LittleEndian.PutUint16(pdu[0:], cmdidFrameAcknowledge)
 	// pdu[2:4] = flags (0) — zero value
 	binary.LittleEndian.PutUint16(pdu[2:], 0)
@@ -1401,7 +1399,7 @@ func (g *GfxHandler) sendFrameAck(frameId uint32, queueDepth uint32) {
 	select {
 	case g.ackCh <- pdu:
 	default:
-		ackPDUPool.Put(pdu)
+		ackPDUPool.Put((*[20]byte)(pdu))
 		slog.Warn("RDPGFX: ackCh full, ACK dropped")
 	}
 }
@@ -1450,7 +1448,7 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 	}
 	bmpData := data[17 : 17+int(bmpLen)]
 
-	if slog.Default().Enabled(nil, slog.LevelDebug) {
+	if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 		slog.Debug("RDPGFX: WTS1", "surfId", surfId, "codecId", codecId,
 			"w", right-left, "h", bottom-top, "bmpLen", bmpLen)
 	}
@@ -1639,7 +1637,7 @@ func (g *GfxHandler) onWireToSurface2Decode(data []byte, skipHeavy bool) {
 	w := int(s.width)
 	h := int(s.height)
 
-	if slog.Default().Enabled(nil, slog.LevelDebug) {
+	if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 		slog.Debug("RDPGFX: WTS2", "surfId", surfId, "codecId", codecId,
 			"w", w, "h", h, "bmpLen", bmpLen)
 	}
@@ -2384,10 +2382,11 @@ func decodePlaneRLE(data []byte, offset, w, h int) ([]byte, int) {
 			runLen := int(ctrl & 0x0F)
 			rawBytes := int((ctrl >> 4) & 0x0F)
 
-			if runLen == 1 {
+			switch runLen {
+			case 1:
 				runLen = rawBytes + 16
 				rawBytes = 0
-			} else if runLen == 2 {
+			case 2:
 				runLen = rawBytes + 32
 				rawBytes = 0
 			}

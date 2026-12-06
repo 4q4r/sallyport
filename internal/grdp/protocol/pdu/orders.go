@@ -154,23 +154,36 @@ func (*FastPathOrdersPDU) FastPathUpdateType() uint8 {
 }
 
 func (f *FastPathOrdersPDU) Unpack(r io.Reader) error {
-	f.NumberOrders, _ = core.ReadUint16LE(r)
+	var err error
+	f.NumberOrders, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
 	//slog.Debug("NumberOrders:", f.NumberOrders)
 	for i := 0; i < int(f.NumberOrders); i++ {
 		var o OrderPdu
-		o.ControlFlags, _ = core.ReadUInt8(r)
+		o.ControlFlags, err = core.ReadUInt8(r)
+		if err != nil {
+			return err
+		}
 		if o.ControlFlags&TS_STANDARD == 0 {
 			//slog.Debug("Altsec order")
-			o.processAltsecOrder(r)
+			if err := o.processAltsecOrder(r); err != nil {
+				return err
+			}
 			o.Type = ORDER_ALTSEC
 			//return errors.New("Not support")
 		} else if o.ControlFlags&TS_SECONDARY != 0 {
 			//slog.Debug("Secondary order")
-			o.processSecondaryOrder(r)
+			if err := o.processSecondaryOrder(r); err != nil {
+				return err
+			}
 			o.Type = ORDER_SECONDARY
 		} else {
 			//slog.Debug("Primary order")
-			o.processPrimaryOrder(r)
+			if err := o.processPrimaryOrder(r); err != nil {
+				return err
+			}
 			o.Type = ORDER_PRIMARY
 		}
 
@@ -199,20 +212,33 @@ func (o *OrderPdu) processAltsecOrder(r io.Reader) error {
 	case ORDER_TYPE_WINDOW:
 	case ORDER_TYPE_COMPDESK_FIRST:
 	case ORDER_TYPE_FRAME_MARKER:
-		core.ReadUInt32LE(r)
+		_, err := core.ReadUInt32LE(r)
+		return err
 	}
 
 	return nil
 }
 func (o *OrderPdu) processSecondaryOrder(r io.Reader) error {
 	var sec Secondary
-	length, _ := core.ReadUint16LE(r)
-	flags, _ := core.ReadUint16LE(r)
-	orderType, _ := core.ReadUInt8(r)
+	length, err := core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
+	flags, err := core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
+	orderType, err := core.ReadUInt8(r)
+	if err != nil {
+		return err
+	}
 
 	slog.Debug("processSecondaryOrder", "SecondaryOrderType", SecondaryOrderType(orderType))
 
-	b, _ := core.ReadBytes(int(length)+13-6, r)
+	b, err := core.ReadBytes(int(length)+13-6, r)
+	if err != nil {
+		return err
+	}
 	r0 := bytes.NewReader(b)
 
 	switch orderType {
@@ -220,16 +246,16 @@ func (o *OrderPdu) processSecondaryOrder(r io.Reader) error {
 		fallthrough
 	case ORDER_TYPE_CACHE_BITMAP_COMPRESSED:
 		compressed := (orderType == ORDER_TYPE_CACHE_BITMAP_COMPRESSED)
-		sec.updateCacheBitmapOrder(r0, compressed, flags)
+		return sec.updateCacheBitmapOrder(r0, compressed, flags)
 	case ORDER_TYPE_BITMAP_UNCOMPRESSED_V2:
 		fallthrough
 	case ORDER_TYPE_BITMAP_COMPRESSED_V2:
 		compressed := (orderType == ORDER_TYPE_BITMAP_COMPRESSED_V2)
 		sec.updateCacheBitmapV2Order(r0, compressed, flags)
 	case ORDER_TYPE_BITMAP_COMPRESSED_V3:
-		sec.updateCacheBitmapV3Order(r0, flags)
+		return sec.updateCacheBitmapV3Order(r0, flags)
 	case ORDER_TYPE_CACHE_COLOR_TABLE:
-		sec.updateCacheColorTableOrder(r0, flags)
+		return sec.updateCacheColorTableOrder(r0, flags)
 	case ORDER_TYPE_CACHE_GLYPH:
 		sec.updateCacheGlyphOrder(r0, flags)
 	case ORDER_TYPE_CACHE_BRUSH:
@@ -380,7 +406,7 @@ func (o *OrderPdu) processPrimaryOrder(r io.Reader) error {
 		p = &GlayphIndex{}
 	default:
 		slog.Error("processPrimaryOrder", "orderType", orderType)
-		return errors.New("Not Support order type")
+		return errors.New("unsupported order type")
 	}
 	if p != nil {
 		if err := p.Unpack(r, present, delta); err != nil {
@@ -464,11 +490,17 @@ func (d *Patblt) Unpack(r io.Reader, present uint32, delta bool) error {
 		d.opcode, _ = core.ReadUInt8(r)
 	}
 	if present&0x0020 != 0 {
-		b, g, r, a := updateReadColorRef(r)
+		b, g, r, a, err := updateReadColorRef(r)
+		if err != nil {
+			return err
+		}
 		d.bgcolour[0], d.bgcolour[1], d.bgcolour[2], d.bgcolour[3] = b, g, r, a
 	}
 	if present&0x0040 != 0 {
-		b, g, r, a := updateReadColorRef(r)
+		b, g, r, a, err := updateReadColorRef(r)
+		if err != nil {
+			return err
+		}
 		d.fgcolour[0], d.fgcolour[1], d.fgcolour[2], d.fgcolour[3] = b, g, r, a
 	}
 	d.brush.updateBrush(r, present>>7)
@@ -584,16 +616,17 @@ func (d *LineTo) Unpack(r io.Reader, present uint32, delta bool) error {
 		readOrderCoord(r, &d.Endy, delta)
 	}
 	if present&0x0020 != 0 {
-		b, g, r, a := updateReadColorRef(r)
+		b, g, r, a, err := updateReadColorRef(r)
+		if err != nil {
+			return err
+		}
 		d.Bgcolour[0], d.Bgcolour[1], d.Bgcolour[2], d.Bgcolour[3] = b, g, r, a
 	}
 	if present&0x0040 != 0 {
 		d.Opcode, _ = core.ReadUInt8(r)
 	}
 
-	d.Pen.updatePen(r, present>>7)
-
-	return nil
+	return d.Pen.updatePen(r, present>>7)
 }
 
 type Pen struct {
@@ -602,19 +635,30 @@ type Pen struct {
 	Colour [4]uint8
 }
 
-func (d *Pen) updatePen(r io.Reader, present uint32) {
+func (d *Pen) updatePen(r io.Reader, present uint32) error {
+	var err error
 	if present&1 != 0 {
-		d.Style, _ = core.ReadUInt8(r)
+		d.Style, err = core.ReadUInt8(r)
+		if err != nil {
+			return err
+		}
 	}
 
 	if present&2 != 0 {
-		d.Width, _ = core.ReadUInt8(r)
+		d.Width, err = core.ReadUInt8(r)
+		if err != nil {
+			return err
+		}
 	}
 
 	if present&4 != 0 {
-		b, g, r, a := updateReadColorRef(r)
+		b, g, r, a, err := updateReadColorRef(r)
+		if err != nil {
+			return err
+		}
 		d.Colour[0], d.Colour[1], d.Colour[2], d.Colour[3] = b, g, r, a
 	}
+	return nil
 }
 
 type OpaqueRect struct {
@@ -785,11 +829,17 @@ func (d *Mem3blt) Unpack(r io.Reader, present uint32, delta bool) error {
 		readOrderCoord(r, &d.Srcy, delta)
 	}
 	if present&0x000100 != 0 {
-		b, g, r, a := updateReadColorRef(r)
+		b, g, r, a, err := updateReadColorRef(r)
+		if err != nil {
+			return err
+		}
 		d.Bgcolour[0], d.Bgcolour[1], d.Bgcolour[2], d.Bgcolour[3] = b, g, r, a
 	}
 	if present&0x000200 != 0 {
-		b, g, r, a := updateReadColorRef(r)
+		b, g, r, a, err := updateReadColorRef(r)
+		if err != nil {
+			return err
+		}
 		d.Fgcolour[0], d.Fgcolour[1], d.Fgcolour[2], d.Fgcolour[3] = b, g, r, a
 	}
 	d.Brush.updateBrush(r, present>>10)
@@ -797,7 +847,9 @@ func (d *Mem3blt) Unpack(r io.Reader, present uint32, delta bool) error {
 		d.CacheIdx, _ = core.ReadUint16LE(r)
 	}
 	if present&0x010000 != 0 {
-		core.ReadUint16LE(r)
+		if _, err := core.ReadUint16LE(r); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -835,7 +887,10 @@ func (d *PolygonSc) Unpack(r io.Reader, present uint32, delta bool) error {
 		d.Fillmode, _ = core.ReadUInt8(r)
 	}
 	if present&0x0010 != 0 {
-		b, g, r, a := updateReadColorRef(r)
+		b, g, r, a, err := updateReadColorRef(r)
+		if err != nil {
+			return err
+		}
 		d.Fgcolour[0], d.Fgcolour[1], d.Fgcolour[2], d.Fgcolour[3] = b, g, r, a
 	}
 	if present&0x0020 != 0 {
@@ -931,26 +986,53 @@ func (d *GlayphIndex) Unpack(r io.Reader, present uint32, delta bool) error {
 }
 
 /*Secondary*/
-func (s *Secondary) updateCacheBitmapOrder(r io.Reader, compressed bool, flags uint16) {
+func (s *Secondary) updateCacheBitmapOrder(r io.Reader, compressed bool, flags uint16) error {
 	var cb CacheBitmapOrder
-	cb.cacheId, _ = core.ReadUInt8(r)
-	core.ReadUInt8(r)
-	cb.bitmapWidth, _ = core.ReadUInt8(r)
-	cb.bitmapHeight, _ = core.ReadUInt8(r)
-	cb.bitmapBpp, _ = core.ReadUInt8(r)
-	bitmapLength, _ := core.ReadUint16LE(r)
-	cb.cacheIndex, _ = core.ReadUint16LE(r)
+	var err error
+	cb.cacheId, err = core.ReadUInt8(r)
+	if err != nil {
+		return err
+	}
+	if _, err := core.ReadUInt8(r); err != nil {
+		return err
+	}
+	cb.bitmapWidth, err = core.ReadUInt8(r)
+	if err != nil {
+		return err
+	}
+	cb.bitmapHeight, err = core.ReadUInt8(r)
+	if err != nil {
+		return err
+	}
+	cb.bitmapBpp, err = core.ReadUInt8(r)
+	if err != nil {
+		return err
+	}
+	bitmapLength, err := core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
+	cb.cacheIndex, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
 	var bitmapComprHdr []byte
 	if compressed {
 		if (flags & NO_BITMAP_COMPRESSION_HDR) == 0 {
-			bitmapComprHdr, _ = core.ReadBytes(8, r)
+			if bitmapLength < 8 {
+				return errors.New("compressed bitmap length smaller than header")
+			}
+			bitmapComprHdr, err = core.ReadBytes(8, r)
+			if err != nil {
+				return err
+			}
 			bitmapLength -= 8
 		}
 	}
 	cb.bitmapComprHdr = bitmapComprHdr
-	cb.bitmapDataStream, _ = core.ReadBytes(int(bitmapLength), r)
+	cb.bitmapDataStream, err = core.ReadBytes(int(bitmapLength), r)
 	cb.bitmapLength = bitmapLength
-
+	return err
 }
 
 type CacheBitmapOrder struct {
@@ -1061,7 +1143,7 @@ type BitmapDataEx struct {
 	data    []byte
 }
 
-func (s *Secondary) updateCacheBitmapV3Order(r io.Reader, flags uint16) {
+func (s *Secondary) updateCacheBitmapV3Order(r io.Reader, flags uint16) error {
 	var cb CacheBitmapV3Order
 
 	cb.cacheId = uint32(flags) & 0x00000003
@@ -1069,23 +1151,51 @@ func (s *Secondary) updateCacheBitmapV3Order(r io.Reader, flags uint16) {
 	bitsPerPixelId := (uint32(flags) & 0x00000078) >> 3
 	cb.bpp = getCbV2Bpp(bitsPerPixelId)
 
-	cacheIndex, _ := core.ReadUint16LE(r)
+	cacheIndex, err := core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
 	cb.cacheIndex = cacheIndex
-	cb.key1, _ = core.ReadUInt32LE(r)
-	cb.key2, _ = core.ReadUInt32LE(r)
+	cb.key1, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	cb.key2, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
 
 	bitmapData := &cb.bitmapData
-	bitmapData.bpp, _ = core.ReadUInt8(r)
-	core.ReadUInt8(r)
-	core.ReadUInt8(r)
-	bitmapData.codecID, _ = core.ReadUInt8(r)
-	bitmapData.width, _ = core.ReadUint16LE(r)
-	bitmapData.height, _ = core.ReadUint16LE(r)
-	new_len, _ := core.ReadUInt32LE(r)
+	bitmapData.bpp, err = core.ReadUInt8(r)
+	if err != nil {
+		return err
+	}
+	if _, err := core.ReadUInt8(r); err != nil {
+		return err
+	}
+	if _, err := core.ReadUInt8(r); err != nil {
+		return err
+	}
+	bitmapData.codecID, err = core.ReadUInt8(r)
+	if err != nil {
+		return err
+	}
+	bitmapData.width, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
+	bitmapData.height, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
+	new_len, err := core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
 
-	bitmapData.data, _ = core.ReadBytes(int(new_len), r)
+	bitmapData.data, err = core.ReadBytes(int(new_len), r)
 	bitmapData.length = new_len
-
+	return err
 }
 
 type CacheColorTableOrder struct {
@@ -1094,27 +1204,37 @@ type CacheColorTableOrder struct {
 	colorTable   [256 * 4]uint8
 }
 
-func (s *Secondary) updateCacheColorTableOrder(r io.Reader, flags uint16) {
+func (s *Secondary) updateCacheColorTableOrder(r io.Reader, flags uint16) error {
 	var cb CacheColorTableOrder
-	cb.cacheIndex, _ = core.ReadUInt8(r)
-	cb.numberColors, _ = core.ReadUint16LE(r)
+	var err error
+	cb.cacheIndex, err = core.ReadUInt8(r)
+	if err != nil {
+		return err
+	}
+	cb.numberColors, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
 
 	if cb.numberColors != 256 {
 		/* This field MUST be set to 256 */
-		return
+		return errors.New("color table must have 256 entries")
 	}
 
-	for i := 0; i < int(cb.numberColors)*4; i++ {
-		cb.colorTable[i], cb.colorTable[i+1], cb.colorTable[i+2], cb.colorTable[i+3] = updateReadColorRef(r)
+	for i := 0; i < int(cb.numberColors)*4; i += 4 {
+		cb.colorTable[i], cb.colorTable[i+1], cb.colorTable[i+2], cb.colorTable[i+3], err = updateReadColorRef(r)
+		if err != nil {
+			return err
+		}
 	}
+	return nil
 }
-func updateReadColorRef(r io.Reader) (uint8, uint8, uint8, uint8) {
-	blue, _ := core.ReadUInt8(r)
-	green, _ := core.ReadUInt8(r)
-	red, _ := core.ReadUInt8(r)
-	core.ReadUInt8(r)
-
-	return blue, green, red, 255
+func updateReadColorRef(r io.Reader) (uint8, uint8, uint8, uint8, error) {
+	color, err := core.ReadBytes(4, r)
+	if err != nil {
+		return 0, 0, 0, 0, err
+	}
+	return color[0], color[1], color[2], 255, nil
 }
 
 type CacheGlyphOrder struct {
@@ -1225,12 +1345,4 @@ type Bounds struct {
 	top    int32
 	right  int32
 	bottom int32
-}
-type OrderInfo struct {
-	controlFlags     uint32
-	orderType        uint32
-	fieldFlags       uint32
-	boundsFlags      uint32
-	bounds           Bounds
-	deltaCoordinates bool
 }

@@ -293,7 +293,11 @@ func newAgentProxy(session *rdpSession, agentExe string, enabled map[string]bool
 	if err != nil {
 		return nil, fmt.Errorf("opening the agent binary: %w", err)
 	}
-	defer f.Close()
+	defer func() {
+		if err := f.Close(); err != nil {
+			logf("closing agent binary: %v", err)
+		}
+	}()
 	build, err := buildIDOf(f)
 	if err != nil {
 		return nil, err
@@ -448,7 +452,11 @@ func (p *agentProxy) transfer(ctx context.Context, tool string, args arguments) 
 	}
 	staged := filepath.Join(p.session.workdir, "xfer-"+id)
 	stagedUNC := agentUNCPath + `\xfer-` + id
-	defer os.Remove(staged)
+	defer func() {
+		if err := os.Remove(staged); err != nil && !errors.Is(err, os.ErrNotExist) {
+			logf("removing staged transfer: %v", err)
+		}
+	}()
 	callCtx, cancel := context.WithTimeout(ctx, toolCallTimeout)
 	defer cancel()
 
@@ -518,7 +526,11 @@ func copyFileSized(src, dst string) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	defer in.Close()
+	defer func() {
+		if err := in.Close(); err != nil {
+			logf("closing copy source: %v", err)
+		}
+	}()
 	tmp := dst + ".tmp"
 	out, err := os.Create(tmp)
 	if err != nil {
@@ -526,13 +538,10 @@ func copyFileSized(src, dst string) (int64, error) {
 	}
 	n, err := io.Copy(out, in)
 	if err != nil {
-		out.Close()
-		os.Remove(tmp)
-		return n, err
+		return n, errors.Join(err, out.Close(), os.Remove(tmp))
 	}
 	if err := out.Close(); err != nil {
-		os.Remove(tmp)
-		return n, err
+		return n, errors.Join(err, os.Remove(tmp))
 	}
 	return n, os.Rename(tmp, dst)
 }

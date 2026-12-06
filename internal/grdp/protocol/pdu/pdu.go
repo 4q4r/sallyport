@@ -18,7 +18,7 @@ var readerPool = sync.Pool{
 // fastPathBufPool reuses byte slices for serializing fast-path input PDUs.
 // Capacity 128 covers the maximum frame: 1 + 7*15 = 106 bytes.
 var fastPathBufPool = sync.Pool{
-	New: func() any { return make([]byte, 0, 128) },
+	New: func() any { b := make([]byte, 0, 128); return &b },
 }
 
 type PDULayer struct {
@@ -139,11 +139,22 @@ func NewPDULayer(t core.Transport) *PDULayer {
 
 func (p *PDULayer) sendPDU(message PDUMessage) {
 	pdu := NewPDU(p.userId, message)
-	p.transport.Write(pdu.serialize())
+	data, err := pdu.serialize()
+	if err != nil {
+		p.Emit("error", err)
+		return
+	}
+	if _, err := p.transport.Write(data); err != nil {
+		p.Emit("error", err)
+	}
 }
 
 func (p *PDULayer) sendDataPDU(message DataPDUData) {
-	dataPdu := NewDataPDU(message, p.sharedId)
+	dataPdu, err := NewDataPDU(message, p.sharedId)
+	if err != nil {
+		p.Emit("error", err)
+		return
+	}
 	p.sendPDU(dataPdu)
 }
 
@@ -237,7 +248,7 @@ func (c *Client) sendConfirmActivePDU() {
 
 	orderCapa := c.clientCapabilities[CAPSTYPE_ORDER].(*OrderCapability)
 	orderCapa.OrderFlags = NEGOTIATEORDERSUPPORT | ZEROBOUNDSDELTASSUPPORT | COLORINDEXSUPPORT | ORDERFLAGS_EXTRA_FLAGS
-	orderCapa.OrderSupportExFlags |= ORDERFLAGS_EX_ALTSEC_FRAME_MARKER_SUPPORT
+	orderCapa.OrderSupportExFlags |= uint16(ORDERFLAGS_EX_ALTSEC_FRAME_MARKER_SUPPORT)
 	orderCapa.OrderSupport[TS_NEG_DSTBLT_INDEX] = 1
 	orderCapa.OrderSupport[TS_NEG_PATBLT_INDEX] = 1
 	orderCapa.OrderSupport[TS_NEG_SCRBLT_INDEX] = 1
@@ -417,32 +428,35 @@ func (c *Client) recvPDU(s []byte) {
 			slog.Error("recvPDU", "err", err)
 			return
 		}
-		if p.ShareCtrlHeader.PDUType == PDUTYPE_DEACTIVATEALLPDU {
+		switch p.ShareCtrlHeader.PDUType {
+		case PDUTYPE_DEACTIVATEALLPDU:
 			// Server is reactivating the session (e.g. desktop resize).
 			// Signal callers to pause input until "ready" fires again.
 			slog.Debug("received DeactivateAllPDU during active session, waiting for reactivation")
 			c.Emit("deactivateAll")
 			c.transport.Once("data", c.recvDemandActivePDU)
-		} else if p.ShareCtrlHeader.PDUType == PDUTYPE_SERVER_REDIR_PKT {
+		case PDUTYPE_SERVER_REDIR_PKT:
 			if redir, ok := p.Message.(*ServerRedirectionPDU); ok {
 				c.Emit("redirect", redir)
 			}
-		} else if p.ShareCtrlHeader.PDUType == PDUTYPE_DATAPDU {
+		case PDUTYPE_DATAPDU:
 			d := p.Message.(*DataPDU)
-			if d.Header.PDUType2 == PDUTYPE2_UPDATE {
+			switch d.Header.PDUType2 {
+			case PDUTYPE2_UPDATE:
 				up := d.Data.(*UpdateDataPDU)
 				p := up.Udata
-				if up.UpdateType == FASTPATH_UPDATETYPE_BITMAP {
+				switch up.UpdateType {
+				case FASTPATH_UPDATETYPE_BITMAP:
 					c.Emit("bitmap", p.(*BitmapUpdateDataPDU).Rectangles)
-				} else if up.UpdateType == FASTPATH_UPDATETYPE_ORDERS {
+				case FASTPATH_UPDATETYPE_ORDERS:
 					c.Emit("orders", p.(*FastPathOrdersPDU).OrderPdus)
 				}
-			} else if d.Header.PDUType2 == PDUTYPE2_SET_ERROR_INFO_PDU {
+			case PDUTYPE2_SET_ERROR_INFO_PDU:
 				if errInfo, ok := d.Data.(*ErrorInfoDataPDU); ok {
 					slog.Warn("Received SetErrorInfoPDU from server", "errorInfo", fmt.Sprintf("0x%x (%d)", errInfo.ErrorInfo, errInfo.ErrorInfo))
 					c.Emit("errorInfo", errInfo.ErrorInfo)
 				}
-			} else if d.Header.PDUType2 == PDUTYPE2_POINTER {
+			case PDUTYPE2_POINTER:
 				pp := d.Data.(*PointerDataPDU)
 				if pp.Pdata != nil {
 					switch pp.MessageType {
@@ -521,20 +535,21 @@ func (c *Client) RecvFastPath(secFlag byte, s []byte) {
 			continue
 		}
 
-		if updateCode == FASTPATH_UPDATETYPE_BITMAP {
+		switch updateCode {
+		case FASTPATH_UPDATETYPE_BITMAP:
 			c.Emit("bitmap", p.Data.(*FastPathBitmapUpdateDataPDU).Rectangles)
-		} else if updateCode == FASTPATH_UPDATETYPE_COLOR {
+		case FASTPATH_UPDATETYPE_COLOR:
 			c.Emit("color", p.Data.(*FastPathColorPdu))
-		} else if updateCode == FASTPATH_UPDATETYPE_ORDERS {
+		case FASTPATH_UPDATETYPE_ORDERS:
 			c.Emit("orders", p.Data.(*FastPathOrdersPDU).OrderPdus)
-		} else if updateCode == FASTPATH_UPDATETYPE_PTR_NULL {
+		case FASTPATH_UPDATETYPE_PTR_NULL:
 			c.Emit("pointer_hide")
-		} else if updateCode == FASTPATH_UPDATETYPE_PTR_POSITION {
+		case FASTPATH_UPDATETYPE_PTR_POSITION:
 			pp := p.Data.(*FastPathPointerPositionPDU)
 			c.Emit("pointer_position", pp.X, pp.Y)
-		} else if updateCode == FASTPATH_UPDATETYPE_CACHED {
+		case FASTPATH_UPDATETYPE_CACHED:
 			c.Emit("pointer_cached", p.Data.(*FastPathUpdateCachedPDU).CacheIdx)
-		} else if updateCode == FASTPATH_UPDATETYPE_POINTER {
+		case FASTPATH_UPDATETYPE_POINTER:
 			c.Emit("pointer_update", p.Data.(*FastPathUpdatePointerPDU))
 		}
 	}
@@ -586,14 +601,16 @@ func (c *Client) canSendFastPathInput(events []InputEventsInterface) bool {
 }
 
 func (c *Client) sendFastPathInputEvents(events []InputEventsInterface) bool {
-	buf := fastPathBufPool.Get().([]byte)
+	holder := fastPathBufPool.Get().(*[]byte)
+	buf := *holder
 	buf = buf[:0]
 	buf = append(buf, byte(len(events)))
 	for _, e := range events {
 		buf = e.(fastPathEncoder).FastPathEncode(buf)
 	}
 	_, err := c.fastPathSender.SendFastPath(0, buf)
-	fastPathBufPool.Put(buf[:cap(buf)])
+	*holder = buf[:cap(buf)]
+	fastPathBufPool.Put(holder)
 	if err != nil {
 		// Disable for the rest of the session so we don't keep paying the
 		// failed-attempt cost on every input event.

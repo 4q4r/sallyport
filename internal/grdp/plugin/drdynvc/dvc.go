@@ -49,12 +49,6 @@ type DvcChannelFactory interface {
 	NewChannelHandler() DvcChannelHandler
 }
 
-type ChannelClient struct {
-	name          string
-	id            uint32
-	channelSender core.ChannelSender
-}
-
 type dvcChannelInfo struct {
 	name    string
 	id      uint32
@@ -70,7 +64,6 @@ type dvcReassembly struct {
 type DvcClient struct {
 	mu                sync.Mutex
 	w                 core.ChannelSender
-	channels          map[string]ChannelClient
 	handlers          map[string]DvcChannelHandler // channelName → handler
 	rejectedChannels  map[string]bool              // channelName → explicitly rejected
 	channelById       map[uint32]*dvcChannelInfo   // channelId → info
@@ -80,7 +73,6 @@ type DvcClient struct {
 
 func NewDvcClient() *DvcClient {
 	return &DvcClient{
-		channels:         make(map[string]ChannelClient, 100),
 		handlers:         make(map[string]DvcChannelHandler),
 		rejectedChannels: make(map[string]bool),
 		channelById:      make(map[uint32]*dvcChannelInfo),
@@ -125,17 +117,17 @@ func readHeader(r io.Reader) *DvcHeader {
 }
 
 func (h *DvcHeader) serialize(channelId uint32) []byte {
-	b := &bytes.Buffer{}
-	core.WriteUInt8((h.cmd<<4)|(h.sp<<2)|h.cbChId, b)
-	if h.cbChId == 0 {
-		core.WriteUInt8(uint8(channelId), b)
-	} else if h.cbChId == 1 {
-		core.WriteUInt16LE(uint16(channelId), b)
-	} else {
-		core.WriteUInt32LE(channelId, b)
+	b := []byte{(h.cmd << 4) | (h.sp << 2) | h.cbChId}
+	switch h.cbChId {
+	case 0:
+		b = append(b, uint8(channelId))
+	case 1:
+		b = binary.LittleEndian.AppendUint16(b, uint16(channelId))
+	default:
+		b = binary.LittleEndian.AppendUint32(b, channelId)
 	}
 
-	return b.Bytes()
+	return b
 }
 
 func (c *DvcClient) Send(s []byte) (int, error) {
@@ -192,6 +184,10 @@ func (c *DvcClient) Process(s []byte) {
 		}
 	}()
 	r := bytes.NewReader(s)
+	if r.Len() == 0 {
+		slog.Warn("dvc: missing header")
+		return
+	}
 	hdr := readHeader(r)
 	b, _ := core.ReadBytes(r.Len(), r)
 
@@ -255,6 +251,10 @@ func (c *DvcClient) processCreateReq(hdr *DvcHeader, s []byte) channelCreator {
 	defer c.mu.Unlock()
 	r := bytes.NewReader(s)
 	channelId := readDvcId(r, hdr.cbChId)
+	if len(s) < dvcIDBytes(hdr.cbChId) {
+		slog.Warn("dvc: truncated channel id")
+		return nil
+	}
 	nameBytes, _ := core.ReadBytes(r.Len(), r)
 	channelName := strings.TrimRight(string(nameBytes), "\x00")
 	slog.Debug("dvc: create request", "channelId", channelId, "name", channelName)
@@ -291,10 +291,11 @@ func (c *DvcClient) processCreateReq(hdr *DvcHeader, s []byte) channelCreator {
 	if c.rejectedChannels[channelName] {
 		slog.Debug("dvc: rejecting channel", "channel", channelName, "id", channelId)
 		rspHdr := &DvcHeader{cmd: DYNVC_CREATE_REQ, sp: 0, cbChId: hdr.cbChId}
-		b := &bytes.Buffer{}
-		b.Write(rspHdr.serialize(channelId))
-		core.WriteUInt32LE(0x80004005, b) // E_FAIL
-		c.Send(b.Bytes())
+		b := binary.LittleEndian.AppendUint32(rspHdr.serialize(channelId), 0x80004005) // E_FAIL
+		delete(c.channelById, channelId)
+		if _, err := c.Send(b); err != nil {
+			slog.Warn("dvc: rejection response failed", "err", err)
+		}
 		return nil
 	}
 
@@ -303,10 +304,12 @@ func (c *DvcClient) processCreateReq(hdr *DvcHeader, s []byte) channelCreator {
 	// virtual channels (e.g. cliprdr) when DVC creation requests are
 	// rejected, even for unrelated channels.
 	rspHdr := &DvcHeader{cmd: DYNVC_CREATE_REQ, sp: 0, cbChId: hdr.cbChId}
-	b := &bytes.Buffer{}
-	b.Write(rspHdr.serialize(channelId))
-	core.WriteUInt32LE(0, b)
-	c.Send(b.Bytes())
+	b := binary.LittleEndian.AppendUint32(rspHdr.serialize(channelId), 0)
+	if _, err := c.Send(b); err != nil {
+		delete(c.channelById, channelId)
+		slog.Warn("dvc: create response failed", "err", err)
+		return nil
+	}
 
 	creator, _ := handler.(channelCreator)
 	return creator
@@ -324,6 +327,17 @@ func readDvcId(r io.Reader, cbLen uint8) (id uint32) {
 		id, _ = core.ReadUInt32LE(r)
 	}
 	return
+}
+
+func dvcIDBytes(cbLen uint8) int {
+	switch cbLen {
+	case 0:
+		return 1
+	case 1:
+		return 2
+	default:
+		return 4
+	}
 }
 func (c *DvcClient) reassemble(hdr *DvcHeader, s []byte) (DvcChannelHandler, []byte) {
 	r := bytes.NewReader(s)
@@ -371,9 +385,11 @@ func (c *DvcClient) reassemble(hdr *DvcHeader, s []byte) (DvcChannelHandler, []b
 }
 
 func (c *DvcClient) processCapsPdu(hdr *DvcHeader, s []byte) {
-	r := bytes.NewReader(s)
-	core.ReadUInt8(r)
-	ver, _ := core.ReadUint16LE(r)
+	if len(s) < 3 {
+		slog.Warn("dvc: truncated capabilities")
+		return
+	}
+	ver := binary.LittleEndian.Uint16(s[1:])
 	slog.Debug("Server supports dvc", "version", ver)
 
 	// Respond with the server's version (up to 3).
@@ -382,27 +398,28 @@ func (c *DvcClient) processCapsPdu(hdr *DvcHeader, s []byte) {
 
 	// Client CAPS response: header(1) + pad(1) + version(2) = 4 bytes
 	// Priority charges are only in the server's CAPS request, not the client response.
-	b := &bytes.Buffer{}
-	core.WriteUInt8(0x50, b) // header: Cmd=5(CAPS), Sp=0, CbChId=0
-	core.WriteUInt8(0x00, b) // pad
-	core.WriteUInt16LE(ver, b)
-	slog.Debug("dvc: CAPS response", "version", ver, "len", b.Len())
-	c.Send(b.Bytes())
+	b := binary.LittleEndian.AppendUint16([]byte{0x50, 0}, ver)
+	slog.Debug("dvc: CAPS response", "version", ver, "len", len(b))
+	if _, err := c.Send(b); err != nil {
+		slog.Warn("dvc: capabilities response failed", "err", err)
+		return
+	}
 	c.negotiatedVersion = ver
 }
 
 func (c *DvcClient) processSoftSyncRequest(hdr *DvcHeader, s []byte) {
-	r := bytes.NewReader(s)
-	core.ReadUInt8(r)                 // Pad
-	length, _ := core.ReadUInt32LE(r) // Length
-	flags, _ := core.ReadUint16LE(r)  // Flags
-	numTunnels, _ := core.ReadUint16LE(r)
+	if len(s) < 9 {
+		slog.Warn("dvc: truncated soft sync")
+		return
+	}
+	length := binary.LittleEndian.Uint32(s[1:])
+	flags := binary.LittleEndian.Uint16(s[5:])
+	numTunnels := binary.LittleEndian.Uint16(s[7:])
 	slog.Debug("DYNVC_SOFT_SYNC_REQUEST", "length", length, "flags", flags, "numTunnels", numTunnels)
 
 	// Send SOFT_SYNC_RESPONSE: header + pad + length(4)
-	b := &bytes.Buffer{}
-	core.WriteUInt8((DYNVC_SOFT_SYNC_RESPONSE<<4)|0x00, b) // cmd=9, sp=0, cbChId=0
-	core.WriteUInt8(0, b)                                  // Pad
-	core.WriteUInt32LE(0x04, b)                            // Length = 4 (just the length field)
-	c.Send(b.Bytes())
+	b := binary.LittleEndian.AppendUint32([]byte{DYNVC_SOFT_SYNC_RESPONSE << 4, 0}, 4)
+	if _, err := c.Send(b); err != nil {
+		slog.Warn("dvc: soft sync response failed", "err", err)
+	}
 }

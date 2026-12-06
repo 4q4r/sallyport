@@ -1,6 +1,7 @@
 package per
 
 import (
+	"bytes"
 	"io"
 	"log/slog"
 
@@ -15,16 +16,16 @@ func ReadEnumerates(r io.Reader) (uint8, error) {
 	return core.ReadUInt8(r)
 }
 
-func WriteInteger(n int, w io.Writer) {
+func WriteInteger(n int, w *bytes.Buffer) {
 	if n <= 0xff {
 		WriteLength(1, w)
-		core.WriteUInt8(uint8(n), w)
+		core.BufferUInt8(uint8(n), w)
 	} else if n <= 0xffff {
 		WriteLength(2, w)
-		core.WriteUInt16BE(uint16(n), w)
+		core.BufferUInt16BE(uint16(n), w)
 	} else {
 		WriteLength(4, w)
-		core.WriteUInt32BE(uint32(n), w)
+		core.BufferUInt32BE(uint32(n), w)
 	}
 }
 
@@ -32,40 +33,43 @@ func ReadInteger16(r io.Reader) (uint16, error) {
 	return core.ReadUint16BE(r)
 }
 
-func WriteInteger16(value uint16, w io.Writer) {
-	core.WriteUInt16BE(value, w)
+func WriteInteger16(value uint16, w *bytes.Buffer) {
+	core.BufferUInt16BE(value, w)
 }
 
 /**
  * @param choice {integer}
  * @returns {type.UInt8} choice per encoded
  */
-func WriteChoice(choice uint8, w io.Writer) {
-	core.WriteUInt8(choice, w)
+func WriteChoice(choice uint8, w *bytes.Buffer) {
+	core.BufferUInt8(choice, w)
 }
 
 /**
  * @param value {raw} value to convert to per format
  * @returns type objects per encoding value
  */
-func WriteLength(value int, w io.Writer) {
+func WriteLength(value int, w *bytes.Buffer) {
 	if value > 0x7f {
-		core.WriteUInt16BE(uint16(value|0x8000), w)
+		core.BufferUInt16BE(uint16(value|0x8000), w)
 	} else {
-		core.WriteUInt8(uint8(value), w)
+		core.BufferUInt8(uint8(value), w)
 	}
 }
 
 func ReadLength(r io.Reader) (uint16, error) {
 	b, err := core.ReadUInt8(r)
 	if err != nil {
-		return 0, nil
+		return 0, err
 	}
 	var size uint16
 	if b&0x80 > 0 {
 		b = b &^ 0x80
 		size = uint16(b) << 8
-		left, _ := core.ReadUInt8(r)
+		left, err := core.ReadUInt8(r)
+		if err != nil {
+			return 0, err
+		}
 		size += uint16(left)
 	} else {
 		size = uint16(b)
@@ -77,24 +81,21 @@ func ReadLength(r io.Reader) (uint16, error) {
  * @param oid {array} oid to write
  * @returns {type.Component} per encoded object identifier
  */
-func WriteObjectIdentifier(oid []byte, w io.Writer) {
-	core.WriteUInt8(5, w)
-	core.WriteByte((oid[0]<<4)&(oid[1]&0x0f), w)
-	core.WriteByte(oid[2], w)
-	core.WriteByte(oid[3], w)
-	core.WriteByte(oid[4], w)
-	core.WriteByte(oid[5], w)
+func WriteObjectIdentifier(oid []byte, w *bytes.Buffer) {
+	core.BufferUInt8(5, w)
+	core.BufferUInt8((oid[0]<<4)&(oid[1]&0x0f), w)
+	w.Write(oid[2:6])
 }
 
 /**
  * @param selection {integer}
  * @returns {type.UInt8} per encoded selection
  */
-func WriteSelection(selection uint8, w io.Writer) {
-	core.WriteUInt8(selection, w)
+func WriteSelection(selection uint8, w *bytes.Buffer) {
+	core.BufferUInt8(selection, w)
 }
 
-func WriteNumericString(s string, minValue int, w io.Writer) {
+func WriteNumericString(s string, minValue int, w *bytes.Buffer) {
 	length := len(s)
 	mLength := minValue
 	if length >= minValue {
@@ -115,7 +116,7 @@ func WriteNumericString(s string, minValue int, w io.Writer) {
 	}
 }
 
-func WritePadding(length int, w io.Writer) {
+func WritePadding(length int, w *bytes.Buffer) {
 	for length > 0 {
 		n := length
 		if n > len(zeroPad) {
@@ -126,8 +127,8 @@ func WritePadding(length int, w io.Writer) {
 	}
 }
 
-func WriteNumberOfSet(n int, w io.Writer) {
-	core.WriteUInt8(uint8(n), w)
+func WriteNumberOfSet(n int, w *bytes.Buffer) {
+	core.BufferUInt8(uint8(n), w)
 }
 
 /**
@@ -135,7 +136,7 @@ func WriteNumberOfSet(n int, w io.Writer) {
  * @param minValue {integer} default 0
  * @returns {type.Component} per encoded octet stream
  */
-func WriteOctetStream(oStr string, minValue int, w io.Writer) {
+func WriteOctetStream(oStr string, minValue int, w *bytes.Buffer) {
 	length := len(oStr)
 	mlength := minValue
 
@@ -143,7 +144,7 @@ func WriteOctetStream(oStr string, minValue int, w io.Writer) {
 		mlength = length - minValue
 	}
 	WriteLength(mlength, w)
-	io.WriteString(w, oStr)
+	w.WriteString(oStr)
 }
 
 func ReadChoice(r io.Reader) uint8 {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -40,7 +41,11 @@ func newTestDrive(t *testing.T) (*Drive, *capture, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { d.Close() })
+	t.Cleanup(func() {
+		if err := d.Close(); err != nil {
+			t.Errorf("closing test drive: %v", err)
+		}
+	})
 	c := &capture{}
 	d.Sender(c)
 	return d, c, dir
@@ -347,7 +352,11 @@ func TestCreateDispositions(t *testing.T) {
 func TestPathsCannotEscapeRoot(t *testing.T) {
 	d, c, dir := newTestDrive(t)
 	outside := filepath.Join(filepath.Dir(dir), "escaped")
-	t.Cleanup(func() { os.Remove(outside) })
+	t.Cleanup(func() {
+		if err := os.Remove(outside); err != nil && !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("removing test file: %v", err)
+		}
+	})
 
 	id, status := open(t, d, c, `\..\..\escaped`, accessGenericWr, dispositionCreate, 0)
 	if status != statusSuccess {

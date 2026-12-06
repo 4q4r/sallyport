@@ -15,7 +15,7 @@ import (
 )
 
 var writePool = sync.Pool{
-	New: func() any { return make([]byte, 0, 4096) },
+	New: func() any { b := make([]byte, 0, 4096); return &b },
 }
 
 // readBufPool reuses packet body buffers in readLoop.
@@ -26,21 +26,24 @@ var writePool = sync.Pool{
 const maxPooledReadBuf = 32 * 1024
 
 var readBufPool = sync.Pool{
-	New: func() any { return make([]byte, 0, 4096) },
+	New: func() any { b := make([]byte, 0, 4096); return &b },
 }
 
 func acquireReadBuf(n int) []byte {
-	b := readBufPool.Get().([]byte)
+	holder := readBufPool.Get().(*[]byte)
+	b := *holder
 	if cap(b) >= n {
 		return b[:n]
 	}
-	readBufPool.Put(b[:0])
+	*holder = b[:0]
+	readBufPool.Put(holder)
 	return make([]byte, n)
 }
 
 func releaseReadBuf(b []byte) {
 	if cap(b) <= maxPooledReadBuf {
-		readBufPool.Put(b[:0])
+		b = b[:0]
+		readBufPool.Put(&b)
 	}
 }
 
@@ -153,8 +156,14 @@ func (t *TPKT) StartTLS() error {
 func (t *TPKT) StartNLA() error {
 	// Set a deadline for the entire NLA handshake (TLS + NTLM auth)
 	// to prevent hanging indefinitely when the server is slow to respond.
-	t.Conn.SetDeadline(time.Now().Add(30 * time.Second))
-	defer t.Conn.SetDeadline(time.Time{}) // clear deadline after NLA completes
+	if err := t.Conn.SetDeadline(time.Now().Add(30 * time.Second)); err != nil {
+		return err
+	}
+	defer func() {
+		if err := t.Conn.SetDeadline(time.Time{}); err != nil {
+			slog.Warn("NLA clear deadline failed", "err", err)
+		}
+	}()
 
 	slog.Debug("StartNLA: TLS handshake begin")
 	err := t.StartTLS()
@@ -163,7 +172,10 @@ func (t *TPKT) StartNLA() error {
 		return err
 	}
 	slog.Debug("StartNLA: TLS handshake complete")
-	req := nla.EncodeDERTRequest([]nla.Message{t.ntlm.GetNegotiateMessage()}, nil, nil)
+	req, err := nla.EncodeDERTRequest([]nla.Message{t.ntlm.GetNegotiateMessage()}, nil, nil)
+	if err != nil {
+		return err
+	}
 	slog.Debug("StartNLA send", "req", core.Hex(req), "len", len(req))
 	_, err = t.Conn.Write(req)
 	if err != nil {
@@ -209,7 +221,10 @@ func (t *TPKT) recvChallenge(data []byte) error {
 	if err != nil {
 		return fmt.Errorf("sealing the TLS public key for CredSSP: %w", err)
 	}
-	req := nla.EncodeDERTRequest([]nla.Message{authMsg}, nil, encryptPubkey)
+	req, err := nla.EncodeDERTRequest([]nla.Message{authMsg}, nil, encryptPubkey)
+	if err != nil {
+		return err
+	}
 	slog.Debug("recvChallenge", "send", core.Hex(req), "len", len(req))
 	_, err = t.Conn.Write(req)
 	if err != nil {
@@ -245,7 +260,10 @@ func (t *TPKT) recvPubKeyInc(data []byte) error {
 	if err != nil {
 		return fmt.Errorf("sealing the CredSSP credentials: %w", err)
 	}
-	req := nla.EncodeDERTRequest(nil, authInfo, nil)
+	req, err := nla.EncodeDERTRequest(nil, authInfo, nil)
+	if err != nil {
+		return err
+	}
 	_, err = t.Conn.Write(req)
 	if err != nil {
 		slog.Debug("send AuthenticateMessage", "err", err)
@@ -260,12 +278,14 @@ func (t *TPKT) Read(b []byte) (n int, err error) {
 }
 
 func (t *TPKT) Write(data []byte) (n int, err error) {
-	buf := writePool.Get().([]byte)
+	holder := writePool.Get().(*[]byte)
+	buf := *holder
 	size := uint16(len(data) + 4)
 	buf = append(buf[:0], FASTPATH_ACTION_X224, 0, byte(size>>8), byte(size))
 	buf = append(buf, data...)
 	n, err = t.Conn.Write(buf)
-	writePool.Put(buf[:0])
+	*holder = buf[:0]
+	writePool.Put(holder)
 	return
 }
 
@@ -278,11 +298,13 @@ func (t *TPKT) SetFastPathListener(f core.FastPathListener) {
 }
 
 func (t *TPKT) SendFastPath(secFlag byte, data []byte) (n int, err error) {
-	buf := writePool.Get().([]byte)
+	holder := writePool.Get().(*[]byte)
+	buf := *holder
 	hdr := uint16(len(data)+3) | 0x8000
 	buf = append(buf[:0], FASTPATH_ACTION_FASTPATH|((secFlag&0x3)<<6), byte(hdr>>8), byte(hdr))
 	buf = append(buf, data...)
 	n, err = t.Conn.Write(buf)
-	writePool.Put(buf[:0])
+	*holder = buf[:0]
+	writePool.Put(holder)
 	return
 }

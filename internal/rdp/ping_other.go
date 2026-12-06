@@ -24,7 +24,11 @@ func pingOnce(ctx context.Context, ip net.IP, timeout time.Duration) (time.Durat
 	if err != nil {
 		return 0, fmt.Errorf("opening an unprivileged ICMP socket (%s): %w", network, err)
 	}
-	defer conn.Close()
+	defer func() {
+		if err := conn.Close(); err != nil {
+			logf("closing ping probe: %v", err)
+		}
+	}()
 
 	deadline := time.Now().Add(timeout)
 	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {

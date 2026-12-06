@@ -53,15 +53,13 @@ func openAgentChannel(name string) (io.ReadWriteCloser, error) {
 	var size uint32
 	if r, _, e := procWTSVirtualChannelQuery.Call(vc, wtsVirtualFileHandle,
 		uintptr(unsafe.Pointer(&handle)), uintptr(unsafe.Pointer(&size))); r == 0 {
-		ch.Close()
-		return nil, fmt.Errorf("querying the file handle of channel %s: %w", name, e)
+		return nil, errors.Join(fmt.Errorf("querying the file handle of channel %s: %w", name, e), ch.Close())
 	}
 	ch.file = *handle
 	windows.WTSFreeMemory(uintptr(unsafe.Pointer(handle)))
 	for _, ev := range []*windows.Handle{&ch.readEv, &ch.writeEv} {
 		if *ev, err = windows.CreateEvent(nil, 1, 0, nil); err != nil {
-			ch.Close()
-			return nil, fmt.Errorf("creating an I/O event: %w", err)
+			return nil, errors.Join(fmt.Errorf("creating an I/O event: %w", err), ch.Close())
 		}
 	}
 	return ch, nil
@@ -167,7 +165,11 @@ func relocateAgent(args []string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("opening %s: %w", logPath, err)
 	}
-	defer logFile.Close()
+	defer func() {
+		if err := logFile.Close(); err != nil {
+			logf("closing agent log: %v", err)
+		}
+	}()
 	cmd := exec.Command(dst, args...)
 	cmd.Stdout, cmd.Stderr = logFile, logFile
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW | windows.CREATE_NEW_PROCESS_GROUP}
@@ -191,7 +193,9 @@ func removeStaleAgents(home, keep string) {
 			continue
 		}
 		if err := os.Remove(m); err == nil {
-			os.Remove(strings.TrimSuffix(m, ".exe") + ".log")
+			if err := os.Remove(strings.TrimSuffix(m, ".exe") + ".log"); err != nil && !errors.Is(err, os.ErrNotExist) {
+				logf("removing stale agent log: %v", err)
+			}
 		}
 	}
 }

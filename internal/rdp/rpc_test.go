@@ -85,7 +85,11 @@ func startAgent(t *testing.T, linkBuild, agentBuild string, enabled map[string]b
 		agentDone: make(chan error, 1), readerDone: make(chan struct{}),
 	}
 	h.conn = h.link.NewChannelHandler().(*agentConn)
-	h.conn.SetSendFunc(func(f []byte) { h.toAgent.Write(f) })
+	h.conn.SetSendFunc(func(f []byte) {
+		if _, err := h.toAgent.Write(f); err != nil {
+			t.Errorf("sending agent frame: %v", err)
+		}
+	})
 	go func() {
 		h.agentDone <- serveRPC(context.Background(), duplex{r: h.toAgent, w: h.toCtl}, agentBuild, resolved)
 		h.toCtl.Close()
@@ -267,11 +271,21 @@ func TestAgentServesNothingUntilConfigured(t *testing.T) {
 		t.Fatal(err)
 	}
 	toAgent, toCtl := newPipeEnd(), newPipeEnd()
-	go serveRPC(context.Background(), duplex{r: toAgent, w: toCtl}, "aaaaaaaaaaaaaaaa", resolved)
-	t.Cleanup(toAgent.Close)
+	done := make(chan error, 1)
+	go func() {
+		done <- serveRPC(context.Background(), duplex{r: toAgent, w: toCtl}, "aaaaaaaaaaaaaaaa", resolved)
+	}()
+	t.Cleanup(func() {
+		toAgent.Close()
+		if err := <-done; err != nil && !errors.Is(err, io.EOF) {
+			t.Errorf("agent exit: %v", err)
+		}
+	})
 
 	call, _ := encodeFrame(rpcMessage{Kind: rpcCall, ID: "1", Name: "Wait", Arguments: map[string]any{"seconds": 0.01}})
-	toAgent.Write(call)
+	if _, err := toAgent.Write(call); err != nil {
+		t.Fatal(err)
+	}
 	var fr frameReader
 	buf := make([]byte, 4096)
 	var got []rpcMessage

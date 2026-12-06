@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"encoding/asn1"
 	"errors"
+	"log/slog"
 	"math/big"
 	"net"
 	"time"
@@ -35,7 +36,9 @@ type SocketLayer struct {
 func NewSocketLayer(conn net.Conn, serverName string, trust ServerTrust) *SocketLayer {
 	// Disable Nagle's algorithm so small DVC responses are sent immediately.
 	if tc, ok := conn.(*net.TCPConn); ok {
-		tc.SetNoDelay(true)
+		if err := tc.SetNoDelay(true); err != nil {
+			slog.Warn("RDP TCP no-delay hint failed", "err", err)
+		}
 		// Increase the OS receive buffer so the kernel can absorb large bitmap
 		// or H.264 bursts without dropping bytes while the decoder is busy.
 		// SetReadBuffer is a best-effort hint; ignore errors (e.g. restricted
@@ -69,7 +72,7 @@ func (s *SocketLayer) Write(b []byte) (n int, err error) {
 
 func (s *SocketLayer) Close() error {
 	if s.tlsConn != nil {
-		s.tlsConn.Close() // best-effort; always close the underlying TCP socket
+		return errors.Join(s.tlsConn.Close(), s.conn.Close())
 	}
 	return s.conn.Close()
 }
