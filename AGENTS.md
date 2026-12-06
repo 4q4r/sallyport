@@ -1,0 +1,50 @@
+# Remote Any MCP: RDP foundation
+
+## Current scope
+
+This module is a characterization import of the existing RDP implementation.
+It is not the unified MCP application. The bootstrap has no executable command,
+SSH implementation, shared backend API, unified configuration, job spool, or
+new MCP registry. Do not infer those contracts from the copied legacy code.
+
+The broader architecture and detailed parameter contracts are maintained by
+the architecture owner in the sibling workspace `../docs/`.
+
+## Provenance and source boundaries
+
+- Keep the sibling `../ssh-mcp` and `../win-rdp-mcp` checkouts immutable.
+- `provenance.json` maps every imported file to its exact source snapshot and
+  hashes, and classifies new files. Update it when changing imported material.
+- Preserve LICENSE, LICENSES, inline attributions, nested license files, build
+  tags and platform-specific assembly.
+- Retained `internal/rdp/main.go`, configuration, tool schemas and package.json
+  describe the upstream implementation for characterization, not the future
+  product interface or release metadata. No npm command is part of this module.
+- The e2e-tagged test still assumes an upstream executable. It is retained as
+  source, not enabled or adapted by bootstrap.
+
+## Engineering and verification
+
+Use the installed Go 1.27 toolchain, module `remote-any-mcp`, and the reviewed
+dependency versions. Changes to dependencies or shared contracts require the
+architecture owner's scope. Keep changes minimal and behavior-preserving until
+the relevant follow-on wave explicitly changes behavior.
+
+Run formatting, module download/tidy, native tests/vet/build and race checks for
+the affected scope. Compile Windows amd64 and 386, including test binaries.
+The inherited Windows vet convention excludes only unsafeptr for a documented
+non-Go-memory clipboard conversion; disclose that exception explicitly.
+
+Keep GOCACHE, GOMODCACHE, GOTMPDIR and test temporary files under `.cache/`.
+Do not delete shared caches or other projects. Inspect inherited RDP environment
+variables and user configuration before tests; ordinary tests must not enter
+TestMain's server mode accidentally.
+
+Default bootstrap tests may use in-memory transports, test scratch files and
+the local stdio subprocess smoke. Do not select the e2e tag, contact a live RDP
+target, run benchmarks/load/profiling, or execute desktop/system mutation tools
+as a bootstrap check. Later runtime gates have their own authorized boundaries.
+
+Report Linux runtime evidence, Windows compilation and unverified Windows
+runtime separately. Use real exit statuses and retain complete failure logs.
+No remote, publication, push, PR, merge or deployment belongs to this bootstrap.

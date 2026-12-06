@@ -1,0 +1,89 @@
+# win-rdp-mcp configuration.
+#
+# Copy to ~/.config/win-rdp-mcp/win-rdp-mcp.toml (on Windows,
+# %USERPROFILE%\.config\win-rdp-mcp\win-rdp-mcp.toml), to win-rdp-mcp.toml in
+# the current directory, or anywhere and pass --config PATH. Every value here
+# can also be given as a command-line flag, and a flag always wins over the file.
+#
+# [target] is read by the controller (`win-rdp-mcp control`) on your machine.
+# [server] is read by the agent when you run it standalone on the target.
+# [security] and [tools] are read by both.
+
+[target]
+# The Windows machine to drive over RDP, and the account to log in as. With
+# these set, `win-rdp-mcp control` needs no flags at all.
+# host = "192.168.1.50"        # or "host:port"; the port defaults to 3389
+# user = "administrator"
+# domain = ""                  # blank for a local account
+
+# The password: inline (the file must then be chmod 600, or it is refused), or
+# in a file of its own. $WIN_RDP_TARGET_PASS and --pass-file win over both.
+# password = "change-me"
+# pass_file = "~/.config/win-rdp-mcp/target.pass"
+
+# Session size in pixels.
+# width = 1280
+# height = 800
+
+# The Windows agent to push; defaults to win-rdp-mcp.exe next to the binary.
+# agent_exe = "~/bin/win-rdp-mcp.exe"
+# Desktop tools only; never push the agent.
+# no_agent = false
+
+# The RDP server's TLS certificate must chain to a system root and name the
+# host, unless you say otherwise. Windows ships a self-signed certificate, so
+# either install a trusted one on the target or pin the one it has by its
+# SHA-256 fingerprint. A refused connection prints it; confirm it on the target:
+#   Get-ChildItem 'Cert:\LocalMachine\Remote Desktop' | ForEach-Object {
+#     [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($_.RawData)) -replace '-' }
+# tls_cert_sha256 = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+# Accept any certificate. Anyone on the network path can then read the password.
+# tls_skip_verify = false
+
+[server]
+# 127.0.0.1 keeps the server reachable only from this machine. Use 0.0.0.0 to
+# serve it on the network — but then auth_key below stops being optional.
+host = "127.0.0.1"
+port = 8090
+
+# Clients send this as `Authorization: Bearer <key>`. Required for any
+# non-loopback bind. Can also come from WIN_RDP_MCP_AUTH_KEY.
+# auth_key = "change-me"
+
+# Break-glass for a trusted lab LAN: allows a non-loopback bind with no
+# authentication. It does NOT allow tier 3 (Shell, RegWrite, ...) on such a
+# bind — that combination is refused outright, because it is remote code
+# execution with no password.
+allow_insecure_remote = false
+
+# Both together enable HTTPS.
+# ssl_certfile = "C:/certs/cert.pem"
+# ssl_keyfile  = "C:/certs/key.pem"
+
+[security]
+# Only these addresses may connect. /health stays reachable so a health probe
+# does not need an entry.
+# ip_allowlist = ["192.168.1.0/24"]
+
+# Tier 3 is destructive: Shell, App, PlaySound, FileRead, FileWrite,
+# FileDownload, FileUpload, KillProcess, RegWrite, ServiceStart, ServiceStop,
+# TaskCreate, TaskDelete, SetClipboard, LockScreen.
+enable_tier3 = false
+
+# Tier 2 drives the desktop: Click, Type, Move, Scroll, Shortcut, FocusWindow,
+# MinimizeAll, Scrape, CancelTask, ReconnectSession. On by default.
+disable_tier2 = false
+
+# A pre-provisioned OAuth client, for MCP clients that use OAuth rather than a
+# static key. All three values are required, and dynamic registration is
+# disabled. Redirect URIs must be loopback; the port may vary per RFC 8252.
+# oauth_client_id     = "my-client"
+# oauth_client_secret = "my-secret"
+# oauth_redirect_uris = ["http://127.0.0.1/callback"]
+
+[tools]
+# An explicit list overrides the tier settings entirely.
+# enable = ["Snapshot", "Click", "Type", "Shell"]
+
+# Subtracted last, whatever else selected them.
+# exclude = ["ScreenRecord"]

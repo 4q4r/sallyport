@@ -1,0 +1,14 @@
+# Project-specific build/module/test scratch; never commit caches or binaries.
+/.cache/
+/dist/
+*.test
+*.exe
+coverage.out
+*.prof
+
+# Local credentials and operator configuration are not source fixtures.
+.env
+.env.*
+!*.example
+/remote-any-mcp.toml
+/win-rdp-mcp.toml

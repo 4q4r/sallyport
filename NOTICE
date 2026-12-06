@@ -1,0 +1,38 @@
+Remote Any MCP — RDP foundation bootstrap
+Import date: 2026-12-06
+
+This source module is a modified work based on win-rdp-mcp by its upstream
+contributors, https://github.com/stubbedev/win-rdp-mcp, snapshot
+bf2faaf5a7001b420f19259e17f9c627eea0c723. The upstream package metadata declares
+GPL-3.0-only. The GNU GPL version 3 text is retained verbatim in LICENSE;
+internal/grdp/LICENSE and all existing source attribution comments are retained.
+
+Bootstrap changes move top-level Go source/tests into internal/rdp, change
+package main to package rdp, rewrite the owned module import prefix, and rename
+the Go module to remote-any-mcp. New repository documentation/provenance is
+identified in provenance.json. These modifications are not attributed to the
+original authors. No upstream feature or security repair is claimed here.
+
+The imported grdp code retains its existing references to other origins,
+including chuckpreslar/emission, FreeRDP, RDPY and gordp. Those comments and the
+nested GPL license are preserved; this bootstrap does not claim independent
+clearance of the historical upstream attribution chain. A distribution must
+retain the notices applicable to the actual distributed work and dependencies.
+
+The SSH reference is https://github.com/denysvitali/ssh-mcp at snapshot
+672cb2971c470b8ecfc7a7148b9b80261b7b2469. Its complete MIT copyright/permission
+notice (Copyright © 2025 Denys Vitali) is retained verbatim in
+LICENSES/ssh-mcp-MIT.txt in preparation for composition. No SSH source code has
+been ported in this bootstrap. Its existing license is not replaced by this
+module's GPL license.
+
+Go dependencies retain their own licenses and notices. go.mod/go.sum record the
+reviewed dependency graph, including the official MCP Go SDK v1.9.0 and
+golang.org/x/crypto v0.59.0. The latter also covers the requested crypto union
+with the SSH reference's v0.58.0 without a second version or a dependency upgrade.
+
+This bootstrap is private/local: no binary distribution, publication or
+deployment has occurred. Future distributed controller/agent binaries require
+the applicable corresponding source and preserved license notices.
+
+The software is provided under its applicable licenses without warranty.

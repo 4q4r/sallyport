@@ -1,0 +1,2259 @@
+{
+  "schema_version": 1,
+  "import_date": "2026-12-06",
+  "scope": "RDP characterization foundation, not the unified MCP application.",
+  "hash_algorithm": "SHA-256",
+  "hash_scope": "Complete destination file bytes; provenance.json has an explicit self-hash exclusion.",
+  "snapshots": {
+    "win-rdp-mcp": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+    "ssh-mcp": "672cb2971c470b8ecfc7a7148b9b80261b7b2469"
+  },
+  "dependencies": {
+    "basis": "RDP go.mod requirements retained without version changes; tidy leaves go.sum unchanged.",
+    "official_mcp_sdk": {
+      "module": "github.com/modelcontextprotocol/go-sdk",
+      "version": "v1.9.0"
+    },
+    "crypto_union": {
+      "module": "golang.org/x/crypto",
+      "version": "v0.59.0",
+      "reason": "Existing RDP version subsumes SSH snapshot v0.58.0; no new requirement or downgrade is needed."
+    }
+  },
+  "files": [
+    {
+      "path": ".gitignore",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New repository ignore rules for project-owned caches, build output and local credentials/configuration.",
+      "destination_sha256": "0ebec8e963e65d8d518e3e220277d7877b6e1e9fd147f42f1c25979c07cfc4b0"
+    },
+    {
+      "path": "AGENTS.md",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New local instructions defining characterization scope and provenance/verification boundaries.",
+      "destination_sha256": "a689c5dfe97f97fe704a8258529381ccfba00338028dfad637d60e5e6ab30ace"
+    },
+    {
+      "path": "LICENSE",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "LICENSE",
+      "source_sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271",
+      "destination_sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271",
+      "modifications": [],
+      "reason": "Retain the exact upstream license/copyright notice.",
+      "source_git_blob": "20d40b6bceca3a6c0237d7455ebf1820aeff3680",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "LICENSES/ssh-mcp-MIT.txt",
+      "classification": "imported-verbatim",
+      "source_repository": "ssh-mcp",
+      "source_url": "https://github.com/denysvitali/ssh-mcp",
+      "source_commit": "672cb2971c470b8ecfc7a7148b9b80261b7b2469",
+      "source_path": "LICENSE",
+      "source_sha256": "3e2b52932b39d31d9cd062d4ece3310b6e2edb0e919ee142678f2941e34887f3",
+      "destination_sha256": "3e2b52932b39d31d9cd062d4ece3310b6e2edb0e919ee142678f2941e34887f3",
+      "modifications": [],
+      "reason": "Retain the exact upstream license/copyright notice.",
+      "source_git_blob": "fe9532689499e37d0392df23cca8291aeb3efb86",
+      "license_basis": "MIT notice from source LICENSE"
+    },
+    {
+      "path": "NOTICE",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New attribution and modification notice with retained license references and distribution boundary.",
+      "destination_sha256": "b70fcf9514bd9b67170688cd92bb66feacaf9fa9b7824bbb63e5fbc8d0ace448"
+    },
+    {
+      "path": "README.md",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
+      "destination_sha256": "fee0f92f2bd6ee469974ed8852b9fc3efadbc777104427f6c73bc5417de1f76d"
+    },
+    {
+      "path": "go.mod",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "go.mod",
+      "source_sha256": "6a4cc727abd97c10f32a8d6117a3614ebe55eb6d76d7cad5cd7007b73e67bee4",
+      "destination_sha256": "6f352fef7aae459dc2f7a6f3cd438468c3a8c6d71ed24516e4e14e29d6e83e47",
+      "modifications": [
+        "Rename module only; preserve RDP Go/toolchain and dependency versions, including SDK v1.9.0 and x/crypto v0.59.0."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "f630f9a88b36cd9397e237f3c1ca43528d6001bc",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "go.sum",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "go.sum",
+      "source_sha256": "c51e90eb21860a55fd894b44a97cf1c74b572fe74900fc76c976fcde423a38ee",
+      "destination_sha256": "c51e90eb21860a55fd894b44a97cf1c74b572fe74900fc76c976fcde423a38ee",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "f2732e49a672df23156d098f7c66d656573443cb",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/LICENSE",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/LICENSE",
+      "source_sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271",
+      "destination_sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "20d40b6bceca3a6c0237d7455ebf1820aeff3680",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/convert_amd64.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/convert_amd64.go",
+      "source_sha256": "b890227787df2cc1f832bfaabd0421231eb04f6e353c7ca2deb5ddeab9c9bbca",
+      "destination_sha256": "b890227787df2cc1f832bfaabd0421231eb04f6e353c7ca2deb5ddeab9c9bbca",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "2e2888d6de88585d78d950fb8ac5495f2591d41f",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/convert_amd64.s",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/convert_amd64.s",
+      "source_sha256": "6cee1a9a81fc316f1ef1bb6f24f33f146589f4e73963112d8c27a0dd55a1875a",
+      "destination_sha256": "6cee1a9a81fc316f1ef1bb6f24f33f146589f4e73963112d8c27a0dd55a1875a",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "6e747ca13dc721e7c0bc072fb4261cada6dfad16",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/convert_arm64.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/convert_arm64.go",
+      "source_sha256": "c8955e8bd4ec3eaeff2ddbe80f880dc0c37ca720f16606054c11ac449b4b291f",
+      "destination_sha256": "c8955e8bd4ec3eaeff2ddbe80f880dc0c37ca720f16606054c11ac449b4b291f",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "a63da0596bb38ee974db6d6f45d5bc9a5238dce1",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/convert_arm64.s",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/convert_arm64.s",
+      "source_sha256": "7c8046d2275f1a06afa051c9ea52dc13320c718dec50f7f8f1387fac9229b494",
+      "destination_sha256": "7c8046d2275f1a06afa051c9ea52dc13320c718dec50f7f8f1387fac9229b494",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "a83e8414babdb53ba6dab388a730fde1c3d73fcb",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/convert_generic.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/convert_generic.go",
+      "source_sha256": "7bbf153c7360f4756d18c6ca4dfc79e37b5c52b80c35ff44a85026848fdf8fed",
+      "destination_sha256": "7bbf153c7360f4756d18c6ca4dfc79e37b5c52b80c35ff44a85026848fdf8fed",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "d285829724ee51b013e66ed8014ba5d2a4ac709d",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/core/io.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/core/io.go",
+      "source_sha256": "3ee40eb3c0b7314735c1e988110c0d5ca9f429eaca38be35883b6273b608aae8",
+      "destination_sha256": "3ee40eb3c0b7314735c1e988110c0d5ca9f429eaca38be35883b6273b608aae8",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "bf1aa20c5cbc39ea4d8d6017824a9912cc2432ef",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/core/io_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/core/io_test.go",
+      "source_sha256": "1e1913ffef82d6e64a9f2c5f1bd0f3786eff5f7cdbf5c82ec726efc13d67bfff",
+      "destination_sha256": "1e1913ffef82d6e64a9f2c5f1bd0f3786eff5f7cdbf5c82ec726efc13d67bfff",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "fc2731bc26a0e3cc4c91095de7c185eaba26c218",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/core/log.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/core/log.go",
+      "source_sha256": "89d168a14b979277fa2505f3d93df106d8b7e940c80a979b1f32c45fe7191ab0",
+      "destination_sha256": "89d168a14b979277fa2505f3d93df106d8b7e940c80a979b1f32c45fe7191ab0",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "35dd4dee662dd8bf7c00572a7f5bc3982c598a7b",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/core/rle.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/core/rle.go",
+      "source_sha256": "295b916d1f324cee24c4068839535ae7a08975660348b96b5c855910521fdfa2",
+      "destination_sha256": "295b916d1f324cee24c4068839535ae7a08975660348b96b5c855910521fdfa2",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "62305803ae9763937e8cabb9bafdb8c4e68b2513",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/core/rle_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/core/rle_test.go",
+      "source_sha256": "f7d82a8d36983a9cfb6f20c0dbb779033bac05a46c7c69289273eea8558007b4",
+      "destination_sha256": "f7d82a8d36983a9cfb6f20c0dbb779033bac05a46c7c69289273eea8558007b4",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "bc74ca256bfc1a59bf1a79080ffc551a6cc09056",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/core/socket.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/core/socket.go",
+      "source_sha256": "00efef2bd1fe36f7833d9558008ec3452836b398917faad9fab4945710b6913e",
+      "destination_sha256": "00efef2bd1fe36f7833d9558008ec3452836b398917faad9fab4945710b6913e",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "8131679ef8d0158cac85f305bcd737c1b75efacf",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/core/trust.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/core/trust.go",
+      "source_sha256": "ff525e49b0e89e76e477dd9d9443874a80d44fc267604153b8ae7389906b2493",
+      "destination_sha256": "ff525e49b0e89e76e477dd9d9443874a80d44fc267604153b8ae7389906b2493",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "78a181ef31ca0162f914714ade1aae3cabaebb56",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/core/trust_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/core/trust_test.go",
+      "source_sha256": "b22c6a532e881e60e7aafab9e33366b2b63251d59cf24d742be7379890ff6344",
+      "destination_sha256": "b22c6a532e881e60e7aafab9e33366b2b63251d59cf24d742be7379890ff6344",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "f2ffe34c673bfacac95e2aed20fbe152126b31ef",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/core/types.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/core/types.go",
+      "source_sha256": "d7c703994a8109465bcfbc4300282981c20ed7c88a151b0b59e528c56b055dc0",
+      "destination_sha256": "7325cf056100d27b24432739d501c18c7af19f5b3fe8b8c5148307eaa6182758",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "fd28b2dd91dd3b64a7d2910d0789359727310b2b",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/core/util.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/core/util.go",
+      "source_sha256": "0262b9d329d6e8d3b5aa06734b54911457ea2033809d45acb716dfcf3870acf3",
+      "destination_sha256": "0262b9d329d6e8d3b5aa06734b54911457ea2033809d45acb716dfcf3870acf3",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "340ad04a4a00b1a1157eaac0b2866988d841b3bc",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/emission/emitter.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/emission/emitter.go",
+      "source_sha256": "37cd9373b0fd3ec0aee6f6a0f42fa5ea0693c9dddab006552060da97a1ff4c5c",
+      "destination_sha256": "37cd9373b0fd3ec0aee6f6a0f42fa5ea0693c9dddab006552060da97a1ff4c5c",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "dbdf99f621a8d721e8f82752779c0481b7c23d8d",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/grdp.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/grdp.go",
+      "source_sha256": "4caccce9faf93138db0542b5bd578c2c97bcced4cdda7b5ad3e7ae4a8c91c826",
+      "destination_sha256": "fb29cdf8e13c4a311342ed22070e9e8cd2189ffb8abb0d1cbe33a6b773cfec68",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "cc90a008d48504674167391d3ea451e3b53f011b",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/grdp_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/grdp_test.go",
+      "source_sha256": "e918145da565a5ccc102f7564140f5069f0ab157763c0300dc24ea82491a200d",
+      "destination_sha256": "e918145da565a5ccc102f7564140f5069f0ab157763c0300dc24ea82491a200d",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "5d6fd9a457548f189f8e564df280e34305d2aea0",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/addins.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/addins.go",
+      "source_sha256": "cc880a3995286ffd3227a47aa2eea2f933fa198abff8cc174686fb05da09611b",
+      "destination_sha256": "cc880a3995286ffd3227a47aa2eea2f933fa198abff8cc174686fb05da09611b",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "1bd62bb1b0957904b730698500bd7f2381623a04",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/channel.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/channel.go",
+      "source_sha256": "964bbd42dee4947b3910ef12a1d6ab3096b2f6f65c74f7a461adc8e7d81a0769",
+      "destination_sha256": "c51b046bb8bb6a90bbeff5a3f374b7be3f0cc45a7d06921c24f53e53c4869bd3",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "3921e387657626c3576e1b5cf9ab38c915b203d5",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/channel_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/channel_test.go",
+      "source_sha256": "715986508e608f22b83c63c693b5e3558dd19e24fc7f33efe67493be196c7e27",
+      "destination_sha256": "f8cfab692ea1fc5f1278a5e79192d1c9ab9358caf6889170a4dc7db90dfa4d5a",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "3f65cc51041e362ef21e7479bcb5c6e41ff1561b",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/cliprdr/cliprdr.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/cliprdr/cliprdr.go",
+      "source_sha256": "610c8c37461786b5e7de330204bf837b122244e89bb57795f95af1ac9ce6ba4c",
+      "destination_sha256": "8297cb0ac937faa9bf4bdf307b97f35772a2324684e94369b1c349a242f10299",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "235784452f1f99c22ec80c1209d7ed4b3f69c50b",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/cliprdr/cliprdr_generic.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/cliprdr/cliprdr_generic.go",
+      "source_sha256": "f886efd2fe3c0c705810ab432bbbca2eedd4c0c9ddc0627af441f1ae7a3763dc",
+      "destination_sha256": "f886efd2fe3c0c705810ab432bbbca2eedd4c0c9ddc0627af441f1ae7a3763dc",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "0b0a228e1faf059c2c39ee30ad7f83d14fe91508",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/cliprdr/cliprdr_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/cliprdr/cliprdr_test.go",
+      "source_sha256": "dfe8b4d43beedfab5b26425e72580e6541d44fdd257fdeaf3dc9b2cd3dc3a8fa",
+      "destination_sha256": "52a34ae316790fe81eddf2f28dd9c1970283aa412feb53558b5eec71beef42b6",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "506b0d6979f2ee86f20b330caf1faa9d0356d919",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/cliprdr/cliprdr_types.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/cliprdr/cliprdr_types.go",
+      "source_sha256": "f40db77577a74d11ff537f2181970ba8609f8d2b63f0c9eaa29c8bc799c14de8",
+      "destination_sha256": "523ea9b2563eb706c07b0c1fc117fda2b48f60db2b35f459068eab09ebb47371",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "790ec16944d307d64657ed24f8c627619415d14d",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/cliprdr/handler.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/cliprdr/handler.go",
+      "source_sha256": "dc87484cccb92477622a411715b5465d0920d56ecc7afaedbf22e3fcc3340a15",
+      "destination_sha256": "566793bbbb38bfed665babe6e9190a3c589c4730b919a54b023bd969510437b8",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "28c3cb2258641f97aba804fd95ea4fc5b1dbf6c0",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/drdynvc/dvc.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/drdynvc/dvc.go",
+      "source_sha256": "35954dd66ff41a2adfc85f78c464b3d8f902240a41957f2c9cfdbaaf0b41da47",
+      "destination_sha256": "039792ec7fec086e1ce511969df9327953963b3e4b4cf82bfb25e2e88de7be05",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "832661f981db626c63022e163eb5ad58574fa5d2",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/drdynvc/dvc_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/drdynvc/dvc_test.go",
+      "source_sha256": "79064f0885f1c65acfcf5a5095cc228909fe4f2ddb13fbd50739cadefd17d74f",
+      "destination_sha256": "79064f0885f1c65acfcf5a5095cc228909fe4f2ddb13fbd50739cadefd17d74f",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "0f0214fb063770ff9ce54cd87643fa50ad47929e",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpedisp/rdpedisp.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpedisp/rdpedisp.go",
+      "source_sha256": "b65111380d4ae40d69a4abe65d8027e2872ad56d25e3d95c6e500f38ef90e2c4",
+      "destination_sha256": "b65111380d4ae40d69a4abe65d8027e2872ad56d25e3d95c6e500f38ef90e2c4",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "ebeadd77ac435356f4ad0790c381e19d50e6662c",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpedisp/rdpedisp_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpedisp/rdpedisp_test.go",
+      "source_sha256": "24600f5377319d54d9d3a3a14de891fc9d86f6b31b2319378fd191ada93c75ee",
+      "destination_sha256": "24600f5377319d54d9d3a3a14de891fc9d86f6b31b2319378fd191ada93c75ee",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "834f89bb77ff1bf87dc1cab74f9d8d2ff6e3b935",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/avc.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/avc.go",
+      "source_sha256": "10bd0676ed627428419bc1037f3a75298858667334abe86c8793bf92be4fc774",
+      "destination_sha256": "10bd0676ed627428419bc1037f3a75298858667334abe86c8793bf92be4fc774",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "8bfd79083804269f7e32a6aa383c33c1912d6710",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/avc_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/avc_test.go",
+      "source_sha256": "f69c6d383ef6699865d2b1f63b65f46ad2b65d645c2f6b143ab9a75ae0baf3fd",
+      "destination_sha256": "f69c6d383ef6699865d2b1f63b65f46ad2b65d645c2f6b143ab9a75ae0baf3fd",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "da59350993328e8a63c4149d0f42f47e58c8724b",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/clearcodec_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/clearcodec_test.go",
+      "source_sha256": "b2e29b3461df5e815b4a8df0f64cf21ccff968b9cede8b00a3d7aff253937edf",
+      "destination_sha256": "b2e29b3461df5e815b4a8df0f64cf21ccff968b9cede8b00a3d7aff253937edf",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "71610c0c972d87b80a8c5eee260eb0506ba424bc",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/convert_parallel_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/convert_parallel_test.go",
+      "source_sha256": "6a5c3eebb39512bc9863998fafccc57f5c85d08a61b5597656ee844314d69a61",
+      "destination_sha256": "6a5c3eebb39512bc9863998fafccc57f5c85d08a61b5597656ee844314d69a61",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "cffaf3cd3128e29168c4f0d8f3213cc45b316f5e",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/h264_decoder.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/h264_decoder.go",
+      "source_sha256": "e4d2597201a223b03b65f50989dda1372bd393dc59a3e86b6c411d85a2cceb82",
+      "destination_sha256": "e4d2597201a223b03b65f50989dda1372bd393dc59a3e86b6c411d85a2cceb82",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "7ac643a9dbc319ad2d99231fb706899d3cc10caa",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/h264_scan.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/h264_scan.go",
+      "source_sha256": "6b477b6449cc64061ab1a08b306568aabc81dab45e83a0e27010ebf1bf4d8b03",
+      "destination_sha256": "6b477b6449cc64061ab1a08b306568aabc81dab45e83a0e27010ebf1bf4d8b03",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "331292d375ec8c2c5aa845372732cca5f78df7a4",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/ict_arm64.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/ict_arm64.go",
+      "source_sha256": "ae1a5d3fa6eb9823c4780376552a602b6e7a69ff4bc0a91c77ca27af985f8467",
+      "destination_sha256": "ae1a5d3fa6eb9823c4780376552a602b6e7a69ff4bc0a91c77ca27af985f8467",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "70dd731ed7b8e57a08a41dd77a1cab46c334f6b5",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/ict_arm64.s",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/ict_arm64.s",
+      "source_sha256": "90f869c0efa028c74cbfec336b6cc014c273ff6759d99b95a1d34a36a4ca29dc",
+      "destination_sha256": "90f869c0efa028c74cbfec336b6cc014c273ff6759d99b95a1d34a36a4ca29dc",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "91df9f8c8572260167b2dbe2ea5fffb3b6e10e60",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/ict_generic.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/ict_generic.go",
+      "source_sha256": "ecc159c7b0a0663e25ab4382e3f41cceb66d2505f3f7ee326ab87806432bfd89",
+      "destination_sha256": "ecc159c7b0a0663e25ab4382e3f41cceb66d2505f3f7ee326ab87806432bfd89",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "aad3ec9b8082eb0bc790ec31365b4fe87803c271",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/ict_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/ict_test.go",
+      "source_sha256": "7abcbefd8dce91bd5cba7d7d56d6b103c91dd0d233d90f8a0ed23b23334d72dc",
+      "destination_sha256": "7abcbefd8dce91bd5cba7d7d56d6b103c91dd0d233d90f8a0ed23b23334d72dc",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "67d249621fedf6ffea0e59cec45e02cdd990b811",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/nscodec.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/nscodec.go",
+      "source_sha256": "cfe5e55221dc15d40e62baf34c1fb1f8e18060b5b93a525233b318d161029c0c",
+      "destination_sha256": "cfe5e55221dc15d40e62baf34c1fb1f8e18060b5b93a525233b318d161029c0c",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "40d941a81374e19e79194649082268f9cbb15756",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/nscodec_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/nscodec_test.go",
+      "source_sha256": "90da813a87d3b4802538aa4137e25fe15d637bdd0e21772f245f3d185ed2d5e1",
+      "destination_sha256": "90da813a87d3b4802538aa4137e25fe15d637bdd0e21772f245f3d185ed2d5e1",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "c091d24a81274395b609482e002d800155e7f9a3",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/planar_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/planar_test.go",
+      "source_sha256": "88ea107f674182119779e1c72f358326fe316206d9e9f3faf1bca6ff0c94e45e",
+      "destination_sha256": "88ea107f674182119779e1c72f358326fe316206d9e9f3faf1bca6ff0c94e45e",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "a8d0a826d07eba823966db75cf8e637088b7546a",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
+      "source_sha256": "ebe59042672114fb454507b92515fef51423bcaa709f851dfd52fb0c599eb494",
+      "destination_sha256": "83d3a53b412931431e38e5fa964668ee82275aa331bff013cd48bddf737b27e0",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "f487aaa4bcc5f84405229cef6ba612c5e4667d46",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/rfx.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/rfx.go",
+      "source_sha256": "01c022e3e4b5aaeaa965b9447fa989df09cdf9797231aff98ec1ae599abb1808",
+      "destination_sha256": "01c022e3e4b5aaeaa965b9447fa989df09cdf9797231aff98ec1ae599abb1808",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "eca39d635266ba9014cd7909537b6c4cc48e89c3",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/rfx_pool.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/rfx_pool.go",
+      "source_sha256": "c040cb578cafd7bda399c1eff145fc72627473358adaec35a570b3d42a2a6dcf",
+      "destination_sha256": "c040cb578cafd7bda399c1eff145fc72627473358adaec35a570b3d42a2a6dcf",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "68c6060c99bada9da85494dca968d46fe3bb5141",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/rfx_progressive.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/rfx_progressive.go",
+      "source_sha256": "cbb07f5b1bd12045da50777cd17cfd9d582ba5fc8a4b600c22cc33d396a1f3be",
+      "destination_sha256": "cbb07f5b1bd12045da50777cd17cfd9d582ba5fc8a4b600c22cc33d396a1f3be",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "eefb2d1797246baeffea8d2d2c67e5be3257f76b",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/rfx_progressive_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/rfx_progressive_test.go",
+      "source_sha256": "dd2e8a87b9ca575d9e847d02d22bee8a37174468f21f9b8de5b4c44d34d1073f",
+      "destination_sha256": "dd2e8a87b9ca575d9e847d02d22bee8a37174468f21f9b8de5b4c44d34d1073f",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "6b6108987d5767efdbda841af88d83cc33b04b91",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/rfx_rlgr.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/rfx_rlgr.go",
+      "source_sha256": "78b132a34d973c3a87f57cfe333e53f3864e284ec4d703b713d4d956c6aa64e4",
+      "destination_sha256": "78b132a34d973c3a87f57cfe333e53f3864e284ec4d703b713d4d956c6aa64e4",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "255b36919b2ef4346a20f7b2ea49a80dc8e427d3",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/rfx_rlgr_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/rfx_rlgr_test.go",
+      "source_sha256": "84733e93dc37ec38dc0a41eb0cb44b7ba19677536627f88b0a00c747d1d597e8",
+      "destination_sha256": "84733e93dc37ec38dc0a41eb0cb44b7ba19677536627f88b0a00c747d1d597e8",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "a71b199617af35efa69b952d82d4b5adde0ff215",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/zgfx.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/zgfx.go",
+      "source_sha256": "9f1adc4d4080ff0f1242ba5fc92028fb31440b789764c6cb0729a0abb84b37fd",
+      "destination_sha256": "9f1adc4d4080ff0f1242ba5fc92028fb31440b789764c6cb0729a0abb84b37fd",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "e8b980963589f30951fb307e423acac06e96407a",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/plugin/rdpgfx/zgfx_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/plugin/rdpgfx/zgfx_test.go",
+      "source_sha256": "d99c774e3d4e0e1a1cfeb2da9834e005a01a97405dae7ced358fdb8e80750593",
+      "destination_sha256": "d99c774e3d4e0e1a1cfeb2da9834e005a01a97405dae7ced358fdb8e80750593",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "a3ab3f5864941f66f9e54b75221e9611cb8b4bf5",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/lic/lic.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/lic/lic.go",
+      "source_sha256": "6079a23a9e5838a32872b514ba113a3e73aa11085d94a6672fe3fc8f74a3a73c",
+      "destination_sha256": "0c206c457da9364ac98e9cc547954ba700611ed75320e032eddf8d18d6f345cb",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "016b759bd12e12cc4007b5e7194c6d8969611711",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/nla/cssp.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/nla/cssp.go",
+      "source_sha256": "17618b04f26c6c2ae8ad117f4f424e5169eeeaa2beebc81c10793a833e765940",
+      "destination_sha256": "17618b04f26c6c2ae8ad117f4f424e5169eeeaa2beebc81c10793a833e765940",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "e30b14a85b9ab007d59c639384334969f2ae34ce",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/nla/cssp_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/nla/cssp_test.go",
+      "source_sha256": "3523cb6e9a51f9b46ec75dbdf62761ad3268a8a38d9647ec1a539df851153f66",
+      "destination_sha256": "ca5c562b29f1b543d540cbe8180400f80fc16c7f4d1e8fb9fd6e09c86611c1ea",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "7e76ba2158907a63b351d07deaa6bda07794e079",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/nla/encode.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/nla/encode.go",
+      "source_sha256": "c0358a587c07bf18331606b7956f4aabeaa2bf468dc2c0404a5995d82dcabaea",
+      "destination_sha256": "c158b60db9ef083e95b447ce92fd7dfe54b7c42fd20fa0a14e70f5a364f62d94",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "Apply gofmt import-order normalization required by the shorter owned module prefix."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "5cd3add0897f48ae947a46be428c51ec9c05554e",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/nla/encode_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/nla/encode_test.go",
+      "source_sha256": "ce24d4bb151821a52cab91b7a962232d2d83b36e3754d0f4624b0b8a7f40c976",
+      "destination_sha256": "5e927e5d6d2399088ed021d43d02007e782c65b64c1679ba9cab7660c024f0d4",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "999ce38e1ab4857e535432574e04c649451165b9",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/nla/ntlm.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/nla/ntlm.go",
+      "source_sha256": "9c975c4678cbdad084054f77d74d3c34738efa9115fd87396e15e6bbdfa7e172",
+      "destination_sha256": "8333257962d0cf049b48d67327b050b08062219f2b43c94b214844ef70d56e8d",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "3f1839f7065b8e9a8d0e4e4cc9d63890a4e35782",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/nla/ntlm_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/nla/ntlm_test.go",
+      "source_sha256": "1041da2b21d46d6cdbbfa30ec1620ab70b180cc27fa147bb3228ed81ad27535f",
+      "destination_sha256": "9a71a0bef2e356c616d654d259135baa3fb9941330956d391b5234514b1f6af6",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "51a89a5801bf6fe4717bb9f86fe35e8998255f05",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/caps.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/pdu/caps.go",
+      "source_sha256": "8871b52dc8061c599980412c486f6c0a251c812e83b28ef2f918b89f2765e685",
+      "destination_sha256": "9dca47366d4eb67ccf38b1621021daa212f99e9d12a5a6980a8fcbe148e29086",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "d08d32f310c629f41e42313a815c221e210b0427",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/data.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/pdu/data.go",
+      "source_sha256": "910363bf279d6803887af53e6ef31e84acd35aa28289fd9da06872210782f30a",
+      "destination_sha256": "0478c60b2f327f454f659afc9c3af5289449222251475095b00b9b84658ccdf3",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "3267534208ef8ecbf567b95fdf31281f48ad2109",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/orders.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/pdu/orders.go",
+      "source_sha256": "14649cefc1b85e7260d36b980c0f6595516e89927873a455e353f82e6bc641b1",
+      "destination_sha256": "834a007e3e577b2a109e2a3375540e57990222a7179793d5613e459d99aa4c8c",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "cbcd7bb11b7d5d522485fdcf3b41a898729d401a",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/pdu.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/pdu/pdu.go",
+      "source_sha256": "3ce4280d2b28e5c1391ac175e1ddca08f007a0a0f01f09f18408c498ada5cd39",
+      "destination_sha256": "fadf29e3b0855c5f86f5377f85236a1075fdd3e16d3a7ca67281c4349800dba9",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "94411570d36d52d11e18ad212d3ba8c7d1d945c4",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/pdu_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/pdu/pdu_test.go",
+      "source_sha256": "b979276309ffe7e0ccbab4f444e2c1f1002ceca8ea5dfad84e86bbd04c1a5a05",
+      "destination_sha256": "75421f8581d559ed6e6263c1360fdd2a9a467c80628cde2b5d61a895e0f2e121",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "8b723e84f0bc53081e5411e69d7ec0d0ae504b06",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/ycbcr_amd64.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/pdu/ycbcr_amd64.go",
+      "source_sha256": "368148b20a73be3052c13f51e5b1d6efc0700b38d5b85290b52610e6b0cff088",
+      "destination_sha256": "368148b20a73be3052c13f51e5b1d6efc0700b38d5b85290b52610e6b0cff088",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "1e0419def2028a5ffad993f7c144c9528ecb869b",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/ycbcr_amd64.s",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/pdu/ycbcr_amd64.s",
+      "source_sha256": "8b68d1b4f531d192e8afd10268e062e7166886b62f7ea6a409dd34a531030e2d",
+      "destination_sha256": "8b68d1b4f531d192e8afd10268e062e7166886b62f7ea6a409dd34a531030e2d",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "07a01044fac556fd6a9aedf3dab36920e64f4ef0",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/ycbcr_arm64.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/pdu/ycbcr_arm64.go",
+      "source_sha256": "99eddd99134482794d7436c8b8ef25df12b6be88ad4033ff9311ad287ec9e0bd",
+      "destination_sha256": "99eddd99134482794d7436c8b8ef25df12b6be88ad4033ff9311ad287ec9e0bd",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "67bbcbf4827626f7b9b4cd982ea8ddaacc41fa6f",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/ycbcr_arm64.s",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/pdu/ycbcr_arm64.s",
+      "source_sha256": "7b0a9fe3cd2d4e483b6895e508d50748677c370f9ee70ee84c44137749b04d5c",
+      "destination_sha256": "7b0a9fe3cd2d4e483b6895e508d50748677c370f9ee70ee84c44137749b04d5c",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "9a53a6c4bccdb26d7cd0c3a97713473684527673",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/pdu/ycbcr_generic.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/pdu/ycbcr_generic.go",
+      "source_sha256": "f14c8fa95f2790a5301390f4dd0fe6e491c3e6b226bcf8de1b2fcfd2ca43aeec",
+      "destination_sha256": "f14c8fa95f2790a5301390f4dd0fe6e491c3e6b226bcf8de1b2fcfd2ca43aeec",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "2dc5487b27b9b3a6db60974295892f0cc6d948f4",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/sec/sec.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/sec/sec.go",
+      "source_sha256": "32057a89b0bc9b136d383d3ada6bbc73aa614cec90eeb05014a4daf2858d2ffc",
+      "destination_sha256": "3e1ec66aef4bafea5f647306458286dfe7f4766204c23df1c003bf247eaaf708",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "a309cb1c96f1e6fdb16292d0c6a65a2d33620002",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/sec/sec_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/sec/sec_test.go",
+      "source_sha256": "0734d0cf688c6cdbf56c8aa8e00920de8e72ca685c6c7d85c438b2eb0cbe7a15",
+      "destination_sha256": "5317a078b6aef4cec81dcba422d185c07be495526a7dfed21ebedc59ccf68faf",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "ed964733f6bc9b0c71d88142813f4cc3efb9f62c",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/t125/ber/ber.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/t125/ber/ber.go",
+      "source_sha256": "826961f1242cdd8c0798e8d29dc15ce5a2dc4c55fb54b450dbac31cb2a7cf4cf",
+      "destination_sha256": "26afe382572d3a3e83d048b96167675e71bfec51cd845060cf130990f5cba16e",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "f8a892fcbba3dbff2a35404d9736ab487601bd03",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/t125/gcc/gcc.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/t125/gcc/gcc.go",
+      "source_sha256": "108b5a2cb272e2c405d13c144ad5480b217ddaf88cd2068d2e8c8c8d52f9a233",
+      "destination_sha256": "7cf3b8619fc10088d3042872c12d9da98dfeee5e8050551242a1466359b89d4f",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "28ff51fa649cd8a6faf45c259e4b1a2811c114cd",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/t125/mcs.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/t125/mcs.go",
+      "source_sha256": "28dd91c45f997547f9c7ad374fedf66eaff40174fb9895ac20bd6f21e8cdaa11",
+      "destination_sha256": "da63c45764a04bc36f7b2994519b1d9cfe36d6e8e849f231883d172021334bd0",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "c576c083fe9dc1a282d64e83ddfcfcf278b35594",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/t125/per/per.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/t125/per/per.go",
+      "source_sha256": "4ce134ff5d5af5fd120caecca098b933b36568207ea1f6e175b496193b729190",
+      "destination_sha256": "a570cfb58f6a66e805308b7458d79129fa844d3046a2aa8cc7c408e918cd6994",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "b34771cccdd6775efbb7a135a9b6cc3413d0e6f8",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/tpkt/tpkt.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/tpkt/tpkt.go",
+      "source_sha256": "36375fb6ea7399c75e740827d53b3b157d90bdafd67bc1b9065a9f6802807125",
+      "destination_sha256": "83c97773fc47e1c6941bd418e21b006e95b7d76defca05a310901000c7cb2a99",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "778f5b254fc3e634c82cde61a28eaa175615a1d0",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/x224/x224.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/x224/x224.go",
+      "source_sha256": "1b651ed1d355cc1cd95b6904ef42f2262299e40d17ba3e69401437b51a3f0c14",
+      "destination_sha256": "37eb8fe352031fae13a580293ec8d20a359dc1409aea3dd5a287e526cbd05c52",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "55a0bb78c2979f0d2714aaa62d76b1a5a52ca601",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/grdp/protocol/x224/x224_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/grdp/protocol/x224/x224_test.go",
+      "source_sha256": "58d177317158b5a23fcfc35b5401b51e8b1db7108382139212fcee1c10f95a74",
+      "destination_sha256": "642fdfa8b6bddb74046189b539239177490d33eae0f9568f9b5ccf59c359e28a",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "b3ee65e705a70077ae17a1f36ef2ec7828309eb4",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/agent_channel.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "agent_channel.go",
+      "source_sha256": "3a188a5661cf7524fe9e3016b90a5afe84993be4fb7ea552e5380b42b3b199a9",
+      "destination_sha256": "8b14887c2f90695b907cf854304e884263bcd6ca7f209a329b4bd9a22c03ab43",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "c359ce69587582a63efbd85e15500e0528934a3f",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/agent_channel_other.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "agent_channel_other.go",
+      "source_sha256": "a2e4b83d7289c20ee6a8d85352bf405bfa0aea169740e66867174a54566d290a",
+      "destination_sha256": "efa4e2a3ac0a0a4ce61a559a8c9806a0af3714a6a5fc22c6fc04b3291973c323",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "4b32d68914a412c379ffe4fb2fb9f60862cc9192",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/agent_channel_windows.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "agent_channel_windows.go",
+      "source_sha256": "db2c0d26f1885262ad48c8988b1262a2d399bc027d15bd7ef0fda876dfe9a356",
+      "destination_sha256": "9ea7b480f1d1a3ab61206471782bdbb9124a68543317a2aad80ef6a24263d761",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "9506536c135ecf5e2f4447a8d4c9e848f0bb0d6c",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/args.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "args.go",
+      "source_sha256": "cec85c37ebf649c94973897f8849397c493a639fa3444ea0f881fc030de74179",
+      "destination_sha256": "cbc129875f68eda5f48cbd41db3ec88dede276c76237a01f9b6c5718834e98db",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "91c8f6e87c5ae9d8fd2aaf2057949608d81a239d",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/config.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "config.go",
+      "source_sha256": "730ef669af5c5996ea3ad24e3fe1ad809e9b46b5ffaa38583034d4c28edd8736",
+      "destination_sha256": "6b1bdb32a3e342e99f0de550555ec4953b3e39231113f3245a5be76c5af3608c",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "0aefc24357770667031851cd4145498e94b1bcb2",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/config_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "config_test.go",
+      "source_sha256": "fc95db7314a7bd2d8a9d612d03e82b5178ab26814ffeeb4a49a0a5459e75276a",
+      "destination_sha256": "631b05b255f0f9af994f70684290fc22a07cca48e43228e2cdb03ee6596d7868",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "0d99d594d8b2dc97604b9415b8d0250fef667761",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/controller.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "controller.go",
+      "source_sha256": "bde375140cf6a5c9ea986deba8694a2e56adcf2f1ec74f3f21fe32037afe090c",
+      "destination_sha256": "ce6b0377cae4db53209b521d01caa7028c3a42cf719a8bd2338e94a9f9855dd8",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "511362ba80f26ba118906a7c5305a80c49ef6740",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/controller_agent.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "controller_agent.go",
+      "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
+      "destination_sha256": "449bc7110c24f50889bc8e7d31483c29ac60f95ad9aebd390b932ba8d47ae5e3",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/controller_input.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "controller_input.go",
+      "source_sha256": "62704ece7bd6a783dd2fa6c58e7f3563e0e31cfed64812a680b2c9cc41b65ee3",
+      "destination_sha256": "9dd4b797c1615e72620e5f61df7c31a665054dd84d6347cc14c310ff860b7559",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "dea7e572c218d26ab6f8314316061fb49c3f9b23",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/controller_options_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "controller_options_test.go",
+      "source_sha256": "494c9d014ecbfb31648b6d5f477ecf2e296f5277e00a7a7a49dac036d38e3f80",
+      "destination_sha256": "f2fe2b62cdaa89c3917561a824059a6261296d93111a7a8463ccb540e90defba",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "a04cb446981b8ad3c300b07aa5fd0df9b26ab5db",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/controller_session.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "controller_session.go",
+      "source_sha256": "335aac248a5a6745a70395f8f062083e43d71f6cf706b8c129c6f11ac606cdb8",
+      "destination_sha256": "b5d5547d358c74c698a04ae3c9efa074569ede39f60ec83ba1145d4532e8059e",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "d391fc598495170b98d26b6b9f77ad40af1e79dc",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/controller_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "controller_test.go",
+      "source_sha256": "2f60c2686a780e197660a6ebb03077b1f54d2c4b37b2c6f70da32164fef81dde",
+      "destination_sha256": "d8096df8e3fc42783eb6dcc43d1e16d78c3e4b14b23cee82d2a32b28ac0f629b",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "a8354adf8ee8203e9d0979fed9083c20a3fd2985",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/desktop.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "desktop.go",
+      "source_sha256": "ee665ab6ecc0b60a7796bdc1d808a9899d027ecd6b1da05f2fe6872371a6e182",
+      "destination_sha256": "d2391626a1b5f69f3ed3c358ba8a7c79d8ebde2ab231649c6185ed51fdde38bc",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "ba216f8bcb8401df964b46bf1a19c889491ddbe3",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/e2e_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "e2e_test.go",
+      "source_sha256": "aabc918997159fc3308114cc937cde71d1856a2834af1c3b7ef2483108c6c811",
+      "destination_sha256": "69114f5c1f4f186187848387a95a9c0360ec8cf8b262a1be14a673b9aef39ffc",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "b940846d5e52010a23d09a66a34090e8adde6ca1",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/elements.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "elements.go",
+      "source_sha256": "09799bdda0944dc5701234f198da33c5ecebc88843c647e021843856547ae636",
+      "destination_sha256": "181c325e37048020dfcec9221286de08a526e151cb4e3414a161af346fa34052",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "936670ed2c27119af42018e38fafe3e33dbaedc0",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/elements_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "elements_test.go",
+      "source_sha256": "9c9e059162bb5569d237e57ec749948a0a44d219b1125db2f5049250cc166e8f",
+      "destination_sha256": "db2558d87c4e6d72bed0776c7ed77db445cc75d45f0064d863d5251759ee168a",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "0741ef16e9fd72ecf72be0fbab529a995bea594c",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/fuzzy.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "fuzzy.go",
+      "source_sha256": "7a67cebdb9738b71f3e0437bd1d4719629c947151517bb3ea1608fa1e361dde4",
+      "destination_sha256": "1a76a541865bc4466ed0d951bb262072b792fb5093da091edb3ff4917fa09ced",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "9483155f40fef96ba0072cb680ecf88ced275a5f",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/helpers_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "helpers_test.go",
+      "source_sha256": "2e8d62bfb46c045ef94eaf2d3cb8c0005f3fcffc2d0815d5d4a947cac92b40f4",
+      "destination_sha256": "db5fd0be1bfbac6b7e9a4d2edaa8e0e9f8ce1f3210541096e5fec21e8f779d0d",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "a094f452a0f8db7228d425296096c4ce17f23491",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/keys.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "keys.go",
+      "source_sha256": "a00b05048fabfd056ea7eb553ae55c951fa0eda62d90935645ea2264ea3aa1de",
+      "destination_sha256": "70fa3b154f9d8d23b184244db5ab6eccb6c6a38871027c6f1d0da37445038e51",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "6ca63184ba3fa70a363a32efeaadb3109fa8e7da",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/main.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "main.go",
+      "source_sha256": "0dc155796545b7374b54d32a4a3547d94005464fbec57833971c7ef3a39b8230",
+      "destination_sha256": "35f45684cdfddd6065669971a6380d8876719991d6c89fc0fb75bb0a3bdae7f4",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "d88669914f81a9abb799e7f4883e6467044b8380",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/oauth.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "oauth.go",
+      "source_sha256": "a4a685bce79dad9de1486ca2405f465d3b304b49cbd4b368c170e2bb82718dd0",
+      "destination_sha256": "e4583f6a025e4a1846e437aa78aaf31ae8199a19d075bfcb01eee56b972457f7",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "494af54b00b76ce74477e3ef7646e0d58cc2f6f4",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/oauth_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "oauth_test.go",
+      "source_sha256": "2134df78294e499893547889cca3f949c15a5c7464fb8cc7bff33a530eabbaa8",
+      "destination_sha256": "54013647c79fe4a81c27b54bc4a78bf10de0b4638908027fe8fcaa5740af29f1",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "320d7a2a42120f64d004a81bfb0a77f918e7907a",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/options_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "options_test.go",
+      "source_sha256": "a2cce542e8df1698796ac40f890fd62b0dd0ff7b0686d1f64c20915832d1e45d",
+      "destination_sha256": "3f9657b13398da4c2680ce06564a4e9e79a30afcb174d5217a3f7df772223b09",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "257c97e8076b0c750051d813e0ae70244dd40910",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/package.json",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "package.json",
+      "source_sha256": "07a2d6fc60fcc3dba9739406f932a3b3b6e6f35da853fe1708871fd606307549",
+      "destination_sha256": "07a2d6fc60fcc3dba9739406f932a3b3b6e6f35da853fe1708871fd606307549",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "00d1534af1650e77892d51427903c15a80f2dd7c",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/ping_other.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "ping_other.go",
+      "source_sha256": "a480e82c1b8d67bcbfbcac5636c3e29bf86c88f94e5412cee0f2962e9d55603d",
+      "destination_sha256": "d47c5ff3b27ff420985647fb2d5966f4670a7fda90e2d93b33ba0244f36fea0f",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "e3215f8e13c3931bf790e2f3ad89ca1f081dab0f",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/platform.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "platform.go",
+      "source_sha256": "fe464b8985a5951aea65249ce37011b4dcecd8596f33ce187a63703078c3d465",
+      "destination_sha256": "14290bc82e1794dad37ab6a21b31d4e6496f067bb980083cfb9a906542d8e13a",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "d220b54e62f52aaeb75667ea3b6c83b53f5937b3",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/platform_other.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "platform_other.go",
+      "source_sha256": "ba7db7fbb7a677515bf17bfd5601ad6d2549d625abf05feeb65e617182b375f4",
+      "destination_sha256": "4acada8f0c7d199e01a59bd0c580afc4dd0466065e0ef2c582e4b6439e87d023",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "401be80b723a73ec6fa7277c146cd928c426cf92",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/platform_windows.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "platform_windows.go",
+      "source_sha256": "9f2f695be89521dc23be18f9c46d1717c608fd6b8ae70028906d7af547e5faa7",
+      "destination_sha256": "09ea53f104cf0bb15d7bdf98b1ad16666cc49f5e0103be61b3c439c91734f1cb",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "81a68d01735e533db2245b31125687111e2200f0",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/registry_other.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "registry_other.go",
+      "source_sha256": "381150c8755fdfa0527ddedb33614fc5127218be0305b964efe016827e3349cf",
+      "destination_sha256": "1c11b128cb92b57aefa3a36ea54ef46e5952d10c6837ff0b2719e902ce167926",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "f2038ba0a0ec1841cea0f10ed8fed2f662bc087c",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/registry_windows.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "registry_windows.go",
+      "source_sha256": "86fe49a91ae8b9e1fa1d0f8eb6a6e4d5e4e33701cd5659863f14f2d93152308c",
+      "destination_sha256": "ee5075f165c08606ad73576cb7f0ba120e50f50afd035d9564014608ee182e92",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "006e0a69f4bf5ef096e3250928845b18e6543cb8",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/result.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "result.go",
+      "source_sha256": "220f60363f8f0af50204e6d7418e4e9ce68880af814a0c88b53be7e14c15865c",
+      "destination_sha256": "d0426241a1c66ba3ac6f5b8c02b3a355d42a23670df6feef11e9bc884c9026c4",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "41e20895ddf9b5a10179932900e0022bac8609ae",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/rpc.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "rpc.go",
+      "source_sha256": "3a5e56106ae8949c9dd2338e515b27925d75a290878f98ef87225f383b2190ea",
+      "destination_sha256": "6ed74257d39369334798bec05339adf4b55a7d32e5e17726c1348c4979a928bc",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "2ee8155dfb24df3c1eb2c2cf5c6d1fe353a4f671",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/rpc_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "rpc_test.go",
+      "source_sha256": "dfecbae7d4fb7a2befa2ef7331d9be796cf45266b1f819057b1f17224eb36277",
+      "destination_sha256": "0583d5d3ae66def324f5afc9d6b716b6ccedc11b0b5a7bded690ee7ae9d366f9",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "cd86e2b6e9d735950404682ea39e0aba0d9aecea",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/screendiff.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "screendiff.go",
+      "source_sha256": "1198903ea2a6fc11fba2f2523047e179223e48caa9d33728d599af0919bc3844",
+      "destination_sha256": "4ace602436f4bfb8ff010578ed8966efcbed78733c90d4ca2f3d9bc3f101b2aa",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "f7c1ef90caea889ae6936a4bd11f502326d128fb",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/screendiff_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "screendiff_test.go",
+      "source_sha256": "a078522b45385ad07f642e94a3081cb561773c2cacc4bc9b137b31c187bc07eb",
+      "destination_sha256": "0f931715cd3952352b28b9a2322dc70684f784b75ad5a0d07e284b4f9bd81639",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "1d660a16e1c2b8f45a765e0f641673b0d39167cf",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/security.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "security.go",
+      "source_sha256": "bf8ab18d7bc739aebde22d90c089ca76fbcfa6b00c54ac4e3e9a2eb574452135",
+      "destination_sha256": "9369c13725ecdb8e1413c54ab80a782df8c2e675b38e4908ced1f8dd5d66af2a",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "b97dc224ed98569b3cbb548c376e0c5fb3882647",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/security_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "security_test.go",
+      "source_sha256": "37d68aca3b3ff145b71947866d9202f0bc6bf228e394de59ac4374e35e025035",
+      "destination_sha256": "0fbdf3ab91c860812757f9804ff7dc08bedbf8ebe76c3a16d07d294845f7a2e8",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "3f8ce3b42ff60ad4960c39c9cd8483fed16cbd15",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/smoke_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "smoke_test.go",
+      "source_sha256": "552adc9b906dd99c4cf8b11d9b4eb039b36e44194d0e0f2ba011b6d090305aed",
+      "destination_sha256": "10a210a34b856ca984bb391536ca052bc50b3e39e935fd854c916d139cfda723",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "add5b751521f0cffe9bb80f70af6133ac62dc5ed",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/sysadmin.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "sysadmin.go",
+      "source_sha256": "23938af74fb3525abda46d095fb05cd8c5116f1a4e2f18fcbad4873424957501",
+      "destination_sha256": "05bdaa1f8dcac144d96434112c71a18d652fdfa831ef5b4325507820ed3a4a03",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "5055614dbaa8976bfc5880b538ab249835f5ac65",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/sysadmin_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "sysadmin_test.go",
+      "source_sha256": "4c552de71c7af55d34848664a93889c23f1b54271b36c9a3227a51925a472a90",
+      "destination_sha256": "f525c87cb0e5f6ddf2e00478e90f2d7e6c5eee7d0188bff41063d951330a639a",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "14e37edb0ad5075c4ce4bc6d2e5cd57fe9bfcf98",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/sysadmin_windows.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "sysadmin_windows.go",
+      "source_sha256": "aa0452ef8dfd9214b780a74e8844f9de28a1c022cfd074a9b706d41284ce495e",
+      "destination_sha256": "3dc78b8b45a2682f6d9c5a51ac8a88a68f8dd82295907f6facabf2ad633022c1",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "f789baa63f14b68f9ae0daa516ab32b8f4f1796a",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/system.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "system.go",
+      "source_sha256": "3dcdba62f982bab9eb73ea181922fc94f4872c11203c5a47b8ef1827048704cd",
+      "destination_sha256": "9b08f7a685b5eb37a93cbbf8bcfde838c95112427d1cb1b04543c95f1cf4635d",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "e13e478ff97caac8533789de65c8795a739fa3e2",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/tasks.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "tasks.go",
+      "source_sha256": "85be789a8af45f534bafb3f32e56fcc3abe8500a419ecb29925a01f3a1f1aff4",
+      "destination_sha256": "0d63ebc901252e413b6effd800829409317ab9778ea207bffe06a08ca55d931b",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "613ff85a80e4b5ed65debf5f92ca174724c14ea3",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/tasks_windows.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "tasks_windows.go",
+      "source_sha256": "d26f169053fb1fae96065481a3c4910c80d686a2e9359178d02375b63983f999",
+      "destination_sha256": "c813a8272076fd4b7b4cdeeae9b5b534009ecda8e363049556cc65951b0569ce",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "67ff480fa7f88d24c03797770657e92b8765053d",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/tiers.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "tiers.go",
+      "source_sha256": "a70f63638ba291b2d53232f9c8d5cf9451488d6d019bf1301aebef2cb6a1baba",
+      "destination_sha256": "caa00a8cc912c59b38f27973a727f3db7701a7ad81772041ec7a6059967f51b4",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "0c83d7f364b427de036318c112e9b36d09cc5e81",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/tiers_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "tiers_test.go",
+      "source_sha256": "21a1c842998b84bd6d25138343f2a15e6ffc1a13aea08f4efa5468e347a25c23",
+      "destination_sha256": "d96e87211a57a5e938b2acbfaa60e5a5d8946ccf7944ad7f865d805130e7a28a",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "4ec5e9ad8bc909103b738218465f658672169a51",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/tools.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "tools.go",
+      "source_sha256": "da74ce8f10f0d527991f0c870c050169b5d564000d5b014ca5de5a21076a746b",
+      "destination_sha256": "c9835510a757c027b8a2fd06a7be1d357692f96a0e321e5f533ab71e04f37a4d",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "e30c0cb4c945e0f1764e702d7f739ab70e16e3c9",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/tools.json",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "tools.json",
+      "source_sha256": "485911719f4bc0cf51d73beee4c18ff9d970d7779bf42058e475150cf5c7e774",
+      "destination_sha256": "485911719f4bc0cf51d73beee4c18ff9d970d7779bf42058e475150cf5c7e774",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "8cb1e9905c94f9fe20105121ec900e0eb87433fc",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/tools_test.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "tools_test.go",
+      "source_sha256": "c4a0cb1e7111c572c0dcf3affd31d1e52c9db35beb98911fa096b7fcc19014fd",
+      "destination_sha256": "d796d9826e7ba7123f77cfae14d2a79d7d4451037c3b517781a4e985561ce993",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "c2661f819c3755c6ffa1efe027c22770c193a6f6",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/uia_variant_windows64.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "uia_variant_windows64.go",
+      "source_sha256": "87696d8fc252322bdf17b1368d5eb15aba8995dff700e088382cf404568669a9",
+      "destination_sha256": "aa54232b837a92642035e2ad00afaa4a8d13036b9995f905b9e98bcb4b23239d",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "dc942c88ebe48ffedb264ae760533d4e9752a4f4",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/uia_variant_windows_386.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "uia_variant_windows_386.go",
+      "source_sha256": "5660771d9dfa3143909bd646f942e6c8898f2502fe0155345ff2da2cee2edc0c",
+      "destination_sha256": "2c23b6cda104bffe8f068c1643a05baa8bf29e78d9740d9c26162910b68d143f",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "87422dc7ee1998b3edb86b1140e0cfde7c35aa6c",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/uia_windows.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "uia_windows.go",
+      "source_sha256": "52a23b1de79c3cd771dae20374f3b492611be002010da115b31152d40529e8f9",
+      "destination_sha256": "a401dc75aca2a09ac142303b7023ec3caeb52fa87ef79134f0b04b3dffe8a4e5",
+      "modifications": [
+        "Move to internal/rdp and change package main to package rdp for composition preparation."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "493e04f92c8017f44e439c7b4b1a54bb0f10b3ad",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/win-rdp-mcp.example.toml",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "win-rdp-mcp.example.toml",
+      "source_sha256": "7938fef9f75a76253278286424f635494e611fd94c9201637b0e1b625aa5389c",
+      "destination_sha256": "7938fef9f75a76253278286424f635494e611fd94c9201637b0e1b625aa5389c",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "61e469573501e200ecab0dd98c760cb727cd0c5e",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdpdr/diskspace_unix.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/rdpdr/diskspace_unix.go",
+      "source_sha256": "97b9a45af1da8800e0bcebf21b763e37468588b31137da59573114649970ba31",
+      "destination_sha256": "97b9a45af1da8800e0bcebf21b763e37468588b31137da59573114649970ba31",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "aa8b225aba5b8c6e1a7a5d56d8ade9ac71e9e846",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdpdr/diskspace_windows.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/rdpdr/diskspace_windows.go",
+      "source_sha256": "fb442b250983773f86175841076ba3fa5b09c181ef02c96e0141c208d5c94419",
+      "destination_sha256": "fb442b250983773f86175841076ba3fa5b09c181ef02c96e0141c208d5c94419",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "0d7492ab0e90b3aa9b1f65d06d176c0ff1562f08",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdpdr/drive.go",
+      "classification": "imported-modified",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/rdpdr/drive.go",
+      "source_sha256": "0b7af706f5506e33b1045cdf3c6a9233fda2259f61da58dcf4baa59dc5f77c80",
+      "destination_sha256": "a5cc25900f5d8ea8a4f236ad49a7a95523a388f3b9b6c31ac61536cbfc063bec",
+      "modifications": [
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+      ],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "8a7ab26d4c074f32a7dd4bdd84b495830b71f7a3",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdpdr/drive_test.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/rdpdr/drive_test.go",
+      "source_sha256": "d59784236af35a1e4210c7d099bc36e7806e2dc0fe8e5e5e95b2424b88928073",
+      "destination_sha256": "d59784236af35a1e4210c7d099bc36e7806e2dc0fe8e5e5e95b2424b88928073",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "d0b550ec5b1ec61b581ee8a5d15d50fee8394f15",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdpdr/file.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/rdpdr/file.go",
+      "source_sha256": "56ce92572cb49fac4640d4ab5b123cd9aadd6c21169f2b1f989116db4c70332f",
+      "destination_sha256": "56ce92572cb49fac4640d4ab5b123cd9aadd6c21169f2b1f989116db4c70332f",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "c22f7b4f010ec0bca6ec4f027686c59c057beef2",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdpdr/status.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/rdpdr/status.go",
+      "source_sha256": "0d1b2220141494eef72ba33899843851e872db00eab3ed12ba9c7b30a6b3c5ef",
+      "destination_sha256": "0d1b2220141494eef72ba33899843851e872db00eab3ed12ba9c7b30a6b3c5ef",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "71d6170dbe9edaf8a613c48c94ea8759975520de",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdpdr/wire.go",
+      "classification": "imported-verbatim",
+      "source_repository": "win-rdp-mcp",
+      "source_url": "https://github.com/stubbedev/win-rdp-mcp",
+      "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+      "source_path": "internal/rdpdr/wire.go",
+      "source_sha256": "3bdeb4fb5c923923fb65066728fbe780e3059855044b9d91303cc1bb90da265b",
+      "destination_sha256": "3bdeb4fb5c923923fb65066728fbe780e3059855044b9d91303cc1bb90da265b",
+      "modifications": [],
+      "reason": "RDP foundation characterization import.",
+      "source_git_blob": "08eca73432e127e7289cad2b54c6a8a116412e6d",
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "provenance.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
+      "destination_sha256": null,
+      "hash_policy": "Self-hash excluded; see external review-package/SHA256SUMS and import-audit.json."
+    }
+  ],
+  "not_imported": {
+    "ssh_source": "SSH source and APIs belong to a later assigned implementation wave.",
+    "rdp_internal_cmd": "Standalone tools-list CLI is not a runtime dependency of the imported RDP packages.",
+    "rdp_release_and_packaging": "No executable, Nix/npm publication, CI/release automation or packaging is introduced by this bootstrap."
+  }
+}
