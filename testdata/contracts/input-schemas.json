@@ -1,0 +1,3799 @@
+{
+  "rdp_annotated_snapshot": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "max_elements": {
+        "default": 30,
+        "maximum": 500,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "max_width": {
+        "default": 0,
+        "maximum": 16384,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "quality": {
+        "default": 75,
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_app": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "if": {
+          "properties": {
+            "action": {
+              "const": "launch"
+            }
+          }
+        },
+        "then": {
+          "allOf": [
+            {
+              "required": [
+                "name"
+              ]
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "handle"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "width"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "height"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "action": {
+              "const": "switch"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "then": {
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "required": [
+                    "name"
+                  ]
+                },
+                {
+                  "required": [
+                    "handle"
+                  ]
+                }
+              ]
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "args"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "width"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "height"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "action": {
+              "const": "resize"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "then": {
+          "allOf": [
+            {
+              "required": [
+                "handle",
+                "width",
+                "height"
+              ]
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "name"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "args"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "properties": {
+      "action": {
+        "default": "launch",
+        "enum": [
+          "launch",
+          "switch",
+          "resize"
+        ],
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "args": {
+        "default": "",
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "handle": {
+        "maximum": 18446744073709551615,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "height": {
+        "maximum": 16384,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "name": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "width": {
+        "maximum": 16384,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_cancel_task": {
+    "additionalProperties": false,
+    "properties": {
+      "task_id": {
+        "maxLength": 32,
+        "minLength": 1,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "task_id"
+    ],
+    "type": "object"
+  },
+  "rdp_click": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "x",
+              "y"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "x"
+                  ]
+                },
+                {
+                  "required": [
+                    "y"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "x"
+            ]
+          },
+          {
+            "required": [
+              "element"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "action": {
+        "default": "click",
+        "enum": [
+          "click",
+          "double",
+          "hover"
+        ],
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "button": {
+        "default": "left",
+        "enum": [
+          "left",
+          "right",
+          "middle"
+        ],
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "element": {
+        "maximum": 2147483647,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "x": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "y": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_close": {
+    "additionalProperties": false,
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "connection_id"
+    ],
+    "type": "object"
+  },
+  "rdp_connect": {
+    "additionalProperties": false,
+    "properties": {
+      "target_id": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "target_id"
+    ],
+    "type": "object"
+  },
+  "rdp_connections": {
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "maxLength": 192,
+        "minLength": 0,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_event_log": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "count": {
+        "default": 20,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "level": {
+        "default": "",
+        "enum": [
+          "",
+          "critical",
+          "error",
+          "warning",
+          "information",
+          "verbose"
+        ],
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "log_name": {
+        "default": "System",
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_file_download": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "if": {
+          "required": [
+            "local_path"
+          ]
+        },
+        "then": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "local_target_ref"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_path": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "path": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "rdp_file_list": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "path": {
+        "default": ".",
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "show_hidden": {
+        "default": false,
+        "type": "boolean"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_file_read": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "encoding": {
+        "default": "utf-8",
+        "enum": [
+          "utf-8",
+          "binary"
+        ],
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "path": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "rdp_file_search": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "path": {
+        "default": ".",
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "pattern": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "recursive": {
+        "default": true,
+        "type": "boolean"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "pattern"
+    ],
+    "type": "object"
+  },
+  "rdp_file_upload": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "data_base64"
+            ]
+          },
+          {
+            "required": [
+              "local_path"
+            ]
+          }
+        ]
+      },
+      {
+        "if": {
+          "required": [
+            "local_path"
+          ]
+        },
+        "then": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "local_target_ref"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "data_base64": {
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "local_path": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "path": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "rdp_file_write": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "append": {
+        "default": false,
+        "type": "boolean"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "content": {
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "encoding": {
+        "default": "utf-8",
+        "enum": [
+          "utf-8"
+        ],
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "path": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "content",
+      "path"
+    ],
+    "type": "object"
+  },
+  "rdp_focus_window": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "title"
+            ]
+          },
+          {
+            "required": [
+              "handle"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "handle": {
+        "maximum": 18446744073709551615,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "title": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_get_clipboard": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_get_running_tasks": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "cursor": {
+        "maxLength": 192,
+        "minLength": 0,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_get_system_info": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_get_task_status": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "else": {
+          "oneOf": [
+            {
+              "required": [
+                "connection_id"
+              ]
+            },
+            {
+              "required": [
+                "local_target_ref"
+              ]
+            }
+          ]
+        },
+        "if": {
+          "properties": {
+            "task_id": {
+              "minLength": 1
+            }
+          },
+          "required": [
+            "task_id"
+          ]
+        },
+        "then": {
+          "allOf": [
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "connection_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "local_target_ref"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "cursor"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "limit"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "properties": {
+                "task_id": {
+                  "pattern": "^[0-9a-f]{32}$"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "cursor": {
+        "maxLength": 192,
+        "minLength": 0,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "task_id": {
+        "default": "",
+        "maxLength": 32,
+        "minLength": 0,
+        "type": "string"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_kill_process": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "pid"
+            ]
+          },
+          {
+            "required": [
+              "name"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "name": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "pid": {
+        "maximum": 2147483647,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_list_processes": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "filter": {
+        "default": "",
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "limit": {
+        "default": 30,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "sort_by": {
+        "default": "memory",
+        "enum": [
+          "cpu",
+          "memory",
+          "name"
+        ],
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_local_target_open": {
+    "additionalProperties": false,
+    "properties": {
+      "target_id": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "target_id"
+    ],
+    "type": "object"
+  },
+  "rdp_lock_screen": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_minimize_all": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_move": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "x",
+              "y"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "x"
+                  ]
+                },
+                {
+                  "required": [
+                    "y"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "start_x",
+              "start_y"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "start_x"
+                  ]
+                },
+                {
+                  "required": [
+                    "start_y"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "else": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "start_x"
+                ]
+              },
+              {
+                "required": [
+                  "start_y"
+                ]
+              }
+            ]
+          }
+        },
+        "if": {
+          "properties": {
+            "drag": {
+              "const": true
+            }
+          },
+          "required": [
+            "drag"
+          ]
+        },
+        "then": {
+          "required": [
+            "start_x",
+            "start_y"
+          ]
+        }
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "drag": {
+        "default": false,
+        "type": "boolean"
+      },
+      "duration": {
+        "default": 0.3,
+        "maximum": 60,
+        "minimum": 0,
+        "type": "number"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "start_x": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "start_y": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "x": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "y": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "x",
+      "y"
+    ],
+    "type": "object"
+  },
+  "rdp_net_connections": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "filter": {
+        "default": "",
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_notification": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "message": {
+        "default": "",
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "title": {
+        "default": "win-rdp-mcp",
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_ocr": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "left",
+              "top",
+              "right",
+              "bottom"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "left"
+                  ]
+                },
+                {
+                  "required": [
+                    "top"
+                  ]
+                },
+                {
+                  "required": [
+                    "right"
+                  ]
+                },
+                {
+                  "required": [
+                    "bottom"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "bottom": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "left": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "right": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "top": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_operation_cancel": {
+    "additionalProperties": false,
+    "properties": {
+      "operation_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "operation_id"
+    ],
+    "type": "object"
+  },
+  "rdp_operation_list": {
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "maxLength": 192,
+        "minLength": 0,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_operation_status": {
+    "additionalProperties": false,
+    "properties": {
+      "operation_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "operation_id"
+    ],
+    "type": "object"
+  },
+  "rdp_output_read": {
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "maxLength": 192,
+        "minLength": 1,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "page_bytes": {
+        "default": 65536,
+        "maximum": 262144,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "result_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "cursor",
+      "result_ref"
+    ],
+    "type": "object"
+  },
+  "rdp_output_status": {
+    "additionalProperties": false,
+    "properties": {
+      "result_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "result_ref"
+    ],
+    "type": "object"
+  },
+  "rdp_ping": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "count": {
+        "default": 4,
+        "maximum": 10,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "host": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "host"
+    ],
+    "type": "object"
+  },
+  "rdp_play_sound": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "path"
+            ]
+          },
+          {
+            "required": [
+              "url"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "path": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "url": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_port_check": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connect_timeout_seconds": {
+        "default": 5,
+        "maximum": 60,
+        "minimum": 0.1,
+        "type": "number"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "host": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "port": {
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "host",
+      "port"
+    ],
+    "type": "object"
+  },
+  "rdp_reconnect_session": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "force": {
+        "default": false,
+        "type": "boolean"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_reg_read": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "key": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "value_name": {
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "value_name"
+    ],
+    "type": "object"
+  },
+  "rdp_reg_write": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "data": {
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "key": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "reg_type": {
+        "default": "REG_SZ",
+        "maxLength": 4194304,
+        "minLength": 1,
+        "pattern": "^(?:[rR][eE][gG]_[sS][zZ]|[rR][eE][gG]_[eE][xX][pP][aA][nN][dD]_[sS][zZ]|[rR][eE][gG]_[dD][wW][oO][rR][dD]|[rR][eE][gG]_[qQ][wW][oO][rR][dD]|[rR][eE][gG]_[bB][iI][nN][aA][rR][yY]|[rR][eE][gG]_[mM][uU][lL][tT][iI]_[sS][zZ])$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "value_name": {
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      }
+    },
+    "required": [
+      "data",
+      "key",
+      "value_name"
+    ],
+    "type": "object"
+  },
+  "rdp_scrape": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "url": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "url"
+    ],
+    "type": "object"
+  },
+  "rdp_screen_record": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "left",
+              "top",
+              "right",
+              "bottom"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "left"
+                  ]
+                },
+                {
+                  "required": [
+                    "top"
+                  ]
+                },
+                {
+                  "required": [
+                    "right"
+                  ]
+                },
+                {
+                  "required": [
+                    "bottom"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "bottom": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "duration": {
+        "default": 3,
+        "maximum": 10,
+        "minimum": 0.5,
+        "type": "number"
+      },
+      "fps": {
+        "default": 5,
+        "maximum": 10,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "left": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "max_width": {
+        "default": 800,
+        "maximum": 16384,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "right": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "top": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_scroll": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "x",
+              "y"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "x"
+                  ]
+                },
+                {
+                  "required": [
+                    "y"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "amount": {
+        "maximum": 17895697,
+        "minimum": -17895697,
+        "type": "integer"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "horizontal": {
+        "default": false,
+        "type": "boolean"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "x": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "y": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "amount"
+    ],
+    "type": "object"
+  },
+  "rdp_service_list": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "filter": {
+        "default": "",
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_service_start": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "name": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "type": "object"
+  },
+  "rdp_service_stop": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "name": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "type": "object"
+  },
+  "rdp_set_clipboard": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "text": {
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "type": "object"
+  },
+  "rdp_shell": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "command": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "cwd": {
+        "default": "",
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 30,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "command"
+    ],
+    "type": "object"
+  },
+  "rdp_shortcut": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "keys": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "keys"
+    ],
+    "type": "object"
+  },
+  "rdp_snapshot": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "left",
+              "top",
+              "right",
+              "bottom"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "left"
+                  ]
+                },
+                {
+                  "required": [
+                    "top"
+                  ]
+                },
+                {
+                  "required": [
+                    "right"
+                  ]
+                },
+                {
+                  "required": [
+                    "bottom"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "bottom": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "left": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "max_width": {
+        "default": 0,
+        "maximum": 16384,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "monitor": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "quality": {
+        "default": 75,
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "right": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "top": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "use_vision": {
+        "default": true,
+        "type": "boolean"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_task_create": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "command": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "name": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "schedule": {
+        "enum": [
+          "ONCE",
+          "DAILY",
+          "WEEKLY",
+          "MONTHLY",
+          "ONSTART",
+          "ONLOGON",
+          "ONIDLE"
+        ],
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "command",
+      "name",
+      "schedule"
+    ],
+    "type": "object"
+  },
+  "rdp_task_delete": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "name": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "type": "object"
+  },
+  "rdp_task_list": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "filter": {
+        "default": "",
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "rdp_type": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      },
+      {
+        "oneOf": [
+          {
+            "required": [
+              "x",
+              "y"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "x"
+                  ]
+                },
+                {
+                  "required": [
+                    "y"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "clear": {
+        "default": false,
+        "type": "boolean"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "press_enter": {
+        "default": false,
+        "type": "boolean"
+      },
+      "text": {
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "default": 180,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "x": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "y": {
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "type": "object"
+  },
+  "rdp_upload_abort": {
+    "additionalProperties": false,
+    "properties": {
+      "upload_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "upload_id"
+    ],
+    "type": "object"
+  },
+  "rdp_upload_begin": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "path": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "sha256": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "size_bytes": {
+        "maximum": 268435456,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "path",
+      "sha256",
+      "size_bytes"
+    ],
+    "type": "object"
+  },
+  "rdp_upload_chunk": {
+    "additionalProperties": false,
+    "properties": {
+      "data_base64": {
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "offset": {
+        "maximum": 268435456,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "upload_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "data_base64",
+      "offset",
+      "upload_id"
+    ],
+    "type": "object"
+  },
+  "rdp_upload_commit": {
+    "additionalProperties": false,
+    "properties": {
+      "upload_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "upload_id"
+    ],
+    "type": "object"
+  },
+  "rdp_upload_status": {
+    "additionalProperties": false,
+    "properties": {
+      "upload_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "upload_id"
+    ],
+    "type": "object"
+  },
+  "rdp_wait": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "connection_id"
+            ]
+          },
+          {
+            "required": [
+              "local_target_ref"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "seconds": {
+        "default": 1,
+        "maximum": 60,
+        "minimum": 0,
+        "type": "number"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "ssh_close": {
+    "additionalProperties": false,
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "connection_id"
+    ],
+    "type": "object"
+  },
+  "ssh_connect": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "allOf": [
+              {
+                "required": [
+                  "target_id"
+                ]
+              },
+              {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "host"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "port"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "username"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "credential_ref"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "required": [
+                  "host",
+                  "username",
+                  "credential_ref"
+                ]
+              },
+              {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "target_id"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "credential_ref": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "type": "string"
+      },
+      "host": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "port": {
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "target_id": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
+        "type": "string"
+      },
+      "username": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "ssh_connections": {
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "maxLength": 192,
+        "minLength": 0,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "ssh_execute": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "oneOf": [
+          {
+            "required": [
+              "command"
+            ]
+          },
+          {
+            "required": [
+              "upload_id"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "command": {
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "enable_pty": {
+        "default": false,
+        "type": "boolean"
+      },
+      "pty_cols": {
+        "default": 80,
+        "maximum": 2147483647,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "pty_rows": {
+        "default": 24,
+        "maximum": 2147483647,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "timeout_seconds": {
+        "default": 30,
+        "maximum": 600,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "upload_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "use_login_shell": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "connection_id"
+    ],
+    "type": "object"
+  },
+  "ssh_job_cancel": {
+    "additionalProperties": false,
+    "properties": {
+      "job_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "job_id"
+    ],
+    "type": "object"
+  },
+  "ssh_job_status": {
+    "additionalProperties": false,
+    "properties": {
+      "job_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "job_id"
+    ],
+    "type": "object"
+  },
+  "ssh_jobs": {
+    "additionalProperties": false,
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "cursor": {
+        "maxLength": 192,
+        "minLength": 0,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "connection_id"
+    ],
+    "type": "object"
+  },
+  "ssh_jobs_resume": {
+    "additionalProperties": false,
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "job_ids": {
+        "items": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "maxItems": 1000,
+        "minItems": 1,
+        "type": "array",
+        "uniqueItems": true
+      }
+    },
+    "required": [
+      "connection_id",
+      "job_ids"
+    ],
+    "type": "object"
+  },
+  "ssh_output_read": {
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "maxLength": 192,
+        "minLength": 1,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "job_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "page_bytes": {
+        "default": 65536,
+        "maximum": 262144,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "stream": {
+        "enum": [
+          "stdout",
+          "stderr"
+        ],
+        "maxLength": 4194304,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "cursor",
+      "job_id",
+      "stream"
+    ],
+    "type": "object"
+  },
+  "ssh_reconnect": {
+    "additionalProperties": false,
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "connection_id"
+    ],
+    "type": "object"
+  },
+  "ssh_upload_abort": {
+    "additionalProperties": false,
+    "properties": {
+      "upload_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "upload_id"
+    ],
+    "type": "object"
+  },
+  "ssh_upload_begin": {
+    "additionalProperties": false,
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      },
+      "sha256": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "size_bytes": {
+        "maximum": 268435456,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "connection_id",
+      "sha256",
+      "size_bytes"
+    ],
+    "type": "object"
+  },
+  "ssh_upload_chunk": {
+    "additionalProperties": false,
+    "properties": {
+      "data_base64": {
+        "maxLength": 4194304,
+        "minLength": 0,
+        "type": "string"
+      },
+      "offset": {
+        "maximum": 268435456,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "upload_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "data_base64",
+      "offset",
+      "upload_id"
+    ],
+    "type": "object"
+  },
+  "ssh_upload_commit": {
+    "additionalProperties": false,
+    "properties": {
+      "upload_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "upload_id"
+    ],
+    "type": "object"
+  },
+  "ssh_upload_status": {
+    "additionalProperties": false,
+    "properties": {
+      "upload_id": {
+        "maxLength": 32,
+        "minLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "upload_id"
+    ],
+    "type": "object"
+  },
+  "targets_list": {
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "maxLength": 192,
+        "minLength": 0,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}

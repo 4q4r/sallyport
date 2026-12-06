@@ -1,0 +1,367 @@
+package contract
+import ("net/netip"; "time")
+type PrincipalID string
+type TargetID string
+type TargetRef string
+type CredentialRef string
+type ConnectionID string
+type LocalTargetRef string
+type JobID string
+type OperationID string
+type TaskID string
+type ResultRef string
+type UploadID string
+type TransferID string
+type Generation string
+type Cursor string
+type ToolName string
+type ErrorCode string
+
+type Owner struct {
+    Principal PrincipalID
+    ServerGeneration Generation
+}
+
+type Binding struct {
+    Owner Owner
+    TargetID TargetID
+    TargetRef TargetRef
+    ConnectionID ConnectionID
+    LocalTargetRef LocalTargetRef
+    AgentGeneration Generation
+    Target Target `json:"-"`
+}
+
+type PublicBinding struct {
+    TargetID TargetID
+    TargetRef TargetRef
+    ConnectionID ConnectionID
+    LocalTargetRef LocalTargetRef
+    ServerGeneration Generation
+    AgentGeneration Generation
+}
+
+type ReceiptKind string
+type EffectGate func(ReceiptKind, any) error
+type Call struct {
+    Owner Owner
+    BeforeEffect EffectGate
+}
+
+type Fault struct {
+    Code ErrorCode
+    Message string
+    Field string
+    Reference string
+    Recovery string
+    Ack *PageAck
+}
+func (e *Fault) Error() string
+
+type Clock interface {
+    Now() time.Time
+    NewTimer(time.Duration) Timer
+}
+type Timer interface {
+    C() <-chan time.Time
+    Stop() bool
+}
+type NewID func() (string, error)
+
+type Protocol string                 // "ssh" | "rdp"
+type TargetMode string               // "remote" | "local"
+type ProcessMode string              // "serve" | "agent"
+type Transport string                // "stdio" | "streamable-http" | "rdpvc"
+
+type RetryPolicy struct {
+    Retries uint32
+    InitialDelay time.Duration
+    MaxDelay time.Duration
+}
+type Timeouts struct {
+    RequestRead time.Duration
+    Request time.Duration
+    QueueWait time.Duration
+    ShutdownGrace time.Duration
+}
+type OutputLimits struct {
+    MaxResponseBytes int64
+    PageBytesDefault int64
+    PageBytesMax int64
+    MaxUnreadBytes int64
+    MaxUnreadBytesPerResult int64
+    InitialBytesPerStream int64
+    MaxResults uint32
+    MaxBlocks uint32
+    ResultIdleTTL time.Duration
+}
+type InputLimits struct {
+    ChunkBytes int64
+    MaxUploadBytes int64
+    MaxStagingBytes int64
+    MaxUploads uint32
+    UploadIdleTTL time.Duration
+}
+type SSHLimits struct {
+    MaxConnections uint32
+    MaxJobs uint32
+    MaxJobsPerConnection uint32
+    MaxQueuedPerConnection uint32
+    ConnectTimeout time.Duration
+    CommandTimeout time.Duration
+    CommandTimeoutMax time.Duration
+    Retry RetryPolicy
+}
+type RDPLimits struct {
+    MaxConnections uint32
+    MaxOperations uint32
+    MaxPendingTasks uint32
+    MaxTaskRecords uint32
+    MaxTaskHistory uint32
+    MaxTransfers uint32
+    WindowChunks uint32
+    ChunkBytes int64
+    InlineResultBytes int64
+    ConnectTimeout time.Duration
+    ShellTimeout time.Duration
+    ShellTimeoutMax time.Duration
+    ToolTimeout time.Duration
+    ToolTimeoutMax time.Duration
+    MaxElements int32
+    MaxImageWidth int32
+    MaxImagePixels int64
+    Retry RetryPolicy
+}
+type Limits struct {
+    Timeouts Timeouts
+    Output OutputLimits
+    Input InputLimits
+    SSH SSHLimits
+    RDP RDPLimits
+    ListItemsMax int32
+    MaxArgumentBytes int64
+}
+type SessionOptions struct { Width, Height int32 }
+type AgentOptions struct { Binary string; Disabled bool }
+type TrustPolicy struct {
+    KnownHostsFile string
+    PendingTrustFile string
+    CertificateSHA256 string
+}
+type Target struct {
+    ID TargetID
+    Ref TargetRef
+    Protocol Protocol
+    Mode TargetMode
+    Host string
+    Port uint16
+    Username string
+    Domain string
+    CredentialRef CredentialRef
+    Label string
+    AllowedResolvedIPs []netip.Addr
+    AllowedPaths []string
+    Tools []ToolName
+    Limits Limits
+    Session SessionOptions
+    Agent AgentOptions
+    Trust TrustPolicy
+}
+type RawSSH struct {
+    Host string
+    Port uint16
+    Username string
+    CredentialRef CredentialRef
+}
+type TargetSelection struct { TargetID TargetID; Raw *RawSSH }
+type Endpoint struct { ConnectionID ConnectionID; LocalTargetRef LocalTargetRef }
+type CredentialSource struct {
+    Ref CredentialRef
+    Kind string
+    PasswordFile string
+    KeyFile string
+    PassphraseFile string
+    AgentEndpoint string
+}
+type Grant struct {
+    Principal PrincipalID
+    Targets []TargetID
+    Tools []ToolName
+    Credentials []CredentialRef
+    RawSSH bool
+}
+type AccessPolicy struct {
+    LocalPrincipal PrincipalID
+    AllowRawSSH bool
+    AllowedSSHHosts []string
+    AllowedSSHResolvedIPs []netip.Addr
+    Targets []Target
+    Credentials []CredentialSource
+    Grants []Grant
+}
+
+type State string
+// prepared, queued, blocked, running, receiving, ready, committing, completed,
+// failed, cancelled, interrupted, unknown, expired
+type Integrity string               // pending, verified, failed, unavailable
+type Stream string                  // stdout, stderr, result
+type BlockKind string               // text, image, binary
+type BlockSpec struct {
+    Index uint32
+    Kind BlockKind
+    Stream Stream
+    MIME string
+    SizeKnown bool
+    SizeBytes int64
+}
+type BlockSeal struct { Index uint32; SizeBytes int64; SHA256 [32]byte }
+type Completion struct {
+    State State
+    Integrity Integrity
+    Blocks []BlockSeal
+    ManifestSHA256 [32]byte
+    Fault *Fault
+}
+type InlineBlock struct { Kind BlockKind; Text string; Data []byte; MIME string }
+type StreamInfo struct {
+    Block BlockSpec
+    AcceptedBytes int64
+    AvailableBytes int64
+    InitialCursor Cursor
+}
+type ResultInfo struct {
+    Ref ResultRef
+    Binding PublicBinding
+    State State
+    Integrity Integrity
+    Streams []StreamInfo
+    ExpiresAt *time.Time
+    CleanupError *Fault
+}
+type PageRequest struct {
+    Ref ResultRef
+    Cursor Cursor
+    PageBytes *int64
+}
+type PageAck struct { Cursor Cursor; ReclaimedBytes int64; Advanced bool }
+type Page struct {
+    Ref ResultRef
+    Cursor Cursor
+    PageBytes int64
+    Data []byte
+    Offset int64
+    Block BlockSpec
+    NextCursor Cursor
+    EOF bool
+    Integrity Integrity
+    Ack PageAck
+}
+type ConnectionInfo struct {
+    ID ConnectionID
+    Binding PublicBinding
+    State State
+    BlockedReason string
+    StateLost bool
+    RetryExhausted bool
+    CreatedAt time.Time
+}
+type JobInfo struct {
+    ID JobID
+    ConnectionID ConnectionID
+    Binding PublicBinding
+    State State
+    BlockedReason string
+    StateLost bool
+    RunTimeout time.Duration
+    CreatedAt time.Time
+    StartedAt *time.Time
+    CompletedAt *time.Time
+    Output ResultInfo
+    ExitCode *int32
+    Signal *int32
+    Fault *Fault
+}
+type ResumeReceipt struct { ConnectionID ConnectionID; JobIDs []JobID; State State }
+type OperationInfo struct {
+    ID OperationID
+    Binding PublicBinding
+    State State
+    TaskID TaskID
+    Result ResultInfo
+    CreatedAt time.Time
+    RunDeadline *time.Time
+    AbsoluteDeadline time.Time
+    Fault *Fault
+}
+type TaskInfo struct {
+    ID TaskID
+    Binding PublicBinding
+    OperationID OperationID
+    ResultRef ResultRef
+    Tool ToolName
+    Category string
+    State State
+    Integrity Integrity
+    CreatedAt time.Time
+    StartedAt *time.Time
+    CompletedAt *time.Time
+    Fault *Fault
+}
+type LocalTargetInfo struct { Ref LocalTargetRef; Binding PublicBinding; Capabilities []ToolName }
+type ListQuery struct { Cursor Cursor; Limit int32 }
+type TargetInfo struct { ID TargetID; Label string; Protocol Protocol; Mode TargetMode; Capabilities []ToolName }
+type TargetPage struct { Items []TargetInfo; NextCursor Cursor; Limit int32 }
+type ConnectionPage struct { Items []ConnectionInfo; NextCursor Cursor; Limit int32 }
+type JobPage struct { Items []JobInfo; NextCursor Cursor; Limit int32 }
+type OperationPage struct { Items []OperationInfo; NextCursor Cursor; Limit int32 }
+type TaskPage struct { Items []TaskInfo; NextCursor Cursor; Limit int32 }
+type CancelReceipt struct { Reference string; State State; StateLost bool; Fault *Fault }
+type RDPReply struct {
+    Inline []InlineBlock
+    Task *TaskInfo
+    Operation *OperationInfo
+}
+type TaskQuery struct {
+    TaskID TaskID
+    Endpoint Endpoint
+    List ListQuery
+}
+
+type SecretMaterial struct {
+    Kind string
+    Password []byte
+    PrivateKey []byte
+    Passphrase []byte
+    AgentEndpoint string
+}
+func (s SecretMaterial) String() string
+func (s SecretMaterial) MarshalJSON() ([]byte, error)
+type CommitOutcome string            // not_attempted, committed, failed, unknown
+
+
+type UploadPurpose string             // ssh_command | rdp_file
+type StageRole string                 // command | relay | destination
+type UploadBegin struct {
+    Binding Binding
+    Purpose UploadPurpose
+    Role StageRole
+    Path string
+    SizeBytes int64
+    SHA256 [32]byte
+}
+type UploadChunk struct { ID UploadID; Offset int64; Data []byte }
+type UploadInfo struct {
+    ID UploadID
+    Binding PublicBinding
+    Purpose UploadPurpose
+    SizeBytes int64
+    AcceptedBytes int64
+    NextOffset int64
+    ChunkBytes int64
+    State State
+    Outcome CommitOutcome
+    ExpiresAt time.Time
+    Fault *Fault
+}
+type ChunkReceipt struct { Upload UploadInfo; Offset int64; Length int64; Duplicate bool }
+type CommandClaim struct { UploadID UploadID; Binding Binding; SizeBytes int64 }

@@ -1,0 +1,44 @@
+# IF-1 contract fixtures
+
+These are W1 contract artifacts, not a running backend or MCP server.
+
+- `source-inventory.json` records all 45 immutable RDP capabilities and all 110
+  source-property occurrences. Each property retains its schema and source-handler
+  references. `Shell.timeout` becomes `timeout_seconds`; `PortCheck.timeout`
+  becomes `connect_timeout_seconds`. Neither legacy spelling is accepted.
+- `namespace-inventory.json` records the additional 30 IF-1 tool names. Together
+  with the 45 preserved capabilities, the registry has exactly 75 unique names.
+- `if1-*.go.txt` are declaration fixtures extracted from the reviewed IF-1. The
+  AST test compares every declared type and field against the materialized types.
+- `input-schemas.json` publishes closed flat input schemas, starting defaults,
+  ranges and selector alternatives. They use the campaign's starting policy;
+  consumers must apply the actual narrowed effective limits. Handle maximum is
+  native-architecture dependent (uint64 on 64-bit, uint32 on 32-bit).
+- `output-schemas.json` and `output-fixtures.json` freeze closed public DTO shapes,
+  explicit seconds, UTC timestamps, base64 bytes, derived decoded byte counts and
+  safe error/ACK receipts. These are starting-policy schema artifacts; final
+  serializers still enforce actual whole-envelope budgets before effects.
+
+Runtime decoding and direct Go validation use the same private field and
+cross-field rules. Optional values retain their `Present` bit and their effective
+default `Value`; callers must not substitute a zero value for an absent default.
+SSH dimensions normalize absent/zero to 80/24 during decoding. Validation is pure
+and does not mutate directly constructed requests.
+
+Monitor existence, actual desktop geometry, element-map membership, registered
+cursor/handle ownership, resolved network policy, local versus controller process
+mode, target path grants, and current generations require the authorized runtime
+snapshot. W1 checks representability, syntax, selector completeness and declared
+limits; W6/W7/W8/W9 enforce those state-dependent predicates before effects.
+
+FileRead supports `utf-8` and `binary`; FileWrite writes UTF-8 and rejects other
+encoding labels, rather than silently ignoring them as the source does. Meaningful
+empty clipboard/type text, file content, default registry value names, registry
+string data and zero-byte base64 uploads are preserved. `RegWrite.reg_type`
+retains source case-insensitivity and normalizes to uppercase before validation.
+Local-path copy arguments require a controller and reject local-target endpoints.
+
+Regenerate golden schema/DTO files only deliberately with
+`W1_WRITE_FIXTURES=1 go test ./internal/contract ./internal/toolargs` using the
+campaign's absolute cache and task-temporary environment. Normal test runs compare
+goldens without rewriting them. No runtime dependency was introduced.

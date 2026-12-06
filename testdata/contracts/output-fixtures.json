@@ -1,0 +1,96 @@
+{
+  "Fault": {
+    "code": "page_not_ready",
+    "message": "page not ready",
+    "recovery": "retry the same cursor and page budget",
+    "ack": {
+      "cursor": "next-token",
+      "reclaimed_bytes": 4,
+      "advanced": true
+    }
+  },
+  "JobInfo": {
+    "binding": {
+      "agent_generation": "",
+      "connection_id": "",
+      "local_target_ref": "",
+      "server_generation": "",
+      "target_id": "",
+      "target_ref": ""
+    },
+    "blocked_reason": "",
+    "connection_id": "0123456789abcdef0123456789abcdef",
+    "created_at": "2026-12-06T08:00:00Z",
+    "id": "0123456789abcdef0123456789abcdef",
+    "output": {
+      "binding": {
+        "agent_generation": "",
+        "connection_id": "",
+        "local_target_ref": "",
+        "server_generation": "",
+        "target_id": "",
+        "target_ref": ""
+      },
+      "integrity": "",
+      "ref": "",
+      "state": "",
+      "streams": []
+    },
+    "run_timeout_seconds": 30,
+    "state": "queued",
+    "state_lost": false
+  },
+  "Page": {
+    "ack": {
+      "advanced": false,
+      "cursor": "",
+      "reclaimed_bytes": 0
+    },
+    "block": {
+      "index": 0,
+      "kind": "binary",
+      "mime": "application/octet-stream",
+      "size_bytes": 0,
+      "size_known": false,
+      "stream": "result"
+    },
+    "cursor": "cursor-token",
+    "data": "//4ACg==",
+    "decoded_bytes": 4,
+    "encoding": "base64",
+    "eof": true,
+    "integrity": "verified",
+    "next_cursor": "",
+    "offset": 0,
+    "page_bytes": 65536,
+    "ref": "0123456789abcdef0123456789abcdef"
+  },
+  "RDPReply": {
+    "inline": [
+      {
+        "kind": "text",
+        "mime": "text/plain",
+        "text": "ready"
+      }
+    ]
+  },
+  "UploadInfo": {
+    "accepted_bytes": 0,
+    "binding": {
+      "agent_generation": "",
+      "connection_id": "",
+      "local_target_ref": "",
+      "server_generation": "",
+      "target_id": "",
+      "target_ref": ""
+    },
+    "chunk_bytes": 65536,
+    "expires_at": "2026-12-06T08:00:00Z",
+    "id": "0123456789abcdef0123456789abcdef",
+    "next_offset": 0,
+    "outcome": "not_attempted",
+    "purpose": "rdp_file",
+    "size_bytes": 0,
+    "state": "ready"
+  }
+}

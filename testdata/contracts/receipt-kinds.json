@@ -1,0 +1,15 @@
+{
+  "cancel": "CancelReceipt",
+  "connection": "ConnectionInfo",
+  "job": "JobInfo",
+  "local_target": "LocalTargetInfo",
+  "operation": "OperationInfo",
+  "output_page": "Page",
+  "page_pending_ack": "PageAck",
+  "resume": "ResumeReceipt",
+  "task": "TaskInfo",
+  "upload_abort": "UploadInfo",
+  "upload_begin": "UploadInfo",
+  "upload_chunk": "ChunkReceipt",
+  "upload_commit": "UploadInfo"
+}

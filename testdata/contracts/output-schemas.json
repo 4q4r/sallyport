@@ -1,0 +1,4496 @@
+{
+  "BlockSeal": {
+    "additionalProperties": false,
+    "properties": {
+      "index": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "sha256": {
+        "maxLength": 64,
+        "minLength": 64,
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "size_bytes": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "index",
+      "size_bytes",
+      "sha256"
+    ],
+    "type": "object"
+  },
+  "BlockSpec": {
+    "additionalProperties": false,
+    "properties": {
+      "index": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "kind": {
+        "enum": [
+          "",
+          "text",
+          "image",
+          "binary"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "mime": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "size_bytes": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "size_known": {
+        "type": "boolean"
+      },
+      "stream": {
+        "enum": [
+          "",
+          "stdout",
+          "stderr",
+          "result"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      }
+    },
+    "required": [
+      "index",
+      "kind",
+      "stream",
+      "mime",
+      "size_known",
+      "size_bytes"
+    ],
+    "type": "object"
+  },
+  "CancelReceipt": {
+    "additionalProperties": false,
+    "properties": {
+      "fault": {
+        "additionalProperties": false,
+        "properties": {
+          "ack": {
+            "additionalProperties": false,
+            "properties": {
+              "advanced": {
+                "type": "boolean"
+              },
+              "cursor": {
+                "maxLength": 192,
+                "pattern": "^[!-~]{0,192}$",
+                "type": "string"
+              },
+              "reclaimed_bytes": {
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cursor",
+              "reclaimed_bytes",
+              "advanced"
+            ],
+            "type": "object"
+          },
+          "code": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "field": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "recovery": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "reference": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "state": {
+        "enum": [
+          "",
+          "prepared",
+          "queued",
+          "blocked",
+          "running",
+          "receiving",
+          "ready",
+          "committing",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted",
+          "unknown",
+          "expired"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "state_lost": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "reference",
+      "state",
+      "state_lost"
+    ],
+    "type": "object"
+  },
+  "ChunkReceipt": {
+    "additionalProperties": false,
+    "properties": {
+      "duplicate": {
+        "type": "boolean"
+      },
+      "length": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "offset": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "upload": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted_bytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "binding": {
+            "additionalProperties": false,
+            "properties": {
+              "agent_generation": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "connection_id": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "local_target_ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "server_generation": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "target_id": {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                "type": "string"
+              },
+              "target_ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "target_id",
+              "target_ref",
+              "connection_id",
+              "local_target_ref",
+              "server_generation",
+              "agent_generation"
+            ],
+            "type": "object"
+          },
+          "chunk_bytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "maxLength": 35,
+            "pattern": "Z$",
+            "type": "string"
+          },
+          "fault": {
+            "additionalProperties": false,
+            "properties": {
+              "ack": {
+                "additionalProperties": false,
+                "properties": {
+                  "advanced": {
+                    "type": "boolean"
+                  },
+                  "cursor": {
+                    "maxLength": 192,
+                    "pattern": "^[!-~]{0,192}$",
+                    "type": "string"
+                  },
+                  "reclaimed_bytes": {
+                    "maximum": 9223372036854775807,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "cursor",
+                  "reclaimed_bytes",
+                  "advanced"
+                ],
+                "type": "object"
+              },
+              "code": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "field": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "message": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "recovery": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "reference": {
+                "maxLength": 4096,
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "next_offset": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "",
+              "not_attempted",
+              "committed",
+              "failed",
+              "unknown"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "",
+              "ssh_command",
+              "rdp_file"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "size_bytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "",
+              "prepared",
+              "queued",
+              "blocked",
+              "running",
+              "receiving",
+              "ready",
+              "committing",
+              "completed",
+              "failed",
+              "cancelled",
+              "interrupted",
+              "unknown",
+              "expired"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "binding",
+          "purpose",
+          "size_bytes",
+          "accepted_bytes",
+          "next_offset",
+          "chunk_bytes",
+          "state",
+          "outcome",
+          "expires_at"
+        ],
+        "type": "object"
+      }
+    },
+    "required": [
+      "upload",
+      "offset",
+      "length",
+      "duplicate"
+    ],
+    "type": "object"
+  },
+  "Completion": {
+    "additionalProperties": false,
+    "properties": {
+      "blocks": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "index": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "sha256": {
+              "maxLength": 64,
+              "minLength": 64,
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "size_bytes": {
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "index",
+            "size_bytes",
+            "sha256"
+          ],
+          "type": "object"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "fault": {
+        "additionalProperties": false,
+        "properties": {
+          "ack": {
+            "additionalProperties": false,
+            "properties": {
+              "advanced": {
+                "type": "boolean"
+              },
+              "cursor": {
+                "maxLength": 192,
+                "pattern": "^[!-~]{0,192}$",
+                "type": "string"
+              },
+              "reclaimed_bytes": {
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cursor",
+              "reclaimed_bytes",
+              "advanced"
+            ],
+            "type": "object"
+          },
+          "code": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "field": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "recovery": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "integrity": {
+        "enum": [
+          "",
+          "pending",
+          "verified",
+          "failed",
+          "unavailable"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "manifest_sha256": {
+        "maxLength": 64,
+        "minLength": 64,
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "state": {
+        "enum": [
+          "",
+          "prepared",
+          "queued",
+          "blocked",
+          "running",
+          "receiving",
+          "ready",
+          "committing",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted",
+          "unknown",
+          "expired"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      }
+    },
+    "required": [
+      "state",
+      "integrity",
+      "blocks",
+      "manifest_sha256"
+    ],
+    "type": "object"
+  },
+  "ConnectionInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "binding": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "connection_id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "local_target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "server_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "target_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]{0,128}$",
+            "type": "string"
+          },
+          "target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "target_ref",
+          "connection_id",
+          "local_target_ref",
+          "server_generation",
+          "agent_generation"
+        ],
+        "type": "object"
+      },
+      "blocked_reason": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "created_at": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "id": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "retry_exhausted": {
+        "type": "boolean"
+      },
+      "state": {
+        "enum": [
+          "",
+          "prepared",
+          "queued",
+          "blocked",
+          "running",
+          "receiving",
+          "ready",
+          "committing",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted",
+          "unknown",
+          "expired"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "state_lost": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "binding",
+      "state",
+      "blocked_reason",
+      "state_lost",
+      "retry_exhausted",
+      "created_at"
+    ],
+    "type": "object"
+  },
+  "ConnectionPage": {
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "binding": {
+              "additionalProperties": false,
+              "properties": {
+                "agent_generation": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "connection_id": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "local_target_ref": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "server_generation": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "target_id": {
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                  "type": "string"
+                },
+                "target_ref": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target_id",
+                "target_ref",
+                "connection_id",
+                "local_target_ref",
+                "server_generation",
+                "agent_generation"
+              ],
+              "type": "object"
+            },
+            "blocked_reason": {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "created_at": {
+              "format": "date-time",
+              "maxLength": 35,
+              "pattern": "Z$",
+              "type": "string"
+            },
+            "id": {
+              "maxLength": 32,
+              "pattern": "^([0-9a-f]{32})?$",
+              "type": "string"
+            },
+            "retry_exhausted": {
+              "type": "boolean"
+            },
+            "state": {
+              "enum": [
+                "",
+                "prepared",
+                "queued",
+                "blocked",
+                "running",
+                "receiving",
+                "ready",
+                "committing",
+                "completed",
+                "failed",
+                "cancelled",
+                "interrupted",
+                "unknown",
+                "expired"
+              ],
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "state_lost": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "binding",
+            "state",
+            "blocked_reason",
+            "state_lost",
+            "retry_exhausted",
+            "created_at"
+          ],
+          "type": "object"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "limit": {
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "next_cursor": {
+        "maxLength": 192,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "items",
+      "next_cursor",
+      "limit"
+    ],
+    "type": "object"
+  },
+  "Fault": {
+    "additionalProperties": false,
+    "properties": {
+      "ack": {
+        "additionalProperties": false,
+        "properties": {
+          "advanced": {
+            "type": "boolean"
+          },
+          "cursor": {
+            "maxLength": 192,
+            "pattern": "^[!-~]{0,192}$",
+            "type": "string"
+          },
+          "reclaimed_bytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cursor",
+          "reclaimed_bytes",
+          "advanced"
+        ],
+        "type": "object"
+      },
+      "code": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "field": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "message": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "recovery": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "reference": {
+        "maxLength": 4096,
+        "type": "string"
+      }
+    },
+    "required": [
+      "code",
+      "message"
+    ],
+    "type": "object"
+  },
+  "InlineBlock": {
+    "additionalProperties": false,
+    "properties": {
+      "data": {
+        "contentEncoding": "base64",
+        "maxLength": 1398104,
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "",
+          "text",
+          "image",
+          "binary"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "mime": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "text": {
+        "maxLength": 32768,
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "mime"
+    ],
+    "type": "object"
+  },
+  "JobInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "binding": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "connection_id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "local_target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "server_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "target_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]{0,128}$",
+            "type": "string"
+          },
+          "target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "target_ref",
+          "connection_id",
+          "local_target_ref",
+          "server_generation",
+          "agent_generation"
+        ],
+        "type": "object"
+      },
+      "blocked_reason": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "completed_at": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "created_at": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "exit_code": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "fault": {
+        "additionalProperties": false,
+        "properties": {
+          "ack": {
+            "additionalProperties": false,
+            "properties": {
+              "advanced": {
+                "type": "boolean"
+              },
+              "cursor": {
+                "maxLength": 192,
+                "pattern": "^[!-~]{0,192}$",
+                "type": "string"
+              },
+              "reclaimed_bytes": {
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cursor",
+              "reclaimed_bytes",
+              "advanced"
+            ],
+            "type": "object"
+          },
+          "code": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "field": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "recovery": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "id": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "output": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "additionalProperties": false,
+            "properties": {
+              "agent_generation": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "connection_id": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "local_target_ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "server_generation": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "target_id": {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                "type": "string"
+              },
+              "target_ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "target_id",
+              "target_ref",
+              "connection_id",
+              "local_target_ref",
+              "server_generation",
+              "agent_generation"
+            ],
+            "type": "object"
+          },
+          "cleanup_error": {
+            "additionalProperties": false,
+            "properties": {
+              "ack": {
+                "additionalProperties": false,
+                "properties": {
+                  "advanced": {
+                    "type": "boolean"
+                  },
+                  "cursor": {
+                    "maxLength": 192,
+                    "pattern": "^[!-~]{0,192}$",
+                    "type": "string"
+                  },
+                  "reclaimed_bytes": {
+                    "maximum": 9223372036854775807,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "cursor",
+                  "reclaimed_bytes",
+                  "advanced"
+                ],
+                "type": "object"
+              },
+              "code": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "field": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "message": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "recovery": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "reference": {
+                "maxLength": 4096,
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "maxLength": 35,
+            "pattern": "Z$",
+            "type": "string"
+          },
+          "integrity": {
+            "enum": [
+              "",
+              "pending",
+              "verified",
+              "failed",
+              "unavailable"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "",
+              "prepared",
+              "queued",
+              "blocked",
+              "running",
+              "receiving",
+              "ready",
+              "committing",
+              "completed",
+              "failed",
+              "cancelled",
+              "interrupted",
+              "unknown",
+              "expired"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "streams": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "accepted_bytes": {
+                  "maximum": 9223372036854775807,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "available_bytes": {
+                  "maximum": 9223372036854775807,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "block": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "index": {
+                      "maximum": 4294967295,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "kind": {
+                      "enum": [
+                        "",
+                        "text",
+                        "image",
+                        "binary"
+                      ],
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "mime": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "size_bytes": {
+                      "maximum": 9223372036854775807,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "size_known": {
+                      "type": "boolean"
+                    },
+                    "stream": {
+                      "enum": [
+                        "",
+                        "stdout",
+                        "stderr",
+                        "result"
+                      ],
+                      "maxLength": 4096,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "kind",
+                    "stream",
+                    "mime",
+                    "size_known",
+                    "size_bytes"
+                  ],
+                  "type": "object"
+                },
+                "initial_cursor": {
+                  "maxLength": 192,
+                  "pattern": "^[!-~]{0,192}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "block",
+                "accepted_bytes",
+                "available_bytes",
+                "initial_cursor"
+              ],
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "ref",
+          "binding",
+          "state",
+          "integrity",
+          "streams"
+        ],
+        "type": "object"
+      },
+      "run_timeout_seconds": {
+        "maximum": 2147483647,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "signal": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "started_at": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "state": {
+        "enum": [
+          "",
+          "prepared",
+          "queued",
+          "blocked",
+          "running",
+          "receiving",
+          "ready",
+          "committing",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted",
+          "unknown",
+          "expired"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "state_lost": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "connection_id",
+      "binding",
+      "state",
+      "blocked_reason",
+      "state_lost",
+      "created_at",
+      "output",
+      "run_timeout_seconds"
+    ],
+    "type": "object"
+  },
+  "JobPage": {
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "binding": {
+              "additionalProperties": false,
+              "properties": {
+                "agent_generation": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "connection_id": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "local_target_ref": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "server_generation": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "target_id": {
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                  "type": "string"
+                },
+                "target_ref": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target_id",
+                "target_ref",
+                "connection_id",
+                "local_target_ref",
+                "server_generation",
+                "agent_generation"
+              ],
+              "type": "object"
+            },
+            "blocked_reason": {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "completed_at": {
+              "format": "date-time",
+              "maxLength": 35,
+              "pattern": "Z$",
+              "type": "string"
+            },
+            "connection_id": {
+              "maxLength": 32,
+              "pattern": "^([0-9a-f]{32})?$",
+              "type": "string"
+            },
+            "created_at": {
+              "format": "date-time",
+              "maxLength": 35,
+              "pattern": "Z$",
+              "type": "string"
+            },
+            "exit_code": {
+              "maximum": 2147483647,
+              "minimum": -2147483648,
+              "type": "integer"
+            },
+            "fault": {
+              "additionalProperties": false,
+              "properties": {
+                "ack": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "advanced": {
+                      "type": "boolean"
+                    },
+                    "cursor": {
+                      "maxLength": 192,
+                      "pattern": "^[!-~]{0,192}$",
+                      "type": "string"
+                    },
+                    "reclaimed_bytes": {
+                      "maximum": 9223372036854775807,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "cursor",
+                    "reclaimed_bytes",
+                    "advanced"
+                  ],
+                  "type": "object"
+                },
+                "code": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "field": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "message": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "recovery": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "reference": {
+                  "maxLength": 4096,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "type": "object"
+            },
+            "id": {
+              "maxLength": 32,
+              "pattern": "^([0-9a-f]{32})?$",
+              "type": "string"
+            },
+            "output": {
+              "additionalProperties": false,
+              "properties": {
+                "binding": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agent_generation": {
+                      "maxLength": 32,
+                      "pattern": "^([0-9a-f]{32})?$",
+                      "type": "string"
+                    },
+                    "connection_id": {
+                      "maxLength": 32,
+                      "pattern": "^([0-9a-f]{32})?$",
+                      "type": "string"
+                    },
+                    "local_target_ref": {
+                      "maxLength": 32,
+                      "pattern": "^([0-9a-f]{32})?$",
+                      "type": "string"
+                    },
+                    "server_generation": {
+                      "maxLength": 32,
+                      "pattern": "^([0-9a-f]{32})?$",
+                      "type": "string"
+                    },
+                    "target_id": {
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                      "type": "string"
+                    },
+                    "target_ref": {
+                      "maxLength": 32,
+                      "pattern": "^([0-9a-f]{32})?$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "target_id",
+                    "target_ref",
+                    "connection_id",
+                    "local_target_ref",
+                    "server_generation",
+                    "agent_generation"
+                  ],
+                  "type": "object"
+                },
+                "cleanup_error": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ack": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "advanced": {
+                          "type": "boolean"
+                        },
+                        "cursor": {
+                          "maxLength": 192,
+                          "pattern": "^[!-~]{0,192}$",
+                          "type": "string"
+                        },
+                        "reclaimed_bytes": {
+                          "maximum": 9223372036854775807,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "cursor",
+                        "reclaimed_bytes",
+                        "advanced"
+                      ],
+                      "type": "object"
+                    },
+                    "code": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "field": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "message": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "recovery": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "reference": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "type": "object"
+                },
+                "expires_at": {
+                  "format": "date-time",
+                  "maxLength": 35,
+                  "pattern": "Z$",
+                  "type": "string"
+                },
+                "integrity": {
+                  "enum": [
+                    "",
+                    "pending",
+                    "verified",
+                    "failed",
+                    "unavailable"
+                  ],
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "ref": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "",
+                    "prepared",
+                    "queued",
+                    "blocked",
+                    "running",
+                    "receiving",
+                    "ready",
+                    "committing",
+                    "completed",
+                    "failed",
+                    "cancelled",
+                    "interrupted",
+                    "unknown",
+                    "expired"
+                  ],
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "streams": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "accepted_bytes": {
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "available_bytes": {
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "block": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "index": {
+                            "maximum": 4294967295,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "enum": [
+                              "",
+                              "text",
+                              "image",
+                              "binary"
+                            ],
+                            "maxLength": 4096,
+                            "type": "string"
+                          },
+                          "mime": {
+                            "maxLength": 4096,
+                            "type": "string"
+                          },
+                          "size_bytes": {
+                            "maximum": 9223372036854775807,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "size_known": {
+                            "type": "boolean"
+                          },
+                          "stream": {
+                            "enum": [
+                              "",
+                              "stdout",
+                              "stderr",
+                              "result"
+                            ],
+                            "maxLength": 4096,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "index",
+                          "kind",
+                          "stream",
+                          "mime",
+                          "size_known",
+                          "size_bytes"
+                        ],
+                        "type": "object"
+                      },
+                      "initial_cursor": {
+                        "maxLength": 192,
+                        "pattern": "^[!-~]{0,192}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "block",
+                      "accepted_bytes",
+                      "available_bytes",
+                      "initial_cursor"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 1000,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "ref",
+                "binding",
+                "state",
+                "integrity",
+                "streams"
+              ],
+              "type": "object"
+            },
+            "run_timeout_seconds": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "signal": {
+              "maximum": 2147483647,
+              "minimum": -2147483648,
+              "type": "integer"
+            },
+            "started_at": {
+              "format": "date-time",
+              "maxLength": 35,
+              "pattern": "Z$",
+              "type": "string"
+            },
+            "state": {
+              "enum": [
+                "",
+                "prepared",
+                "queued",
+                "blocked",
+                "running",
+                "receiving",
+                "ready",
+                "committing",
+                "completed",
+                "failed",
+                "cancelled",
+                "interrupted",
+                "unknown",
+                "expired"
+              ],
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "state_lost": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "connection_id",
+            "binding",
+            "state",
+            "blocked_reason",
+            "state_lost",
+            "created_at",
+            "output",
+            "run_timeout_seconds"
+          ],
+          "type": "object"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "limit": {
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "next_cursor": {
+        "maxLength": 192,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "items",
+      "next_cursor",
+      "limit"
+    ],
+    "type": "object"
+  },
+  "LocalTargetInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "binding": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "connection_id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "local_target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "server_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "target_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]{0,128}$",
+            "type": "string"
+          },
+          "target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "target_ref",
+          "connection_id",
+          "local_target_ref",
+          "server_generation",
+          "agent_generation"
+        ],
+        "type": "object"
+      },
+      "capabilities": {
+        "items": {
+          "maxLength": 4096,
+          "type": "string"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "ref": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "ref",
+      "binding",
+      "capabilities"
+    ],
+    "type": "object"
+  },
+  "OperationInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "absolute_deadline": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "binding": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "connection_id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "local_target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "server_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "target_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]{0,128}$",
+            "type": "string"
+          },
+          "target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "target_ref",
+          "connection_id",
+          "local_target_ref",
+          "server_generation",
+          "agent_generation"
+        ],
+        "type": "object"
+      },
+      "created_at": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "fault": {
+        "additionalProperties": false,
+        "properties": {
+          "ack": {
+            "additionalProperties": false,
+            "properties": {
+              "advanced": {
+                "type": "boolean"
+              },
+              "cursor": {
+                "maxLength": 192,
+                "pattern": "^[!-~]{0,192}$",
+                "type": "string"
+              },
+              "reclaimed_bytes": {
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cursor",
+              "reclaimed_bytes",
+              "advanced"
+            ],
+            "type": "object"
+          },
+          "code": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "field": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "recovery": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "id": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "result": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "additionalProperties": false,
+            "properties": {
+              "agent_generation": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "connection_id": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "local_target_ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "server_generation": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "target_id": {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                "type": "string"
+              },
+              "target_ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "target_id",
+              "target_ref",
+              "connection_id",
+              "local_target_ref",
+              "server_generation",
+              "agent_generation"
+            ],
+            "type": "object"
+          },
+          "cleanup_error": {
+            "additionalProperties": false,
+            "properties": {
+              "ack": {
+                "additionalProperties": false,
+                "properties": {
+                  "advanced": {
+                    "type": "boolean"
+                  },
+                  "cursor": {
+                    "maxLength": 192,
+                    "pattern": "^[!-~]{0,192}$",
+                    "type": "string"
+                  },
+                  "reclaimed_bytes": {
+                    "maximum": 9223372036854775807,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "cursor",
+                  "reclaimed_bytes",
+                  "advanced"
+                ],
+                "type": "object"
+              },
+              "code": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "field": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "message": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "recovery": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "reference": {
+                "maxLength": 4096,
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "maxLength": 35,
+            "pattern": "Z$",
+            "type": "string"
+          },
+          "integrity": {
+            "enum": [
+              "",
+              "pending",
+              "verified",
+              "failed",
+              "unavailable"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "",
+              "prepared",
+              "queued",
+              "blocked",
+              "running",
+              "receiving",
+              "ready",
+              "committing",
+              "completed",
+              "failed",
+              "cancelled",
+              "interrupted",
+              "unknown",
+              "expired"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "streams": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "accepted_bytes": {
+                  "maximum": 9223372036854775807,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "available_bytes": {
+                  "maximum": 9223372036854775807,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "block": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "index": {
+                      "maximum": 4294967295,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "kind": {
+                      "enum": [
+                        "",
+                        "text",
+                        "image",
+                        "binary"
+                      ],
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "mime": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "size_bytes": {
+                      "maximum": 9223372036854775807,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "size_known": {
+                      "type": "boolean"
+                    },
+                    "stream": {
+                      "enum": [
+                        "",
+                        "stdout",
+                        "stderr",
+                        "result"
+                      ],
+                      "maxLength": 4096,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "kind",
+                    "stream",
+                    "mime",
+                    "size_known",
+                    "size_bytes"
+                  ],
+                  "type": "object"
+                },
+                "initial_cursor": {
+                  "maxLength": 192,
+                  "pattern": "^[!-~]{0,192}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "block",
+                "accepted_bytes",
+                "available_bytes",
+                "initial_cursor"
+              ],
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "ref",
+          "binding",
+          "state",
+          "integrity",
+          "streams"
+        ],
+        "type": "object"
+      },
+      "run_deadline": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "state": {
+        "enum": [
+          "",
+          "prepared",
+          "queued",
+          "blocked",
+          "running",
+          "receiving",
+          "ready",
+          "committing",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted",
+          "unknown",
+          "expired"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "task_id": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "binding",
+      "state",
+      "task_id",
+      "result",
+      "created_at",
+      "absolute_deadline"
+    ],
+    "type": "object"
+  },
+  "OperationPage": {
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "absolute_deadline": {
+              "format": "date-time",
+              "maxLength": 35,
+              "pattern": "Z$",
+              "type": "string"
+            },
+            "binding": {
+              "additionalProperties": false,
+              "properties": {
+                "agent_generation": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "connection_id": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "local_target_ref": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "server_generation": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "target_id": {
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                  "type": "string"
+                },
+                "target_ref": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target_id",
+                "target_ref",
+                "connection_id",
+                "local_target_ref",
+                "server_generation",
+                "agent_generation"
+              ],
+              "type": "object"
+            },
+            "created_at": {
+              "format": "date-time",
+              "maxLength": 35,
+              "pattern": "Z$",
+              "type": "string"
+            },
+            "fault": {
+              "additionalProperties": false,
+              "properties": {
+                "ack": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "advanced": {
+                      "type": "boolean"
+                    },
+                    "cursor": {
+                      "maxLength": 192,
+                      "pattern": "^[!-~]{0,192}$",
+                      "type": "string"
+                    },
+                    "reclaimed_bytes": {
+                      "maximum": 9223372036854775807,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "cursor",
+                    "reclaimed_bytes",
+                    "advanced"
+                  ],
+                  "type": "object"
+                },
+                "code": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "field": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "message": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "recovery": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "reference": {
+                  "maxLength": 4096,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "type": "object"
+            },
+            "id": {
+              "maxLength": 32,
+              "pattern": "^([0-9a-f]{32})?$",
+              "type": "string"
+            },
+            "result": {
+              "additionalProperties": false,
+              "properties": {
+                "binding": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agent_generation": {
+                      "maxLength": 32,
+                      "pattern": "^([0-9a-f]{32})?$",
+                      "type": "string"
+                    },
+                    "connection_id": {
+                      "maxLength": 32,
+                      "pattern": "^([0-9a-f]{32})?$",
+                      "type": "string"
+                    },
+                    "local_target_ref": {
+                      "maxLength": 32,
+                      "pattern": "^([0-9a-f]{32})?$",
+                      "type": "string"
+                    },
+                    "server_generation": {
+                      "maxLength": 32,
+                      "pattern": "^([0-9a-f]{32})?$",
+                      "type": "string"
+                    },
+                    "target_id": {
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                      "type": "string"
+                    },
+                    "target_ref": {
+                      "maxLength": 32,
+                      "pattern": "^([0-9a-f]{32})?$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "target_id",
+                    "target_ref",
+                    "connection_id",
+                    "local_target_ref",
+                    "server_generation",
+                    "agent_generation"
+                  ],
+                  "type": "object"
+                },
+                "cleanup_error": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ack": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "advanced": {
+                          "type": "boolean"
+                        },
+                        "cursor": {
+                          "maxLength": 192,
+                          "pattern": "^[!-~]{0,192}$",
+                          "type": "string"
+                        },
+                        "reclaimed_bytes": {
+                          "maximum": 9223372036854775807,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "cursor",
+                        "reclaimed_bytes",
+                        "advanced"
+                      ],
+                      "type": "object"
+                    },
+                    "code": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "field": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "message": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "recovery": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "reference": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "type": "object"
+                },
+                "expires_at": {
+                  "format": "date-time",
+                  "maxLength": 35,
+                  "pattern": "Z$",
+                  "type": "string"
+                },
+                "integrity": {
+                  "enum": [
+                    "",
+                    "pending",
+                    "verified",
+                    "failed",
+                    "unavailable"
+                  ],
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "ref": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "",
+                    "prepared",
+                    "queued",
+                    "blocked",
+                    "running",
+                    "receiving",
+                    "ready",
+                    "committing",
+                    "completed",
+                    "failed",
+                    "cancelled",
+                    "interrupted",
+                    "unknown",
+                    "expired"
+                  ],
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "streams": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "accepted_bytes": {
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "available_bytes": {
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "block": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "index": {
+                            "maximum": 4294967295,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "enum": [
+                              "",
+                              "text",
+                              "image",
+                              "binary"
+                            ],
+                            "maxLength": 4096,
+                            "type": "string"
+                          },
+                          "mime": {
+                            "maxLength": 4096,
+                            "type": "string"
+                          },
+                          "size_bytes": {
+                            "maximum": 9223372036854775807,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "size_known": {
+                            "type": "boolean"
+                          },
+                          "stream": {
+                            "enum": [
+                              "",
+                              "stdout",
+                              "stderr",
+                              "result"
+                            ],
+                            "maxLength": 4096,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "index",
+                          "kind",
+                          "stream",
+                          "mime",
+                          "size_known",
+                          "size_bytes"
+                        ],
+                        "type": "object"
+                      },
+                      "initial_cursor": {
+                        "maxLength": 192,
+                        "pattern": "^[!-~]{0,192}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "block",
+                      "accepted_bytes",
+                      "available_bytes",
+                      "initial_cursor"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 1000,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "ref",
+                "binding",
+                "state",
+                "integrity",
+                "streams"
+              ],
+              "type": "object"
+            },
+            "run_deadline": {
+              "format": "date-time",
+              "maxLength": 35,
+              "pattern": "Z$",
+              "type": "string"
+            },
+            "state": {
+              "enum": [
+                "",
+                "prepared",
+                "queued",
+                "blocked",
+                "running",
+                "receiving",
+                "ready",
+                "committing",
+                "completed",
+                "failed",
+                "cancelled",
+                "interrupted",
+                "unknown",
+                "expired"
+              ],
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "task_id": {
+              "maxLength": 32,
+              "pattern": "^([0-9a-f]{32})?$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "binding",
+            "state",
+            "task_id",
+            "result",
+            "created_at",
+            "absolute_deadline"
+          ],
+          "type": "object"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "limit": {
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "next_cursor": {
+        "maxLength": 192,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "items",
+      "next_cursor",
+      "limit"
+    ],
+    "type": "object"
+  },
+  "Page": {
+    "additionalProperties": false,
+    "properties": {
+      "ack": {
+        "additionalProperties": false,
+        "properties": {
+          "advanced": {
+            "type": "boolean"
+          },
+          "cursor": {
+            "maxLength": 192,
+            "pattern": "^[!-~]{0,192}$",
+            "type": "string"
+          },
+          "reclaimed_bytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cursor",
+          "reclaimed_bytes",
+          "advanced"
+        ],
+        "type": "object"
+      },
+      "block": {
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "",
+              "text",
+              "image",
+              "binary"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "mime": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "size_bytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "size_known": {
+            "type": "boolean"
+          },
+          "stream": {
+            "enum": [
+              "",
+              "stdout",
+              "stderr",
+              "result"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "kind",
+          "stream",
+          "mime",
+          "size_known",
+          "size_bytes"
+        ],
+        "type": "object"
+      },
+      "cursor": {
+        "maxLength": 192,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "data": {
+        "contentEncoding": "base64",
+        "maxLength": 349528,
+        "type": "string"
+      },
+      "decoded_bytes": {
+        "maximum": 262144,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "encoding": {
+        "const": "base64",
+        "type": "string"
+      },
+      "eof": {
+        "type": "boolean"
+      },
+      "integrity": {
+        "enum": [
+          "",
+          "pending",
+          "verified",
+          "failed",
+          "unavailable"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "next_cursor": {
+        "maxLength": 192,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "offset": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "page_bytes": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "ref": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "ref",
+      "cursor",
+      "page_bytes",
+      "data",
+      "offset",
+      "block",
+      "next_cursor",
+      "eof",
+      "integrity",
+      "ack",
+      "decoded_bytes",
+      "encoding"
+    ],
+    "type": "object"
+  },
+  "PageAck": {
+    "additionalProperties": false,
+    "properties": {
+      "advanced": {
+        "type": "boolean"
+      },
+      "cursor": {
+        "maxLength": 192,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      },
+      "reclaimed_bytes": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "cursor",
+      "reclaimed_bytes",
+      "advanced"
+    ],
+    "type": "object"
+  },
+  "PublicBinding": {
+    "additionalProperties": false,
+    "properties": {
+      "agent_generation": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "connection_id": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "local_target_ref": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "server_generation": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "target_id": {
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9_-]{0,128}$",
+        "type": "string"
+      },
+      "target_ref": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "target_id",
+      "target_ref",
+      "connection_id",
+      "local_target_ref",
+      "server_generation",
+      "agent_generation"
+    ],
+    "type": "object"
+  },
+  "RDPReply": {
+    "additionalProperties": false,
+    "oneOf": [
+      {
+        "required": [
+          "inline"
+        ]
+      },
+      {
+        "required": [
+          "operation"
+        ]
+      }
+    ],
+    "properties": {
+      "inline": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "data": {
+              "contentEncoding": "base64",
+              "maxLength": 1398104,
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "",
+                "text",
+                "image",
+                "binary"
+              ],
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "mime": {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 32768,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "mime"
+          ],
+          "type": "object"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "operation": {
+        "additionalProperties": false,
+        "properties": {
+          "absolute_deadline": {
+            "format": "date-time",
+            "maxLength": 35,
+            "pattern": "Z$",
+            "type": "string"
+          },
+          "binding": {
+            "additionalProperties": false,
+            "properties": {
+              "agent_generation": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "connection_id": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "local_target_ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "server_generation": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "target_id": {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                "type": "string"
+              },
+              "target_ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "target_id",
+              "target_ref",
+              "connection_id",
+              "local_target_ref",
+              "server_generation",
+              "agent_generation"
+            ],
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "maxLength": 35,
+            "pattern": "Z$",
+            "type": "string"
+          },
+          "fault": {
+            "additionalProperties": false,
+            "properties": {
+              "ack": {
+                "additionalProperties": false,
+                "properties": {
+                  "advanced": {
+                    "type": "boolean"
+                  },
+                  "cursor": {
+                    "maxLength": 192,
+                    "pattern": "^[!-~]{0,192}$",
+                    "type": "string"
+                  },
+                  "reclaimed_bytes": {
+                    "maximum": 9223372036854775807,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "cursor",
+                  "reclaimed_bytes",
+                  "advanced"
+                ],
+                "type": "object"
+              },
+              "code": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "field": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "message": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "recovery": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "reference": {
+                "maxLength": 4096,
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "result": {
+            "additionalProperties": false,
+            "properties": {
+              "binding": {
+                "additionalProperties": false,
+                "properties": {
+                  "agent_generation": {
+                    "maxLength": 32,
+                    "pattern": "^([0-9a-f]{32})?$",
+                    "type": "string"
+                  },
+                  "connection_id": {
+                    "maxLength": 32,
+                    "pattern": "^([0-9a-f]{32})?$",
+                    "type": "string"
+                  },
+                  "local_target_ref": {
+                    "maxLength": 32,
+                    "pattern": "^([0-9a-f]{32})?$",
+                    "type": "string"
+                  },
+                  "server_generation": {
+                    "maxLength": 32,
+                    "pattern": "^([0-9a-f]{32})?$",
+                    "type": "string"
+                  },
+                  "target_id": {
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                    "type": "string"
+                  },
+                  "target_ref": {
+                    "maxLength": 32,
+                    "pattern": "^([0-9a-f]{32})?$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "target_id",
+                  "target_ref",
+                  "connection_id",
+                  "local_target_ref",
+                  "server_generation",
+                  "agent_generation"
+                ],
+                "type": "object"
+              },
+              "cleanup_error": {
+                "additionalProperties": false,
+                "properties": {
+                  "ack": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "advanced": {
+                        "type": "boolean"
+                      },
+                      "cursor": {
+                        "maxLength": 192,
+                        "pattern": "^[!-~]{0,192}$",
+                        "type": "string"
+                      },
+                      "reclaimed_bytes": {
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "cursor",
+                      "reclaimed_bytes",
+                      "advanced"
+                    ],
+                    "type": "object"
+                  },
+                  "code": {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  "field": {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  "message": {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  "recovery": {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  "reference": {
+                    "maxLength": 4096,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "type": "object"
+              },
+              "expires_at": {
+                "format": "date-time",
+                "maxLength": 35,
+                "pattern": "Z$",
+                "type": "string"
+              },
+              "integrity": {
+                "enum": [
+                  "",
+                  "pending",
+                  "verified",
+                  "failed",
+                  "unavailable"
+                ],
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "",
+                  "prepared",
+                  "queued",
+                  "blocked",
+                  "running",
+                  "receiving",
+                  "ready",
+                  "committing",
+                  "completed",
+                  "failed",
+                  "cancelled",
+                  "interrupted",
+                  "unknown",
+                  "expired"
+                ],
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "streams": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accepted_bytes": {
+                      "maximum": 9223372036854775807,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "available_bytes": {
+                      "maximum": 9223372036854775807,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "block": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "index": {
+                          "maximum": 4294967295,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "enum": [
+                            "",
+                            "text",
+                            "image",
+                            "binary"
+                          ],
+                          "maxLength": 4096,
+                          "type": "string"
+                        },
+                        "mime": {
+                          "maxLength": 4096,
+                          "type": "string"
+                        },
+                        "size_bytes": {
+                          "maximum": 9223372036854775807,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "size_known": {
+                          "type": "boolean"
+                        },
+                        "stream": {
+                          "enum": [
+                            "",
+                            "stdout",
+                            "stderr",
+                            "result"
+                          ],
+                          "maxLength": 4096,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "index",
+                        "kind",
+                        "stream",
+                        "mime",
+                        "size_known",
+                        "size_bytes"
+                      ],
+                      "type": "object"
+                    },
+                    "initial_cursor": {
+                      "maxLength": 192,
+                      "pattern": "^[!-~]{0,192}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "block",
+                    "accepted_bytes",
+                    "available_bytes",
+                    "initial_cursor"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 1000,
+                "type": "array"
+              }
+            },
+            "required": [
+              "ref",
+              "binding",
+              "state",
+              "integrity",
+              "streams"
+            ],
+            "type": "object"
+          },
+          "run_deadline": {
+            "format": "date-time",
+            "maxLength": 35,
+            "pattern": "Z$",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "",
+              "prepared",
+              "queued",
+              "blocked",
+              "running",
+              "receiving",
+              "ready",
+              "committing",
+              "completed",
+              "failed",
+              "cancelled",
+              "interrupted",
+              "unknown",
+              "expired"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "task_id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "binding",
+          "state",
+          "task_id",
+          "result",
+          "created_at",
+          "absolute_deadline"
+        ],
+        "type": "object"
+      },
+      "task": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "additionalProperties": false,
+            "properties": {
+              "agent_generation": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "connection_id": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "local_target_ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "server_generation": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              },
+              "target_id": {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                "type": "string"
+              },
+              "target_ref": {
+                "maxLength": 32,
+                "pattern": "^([0-9a-f]{32})?$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "target_id",
+              "target_ref",
+              "connection_id",
+              "local_target_ref",
+              "server_generation",
+              "agent_generation"
+            ],
+            "type": "object"
+          },
+          "category": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "completed_at": {
+            "format": "date-time",
+            "maxLength": 35,
+            "pattern": "Z$",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "maxLength": 35,
+            "pattern": "Z$",
+            "type": "string"
+          },
+          "fault": {
+            "additionalProperties": false,
+            "properties": {
+              "ack": {
+                "additionalProperties": false,
+                "properties": {
+                  "advanced": {
+                    "type": "boolean"
+                  },
+                  "cursor": {
+                    "maxLength": 192,
+                    "pattern": "^[!-~]{0,192}$",
+                    "type": "string"
+                  },
+                  "reclaimed_bytes": {
+                    "maximum": 9223372036854775807,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "cursor",
+                  "reclaimed_bytes",
+                  "advanced"
+                ],
+                "type": "object"
+              },
+              "code": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "field": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "message": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "recovery": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "reference": {
+                "maxLength": 4096,
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "integrity": {
+            "enum": [
+              "",
+              "pending",
+              "verified",
+              "failed",
+              "unavailable"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "operation_id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "result_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "maxLength": 35,
+            "pattern": "Z$",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "",
+              "prepared",
+              "queued",
+              "blocked",
+              "running",
+              "receiving",
+              "ready",
+              "committing",
+              "completed",
+              "failed",
+              "cancelled",
+              "interrupted",
+              "unknown",
+              "expired"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "tool": {
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "binding",
+          "operation_id",
+          "result_ref",
+          "tool",
+          "category",
+          "state",
+          "integrity",
+          "created_at"
+        ],
+        "type": "object"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "ResultInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "binding": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "connection_id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "local_target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "server_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "target_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]{0,128}$",
+            "type": "string"
+          },
+          "target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "target_ref",
+          "connection_id",
+          "local_target_ref",
+          "server_generation",
+          "agent_generation"
+        ],
+        "type": "object"
+      },
+      "cleanup_error": {
+        "additionalProperties": false,
+        "properties": {
+          "ack": {
+            "additionalProperties": false,
+            "properties": {
+              "advanced": {
+                "type": "boolean"
+              },
+              "cursor": {
+                "maxLength": 192,
+                "pattern": "^[!-~]{0,192}$",
+                "type": "string"
+              },
+              "reclaimed_bytes": {
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cursor",
+              "reclaimed_bytes",
+              "advanced"
+            ],
+            "type": "object"
+          },
+          "code": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "field": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "recovery": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "expires_at": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "integrity": {
+        "enum": [
+          "",
+          "pending",
+          "verified",
+          "failed",
+          "unavailable"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "ref": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "state": {
+        "enum": [
+          "",
+          "prepared",
+          "queued",
+          "blocked",
+          "running",
+          "receiving",
+          "ready",
+          "committing",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted",
+          "unknown",
+          "expired"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "streams": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "accepted_bytes": {
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "available_bytes": {
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "block": {
+              "additionalProperties": false,
+              "properties": {
+                "index": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "kind": {
+                  "enum": [
+                    "",
+                    "text",
+                    "image",
+                    "binary"
+                  ],
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "mime": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "size_bytes": {
+                  "maximum": 9223372036854775807,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "size_known": {
+                  "type": "boolean"
+                },
+                "stream": {
+                  "enum": [
+                    "",
+                    "stdout",
+                    "stderr",
+                    "result"
+                  ],
+                  "maxLength": 4096,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "kind",
+                "stream",
+                "mime",
+                "size_known",
+                "size_bytes"
+              ],
+              "type": "object"
+            },
+            "initial_cursor": {
+              "maxLength": 192,
+              "pattern": "^[!-~]{0,192}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "block",
+            "accepted_bytes",
+            "available_bytes",
+            "initial_cursor"
+          ],
+          "type": "object"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      }
+    },
+    "required": [
+      "ref",
+      "binding",
+      "state",
+      "integrity",
+      "streams"
+    ],
+    "type": "object"
+  },
+  "ResumeReceipt": {
+    "additionalProperties": false,
+    "properties": {
+      "connection_id": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "job_ids": {
+        "items": {
+          "maxLength": 32,
+          "pattern": "^([0-9a-f]{32})?$",
+          "type": "string"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "state": {
+        "enum": [
+          "",
+          "prepared",
+          "queued",
+          "blocked",
+          "running",
+          "receiving",
+          "ready",
+          "committing",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted",
+          "unknown",
+          "expired"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      }
+    },
+    "required": [
+      "connection_id",
+      "job_ids",
+      "state"
+    ],
+    "type": "object"
+  },
+  "StreamInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "accepted_bytes": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "available_bytes": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "block": {
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "",
+              "text",
+              "image",
+              "binary"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "mime": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "size_bytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "size_known": {
+            "type": "boolean"
+          },
+          "stream": {
+            "enum": [
+              "",
+              "stdout",
+              "stderr",
+              "result"
+            ],
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "kind",
+          "stream",
+          "mime",
+          "size_known",
+          "size_bytes"
+        ],
+        "type": "object"
+      },
+      "initial_cursor": {
+        "maxLength": 192,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "block",
+      "accepted_bytes",
+      "available_bytes",
+      "initial_cursor"
+    ],
+    "type": "object"
+  },
+  "TargetInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "capabilities": {
+        "items": {
+          "maxLength": 4096,
+          "type": "string"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "id": {
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9_-]{0,128}$",
+        "type": "string"
+      },
+      "label": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "mode": {
+        "enum": [
+          "remote",
+          "local"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "protocol": {
+        "enum": [
+          "ssh",
+          "rdp"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "label",
+      "protocol",
+      "mode",
+      "capabilities"
+    ],
+    "type": "object"
+  },
+  "TargetPage": {
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "capabilities": {
+              "items": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "maxItems": 1000,
+              "type": "array"
+            },
+            "id": {
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{0,128}$",
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "mode": {
+              "enum": [
+                "remote",
+                "local"
+              ],
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "protocol": {
+              "enum": [
+                "ssh",
+                "rdp"
+              ],
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "protocol",
+            "mode",
+            "capabilities"
+          ],
+          "type": "object"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "limit": {
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "next_cursor": {
+        "maxLength": 192,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "items",
+      "next_cursor",
+      "limit"
+    ],
+    "type": "object"
+  },
+  "TaskInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "binding": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "connection_id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "local_target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "server_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "target_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]{0,128}$",
+            "type": "string"
+          },
+          "target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "target_ref",
+          "connection_id",
+          "local_target_ref",
+          "server_generation",
+          "agent_generation"
+        ],
+        "type": "object"
+      },
+      "category": {
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "completed_at": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "created_at": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "fault": {
+        "additionalProperties": false,
+        "properties": {
+          "ack": {
+            "additionalProperties": false,
+            "properties": {
+              "advanced": {
+                "type": "boolean"
+              },
+              "cursor": {
+                "maxLength": 192,
+                "pattern": "^[!-~]{0,192}$",
+                "type": "string"
+              },
+              "reclaimed_bytes": {
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cursor",
+              "reclaimed_bytes",
+              "advanced"
+            ],
+            "type": "object"
+          },
+          "code": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "field": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "recovery": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "id": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "integrity": {
+        "enum": [
+          "",
+          "pending",
+          "verified",
+          "failed",
+          "unavailable"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "operation_id": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "result_ref": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "started_at": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "state": {
+        "enum": [
+          "",
+          "prepared",
+          "queued",
+          "blocked",
+          "running",
+          "receiving",
+          "ready",
+          "committing",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted",
+          "unknown",
+          "expired"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "tool": {
+        "maxLength": 4096,
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "binding",
+      "operation_id",
+      "result_ref",
+      "tool",
+      "category",
+      "state",
+      "integrity",
+      "created_at"
+    ],
+    "type": "object"
+  },
+  "TaskPage": {
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "binding": {
+              "additionalProperties": false,
+              "properties": {
+                "agent_generation": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "connection_id": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "local_target_ref": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "server_generation": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                },
+                "target_id": {
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9_-]{0,128}$",
+                  "type": "string"
+                },
+                "target_ref": {
+                  "maxLength": 32,
+                  "pattern": "^([0-9a-f]{32})?$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target_id",
+                "target_ref",
+                "connection_id",
+                "local_target_ref",
+                "server_generation",
+                "agent_generation"
+              ],
+              "type": "object"
+            },
+            "category": {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "completed_at": {
+              "format": "date-time",
+              "maxLength": 35,
+              "pattern": "Z$",
+              "type": "string"
+            },
+            "created_at": {
+              "format": "date-time",
+              "maxLength": 35,
+              "pattern": "Z$",
+              "type": "string"
+            },
+            "fault": {
+              "additionalProperties": false,
+              "properties": {
+                "ack": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "advanced": {
+                      "type": "boolean"
+                    },
+                    "cursor": {
+                      "maxLength": 192,
+                      "pattern": "^[!-~]{0,192}$",
+                      "type": "string"
+                    },
+                    "reclaimed_bytes": {
+                      "maximum": 9223372036854775807,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "cursor",
+                    "reclaimed_bytes",
+                    "advanced"
+                  ],
+                  "type": "object"
+                },
+                "code": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "field": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "message": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "recovery": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "reference": {
+                  "maxLength": 4096,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "type": "object"
+            },
+            "id": {
+              "maxLength": 32,
+              "pattern": "^([0-9a-f]{32})?$",
+              "type": "string"
+            },
+            "integrity": {
+              "enum": [
+                "",
+                "pending",
+                "verified",
+                "failed",
+                "unavailable"
+              ],
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "operation_id": {
+              "maxLength": 32,
+              "pattern": "^([0-9a-f]{32})?$",
+              "type": "string"
+            },
+            "result_ref": {
+              "maxLength": 32,
+              "pattern": "^([0-9a-f]{32})?$",
+              "type": "string"
+            },
+            "started_at": {
+              "format": "date-time",
+              "maxLength": 35,
+              "pattern": "Z$",
+              "type": "string"
+            },
+            "state": {
+              "enum": [
+                "",
+                "prepared",
+                "queued",
+                "blocked",
+                "running",
+                "receiving",
+                "ready",
+                "committing",
+                "completed",
+                "failed",
+                "cancelled",
+                "interrupted",
+                "unknown",
+                "expired"
+              ],
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "tool": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "binding",
+            "operation_id",
+            "result_ref",
+            "tool",
+            "category",
+            "state",
+            "integrity",
+            "created_at"
+          ],
+          "type": "object"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "limit": {
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "next_cursor": {
+        "maxLength": 192,
+        "pattern": "^[!-~]{0,192}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "items",
+      "next_cursor",
+      "limit"
+    ],
+    "type": "object"
+  },
+  "UploadInfo": {
+    "additionalProperties": false,
+    "properties": {
+      "accepted_bytes": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "binding": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "connection_id": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "local_target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "server_generation": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          },
+          "target_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]{0,128}$",
+            "type": "string"
+          },
+          "target_ref": {
+            "maxLength": 32,
+            "pattern": "^([0-9a-f]{32})?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "target_ref",
+          "connection_id",
+          "local_target_ref",
+          "server_generation",
+          "agent_generation"
+        ],
+        "type": "object"
+      },
+      "chunk_bytes": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "expires_at": {
+        "format": "date-time",
+        "maxLength": 35,
+        "pattern": "Z$",
+        "type": "string"
+      },
+      "fault": {
+        "additionalProperties": false,
+        "properties": {
+          "ack": {
+            "additionalProperties": false,
+            "properties": {
+              "advanced": {
+                "type": "boolean"
+              },
+              "cursor": {
+                "maxLength": 192,
+                "pattern": "^[!-~]{0,192}$",
+                "type": "string"
+              },
+              "reclaimed_bytes": {
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cursor",
+              "reclaimed_bytes",
+              "advanced"
+            ],
+            "type": "object"
+          },
+          "code": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "field": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "recovery": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "id": {
+        "maxLength": 32,
+        "pattern": "^([0-9a-f]{32})?$",
+        "type": "string"
+      },
+      "next_offset": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "outcome": {
+        "enum": [
+          "",
+          "not_attempted",
+          "committed",
+          "failed",
+          "unknown"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "purpose": {
+        "enum": [
+          "",
+          "ssh_command",
+          "rdp_file"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      },
+      "size_bytes": {
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "state": {
+        "enum": [
+          "",
+          "prepared",
+          "queued",
+          "blocked",
+          "running",
+          "receiving",
+          "ready",
+          "committing",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted",
+          "unknown",
+          "expired"
+        ],
+        "maxLength": 4096,
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "binding",
+      "purpose",
+      "size_bytes",
+      "accepted_bytes",
+      "next_offset",
+      "chunk_bytes",
+      "state",
+      "outcome",
+      "expires_at"
+    ],
+    "type": "object"
+  }
+}

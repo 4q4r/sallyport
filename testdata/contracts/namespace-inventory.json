@@ -1,0 +1,157 @@
+{
+  "preserved_rdp": 45,
+  "additional": 30,
+  "total": 75,
+  "tools": [
+    {
+      "name": "targets_list",
+      "selector": "cursor?, limit?",
+      "facade": "Targets.Targets"
+    },
+    {
+      "name": "ssh_connect",
+      "selector": "target_id XOR raw host/username/credential_ref with optional port",
+      "facade": "SSH.Connect"
+    },
+    {
+      "name": "ssh_reconnect",
+      "selector": "connection_id",
+      "facade": "SSH.Reconnect"
+    },
+    {
+      "name": "ssh_close",
+      "selector": "connection_id",
+      "facade": "SSH.CloseConnection"
+    },
+    {
+      "name": "ssh_connections",
+      "selector": "cursor?, limit?",
+      "facade": "SSH.Connections"
+    },
+    {
+      "name": "ssh_execute",
+      "selector": "connection_id, command XOR upload_id, four retained shell/PTY fields, timeout_seconds?",
+      "facade": "SSH.Execute"
+    },
+    {
+      "name": "ssh_job_status",
+      "selector": "job_id",
+      "facade": "SSH.JobStatus"
+    },
+    {
+      "name": "ssh_jobs",
+      "selector": "connection_id, cursor?, limit?",
+      "facade": "SSH.Jobs"
+    },
+    {
+      "name": "ssh_job_cancel",
+      "selector": "job_id",
+      "facade": "SSH.CancelJob"
+    },
+    {
+      "name": "ssh_jobs_resume",
+      "selector": "connection_id, ordered nonempty unique job_ids",
+      "facade": "SSH.Resume"
+    },
+    {
+      "name": "ssh_upload_begin",
+      "selector": "connection_id, size_bytes, sha256",
+      "facade": "CommandUploads.BeginCommandUpload"
+    },
+    {
+      "name": "ssh_upload_chunk",
+      "selector": "upload_id, offset, data_base64",
+      "facade": "CommandUploads.CommandUploadChunk"
+    },
+    {
+      "name": "ssh_upload_commit",
+      "selector": "upload_id",
+      "facade": "CommandUploads.CommitCommandUpload"
+    },
+    {
+      "name": "ssh_upload_abort",
+      "selector": "upload_id",
+      "facade": "CommandUploads.AbortCommandUpload"
+    },
+    {
+      "name": "ssh_upload_status",
+      "selector": "upload_id",
+      "facade": "CommandUploads.CommandUploadStatus"
+    },
+    {
+      "name": "ssh_output_read",
+      "selector": "job_id, stream, cursor, page_bytes?",
+      "facade": "SSH.JobStatus binding then Results.Read"
+    },
+    {
+      "name": "rdp_connect",
+      "selector": "target_id",
+      "facade": "RDP.Connect"
+    },
+    {
+      "name": "rdp_close",
+      "selector": "connection_id",
+      "facade": "RDP.CloseConnection"
+    },
+    {
+      "name": "rdp_connections",
+      "selector": "cursor?, limit?",
+      "facade": "RDP.Connections"
+    },
+    {
+      "name": "rdp_local_target_open",
+      "selector": "target_id",
+      "facade": "RDP.OpenLocalTarget"
+    },
+    {
+      "name": "rdp_operation_status",
+      "selector": "operation_id",
+      "facade": "RDP.OperationStatus"
+    },
+    {
+      "name": "rdp_operation_list",
+      "selector": "cursor?, limit?",
+      "facade": "RDP.Operations"
+    },
+    {
+      "name": "rdp_operation_cancel",
+      "selector": "operation_id",
+      "facade": "RDP.CancelOperation"
+    },
+    {
+      "name": "rdp_output_read",
+      "selector": "result_ref, cursor, page_bytes?",
+      "facade": "Results.Read"
+    },
+    {
+      "name": "rdp_output_status",
+      "selector": "result_ref",
+      "facade": "Results.Status"
+    },
+    {
+      "name": "rdp_upload_begin",
+      "selector": "connection_id XOR local_target_ref, path, size_bytes, sha256",
+      "facade": "RDP.BeginUpload"
+    },
+    {
+      "name": "rdp_upload_chunk",
+      "selector": "upload_id, offset, data_base64",
+      "facade": "RDP.UploadChunk"
+    },
+    {
+      "name": "rdp_upload_commit",
+      "selector": "upload_id",
+      "facade": "RDP.CommitUpload"
+    },
+    {
+      "name": "rdp_upload_abort",
+      "selector": "upload_id",
+      "facade": "RDP.AbortUpload"
+    },
+    {
+      "name": "rdp_upload_status",
+      "selector": "upload_id",
+      "facade": "RDP.UploadStatus"
+    }
+  ]
+}

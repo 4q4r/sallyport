@@ -1,0 +1,442 @@
+package toolargs
+
+import (
+	"bytes"
+	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/printer"
+	"go/token"
+	"os"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+
+	"remote-any-mcp/internal/contract"
+)
+
+func contractToolName(s string) contract.ToolName { return contract.ToolName(s) }
+
+func TestSourceInventoryAndNamespace(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/contracts/source-inventory.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var inventory struct {
+		CapabilityCount     int `json:"capability_count"`
+		PropertyOccurrences int `json:"property_occurrences"`
+		Capabilities        []struct {
+			Source string `json:"source_capability"`
+			Name   string `json:"name"`
+			Type   string `json:"argument_type"`
+			Fields []struct {
+				Source string `json:"source_field"`
+				New    string `json:"new_field"`
+				Status string `json:"status"`
+			} `json:"fields"`
+		} `json:"capabilities"`
+	}
+	if err := json.Unmarshal(data, &inventory); err != nil {
+		t.Fatal(err)
+	}
+	specs := specifications(testLimits())
+	if len(specs) != 75 || inventory.CapabilityCount != 45 || len(inventory.Capabilities) != 45 || inventory.PropertyOccurrences != 110 {
+		t.Fatal("inventory count drift")
+	}
+	count := 0
+	seen := map[string]bool{}
+	for _, item := range inventory.Capabilities {
+		t.Run(item.Source, func(t *testing.T) {
+			spec, ok := specs[contractToolName(item.Name)]
+			if !ok || spec.source != item.Source || reflect.TypeOf(spec.args).Name() != item.Type {
+				t.Fatal("source/type mapping drift")
+			}
+			if seen[item.Name] {
+				t.Fatal("duplicate capability")
+			}
+			seen[item.Name] = true
+			for _, field := range item.Fields {
+				if _, ok := spec.fields[field.New]; !ok {
+					t.Errorf("lost source field %s", field.Source)
+				}
+				if field.Source == "timeout" {
+					want := "timeout_seconds"
+					if item.Source == "PortCheck" {
+						want = "connect_timeout_seconds"
+					}
+					if field.New != want || field.Status != "renamed" {
+						t.Error("timeout migration drift")
+					}
+				}
+			}
+		})
+		count += len(item.Fields)
+	}
+	if count != 110 {
+		t.Fatal("source property occurrence drift")
+	}
+	data, err = os.ReadFile("../../testdata/contracts/namespace-inventory.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var extra struct {
+		Tools []struct {
+			Name string `json:"name"`
+		} `json:"tools"`
+	}
+	if err = json.Unmarshal(data, &extra); err != nil {
+		t.Fatal(err)
+	}
+	if len(extra.Tools) != 30 {
+		t.Fatal("additional namespace drift")
+	}
+	for _, item := range extra.Tools {
+		if _, ok := specs[contractToolName(item.Name)]; !ok || seen[item.Name] {
+			t.Errorf("invalid additional name %s", item.Name)
+		}
+		seen[item.Name] = true
+	}
+	if len(seen) != 75 {
+		t.Fatal("final namespace incomplete")
+	}
+}
+
+func TestSSHOptionInventory(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/contracts/ssh-option-inventory.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var inventory struct {
+		Retained map[string]any `json:"retained_options"`
+		Removed  []string       `json:"removed_truncation"`
+	}
+	if err = json.Unmarshal(data, &inventory); err != nil {
+		t.Fatal(err)
+	}
+	if len(inventory.Retained) != 4 {
+		t.Fatal("ssh option inventory incomplete")
+	}
+	spec := specifications(testLimits())["ssh_execute"]
+	for name := range inventory.Retained {
+		if _, ok := spec.fields[name]; !ok {
+			t.Fatalf("lost shell/pty option %s", name)
+		}
+	}
+	for _, name := range inventory.Removed {
+		if _, ok := spec.fields[name]; ok {
+			t.Fatalf("truncation knob reintroduced: %s", name)
+		}
+	}
+}
+
+func TestDocumentedRDPDefaults(t *testing.T) {
+	defaults := map[string]map[string]any{
+		"rdp_snapshot": {"use_vision": true, "quality": json.Number("75"), "max_width": json.Number("0"), "monitor": json.Number("0"), "left": json.Number("0"), "top": json.Number("0"), "right": json.Number("0"), "bottom": json.Number("0")},
+		"rdp_type":     {"x": json.Number("0"), "y": json.Number("0"), "clear": false, "press_enter": false},
+		"rdp_scroll":   {"x": json.Number("0"), "y": json.Number("0"), "horizontal": false},
+		"rdp_move":     {"drag": false, "start_x": json.Number("0"), "start_y": json.Number("0"), "duration": json.Number("0.3")},
+		"rdp_wait":     {"seconds": json.Number("1")}, "rdp_app": {"action": "launch", "args": ""},
+		"rdp_file_list": {"path": ".", "show_hidden": false}, "rdp_file_search": {"path": ".", "recursive": true, "limit": json.Number("50")},
+		"rdp_port_check": {"connect_timeout_seconds": json.Number("5")}, "rdp_get_task_status": {"task_id": "", "limit": json.Number("50")},
+	}
+	for name, expected := range defaults {
+		schema, err := schemaFor(contractToolName(name), testLimits())
+		if err != nil {
+			t.Fatal(err)
+		}
+		fields := schema["properties"].(map[string]any)
+		for field, want := range expected {
+			property := fields[field].(map[string]any)
+			got, ok := property["default"]
+			if !ok || !reflect.DeepEqual(got, want) {
+				t.Errorf("%s.%s default=%#v want %#v", name, field, got, want)
+			}
+		}
+	}
+}
+
+func TestIF1Declarations(t *testing.T) {
+	for _, pkg := range []string{"contract", "toolargs"} {
+		t.Run(pkg, func(t *testing.T) {
+			want, err := os.ReadFile("../../testdata/contracts/if1-" + pkg + ".go.txt")
+			if err != nil {
+				t.Fatal(err)
+			}
+			actual, err := os.ReadFile(filepath.Join("..", pkg, "types.go"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantTypes := typeSignatures(t, want)
+			gotTypes := typeSignatures(t, actual)
+			if !reflect.DeepEqual(gotTypes, wantTypes) {
+				for name, w := range wantTypes {
+					if gotTypes[name] != w {
+						t.Errorf("%s signature: got %s want %s", name, gotTypes[name], w)
+					}
+				}
+				for name := range gotTypes {
+					if _, ok := wantTypes[name]; !ok {
+						t.Errorf("unexpected exported type %s", name)
+					}
+				}
+			}
+		})
+	}
+}
+
+func typeSignatures(t *testing.T, data []byte) map[string]string {
+	t.Helper()
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "input.go", data, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	ast.Inspect(file, func(node ast.Node) bool {
+		spec, ok := node.(*ast.TypeSpec)
+		if !ok {
+			return true
+		}
+		if body, ok := spec.Type.(*ast.StructType); ok {
+			fields := []*ast.Field{}
+			for _, field := range body.Fields.List {
+				for _, name := range field.Names {
+					fields = append(fields, &ast.Field{Names: []*ast.Ident{ast.NewIdent(name.Name)}, Type: field.Type})
+				}
+			}
+			body.Fields.List = fields
+		}
+		var b bytes.Buffer
+		if err := printer.Fprint(&b, fset, spec.Type); err != nil {
+			t.Fatal(err)
+		}
+		out[spec.Name.Name] = strings.Join(strings.Fields(b.String()), " ")
+		return false
+	})
+	return out
+}
+
+func TestSchemaFixtures(t *testing.T) {
+	schemas := map[string]any{}
+	for name := range specifications(testLimits()) {
+		schema, err := schemaFor(name, testLimits())
+		if err != nil {
+			t.Fatal(err)
+		}
+		schemas[string(name)] = schema
+	}
+	data, err := json.MarshalIndent(schemas, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = append(data, '\n')
+	path := "../../testdata/contracts/input-schemas.json"
+	if os.Getenv("W1_WRITE_FIXTURES") == "1" {
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strconv.IntSize == 32 {
+		var canonical map[string]map[string]any
+		decoder := json.NewDecoder(bytes.NewReader(want))
+		decoder.UseNumber()
+		if err := decoder.Decode(&canonical); err != nil {
+			t.Fatal(err)
+		}
+		for _, schema := range canonical {
+			props, ok := schema["properties"].(map[string]any)
+			if !ok {
+				t.Fatal("invalid schema properties")
+			}
+			if field, ok := props["handle"].(map[string]any); ok {
+				field["maximum"] = json.Number("4294967295")
+			}
+		}
+		want, err = json.MarshalIndent(canonical, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		want = append(want, '\n')
+	}
+	if !bytes.Equal(want, data) {
+		t.Fatal("input schemas drift; regenerate explicitly")
+	}
+}
+
+func TestAdditionalToolPolicyAndExactIntegers(t *testing.T) {
+	limits := testLimits()
+	limits.Input.MaxUploadBytes = 9007199254740992
+	spec := specifications(limits)["ssh_upload_begin"]
+	values, err := strictObject([]byte(`{"connection_id":"`+testID+`","size_bytes":9007199254740993,"sha256":"`+strings.Repeat("0", 64)+`"}`), spec, limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = validateFields(spec, values, limits); err == nil {
+		t.Fatal("int64 bound rounded through float64")
+	}
+	for _, tc := range []struct {
+		name, raw string
+		valid     bool
+	}{
+		{"ssh_connect", `{"target_id":"profile"}`, true},
+		{"ssh_connect", `{"target_id":"profile","host":"host"}`, false},
+		{"ssh_connect", `{"host":"host","username":"user","credential_ref":"cred"}`, true},
+		{"ssh_connect", `{"host":"host","username":"user","password":"no"}`, false},
+		{"ssh_jobs_resume", `{"connection_id":"` + testID + `","job_ids":["` + testID + `"]}`, true},
+		{"ssh_jobs_resume", `{"connection_id":"` + testID + `","job_ids":["` + testID + `","` + testID + `"]}`, false},
+		{"rdp_upload_chunk", `{"upload_id":"` + testID + `","offset":1,"data_base64":"Zg=="}`, false},
+		{"rdp_upload_chunk", `{"upload_id":"` + testID + `","offset":0,"data_base64":"Zg=="}`, true},
+	} {
+		t.Run(tc.name+tc.raw, func(t *testing.T) {
+			spec := specifications(testLimits())[contract.ToolName(tc.name)]
+			values, err := strictObject([]byte(tc.raw), spec, testLimits())
+			if err == nil {
+				_, err = validateFields(spec, values, testLimits())
+			}
+			if (err == nil) != tc.valid {
+				t.Fatalf("valid=%v err=%v", tc.valid, err)
+			}
+		})
+	}
+}
+
+func TestSchemaSelectorAlternatives(t *testing.T) {
+	cases := []struct {
+		tool, fields string
+		valid        bool
+	}{
+		{"rdp_click", `"connection_id":"` + testID + `","x":0,"y":0`, true},
+		{"rdp_click", `"connection_id":"` + testID + `","element":1`, true},
+		{"rdp_click", `"connection_id":"` + testID + `","x":0`, false},
+		{"rdp_click", `"connection_id":"` + testID + `","x":0,"y":0,"element":1`, false},
+		{"rdp_file_upload", `"connection_id":"` + testID + `","path":"x","data_base64":""`, true},
+		{"rdp_file_upload", `"connection_id":"` + testID + `","path":"x","data_base64":"","local_path":"x"`, false},
+		{"rdp_app", `"connection_id":"` + testID + `","name":"x"`, true},
+		{"rdp_app", `"connection_id":"` + testID + `","action":"resize","handle":1,"width":1,"height":1`, true},
+		{"rdp_app", `"connection_id":"` + testID + `","action":"resize","handle":1,"width":1`, false},
+		{"rdp_move", `"connection_id":"` + testID + `","x":0,"y":0,"drag":true`, false},
+		{"rdp_get_task_status", `"task_id":"` + testID + `"`, true},
+		{"rdp_get_task_status", `"task_id":"` + testID + `","connection_id":"` + testID + `"`, false},
+		{"rdp_get_task_status", `"task_id":"","connection_id":"` + testID + `"`, true},
+		{"rdp_get_task_status", `"task_id":""`, false},
+		{"ssh_connect", `"target_id":"profile"`, true},
+		{"ssh_connect", `"target_id":"profile","host":"host"`, false},
+		{"ssh_connect", `"host":"host","username":"user","credential_ref":"cred"`, true},
+		{"ssh_connect", `"host":"host","credential_ref":"cred"`, false},
+		{"ssh_execute", `"connection_id":"` + testID + `","command":"x","enable_pty":false`, true},
+		{"ssh_execute", `"connection_id":"` + testID + `","command":"x","upload_id":"` + testID + `"`, false},
+	}
+	for i, tc := range cases {
+		t.Run(tc.tool+"/"+string(rune('a'+i)), func(t *testing.T) {
+			schema, err := schemaFor(contractToolName(tc.tool), testLimits())
+			if err != nil {
+				t.Fatal(err)
+			}
+			var value map[string]any
+			if err := json.Unmarshal([]byte("{"+tc.fields+"}"), &value); err != nil {
+				t.Fatal(err)
+			}
+			if got := schemaAccepts(schema, value); got != tc.valid {
+				t.Fatalf("schema validity got %v want %v", got, tc.valid)
+			}
+		})
+	}
+}
+
+// This focused schema evaluator covers the selector combinators emitted above;
+// it tests their public JSON meaning independently of runtime crossValidate.
+func TestRegistryTypeSchemaCaseNormalization(t *testing.T) {
+	schema, err := schemaFor("rdp_reg_write", testLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var value map[string]any
+	if err := json.Unmarshal([]byte(`{"connection_id":"`+testID+`","key":"HKCU","value_name":"","data":"1","reg_type":"reg_dword"}`), &value); err != nil {
+		t.Fatal(err)
+	}
+	if !schemaAccepts(schema, value) {
+		t.Fatal("case-insensitive source enum rejected by schema")
+	}
+}
+
+func schemaAccepts(schema map[string]any, value map[string]any) bool {
+	if req, ok := schema["required"].([]string); ok {
+		for _, key := range req {
+			if _, ok := value[key]; !ok {
+				return false
+			}
+		}
+	}
+	if fields, ok := schema["properties"].(map[string]any); ok {
+		if schema["additionalProperties"] == false {
+			for key := range value {
+				if _, ok := fields[key]; !ok {
+					return false
+				}
+			}
+		}
+		for key, s := range fields {
+			v, ok := value[key]
+			if !ok {
+				continue
+			}
+			field, ok := s.(map[string]any)
+			if !ok {
+				return false
+			}
+			if constant, ok := field["const"]; ok && constant != v {
+				return false
+			}
+			if min, ok := field["minLength"].(int); ok {
+				str, ok := v.(string)
+				if !ok || len(str) < min {
+					return false
+				}
+			}
+			if pattern, ok := field["pattern"].(string); ok {
+				str, ok := v.(string)
+				matched, err := regexp.MatchString(pattern, str)
+				if !ok || err != nil || !matched {
+					return false
+				}
+			}
+		}
+	}
+	for _, key := range []string{"allOf", "oneOf", "anyOf"} {
+		if rules, ok := schema[key].([]any); ok {
+			count := 0
+			for _, rule := range rules {
+				child, ok := rule.(map[string]any)
+				if !ok {
+					return false
+				}
+				if schemaAccepts(child, value) {
+					count++
+				}
+			}
+			if key == "allOf" && count != len(rules) || key == "oneOf" && count != 1 || key == "anyOf" && count == 0 {
+				return false
+			}
+		}
+	}
+	if rule, ok := schema["not"].(map[string]any); ok && schemaAccepts(rule, value) {
+		return false
+	}
+	if rule, ok := schema["if"].(map[string]any); ok {
+		branch := "else"
+		if schemaAccepts(rule, value) {
+			branch = "then"
+		}
+		if child, ok := schema[branch].(map[string]any); ok && !schemaAccepts(child, value) {
+			return false
+		}
+	}
+	return true
+}
