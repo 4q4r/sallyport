@@ -82,7 +82,7 @@
         "W0-Q 2026-12-06: Add the dated W0-Q quality modification mark and its runtime/provenance limits."
       ],
       "reason": "New attribution and modification notice with retained license references and distribution boundary.",
-      "destination_sha256": "bf64396285bb2fa940adda693d14ed4aeae246e1baeea31730b3af5d7476a004",
+      "destination_sha256": "e675b9c8cccae220d5321a3804126fc5f279ac5b5e0d0d2a2928f1d40ccc9850",
       "reviewed_base_destination_sha256": "b70fcf9514bd9b67170688cd92bb66feacaf9fa9b7824bbb63e5fbc8d0ace448"
     },
     {
@@ -1119,10 +1119,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/data.go",
       "source_sha256": "910363bf279d6803887af53e6ef31e84acd35aa28289fd9da06872210782f30a",
-      "destination_sha256": "74a782ade80a9babe22f4e33ab4d4425bc55db317650ba4f09a19b82e727db08",
+      "destination_sha256": "66ee2d8fac314455722b59ec3ce2b77bed47b2c8bbbf8d0977140396e5b525bd",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Propagate activation/bitmap/logon read errors and serialization failures; check extended-header bounds; document reconnect layout retention; store plane-buffer pointers."
+        "W0-Q 2026-12-06: Propagate activation/bitmap/logon read errors and serialization failures; check extended-header bounds; document reconnect layout retention; store plane-buffer pointers; fix round 1 parses the Extended Logon optional flags independently in specification order and consumes padding once."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3267534208ef8ecbf567b95fdf31281f48ad2109",
@@ -1137,8 +1137,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: Resuming-reader fault tests for activation, compressed/uncompressed bitmaps, all changed logon branches, order caches, and extended surface headers; retained NSCodec characterization.",
-      "destination_sha256": "95912bfddaae9f604d242d63385dd2c00e463f487bffdb53315b6a50f9c33049"
+      "reason": "W0-Q 2026-12-06: Resuming-reader fault tests for activation, compressed/uncompressed bitmaps, all changed logon branches, order caches, and extended surface headers; retained NSCodec characterization; fix round 1 tests all four independent Extended Logon flag combinations, packet length, and reader consumption.",
+      "destination_sha256": "145b7f7bde37f9cad4b6449e64781ed96e2971b74d083e06831a6128ab73f33d"
     },
     {
       "path": "internal/grdp/protocol/pdu/orders.go",
@@ -1166,10 +1166,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/pdu.go",
       "source_sha256": "3ce4280d2b28e5c1391ac175e1ddca08f007a0a0f01f09f18408c498ada5cd39",
-      "destination_sha256": "03820e2055c4b18164cd5b2416485b5090a1f32ae61b623e2806442076d27ffe",
+      "destination_sha256": "62a3d2535298c9a7ed941713656382b70a67cafb3ff46bc0c7f060c92f3b76c0",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Expose send/serialization errors via existing events; store input-pool holders; simplify equivalent dispatch switches."
+        "W0-Q 2026-12-06: Expose send/serialization errors via existing events; store input-pool holders; simplify equivalent dispatch switches; fix round 1 returns send status through activation and emits ready only after ALLOW_DISPLAY_UPDATES is written successfully."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "94411570d36d52d11e18ad212d3ba8c7d1d945c4",
@@ -1184,10 +1184,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/pdu_test.go",
       "source_sha256": "b979276309ffe7e0ccbab4f444e2c1f1002ceca8ea5dfad84e86bbd04c1a5a05",
-      "destination_sha256": "93fca3fabb0089cf6dce83adac15040c1f72827d437d61ea880f35f57fac71f9",
+      "destination_sha256": "63f5db8d99509d1fb9ebfe1bf8943cc91cc819cff277ec34cf9918942688210d",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Test send and packing failures before transport writes; retain capability wire fixtures."
+        "W0-Q 2026-12-06: Test send and packing failures before transport writes; retain capability wire fixtures; fix round 1 covers initial and reactivation send failures, activation short-circuiting, and successful write-before-ready ordering."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "8b723e84f0bc53081e5411e69d7ec0d0ae504b06",
@@ -1355,10 +1355,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/mcs.go",
       "source_sha256": "28dd91c45f997547f9c7ad374fedf66eaff40174fb9895ac20bd6f21e8cdaa11",
-      "destination_sha256": "a95fcdb559f183c32a7f115a7f906c85f3b10152c79b300ada14ab93a2646f89",
+      "destination_sha256": "1675e61d93dbe63840ee0e964fba10b6ff54acaeefbf5d422915185201119b16",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Propagate domain/connect/read/send failures and preserve parsed domain fields; stop channel progression after failed sends."
+        "W0-Q 2026-12-06: Propagate domain/connect/read/send failures and preserve parsed domain fields; stop channel progression after failed sends; fix round 1 advances the static-channel request cursor only after a successful write."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "c576c083fe9dc1a282d64e83ddfcfcf278b35594",
@@ -1391,8 +1391,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: MCS send faults and complete domain-parameter parsing/truncation tests.",
-      "destination_sha256": "b1ec07398d04c617cfa08dc3796a602a7ff7f69c174b857b5b825586ed575cd6"
+      "reason": "W0-Q 2026-12-06: MCS send faults and complete domain-parameter parsing/truncation tests; fix round 1 covers failed-write cursor stability and successful static-channel order.",
+      "destination_sha256": "66b981f7dfa35855f3f60e6b655db6370cc08852fcf03807c602a5b335499ac8"
     },
     {
       "path": "internal/grdp/protocol/tpkt/tpkt.go",
@@ -2474,6 +2474,9 @@
     "name": "W0-Q",
     "date": "2026-12-06",
     "reviewed_base": "8669ea761186db3342ba7e4b30ede65f373b215d",
-    "scope": "Full imported lint inventory Q1, unreachable wrapper Q2 and whitespace Q3; no unified application or IF-1 contracts."
+    "scope": "Full imported lint inventory Q1, unreachable wrapper Q2 and whitespace Q3; no unified application or IF-1 contracts.",
+    "fix_rounds": [
+      "2026-12-06 R1/R2/R3: independent Extended Logon optional fields, static-channel cursor advances only after successful writes, and display-update activation readiness requires successful send."
+    ]
   }
 }

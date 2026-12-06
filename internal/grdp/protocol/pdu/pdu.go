@@ -137,25 +137,27 @@ func NewPDULayer(t core.Transport) *PDULayer {
 	return p
 }
 
-func (p *PDULayer) sendPDU(message PDUMessage) {
+func (p *PDULayer) sendPDU(message PDUMessage) error {
 	pdu := NewPDU(p.userId, message)
 	data, err := pdu.serialize()
 	if err != nil {
 		p.Emit("error", err)
-		return
+		return err
 	}
 	if _, err := p.transport.Write(data); err != nil {
 		p.Emit("error", err)
+		return err
 	}
+	return nil
 }
 
-func (p *PDULayer) sendDataPDU(message DataPDUData) {
+func (p *PDULayer) sendDataPDU(message DataPDUData) error {
 	dataPdu, err := NewDataPDU(message, p.sharedId)
 	if err != nil {
 		p.Emit("error", err)
-		return
+		return err
 	}
-	p.sendPDU(dataPdu)
+	return p.sendPDU(dataPdu)
 }
 
 func (p *PDULayer) SetFastPathSender(f core.FastPathSender) {
@@ -224,12 +226,16 @@ func (c *Client) recvDemandActivePDU(s []byte) {
 		c.serverFastPathInput = ic.Flags&INPUT_FLAG_FASTPATH_INPUT != 0
 	}
 
-	c.sendConfirmActivePDU()
-	c.sendClientFinalizeSynchronizePDU()
+	if err := c.sendConfirmActivePDU(); err != nil {
+		return
+	}
+	if err := c.sendClientFinalizeSynchronizePDU(); err != nil {
+		return
+	}
 	c.transport.Once("data", c.recvServerSynchronizePDU)
 }
 
-func (c *Client) sendConfirmActivePDU() {
+func (c *Client) sendConfirmActivePDU() error {
 	pdu := NewConfirmActivePDU()
 	generalCapa := c.clientCapabilities[CAPSTYPE_GENERAL].(*GeneralCapability)
 	generalCapa.OSMajorType = OSMAJORTYPE_WINDOWS
@@ -299,15 +305,21 @@ func (c *Client) sendConfirmActivePDU() {
 	pdu.SourceDescriptor = c.demandActivePDU.SourceDescriptor
 	pdu.LengthCombinedCapabilities = c.demandActivePDU.LengthCombinedCapabilities
 
-	c.sendPDU(pdu)
+	return c.sendPDU(pdu)
 }
 
-func (c *Client) sendClientFinalizeSynchronizePDU() {
-	c.sendDataPDU(NewSynchronizeDataPDU(c.channelId))
-	c.sendDataPDU(&ControlDataPDU{Action: CTRLACTION_COOPERATE})
-	c.sendDataPDU(&ControlDataPDU{Action: CTRLACTION_REQUEST_CONTROL})
+func (c *Client) sendClientFinalizeSynchronizePDU() error {
+	if err := c.sendDataPDU(NewSynchronizeDataPDU(c.channelId)); err != nil {
+		return err
+	}
+	if err := c.sendDataPDU(&ControlDataPDU{Action: CTRLACTION_COOPERATE}); err != nil {
+		return err
+	}
+	if err := c.sendDataPDU(&ControlDataPDU{Action: CTRLACTION_REQUEST_CONTROL}); err != nil {
+		return err
+	}
 	//c.sendDataPDU(&PersistKeyPDU{BBitMask: 0x03})
-	c.sendDataPDU(&FontListDataPDU{ListFlags: 0x0003, EntrySize: 0x0032})
+	return c.sendDataPDU(&FontListDataPDU{ListFlags: 0x0003, EntrySize: 0x0032})
 }
 
 func (c *Client) recvServerSynchronizePDU(s []byte) {
@@ -405,16 +417,17 @@ func (c *Client) recvServerFontMapPDU(s []byte) {
 		}
 		return
 	}
-	c.transport.On("data", c.recvPDU)
-
 	// Tell the server we're ready to receive display updates (MS-RDPBCGR 2.2.11.3.1)
 	slog.Debug("Sending SuppressOutput (ALLOW_DISPLAY_UPDATES)")
-	c.sendDataPDU(&SuppressOutputPDU{
+	if err := c.sendDataPDU(&SuppressOutputPDU{
 		AllowDisplayUpdates: 1,
 		Right:               c.clientCoreData.DesktopWidth - 1,
 		Bottom:              c.clientCoreData.DesktopHeight - 1,
-	})
+	}); err != nil {
+		return
+	}
 
+	c.transport.On("data", c.recvPDU)
 	c.Emit("ready")
 }
 
@@ -523,7 +536,9 @@ func (c *Client) RecvFastPath(secFlag byte, s []byte) {
 				c.Emit("bitmap", result.Rects)
 			}
 			for _, fid := range result.FrameIDs {
-				c.sendDataPDU(&FrameAcknowledgeDataPDU{FrameID: fid})
+				if err := c.sendDataPDU(&FrameAcknowledgeDataPDU{FrameID: fid}); err != nil {
+					return
+				}
 			}
 			continue
 		}
@@ -582,7 +597,9 @@ func (c *Client) SendInputEvents(msgType uint16, events []InputEventsInterface) 
 		p.SlowPathInputEvents = append(p.SlowPathInputEvents, s)
 	}
 
-	c.sendDataPDU(p)
+	if err := c.sendDataPDU(p); err != nil {
+		return
+	}
 }
 
 // canSendFastPathInput reports whether every event in the batch implements
@@ -626,11 +643,13 @@ func (c *Client) sendFastPathInputEvents(events []InputEventsInterface) bool {
 // for the specified region, which is useful after a decoder reset.
 func (c *Client) SendRefreshRect(width, height uint16) {
 	slog.Debug("PDU: SendRefreshRect", "w", width, "h", height)
-	c.sendDataPDU(&RefreshRectPDU{
+	if err := c.sendDataPDU(&RefreshRectPDU{
 		NumberOfAreas: 1,
 		Right:         width - 1,
 		Bottom:        height - 1,
-	})
+	}); err != nil {
+		return
+	}
 }
 
 // SendForceRefresh asks the server for a complete display repaint by toggling
@@ -642,12 +661,16 @@ func (c *Client) SendRefreshRect(width, height uint16) {
 // video stream is active; this is the reliable fallback used by mstsc/FreeRDP.
 func (c *Client) SendForceRefresh(width, height uint16) {
 	slog.Debug("PDU: SendForceRefresh (suppress→allow)", "w", width, "h", height)
-	c.sendDataPDU(&SuppressOutputPDU{
+	if err := c.sendDataPDU(&SuppressOutputPDU{
 		AllowDisplayUpdates: 0x00, // SUPPRESS_DISPLAY_UPDATES
-	})
-	c.sendDataPDU(&SuppressOutputPDU{
+	}); err != nil {
+		return
+	}
+	if err := c.sendDataPDU(&SuppressOutputPDU{
 		AllowDisplayUpdates: 0x01, // ALLOW_DISPLAY_UPDATES
 		Right:               width - 1,
 		Bottom:              height - 1,
-	})
+	}); err != nil {
+		return
+	}
 }

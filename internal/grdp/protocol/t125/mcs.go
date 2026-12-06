@@ -454,11 +454,11 @@ func (c *MCSClient) connectChannels() {
 		if c.nbChannelRequested < int(c.serverNetworkData.ChannelCount) {
 			//static virtual channel
 			chanId := c.serverNetworkData.ChannelIdArray[c.nbChannelRequested]
-			c.nbChannelRequested++
 			if err := c.sendChannelJoinRequest(chanId); err != nil {
 				c.Emit("error", err)
 				return
 			}
+			c.nbChannelRequested++
 			c.transport.Once("data", c.recvChannelJoinConfirm)
 			return
 		}

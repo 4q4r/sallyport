@@ -1101,7 +1101,9 @@ func (s *SaveSessionInfo) logonInfoExtended(r io.Reader) (err error) {
 		if err != nil {
 			return err
 		}
-	} else { // logon error info
+	}
+	// Logon notification data follows the reconnect cookie when both flags are set.
+	if s.FieldsPresent&LOGON_EX_LOGONERRORS != 0 {
 		if _, err = core.ReadUInt32LE(r); err != nil {
 			return err
 		}

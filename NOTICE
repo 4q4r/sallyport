@@ -21,6 +21,13 @@ format/import and the two whitespace corrections are also marked per file in
 provenance.json. Required legacy cryptographic encodings and platform resources
 are retained; this pass does not certify peer interoperability or Windows runtime.
 
+W0-Q fix round 1 dated 2026-12-06 corrects independent Extended Logon optional
+field parsing, advances static-channel join state only after a successful write,
+and prevents activation readiness after a failed display-update send. Exact
+changed paths and test coverage are recorded in provenance.json and the W0-Q
+implementation report. This round does not certify native Windows execution or
+live-peer interoperability.
+
 The imported grdp code retains its existing references to other origins,
 including chuckpreslar/emission, FreeRDP, RDPY and gordp. Those comments and the
 nested GPL license are preserved; this bootstrap does not claim independent

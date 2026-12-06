@@ -24,10 +24,37 @@ func (r *recordingTransport) Close() error                { return nil }
 
 type failingTransport struct {
 	recordingTransport
-	err error
+	err    error
+	writes int
 }
 
-func (f *failingTransport) Write([]byte) (int, error) { return 0, f.err }
+func (f *failingTransport) Write([]byte) (int, error) {
+	f.writes++
+	return 0, f.err
+}
+
+type orderedTransport struct {
+	recordingTransport
+	events *[]string
+}
+
+func (t *orderedTransport) Write(b []byte) (int, error) {
+	*t.events = append(*t.events, "write")
+	return t.written.Write(b)
+}
+
+func serverFontMapPacket(t *testing.T) []byte {
+	t.Helper()
+	message, err := NewDataPDU(&FontMapDataPDU{}, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	packet, err := NewPDU(1001, message).serialize()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return packet
+}
 
 func TestSendPDUEmitsTransportFailure(t *testing.T) {
 	fault := errors.New("injected PDU write")
@@ -35,9 +62,95 @@ func TestSendPDUEmitsTransportFailure(t *testing.T) {
 	p := NewPDULayer(transport)
 	var got error
 	p.On("error", func(err error) { got = err })
-	p.sendDataPDU(NewSynchronizeDataPDU(1001))
+	if err := p.sendDataPDU(NewSynchronizeDataPDU(1001)); !errors.Is(err, fault) {
+		t.Fatalf("send return %v, want injected error", err)
+	}
 	if !errors.Is(got, fault) {
 		t.Fatalf("got %v, want injected error", got)
+	}
+}
+
+func TestFontMapSendFailureDoesNotEmitReadyOnInitialActivationOrReactivation(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		initiallyReady bool
+	}{
+		{name: "initial activation"},
+		{name: "reactivation", initiallyReady: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fault := errors.New("injected allow-display-updates failure")
+			transport := &failingTransport{recordingTransport: recordingTransport{Emitter: *emission.NewEmitter()}, err: fault}
+			c := NewClient(transport)
+			c.clientCoreData = gcc.NewClientCoreData(0, 0, 0)
+			ready := tc.initiallyReady
+			var got error
+			c.On("error", func(err error) {
+				got = err
+				if ready {
+					ready = false
+				}
+			})
+			c.On("ready", func() { ready = true })
+			if tc.initiallyReady {
+				c.On("deactivateAll", func() { ready = false })
+				c.Emit("deactivateAll")
+			}
+
+			c.recvServerFontMapPDU(serverFontMapPacket(t))
+
+			if !errors.Is(got, fault) {
+				t.Fatalf("missing send error: %v", got)
+			}
+			if ready {
+				t.Fatal("ready state restored after failed allow-display-updates send")
+			}
+		})
+	}
+}
+
+func TestFontMapReadyFollowsSuccessfulAllowDisplayUpdatesWrite(t *testing.T) {
+	events := make([]string, 0, 2)
+	transport := &orderedTransport{
+		recordingTransport: recordingTransport{Emitter: *emission.NewEmitter()},
+		events:             &events,
+	}
+	c := NewClient(transport)
+	c.clientCoreData = gcc.NewClientCoreData(0, 0, 0)
+	c.On("ready", func() { events = append(events, "ready") })
+
+	c.recvServerFontMapPDU(serverFontMapPacket(t))
+
+	if len(events) != 2 || events[0] != "write" || events[1] != "ready" {
+		t.Fatalf("event order %v, want [write ready]", events)
+	}
+}
+
+func TestDemandActiveSendFailureStopsActivationSequence(t *testing.T) {
+	fault := errors.New("injected confirm-active write")
+	transport := &failingTransport{recordingTransport: recordingTransport{Emitter: *emission.NewEmitter()}, err: fault}
+	c := NewClient(transport)
+	c.clientCoreData = gcc.NewClientCoreData(0, 0, 0)
+	var got error
+	c.On("error", func(err error) { got = err })
+
+	demand := &DemandActivePDU{
+		SharedId:               1,
+		LengthSourceDescriptor: 3,
+		SourceDescriptor:       []byte("RDP"),
+		SessionId:              1,
+	}
+	packet, err := NewPDU(1001, demand).serialize()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.recvDemandActivePDU(packet)
+
+	if !errors.Is(got, fault) {
+		t.Fatalf("missing activation send error: %v", got)
+	}
+	if transport.writes != 1 {
+		t.Fatalf("activation continued after first failed send: writes=%d, want 1", transport.writes)
 	}
 }
 
@@ -57,8 +170,8 @@ func TestSendPDUStopsBeforeTransportOnSerializationFailure(t *testing.T) {
 	fault := errors.New("injected PDU serialization")
 	var got error
 	p.On("error", func(err error) { got = err })
-	p.sendPDU(&failingPDUMessage{err: fault})
-	if !errors.Is(got, fault) || transport.written.Len() != 0 {
+	err := p.sendPDU(&failingPDUMessage{err: fault})
+	if !errors.Is(err, fault) || !errors.Is(got, fault) || transport.written.Len() != 0 {
 		t.Fatalf("serialization failure: %v, bytes sent=%d", got, transport.written.Len())
 	}
 }
@@ -128,7 +241,9 @@ func TestConfirmActiveGeneralCapabilitySetLeavesCompressionTypesZero(t *testing.
 	c.clientCoreData = gcc.NewClientCoreData(uint32(gcc.US), uint32(gcc.KT_IBM_101_102_KEYS), 0)
 	c.demandActivePDU = &DemandActivePDU{SourceDescriptor: []byte("RDP")}
 
-	c.sendConfirmActivePDU()
+	if err := c.sendConfirmActivePDU(); err != nil {
+		t.Fatal(err)
+	}
 
 	got, ok := confirmActiveCapabilitySets(t, transport.written.Bytes())[CAPSTYPE_GENERAL]
 	if !ok {

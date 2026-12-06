@@ -107,6 +107,64 @@ func TestSaveSessionInfoRejectsTruncation(t *testing.T) {
 	}
 }
 
+func TestSaveSessionInfoExtendedOptionalFields(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		fieldsPresent uint32
+		wantLogonID   uint32
+		wantRandom    []byte
+	}{
+		{name: "neither"},
+		{name: "cookie only", fieldsPresent: LOGON_EX_AUTORECONNECTCOOKIE, wantLogonID: 42, wantRandom: []byte("0123456789abcdef")},
+		{name: "notification only", fieldsPresent: LOGON_EX_LOGONERRORS, wantLogonID: 42},
+		{name: "both", fieldsPresent: LOGON_EX_AUTORECONNECTCOOKIE | LOGON_EX_LOGONERRORS, wantLogonID: 42, wantRandom: []byte("0123456789abcdef")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			optionalLength := 0
+			if tc.fieldsPresent&LOGON_EX_AUTORECONNECTCOOKIE != 0 {
+				optionalLength += 32
+			}
+			if tc.fieldsPresent&LOGON_EX_LOGONERRORS != 0 {
+				optionalLength += 12
+			}
+			data := make([]byte, 4+6+optionalLength+570)
+			binary.LittleEndian.PutUint32(data, INFOTYPE_LOGON_EXTENDED_INFO)
+			binary.LittleEndian.PutUint16(data[4:], uint16(len(data)-4))
+			binary.LittleEndian.PutUint32(data[6:], tc.fieldsPresent)
+
+			offset := 10
+			if tc.fieldsPresent&LOGON_EX_AUTORECONNECTCOOKIE != 0 {
+				binary.LittleEndian.PutUint32(data[offset:], 28)
+				binary.LittleEndian.PutUint32(data[offset+4:], 28)
+				binary.LittleEndian.PutUint32(data[offset+8:], 1)
+				binary.LittleEndian.PutUint32(data[offset+12:], 42)
+				copy(data[offset+16:offset+32], []byte("0123456789abcdef"))
+				offset += 32
+			}
+			if tc.fieldsPresent&LOGON_EX_LOGONERRORS != 0 {
+				binary.LittleEndian.PutUint32(data[offset:], 8)
+				binary.LittleEndian.PutUint32(data[offset+4:], 0xfffffffe)
+				binary.LittleEndian.PutUint32(data[offset+8:], 42)
+			}
+
+			r := bytes.NewReader(data)
+			var got SaveSessionInfo
+			if err := got.Unpack(r); err != nil {
+				t.Fatalf("valid extended logon rejected: %v", err)
+			}
+			if got.Length != uint16(len(data)-4) {
+				t.Fatalf("packet length %d, want %d", got.Length, len(data)-4)
+			}
+			if got.LogonId != tc.wantLogonID || !bytes.Equal(got.Random, tc.wantRandom) {
+				t.Fatalf("parsed optional fields: logonID=%d random=%x", got.LogonId, got.Random)
+			}
+			if r.Len() != 0 {
+				t.Fatalf("parser left %d bytes unread", r.Len())
+			}
+		})
+	}
+}
+
 func TestSaveSessionInfoPreservesFirstIOError(t *testing.T) {
 	v1 := make([]byte, 4+576)
 	binary.LittleEndian.PutUint32(v1, INFOTYPE_LOGON)

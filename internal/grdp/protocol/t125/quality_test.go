@@ -2,6 +2,7 @@ package t125
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"io"
 	"testing"
@@ -9,6 +10,7 @@ import (
 	"remote-any-mcp/internal/grdp/core"
 	"remote-any-mcp/internal/grdp/emission"
 	"remote-any-mcp/internal/grdp/protocol/t125/ber"
+	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
 )
 
 // errorTransport injects real interface-boundary I/O failures for unit tests.
@@ -21,6 +23,18 @@ type errorTransport struct {
 func (t *errorTransport) Read([]byte) (int, error)  { return 0, io.EOF }
 func (t *errorTransport) Write([]byte) (int, error) { t.writes++; return 0, t.err }
 func (t *errorTransport) Close() error              { return nil }
+
+type recordingMCSTransport struct {
+	emission.Emitter
+	writes [][]byte
+}
+
+func (t *recordingMCSTransport) Read([]byte) (int, error) { return 0, io.EOF }
+func (t *recordingMCSTransport) Write(b []byte) (int, error) {
+	t.writes = append(t.writes, bytes.Clone(b))
+	return len(b), nil
+}
+func (t *recordingMCSTransport) Close() error { return nil }
 
 func TestMCSSendFailuresPropagate(t *testing.T) {
 	fault := errors.New("injected MCS send")
@@ -38,6 +52,44 @@ func TestMCSSendFailuresPropagate(t *testing.T) {
 	c.connectChannels()
 	if !errors.Is(got, fault) || c.messageChannelJoined {
 		t.Fatalf("join failure: %v, joined=%t", got, c.messageChannelJoined)
+	}
+}
+
+func TestMCSStaticJoinFailureDoesNotAdvanceRequestCursor(t *testing.T) {
+	fault := errors.New("injected static channel join failure")
+	transport := &errorTransport{Emitter: *emission.NewEmitter(), err: fault}
+	c := NewMCSClient(transport, 0, 0, 0)
+	c.channelsConnected = len(c.channels)
+	c.serverNetworkData = &gcc.ServerNetworkData{ChannelCount: 1, ChannelIdArray: []uint16{2000}}
+	var got error
+	c.On("error", func(err error) { got = err })
+
+	c.connectChannels()
+
+	if !errors.Is(got, fault) {
+		t.Fatalf("missing write error: %v", got)
+	}
+	if c.nbChannelRequested != 0 {
+		t.Fatalf("failed join advanced request cursor to %d", c.nbChannelRequested)
+	}
+}
+
+func TestMCSStaticJoinRequestsPreserveChannelOrder(t *testing.T) {
+	transport := &recordingMCSTransport{Emitter: *emission.NewEmitter()}
+	c := NewMCSClient(transport, 0, 0, 0)
+	c.channelsConnected = len(c.channels)
+	c.serverNetworkData = &gcc.ServerNetworkData{ChannelCount: 2, ChannelIdArray: []uint16{2000, 2001}}
+
+	c.connectChannels()
+	c.connectChannels()
+
+	if len(transport.writes) != 2 || c.nbChannelRequested != 2 {
+		t.Fatalf("writes=%d request cursor=%d, want two successful ordered requests", len(transport.writes), c.nbChannelRequested)
+	}
+	for i, want := range []uint16{2000, 2001} {
+		if got := binary.BigEndian.Uint16(transport.writes[i][3:5]); got != want {
+			t.Errorf("write %d requested channel %d, want %d", i, got, want)
+		}
 	}
 }
 
