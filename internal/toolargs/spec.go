@@ -221,7 +221,8 @@ func rawValue(v reflect.Value) any {
 }
 
 func schemaFor(name contract.ToolName, limits contract.Limits) (map[string]any, error) {
-	if (name == "ssh_upload_chunk" || name == "rdp_upload_chunk") && limits.Input.ChunkBytes <= 0 {
+	isUploadChunk := name == "ssh_upload_chunk" || name == "rdp_upload_chunk"
+	if isUploadChunk && limits.Input.ChunkBytes <= 0 {
 		return nil, argError("data_base64", "invalid effective chunk policy")
 	}
 	spec, ok := specifications(limits)[name]
@@ -278,6 +279,13 @@ func schemaFor(name contract.ToolName, limits contract.Limits) (map[string]any, 
 			p["pattern"] = "^[0-9a-f]{64}$"
 		case "base64":
 			p["pattern"] = base64ShapePattern
+			maxDecodedBytes := int64(f.maxLength/4) * 3
+			if isUploadChunk && maxDecodedBytes > limits.Input.ChunkBytes {
+				// Only the longest quartet-aligned string can exceed the decoded cap.
+				padding := int(maxDecodedBytes - limits.Input.ChunkBytes)
+				p["if"] = map[string]any{"minLength": f.maxLength}
+				p["then"] = map[string]any{"pattern": strings.Repeat("=", padding) + "$"}
+			}
 		}
 		if f.kind == "array" {
 			p["items"] = map[string]any{"type": "string", "pattern": "^[0-9a-f]{32}$"}

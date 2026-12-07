@@ -17,6 +17,8 @@ import (
 	"testing"
 	"unicode"
 
+	"github.com/google/jsonschema-go/jsonschema"
+
 	"remote-any-mcp/internal/contract"
 )
 
@@ -347,6 +349,143 @@ func TestUploadChunkSchemaMatchesRuntimeBoundaries(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUploadChunkDecodedSizeBoundary(t *testing.T) {
+	for _, limit := range []struct {
+		name string
+		size int
+	}{
+		{"one_byte", 1},
+		{"two_bytes", 2},
+		{"three_bytes", 3},
+		{"multiple_of_three", 65535},
+		{"default", int(testLimits().Input.ChunkBytes)},
+		{"remainder_two", 65537},
+	} {
+		t.Run(limit.name, func(t *testing.T) {
+			limits := testLimits()
+			limits.Input.ChunkBytes = int64(limit.size)
+			specs := specifications(limits)
+			for _, name := range []contract.ToolName{"ssh_upload_chunk", "rdp_upload_chunk"} {
+				t.Run(string(name), func(t *testing.T) {
+					schema := resolveChunkSchema(t, name, limits)
+					for _, tc := range []struct {
+						name string
+						size int
+					}{
+						{"empty", 0}, {"one_byte", 1}, {"below_cap", limit.size - 1}, {"at_cap", limit.size},
+						{"one_over", limit.size + 1}, {"two_over", limit.size + 2}, {"three_over", limit.size + 3},
+					} {
+						t.Run(tc.name, func(t *testing.T) {
+							encoded := base64.StdEncoding.EncodeToString(make([]byte, tc.size))
+							value := map[string]any{"upload_id": testID, "offset": int64(0), "data_base64": encoded}
+							want := tc.size > 0 && tc.size <= limit.size
+							if err := schema.Validate(value); (err == nil) != want {
+								t.Errorf("schema accepted=%v want %v", err == nil, want)
+							}
+							if got := runtimeAcceptsChunk(specs[name], value, limits); got != want {
+								t.Errorf("runtime accepted=%v want %v", got, want)
+							}
+							if tc.size == limit.size && tc.size%3 != 0 {
+								padding := 3 - tc.size%3
+								value["data_base64"] = encoded[:len(encoded)-padding-1] + "B" + strings.Repeat("=", padding)
+								if err := schema.Validate(value); err != nil {
+									t.Errorf("schema rejected structurally valid pad bits: %v", err)
+								}
+								if runtimeAcceptsChunk(specs[name], value, limits) {
+									t.Error("runtime accepted noncanonical pad bits at the decoded cap")
+								}
+							}
+						})
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestUploadChunkSmallerArgumentCap(t *testing.T) {
+	limits := testLimits()
+	limits.MaxArgumentBytes = 128
+	specs := specifications(limits)
+	for _, name := range []contract.ToolName{"ssh_upload_chunk", "rdp_upload_chunk"} {
+		t.Run(string(name), func(t *testing.T) {
+			schema := resolveChunkSchema(t, name, limits)
+			for _, tc := range []struct {
+				name      string
+				size      int
+				schemaOK  bool
+				runtimeOK bool
+			}{
+				{"below_both_caps", 3, true, true},
+				{"last_full_quartet", 96, true, false},
+				{"over_encoded_cap", 97, false, false},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					encoded := base64.StdEncoding.EncodeToString(make([]byte, tc.size))
+					value := map[string]any{"upload_id": testID, "offset": int64(0), "data_base64": encoded}
+					if err := schema.Validate(value); (err == nil) != tc.schemaOK {
+						t.Errorf("schema accepted=%v want %v", err == nil, tc.schemaOK)
+					}
+					if got := runtimeAcceptsChunk(specs[name], value, limits); got != tc.runtimeOK {
+						t.Errorf("runtime accepted=%v want %v", got, tc.runtimeOK)
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestUploadChunkClampedEncodedCap(t *testing.T) {
+	limits := testLimits()
+	const maxInt32 = 1<<31 - 1
+	limits.MaxArgumentBytes = 1<<63 - 1
+	limits.Input.ChunkBytes = 1<<63 - 1
+	for _, name := range []contract.ToolName{"ssh_upload_chunk", "rdp_upload_chunk"} {
+		t.Run(string(name), func(t *testing.T) {
+			schema, err := schemaFor(name, limits)
+			if err != nil {
+				t.Fatal(err)
+			}
+			dataSchema := schema["properties"].(map[string]any)["data_base64"].(map[string]any)
+			if got := dataSchema["maxLength"]; got != maxInt32 {
+				t.Errorf("maxLength=%v want %d", got, maxInt32)
+			}
+			if _, ok := dataSchema["if"]; ok {
+				t.Error("no attainable quartet at the clamped encoded length requires padding")
+			}
+			resolved := resolveChunkSchema(t, name, limits)
+			value := map[string]any{"upload_id": testID, "offset": int64(0), "data_base64": "Zm9v"}
+			if err := resolved.Validate(value); err != nil {
+				t.Errorf("schema rejected a full quartet: %v", err)
+			}
+			if !runtimeAcceptsChunk(specifications(limits)[name], value, limits) {
+				t.Error("runtime rejected a full quartet")
+			}
+		})
+	}
+}
+
+func resolveChunkSchema(t *testing.T, name contract.ToolName, limits contract.Limits) *jsonschema.Resolved {
+	t.Helper()
+	schema, err := schemaFor(name, limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var published jsonschema.Schema
+	if err := json.Unmarshal(data, &published); err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := published.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resolved
 }
 
 func TestUploadChunkSchemaMaximumBoundary(t *testing.T) {
