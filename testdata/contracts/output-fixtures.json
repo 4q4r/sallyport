@@ -14,7 +14,7 @@
       "agent_generation": "",
       "connection_id": "",
       "local_target_ref": "",
-      "server_generation": "",
+      "server_generation": "0123456789abcdef0123456789abcdef",
       "target_id": "",
       "target_ref": ""
     },
@@ -27,12 +27,12 @@
         "agent_generation": "",
         "connection_id": "",
         "local_target_ref": "",
-        "server_generation": "",
+        "server_generation": "0123456789abcdef0123456789abcdef",
         "target_id": "",
         "target_ref": ""
       },
       "integrity": "",
-      "ref": "",
+      "ref": "0123456789abcdef0123456789abcdef",
       "state": "",
       "streams": []
     },
@@ -80,7 +80,7 @@
       "agent_generation": "",
       "connection_id": "",
       "local_target_ref": "",
-      "server_generation": "",
+      "server_generation": "0123456789abcdef0123456789abcdef",
       "target_id": "",
       "target_ref": ""
     },

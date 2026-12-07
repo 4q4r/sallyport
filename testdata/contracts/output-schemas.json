@@ -135,7 +135,8 @@
         "type": "object"
       },
       "reference": {
-        "maxLength": 4096,
+        "maxLength": 32,
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "state": {
@@ -213,7 +214,7 @@
               },
               "server_generation": {
                 "maxLength": 32,
-                "pattern": "^([0-9a-f]{32})?$",
+                "pattern": "^[0-9a-f]{32}$",
                 "type": "string"
               },
               "target_id": {
@@ -304,7 +305,7 @@
           },
           "id": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "next_offset": {
@@ -538,7 +539,7 @@
           },
           "server_generation": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "target_id": {
@@ -574,7 +575,7 @@
       },
       "id": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "retry_exhausted": {
@@ -642,7 +643,7 @@
                 },
                 "server_generation": {
                   "maxLength": 32,
-                  "pattern": "^([0-9a-f]{32})?$",
+                  "pattern": "^[0-9a-f]{32}$",
                   "type": "string"
                 },
                 "target_id": {
@@ -678,7 +679,7 @@
             },
             "id": {
               "maxLength": 32,
-              "pattern": "^([0-9a-f]{32})?$",
+              "pattern": "^[0-9a-f]{32}$",
               "type": "string"
             },
             "retry_exhausted": {
@@ -850,7 +851,7 @@
           },
           "server_generation": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "target_id": {
@@ -886,7 +887,7 @@
       },
       "connection_id": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "created_at": {
@@ -956,7 +957,7 @@
       },
       "id": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "output": {
@@ -982,7 +983,7 @@
               },
               "server_generation": {
                 "maxLength": 32,
-                "pattern": "^([0-9a-f]{32})?$",
+                "pattern": "^[0-9a-f]{32}$",
                 "type": "string"
               },
               "target_id": {
@@ -1079,7 +1080,7 @@
           },
           "ref": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "state": {
@@ -1274,7 +1275,7 @@
                 },
                 "server_generation": {
                   "maxLength": 32,
-                  "pattern": "^([0-9a-f]{32})?$",
+                  "pattern": "^[0-9a-f]{32}$",
                   "type": "string"
                 },
                 "target_id": {
@@ -1310,7 +1311,7 @@
             },
             "connection_id": {
               "maxLength": 32,
-              "pattern": "^([0-9a-f]{32})?$",
+              "pattern": "^[0-9a-f]{32}$",
               "type": "string"
             },
             "created_at": {
@@ -1380,7 +1381,7 @@
             },
             "id": {
               "maxLength": 32,
-              "pattern": "^([0-9a-f]{32})?$",
+              "pattern": "^[0-9a-f]{32}$",
               "type": "string"
             },
             "output": {
@@ -1406,7 +1407,7 @@
                     },
                     "server_generation": {
                       "maxLength": 32,
-                      "pattern": "^([0-9a-f]{32})?$",
+                      "pattern": "^[0-9a-f]{32}$",
                       "type": "string"
                     },
                     "target_id": {
@@ -1503,7 +1504,7 @@
                 },
                 "ref": {
                   "maxLength": 32,
-                  "pattern": "^([0-9a-f]{32})?$",
+                  "pattern": "^[0-9a-f]{32}$",
                   "type": "string"
                 },
                 "state": {
@@ -1715,7 +1716,7 @@
           },
           "server_generation": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "target_id": {
@@ -1749,7 +1750,7 @@
       },
       "ref": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       }
     },
@@ -1789,7 +1790,7 @@
           },
           "server_generation": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "target_id": {
@@ -1875,7 +1876,7 @@
       },
       "id": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "result": {
@@ -1901,7 +1902,7 @@
               },
               "server_generation": {
                 "maxLength": 32,
-                "pattern": "^([0-9a-f]{32})?$",
+                "pattern": "^[0-9a-f]{32}$",
                 "type": "string"
               },
               "target_id": {
@@ -1998,7 +1999,7 @@
           },
           "ref": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "state": {
@@ -2141,7 +2142,7 @@
       },
       "task_id": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       }
     },
@@ -2189,7 +2190,7 @@
                 },
                 "server_generation": {
                   "maxLength": 32,
-                  "pattern": "^([0-9a-f]{32})?$",
+                  "pattern": "^[0-9a-f]{32}$",
                   "type": "string"
                 },
                 "target_id": {
@@ -2275,7 +2276,7 @@
             },
             "id": {
               "maxLength": 32,
-              "pattern": "^([0-9a-f]{32})?$",
+              "pattern": "^[0-9a-f]{32}$",
               "type": "string"
             },
             "result": {
@@ -2301,7 +2302,7 @@
                     },
                     "server_generation": {
                       "maxLength": 32,
-                      "pattern": "^([0-9a-f]{32})?$",
+                      "pattern": "^[0-9a-f]{32}$",
                       "type": "string"
                     },
                     "target_id": {
@@ -2398,7 +2399,7 @@
                 },
                 "ref": {
                   "maxLength": 32,
-                  "pattern": "^([0-9a-f]{32})?$",
+                  "pattern": "^[0-9a-f]{32}$",
                   "type": "string"
                 },
                 "state": {
@@ -2541,7 +2542,7 @@
             },
             "task_id": {
               "maxLength": 32,
-              "pattern": "^([0-9a-f]{32})?$",
+              "pattern": "^[0-9a-f]{32}$",
               "type": "string"
             }
           },
@@ -2705,7 +2706,7 @@
       },
       "ref": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       }
     },
@@ -2769,7 +2770,7 @@
       },
       "server_generation": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "target_id": {
@@ -2874,7 +2875,7 @@
               },
               "server_generation": {
                 "maxLength": 32,
-                "pattern": "^([0-9a-f]{32})?$",
+                "pattern": "^[0-9a-f]{32}$",
                 "type": "string"
               },
               "target_id": {
@@ -2960,7 +2961,7 @@
           },
           "id": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "result": {
@@ -2986,7 +2987,7 @@
                   },
                   "server_generation": {
                     "maxLength": 32,
-                    "pattern": "^([0-9a-f]{32})?$",
+                    "pattern": "^[0-9a-f]{32}$",
                     "type": "string"
                   },
                   "target_id": {
@@ -3083,7 +3084,7 @@
               },
               "ref": {
                 "maxLength": 32,
-                "pattern": "^([0-9a-f]{32})?$",
+                "pattern": "^[0-9a-f]{32}$",
                 "type": "string"
               },
               "state": {
@@ -3226,7 +3227,7 @@
           },
           "task_id": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           }
         },
@@ -3264,7 +3265,7 @@
               },
               "server_generation": {
                 "maxLength": 32,
-                "pattern": "^([0-9a-f]{32})?$",
+                "pattern": "^[0-9a-f]{32}$",
                 "type": "string"
               },
               "target_id": {
@@ -3360,7 +3361,7 @@
           },
           "id": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "integrity": {
@@ -3376,12 +3377,12 @@
           },
           "operation_id": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "result_ref": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "started_at": {
@@ -3455,7 +3456,7 @@
           },
           "server_generation": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "target_id": {
@@ -3552,7 +3553,7 @@
       },
       "ref": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "state": {
@@ -3672,13 +3673,13 @@
     "properties": {
       "connection_id": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "job_ids": {
         "items": {
           "maxLength": 32,
-          "pattern": "^([0-9a-f]{32})?$",
+          "pattern": "^[0-9a-f]{32}$",
           "type": "string"
         },
         "maxItems": 1000,
@@ -3803,7 +3804,7 @@
       },
       "id": {
         "maxLength": 128,
-        "pattern": "^[A-Za-z0-9_-]{0,128}$",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$",
         "type": "string"
       },
       "label": {
@@ -3853,7 +3854,7 @@
             },
             "id": {
               "maxLength": 128,
-              "pattern": "^[A-Za-z0-9_-]{0,128}$",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$",
               "type": "string"
             },
             "label": {
@@ -3930,7 +3931,7 @@
           },
           "server_generation": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "target_id": {
@@ -4026,7 +4027,7 @@
       },
       "id": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "integrity": {
@@ -4042,12 +4043,12 @@
       },
       "operation_id": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "result_ref": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "started_at": {
@@ -4121,7 +4122,7 @@
                 },
                 "server_generation": {
                   "maxLength": 32,
-                  "pattern": "^([0-9a-f]{32})?$",
+                  "pattern": "^[0-9a-f]{32}$",
                   "type": "string"
                 },
                 "target_id": {
@@ -4217,7 +4218,7 @@
             },
             "id": {
               "maxLength": 32,
-              "pattern": "^([0-9a-f]{32})?$",
+              "pattern": "^[0-9a-f]{32}$",
               "type": "string"
             },
             "integrity": {
@@ -4233,12 +4234,12 @@
             },
             "operation_id": {
               "maxLength": 32,
-              "pattern": "^([0-9a-f]{32})?$",
+              "pattern": "^[0-9a-f]{32}$",
               "type": "string"
             },
             "result_ref": {
               "maxLength": 32,
-              "pattern": "^([0-9a-f]{32})?$",
+              "pattern": "^[0-9a-f]{32}$",
               "type": "string"
             },
             "started_at": {
@@ -4334,7 +4335,7 @@
           },
           "server_generation": {
             "maxLength": 32,
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "target_id": {
@@ -4425,7 +4426,7 @@
       },
       "id": {
         "maxLength": 32,
-        "pattern": "^([0-9a-f]{32})?$",
+        "pattern": "^[0-9a-f]{32}$",
         "type": "string"
       },
       "next_offset": {

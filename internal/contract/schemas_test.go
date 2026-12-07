@@ -12,6 +12,8 @@ import (
 	"time"
 )
 
+const opaqueIDPattern = "^[0-9a-f]{32}$"
+
 func publicTypes() []any {
 	return []any{
 		PublicBinding{}, Fault{}, BlockSpec{}, BlockSeal{}, Completion{}, InlineBlock{}, StreamInfo{}, ResultInfo{}, PageAck{}, Page{}, ConnectionInfo{}, JobInfo{}, ResumeReceipt{}, OperationInfo{}, TaskInfo{}, LocalTargetInfo{}, TargetInfo{}, TargetPage{}, ConnectionPage{}, JobPage{}, OperationPage{}, TaskPage{}, CancelReceipt{}, RDPReply{}, UploadInfo{}, ChunkReceipt{},
@@ -37,7 +39,7 @@ func outputSchema(typ reflect.Type) map[string]any {
 			if name == "-" {
 				continue
 			}
-			properties[name] = outputSchema(field.Type)
+			properties[name] = outputSchemaForField(typ, name, field.Type)
 			if name == "limit" {
 				properties[name] = map[string]any{"type": "integer", "minimum": 1, "maximum": 1000}
 			}
@@ -88,10 +90,10 @@ func outputSchema(typ reflect.Type) map[string]any {
 	switch typ.Name() {
 	case "ConnectionID", "LocalTargetRef", "JobID", "OperationID", "TaskID", "ResultRef", "UploadID", "TransferID", "Generation", "TargetRef":
 		schema["maxLength"] = 32
-		schema["pattern"] = "^([0-9a-f]{32})?$"
+		schema["pattern"] = opaqueIDPattern
 	case "TargetID", "PrincipalID", "CredentialRef":
 		schema["maxLength"] = 128
-		schema["pattern"] = "^[A-Za-z0-9_-]{0,128}$"
+		schema["pattern"] = "^[A-Za-z0-9_-]{1,128}$"
 	case "Cursor":
 		schema["maxLength"] = 192
 		schema["pattern"] = "^[!-~]{0,192}$"
@@ -115,6 +117,28 @@ func outputSchema(typ reflect.Type) map[string]any {
 	return schema
 }
 
+func outputSchemaForField(parent reflect.Type, name string, typ reflect.Type) map[string]any {
+	schema := outputSchema(typ)
+	switch parent {
+	case reflect.TypeFor[PublicBinding]():
+		// Endpoint and selection modes can leave these binding members empty.
+		// ServerGeneration always identifies the owner, including for local targets.
+		switch name {
+		case "target_id":
+			schema["pattern"] = "^[A-Za-z0-9_-]{0,128}$"
+		case "target_ref", "connection_id", "local_target_ref", "agent_generation":
+			schema["pattern"] = "^([0-9a-f]{32})?$"
+		}
+	case reflect.TypeFor[CancelReceipt]():
+		if name == "reference" {
+			// A cancel receipt echoes a job, operation, or task ID.
+			schema["pattern"] = opaqueIDPattern
+			schema["maxLength"] = 32
+		}
+	}
+	return schema
+}
+
 func TestOutputSchemasAndTypedFixtures(t *testing.T) {
 	schemas := map[string]any{}
 	for _, value := range publicTypes() {
@@ -123,12 +147,13 @@ func TestOutputSchemasAndTypedFixtures(t *testing.T) {
 	}
 	writeFixture(t, "output-schemas.json", schemas)
 	id := "0123456789abcdef0123456789abcdef"
+	binding := PublicBinding{ServerGeneration: Generation(id)}
 	at := time.Date(2026, 12, 6, 8, 0, 0, 0, time.UTC)
 	values := map[string]any{
 		"Page":       Page{Ref: ResultRef(id), Cursor: "cursor-token", PageBytes: 65536, Data: []byte{0xff, 0xfe, 0, 10}, Block: BlockSpec{Kind: "binary", Stream: "result", MIME: "application/octet-stream"}, Integrity: "verified", EOF: true},
-		"JobInfo":    JobInfo{ID: JobID(id), ConnectionID: ConnectionID(id), RunTimeout: 30 * time.Second, CreatedAt: at, State: "queued"},
+		"JobInfo":    JobInfo{ID: JobID(id), ConnectionID: ConnectionID(id), RunTimeout: 30 * time.Second, CreatedAt: at, State: "queued", Binding: binding, Output: ResultInfo{Ref: ResultRef(id), Binding: binding}},
 		"Fault":      &Fault{Code: "page_not_ready", Ack: &PageAck{Cursor: "next-token", Advanced: true, ReclaimedBytes: 4}},
-		"UploadInfo": UploadInfo{ID: UploadID(id), Purpose: "rdp_file", SizeBytes: 0, ChunkBytes: 65536, State: "ready", Outcome: "not_attempted", ExpiresAt: at},
+		"UploadInfo": UploadInfo{ID: UploadID(id), Purpose: "rdp_file", SizeBytes: 0, ChunkBytes: 65536, State: "ready", Outcome: "not_attempted", ExpiresAt: at, Binding: binding},
 		"RDPReply":   RDPReply{Inline: []InlineBlock{{Kind: "text", Text: "ready", MIME: "text/plain"}}},
 	}
 	fixtures := map[string]any{}
@@ -155,6 +180,177 @@ func TestOutputSchemasAndTypedFixtures(t *testing.T) {
 		}
 	}
 	writeFixture(t, "output-fixtures.json", fixtures)
+}
+
+func TestOutputHandleBoundaries(t *testing.T) {
+	tests := []outputHandleBoundary{
+		opaqueHandle("PublicBinding.target_ref", reflect.TypeFor[PublicBinding](), true, "target_ref"),
+		opaqueHandle("PublicBinding.connection_id", reflect.TypeFor[PublicBinding](), true, "connection_id"),
+		opaqueHandle("PublicBinding.local_target_ref", reflect.TypeFor[PublicBinding](), true, "local_target_ref"),
+		registeredHandle("PublicBinding.target_id", reflect.TypeFor[PublicBinding](), true, "target_id"),
+		opaqueHandle("PublicBinding.server_generation", reflect.TypeFor[PublicBinding](), false, "server_generation"),
+		opaqueHandle("PublicBinding.agent_generation", reflect.TypeFor[PublicBinding](), true, "agent_generation"),
+		opaqueHandle("ResultInfo.ref", reflect.TypeFor[ResultInfo](), false, "ref"),
+		opaqueHandle("Page.ref", reflect.TypeFor[Page](), false, "ref"),
+		opaqueHandle("ConnectionInfo.id", reflect.TypeFor[ConnectionInfo](), false, "id"),
+		opaqueHandle("ConnectionInfo.binding.server_generation", reflect.TypeFor[ConnectionInfo](), false, "binding", "server_generation"),
+		opaqueHandle("JobInfo.id", reflect.TypeFor[JobInfo](), false, "id"),
+		opaqueHandle("JobInfo.connection_id", reflect.TypeFor[JobInfo](), false, "connection_id"),
+		opaqueHandle("ResultInfo.binding.server_generation", reflect.TypeFor[ResultInfo](), false, "binding", "server_generation"),
+		opaqueHandle("JobInfo.output.binding.server_generation", reflect.TypeFor[JobInfo](), false, "output", "binding", "server_generation"),
+		opaqueHandle("JobInfo.output.ref", reflect.TypeFor[JobInfo](), false, "output", "ref"),
+		opaqueHandle("JobInfo.binding.server_generation", reflect.TypeFor[JobInfo](), false, "binding", "server_generation"),
+		opaqueHandle("ResumeReceipt.connection_id", reflect.TypeFor[ResumeReceipt](), false, "connection_id"),
+		opaqueHandle("ResumeReceipt.job_ids[]", reflect.TypeFor[ResumeReceipt](), false, "job_ids", "[]"),
+		opaqueHandle("OperationInfo.id", reflect.TypeFor[OperationInfo](), false, "id"),
+		opaqueHandle("OperationInfo.task_id", reflect.TypeFor[OperationInfo](), false, "task_id"),
+		opaqueHandle("OperationInfo.result.binding.server_generation", reflect.TypeFor[OperationInfo](), false, "result", "binding", "server_generation"),
+		opaqueHandle("OperationInfo.result.ref", reflect.TypeFor[OperationInfo](), false, "result", "ref"),
+		opaqueHandle("OperationInfo.binding.server_generation", reflect.TypeFor[OperationInfo](), false, "binding", "server_generation"),
+		opaqueHandle("TaskInfo.id", reflect.TypeFor[TaskInfo](), false, "id"),
+		opaqueHandle("TaskInfo.operation_id", reflect.TypeFor[TaskInfo](), false, "operation_id"),
+		opaqueHandle("TaskInfo.result_ref", reflect.TypeFor[TaskInfo](), false, "result_ref"),
+		opaqueHandle("TaskInfo.binding.server_generation", reflect.TypeFor[TaskInfo](), false, "binding", "server_generation"),
+		opaqueHandle("LocalTargetInfo.ref", reflect.TypeFor[LocalTargetInfo](), false, "ref"),
+		opaqueHandle("LocalTargetInfo.binding.server_generation", reflect.TypeFor[LocalTargetInfo](), false, "binding", "server_generation"),
+		registeredHandle("TargetInfo.id", reflect.TypeFor[TargetInfo](), false, "id"),
+		registeredHandle("TargetPage.items[].id", reflect.TypeFor[TargetPage](), false, "items", "[]", "id"),
+		registeredHandle("ConnectionPage.items[].binding.target_id", reflect.TypeFor[ConnectionPage](), true, "items", "[]", "binding", "target_id"),
+		registeredHandle("JobPage.items[].binding.target_id", reflect.TypeFor[JobPage](), true, "items", "[]", "binding", "target_id"),
+		registeredHandle("OperationPage.items[].binding.target_id", reflect.TypeFor[OperationPage](), true, "items", "[]", "binding", "target_id"),
+		registeredHandle("TaskPage.items[].binding.target_id", reflect.TypeFor[TaskPage](), true, "items", "[]", "binding", "target_id"),
+		registeredHandle("JobInfo.binding.target_id", reflect.TypeFor[JobInfo](), true, "binding", "target_id"),
+		registeredHandle("OperationInfo.binding.target_id", reflect.TypeFor[OperationInfo](), true, "binding", "target_id"),
+		registeredHandle("TaskInfo.binding.target_id", reflect.TypeFor[TaskInfo](), true, "binding", "target_id"),
+		registeredHandle("LocalTargetInfo.binding.target_id", reflect.TypeFor[LocalTargetInfo](), true, "binding", "target_id"),
+		registeredHandle("UploadInfo.binding.target_id", reflect.TypeFor[UploadInfo](), true, "binding", "target_id"),
+		registeredHandle("ChunkReceipt.upload.binding.target_id", reflect.TypeFor[ChunkReceipt](), true, "upload", "binding", "target_id"),
+		registeredHandle("ResultInfo.binding.target_id", reflect.TypeFor[ResultInfo](), true, "binding", "target_id"),
+		registeredHandle("ConnectionInfo.binding.target_id", reflect.TypeFor[ConnectionInfo](), true, "binding", "target_id"),
+		opaqueHandle("CancelReceipt.reference", reflect.TypeFor[CancelReceipt](), false, "reference"),
+		opaqueHandle("UploadInfo.id", reflect.TypeFor[UploadInfo](), false, "id"),
+		opaqueHandle("UploadInfo.binding.server_generation", reflect.TypeFor[UploadInfo](), false, "binding", "server_generation"),
+		opaqueHandle("ChunkReceipt.upload.id", reflect.TypeFor[ChunkReceipt](), false, "upload", "id"),
+		opaqueHandle("ChunkReceipt.upload.binding.server_generation", reflect.TypeFor[ChunkReceipt](), false, "upload", "binding", "server_generation"),
+		opaqueHandle("JobPage.items[].id", reflect.TypeFor[JobPage](), false, "items", "[]", "id"),
+		opaqueHandle("JobPage.items[].connection_id", reflect.TypeFor[JobPage](), false, "items", "[]", "connection_id"),
+		opaqueHandle("JobPage.items[].output.ref", reflect.TypeFor[JobPage](), false, "items", "[]", "output", "ref"),
+		opaqueHandle("JobPage.items[].output.binding.server_generation", reflect.TypeFor[JobPage](), false, "items", "[]", "output", "binding", "server_generation"),
+		opaqueHandle("OperationPage.items[].id", reflect.TypeFor[OperationPage](), false, "items", "[]", "id"),
+		opaqueHandle("OperationPage.items[].task_id", reflect.TypeFor[OperationPage](), false, "items", "[]", "task_id"),
+		opaqueHandle("OperationPage.items[].result.ref", reflect.TypeFor[OperationPage](), false, "items", "[]", "result", "ref"),
+		opaqueHandle("OperationPage.items[].result.binding.server_generation", reflect.TypeFor[OperationPage](), false, "items", "[]", "result", "binding", "server_generation"),
+		opaqueHandle("TaskPage.items[].id", reflect.TypeFor[TaskPage](), false, "items", "[]", "id"),
+		opaqueHandle("TaskPage.items[].operation_id", reflect.TypeFor[TaskPage](), false, "items", "[]", "operation_id"),
+		opaqueHandle("TaskPage.items[].result_ref", reflect.TypeFor[TaskPage](), false, "items", "[]", "result_ref"),
+		opaqueHandle("ConnectionPage.items[].id", reflect.TypeFor[ConnectionPage](), false, "items", "[]", "id"),
+		opaqueHandle("ConnectionPage.items[].binding.server_generation", reflect.TypeFor[ConnectionPage](), false, "items", "[]", "binding", "server_generation"),
+		opaqueHandle("JobPage.items[].binding.server_generation", reflect.TypeFor[JobPage](), false, "items", "[]", "binding", "server_generation"),
+		opaqueHandle("OperationPage.items[].binding.server_generation", reflect.TypeFor[OperationPage](), false, "items", "[]", "binding", "server_generation"),
+		opaqueHandle("TaskPage.items[].binding.server_generation", reflect.TypeFor[TaskPage](), false, "items", "[]", "binding", "server_generation"),
+		opaqueHandle("RDPReply.task.id", reflect.TypeFor[RDPReply](), false, "task?", "id"),
+		opaqueHandle("RDPReply.task.operation_id", reflect.TypeFor[RDPReply](), false, "task?", "operation_id"),
+		opaqueHandle("RDPReply.task.result_ref", reflect.TypeFor[RDPReply](), false, "task?", "result_ref"),
+		opaqueHandle("RDPReply.task.binding.server_generation", reflect.TypeFor[RDPReply](), false, "task?", "binding", "server_generation"),
+		opaqueHandle("RDPReply.operation.id", reflect.TypeFor[RDPReply](), false, "operation?", "id"),
+		opaqueHandle("RDPReply.operation.task_id", reflect.TypeFor[RDPReply](), false, "operation?", "task_id"),
+		opaqueHandle("RDPReply.operation.binding.server_generation", reflect.TypeFor[RDPReply](), false, "operation?", "binding", "server_generation"),
+		opaqueHandle("RDPReply.operation.result.ref", reflect.TypeFor[RDPReply](), false, "operation?", "result", "ref"),
+		opaqueHandle("RDPReply.operation.result.binding.server_generation", reflect.TypeFor[RDPReply](), false, "operation?", "result", "binding", "server_generation"),
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			schema := outputSchemaAtPath(t, outputSchema(tt.root), tt.path)
+			for _, value := range tt.valid {
+				if !validOutput(schema, value) {
+					t.Errorf("valid value %q rejected by generated schema", value)
+				}
+			}
+			for _, value := range tt.malformed {
+				if validOutput(schema, value) {
+					t.Errorf("malformed value %q accepted by generated schema", value)
+				}
+			}
+			if validOutput(schema, "") != tt.allowEmpty {
+				t.Fatalf("empty acceptance = %t, want %t", validOutput(schema, ""), tt.allowEmpty)
+			}
+		})
+	}
+}
+
+type outputHandleBoundary struct {
+	name       string
+	root       reflect.Type
+	path       []string
+	valid      []string
+	malformed  []string
+	allowEmpty bool
+}
+
+func opaqueHandle(name string, root reflect.Type, allowEmpty bool, path ...string) outputHandleBoundary {
+	id := "0123456789abcdef0123456789abcdef"
+	return outputHandleBoundary{
+		name:       name,
+		root:       root,
+		path:       path,
+		valid:      []string{id},
+		malformed:  []string{id[:31], id + "0", strings.ToUpper(id), id[:31] + "g"},
+		allowEmpty: allowEmpty,
+	}
+}
+
+func registeredHandle(name string, root reflect.Type, allowEmpty bool, path ...string) outputHandleBoundary {
+	return outputHandleBoundary{
+		name:       name,
+		root:       root,
+		path:       path,
+		valid:      []string{"A", "Target_1-test", strings.Repeat("a", 128)},
+		malformed:  []string{"target/ref", "target id", "tárget", strings.Repeat("a", 129)},
+		allowEmpty: allowEmpty,
+	}
+}
+
+func outputSchemaAtPath(t *testing.T, schema map[string]any, path []string) map[string]any {
+	t.Helper()
+	for _, part := range path {
+		if part == "[]" {
+			items, ok := schema["items"].(map[string]any)
+			if !ok {
+				t.Fatalf("schema path %q has no array items", strings.Join(path, "."))
+			}
+			schema = items
+			continue
+		}
+		optional := strings.HasSuffix(part, "?")
+		part = strings.TrimSuffix(part, "?")
+		properties, ok := schema["properties"].(map[string]any)
+		if !ok {
+			t.Fatalf("schema path %q has no object properties", strings.Join(path, "."))
+		}
+		if !optional && !requiredOutputField(schema, part) {
+			t.Fatalf("schema path %q does not require field %q", strings.Join(path, "."), part)
+		}
+		child, ok := properties[part].(map[string]any)
+		if !ok {
+			t.Fatalf("schema path %q is missing property %q", strings.Join(path, "."), part)
+		}
+		schema = child
+	}
+	return schema
+}
+
+func requiredOutputField(schema map[string]any, name string) bool {
+	required, ok := schema["required"].([]string)
+	if !ok {
+		return false
+	}
+	for _, field := range required {
+		if field == name {
+			return true
+		}
+	}
+	return false
 }
 
 func writeFixture(t *testing.T, name string, value any) {
