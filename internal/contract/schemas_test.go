@@ -159,6 +159,9 @@ func TestOutputSchemasAndTypedFixtures(t *testing.T) {
 	}
 	agentBacked := controllerLocal
 	agentBacked.TaskID = TaskID(id)
+	inlineTask := TaskInfo{ID: TaskID(id), Binding: binding, OperationID: OperationID(id), Tool: "GetClipboard", State: "completed", Integrity: "verified", CreatedAt: at}
+	streamedTask := inlineTask
+	streamedTask.ResultRef = ResultRef(id)
 	values := map[string]any{
 		"Page":                       Page{Ref: ResultRef(id), Cursor: "cursor-token", PageBytes: 65536, Data: []byte{0xff, 0xfe, 0, 10}, Block: BlockSpec{Kind: "binary", Stream: "result", MIME: "application/octet-stream"}, Integrity: "verified", EOF: true},
 		"JobInfo":                    JobInfo{ID: JobID(id), ConnectionID: ConnectionID(id), RunTimeout: 30 * time.Second, CreatedAt: at, State: "queued", Binding: binding, Output: ResultInfo{Ref: ResultRef(id), Binding: binding}},
@@ -170,6 +173,11 @@ func TestOutputSchemasAndTypedFixtures(t *testing.T) {
 		"OperationPage":              OperationPage{Items: []OperationInfo{controllerLocal, agentBacked}, Limit: 50},
 		"RDPReply.controller_local":  RDPReply{Operation: &controllerLocal},
 		"RDPReply.agent_backed":      RDPReply{Operation: &agentBacked},
+		"TaskInfo.inline":            inlineTask,
+		"TaskInfo.streamed":          streamedTask,
+		"TaskPage":                   TaskPage{Items: []TaskInfo{inlineTask, streamedTask}, Limit: 50},
+		"RDPReply.inline_task":       RDPReply{Inline: []InlineBlock{{Kind: "text", Text: "clipboard text", MIME: "text/plain"}}, Task: &inlineTask},
+		"RDPReply.streamed_task":     RDPReply{Operation: &agentBacked, Task: &streamedTask},
 	}
 	fixtures := map[string]any{}
 	for name, value := range values {
@@ -264,6 +272,76 @@ func TestOperationTaskAssociationPublishedSchema(t *testing.T) {
 	}
 }
 
+func TestTaskResultAssociationPublishedSchema(t *testing.T) {
+	// Synthetic handles describe inline and streamed modes without issuing results.
+	const id = "0123456789abcdef0123456789abcdef"
+	const resultRef = "abcdef0123456789abcdef0123456789"
+	binding := PublicBinding{TargetID: "desktop", LocalTargetRef: LocalTargetRef(id), ServerGeneration: Generation(id), AgentGeneration: Generation(id)}
+	at := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+	inline := TaskInfo{ID: TaskID(id), Binding: binding, OperationID: OperationID(id), Tool: "GetClipboard", State: "completed", Integrity: "verified", CreatedAt: at}
+	streamed := inline
+	streamed.ResultRef = ResultRef(resultRef)
+	operation := OperationInfo{ID: OperationID(id), TaskID: TaskID(id), Binding: binding, Result: ResultInfo{Ref: ResultRef(resultRef), Binding: binding}, CreatedAt: at, AbsoluteDeadline: at}
+	for _, tc := range []struct {
+		name   string
+		schema string
+		value  any
+		refs   []string
+	}{
+		{name: "task_inline", schema: "TaskInfo", value: inline, refs: []string{""}},
+		{name: "task_streamed", schema: "TaskInfo", value: streamed, refs: []string{resultRef}},
+		{name: "page_inline", schema: "TaskPage", value: TaskPage{Items: []TaskInfo{inline}, Limit: 50}, refs: []string{""}},
+		{name: "page_streamed", schema: "TaskPage", value: TaskPage{Items: []TaskInfo{streamed}, Limit: 50}, refs: []string{resultRef}},
+		{name: "page_mixed", schema: "TaskPage", value: TaskPage{Items: []TaskInfo{inline, streamed}, Limit: 50}, refs: []string{"", resultRef}},
+		{name: "reply_inline", schema: "RDPReply", value: RDPReply{Inline: []InlineBlock{{Kind: "text", Text: "clipboard text", MIME: "text/plain"}}, Task: &inline}, refs: []string{""}},
+		{name: "reply_managed", schema: "RDPReply", value: RDPReply{Operation: &operation, Task: &streamed}, refs: []string{resultRef}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			schema := publishedOutputSchema(t, tc.schema)
+			wire := outputObject(t, tc.value)
+			if err := schema.Validate(wire); err != nil {
+				t.Errorf("valid task mode rejected by published schema: %v", err)
+			}
+			items := []any{wire}
+			switch tc.schema {
+			case "TaskPage":
+				items = wire["items"].([]any)
+			case "RDPReply":
+				items = []any{wire["task"]}
+			}
+			for i, value := range items {
+				item := value.(map[string]any)
+				got, present := item["result_ref"]
+				if tc.refs[i] == "" {
+					if present {
+						t.Errorf("inline task emitted result_ref=%#v", got)
+					}
+				} else if !present || got != tc.refs[i] {
+					t.Errorf("streamed result_ref=%#v present=%v, want %q", got, present, tc.refs[i])
+				}
+				delete(item, "result_ref")
+				if err := schema.Validate(wire); err != nil {
+					t.Errorf("absent result association rejected: %v", err)
+				}
+				item["result_ref"] = resultRef
+			}
+			if err := schema.Validate(wire); err != nil {
+				t.Fatalf("valid result reference control rejected: %v", err)
+			}
+			for _, value := range items {
+				item := value.(map[string]any)
+				for _, bad := range []any{"", nil, id[:31], id + "0", strings.ToUpper(id), id[:31] + "g", 1, false, []any{}, map[string]any{}} {
+					item["result_ref"] = bad
+					if err := schema.Validate(wire); err == nil {
+						t.Errorf("published schema accepted present invalid result_ref=%#v", bad)
+					}
+				}
+				item["result_ref"] = resultRef
+			}
+		})
+	}
+}
+
 func TestIssuedHandlesRemainRequiredPublishedSchema(t *testing.T) {
 	// Synthetic handles isolate schema requirements from any issuing backend.
 	const id = "0123456789abcdef0123456789abcdef"
@@ -279,14 +357,16 @@ func TestIssuedHandlesRemainRequiredPublishedSchema(t *testing.T) {
 		value  any
 		fields [][]string
 	}{
+		{name: "ResultInfo", value: operation.Result, fields: [][]string{{"ref"}, {"binding", "server_generation"}}},
+		{name: "Page", value: Page{Ref: ResultRef(id)}, fields: [][]string{{"ref"}}},
 		{name: "OperationInfo", value: operation, fields: [][]string{
 			{"id"}, {"binding", "server_generation"}, {"result", "ref"}, {"result", "binding", "server_generation"},
 		}},
 		{name: "TaskInfo", value: task, fields: [][]string{
-			{"id"}, {"operation_id"}, {"result_ref"}, {"binding", "server_generation"},
+			{"id"}, {"operation_id"}, {"binding", "server_generation"},
 		}},
-		{name: "TaskPage", value: TaskPage{Items: []TaskInfo{task}, Limit: 50}, fields: [][]string{{"id"}}},
-		{name: "RDPReply", value: RDPReply{Operation: &operation, Task: &task}, fields: [][]string{{"id"}}},
+		{name: "TaskPage", value: TaskPage{Items: []TaskInfo{task}, Limit: 50}, fields: [][]string{{"id"}, {"operation_id"}, {"binding", "server_generation"}}},
+		{name: "RDPReply", value: RDPReply{Operation: &operation, Task: &task}, fields: [][]string{{"id"}, {"operation_id"}, {"binding", "server_generation"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			schema := publishedOutputSchema(t, tc.name)
@@ -385,7 +465,7 @@ func TestOutputHandleBoundaries(t *testing.T) {
 		opaqueHandle("OperationInfo.binding.server_generation", reflect.TypeFor[OperationInfo](), false, "binding", "server_generation"),
 		opaqueHandle("TaskInfo.id", reflect.TypeFor[TaskInfo](), false, "id"),
 		opaqueHandle("TaskInfo.operation_id", reflect.TypeFor[TaskInfo](), false, "operation_id"),
-		opaqueHandle("TaskInfo.result_ref", reflect.TypeFor[TaskInfo](), false, "result_ref"),
+		opaqueHandle("TaskInfo.result_ref", reflect.TypeFor[TaskInfo](), false, "result_ref?"),
 		opaqueHandle("TaskInfo.binding.server_generation", reflect.TypeFor[TaskInfo](), false, "binding", "server_generation"),
 		opaqueHandle("LocalTargetInfo.ref", reflect.TypeFor[LocalTargetInfo](), false, "ref"),
 		opaqueHandle("LocalTargetInfo.binding.server_generation", reflect.TypeFor[LocalTargetInfo](), false, "binding", "server_generation"),
@@ -418,7 +498,7 @@ func TestOutputHandleBoundaries(t *testing.T) {
 		opaqueHandle("OperationPage.items[].result.binding.server_generation", reflect.TypeFor[OperationPage](), false, "items", "[]", "result", "binding", "server_generation"),
 		opaqueHandle("TaskPage.items[].id", reflect.TypeFor[TaskPage](), false, "items", "[]", "id"),
 		opaqueHandle("TaskPage.items[].operation_id", reflect.TypeFor[TaskPage](), false, "items", "[]", "operation_id"),
-		opaqueHandle("TaskPage.items[].result_ref", reflect.TypeFor[TaskPage](), false, "items", "[]", "result_ref"),
+		opaqueHandle("TaskPage.items[].result_ref", reflect.TypeFor[TaskPage](), false, "items", "[]", "result_ref?"),
 		opaqueHandle("ConnectionPage.items[].id", reflect.TypeFor[ConnectionPage](), false, "items", "[]", "id"),
 		opaqueHandle("ConnectionPage.items[].binding.server_generation", reflect.TypeFor[ConnectionPage](), false, "items", "[]", "binding", "server_generation"),
 		opaqueHandle("JobPage.items[].binding.server_generation", reflect.TypeFor[JobPage](), false, "items", "[]", "binding", "server_generation"),
@@ -426,7 +506,7 @@ func TestOutputHandleBoundaries(t *testing.T) {
 		opaqueHandle("TaskPage.items[].binding.server_generation", reflect.TypeFor[TaskPage](), false, "items", "[]", "binding", "server_generation"),
 		opaqueHandle("RDPReply.task.id", reflect.TypeFor[RDPReply](), false, "task?", "id"),
 		opaqueHandle("RDPReply.task.operation_id", reflect.TypeFor[RDPReply](), false, "task?", "operation_id"),
-		opaqueHandle("RDPReply.task.result_ref", reflect.TypeFor[RDPReply](), false, "task?", "result_ref"),
+		opaqueHandle("RDPReply.task.result_ref", reflect.TypeFor[RDPReply](), false, "task?", "result_ref?"),
 		opaqueHandle("RDPReply.task.binding.server_generation", reflect.TypeFor[RDPReply](), false, "task?", "binding", "server_generation"),
 		opaqueHandle("RDPReply.operation.id", reflect.TypeFor[RDPReply](), false, "operation?", "id"),
 		opaqueHandle("RDPReply.operation.task_id", reflect.TypeFor[RDPReply](), false, "operation?", "task_id?"),

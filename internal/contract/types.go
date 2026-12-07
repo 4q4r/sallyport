@@ -321,7 +321,7 @@ type TaskInfo struct {
 	ID          TaskID        `json:"id"`
 	Binding     PublicBinding `json:"binding"`
 	OperationID OperationID   `json:"operation_id"`
-	ResultRef   ResultRef     `json:"result_ref"`
+	ResultRef   ResultRef     `json:"result_ref,omitempty"`
 	Tool        ToolName      `json:"tool"`
 	Category    string        `json:"category"`
 	State       State         `json:"state"`

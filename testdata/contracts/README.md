@@ -27,6 +27,12 @@ required. Fixture keys with a dot suffix name a mode of the schema before the do
 Operation fixtures cover controller-local and agent-backed producers, including
 a mixed page and both RDP reply operation modes; their IDs are synthetic tests.
 
+`TaskInfo.result_ref` is omitted for an inline/non-streamed task. A present value
+must still be exactly 32 lowercase hexadecimal characters; empty strings and null
+reject. Task fixtures cover inline and streamed metadata, a mixed task page, an
+inline reply with content and a managed reply. Task IDs and operation IDs remain
+required; an absent result association does not fabricate a streamed result.
+
 Runtime decoding and direct Go validation use the same private field and
 cross-field rules. Optional values retain their `Present` bit and their effective
 default `Value`; callers must not substitute a zero value for an absent default.

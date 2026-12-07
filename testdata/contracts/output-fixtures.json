@@ -255,6 +255,157 @@
       "state": "running"
     }
   },
+  "RDPReply.inline_task": {
+    "inline": [
+      {
+        "kind": "text",
+        "mime": "text/plain",
+        "text": "clipboard text"
+      }
+    ],
+    "task": {
+      "binding": {
+        "agent_generation": "",
+        "connection_id": "",
+        "local_target_ref": "",
+        "server_generation": "0123456789abcdef0123456789abcdef",
+        "target_id": "",
+        "target_ref": ""
+      },
+      "category": "",
+      "created_at": "2026-12-06T08:00:00Z",
+      "id": "0123456789abcdef0123456789abcdef",
+      "integrity": "verified",
+      "operation_id": "0123456789abcdef0123456789abcdef",
+      "state": "completed",
+      "tool": "GetClipboard"
+    }
+  },
+  "RDPReply.streamed_task": {
+    "operation": {
+      "absolute_deadline": "2026-12-06T08:01:00Z",
+      "binding": {
+        "agent_generation": "",
+        "connection_id": "",
+        "local_target_ref": "",
+        "server_generation": "0123456789abcdef0123456789abcdef",
+        "target_id": "",
+        "target_ref": ""
+      },
+      "created_at": "2026-12-06T08:00:00Z",
+      "id": "0123456789abcdef0123456789abcdef",
+      "result": {
+        "binding": {
+          "agent_generation": "",
+          "connection_id": "",
+          "local_target_ref": "",
+          "server_generation": "0123456789abcdef0123456789abcdef",
+          "target_id": "",
+          "target_ref": ""
+        },
+        "integrity": "",
+        "ref": "0123456789abcdef0123456789abcdef",
+        "state": "receiving",
+        "streams": []
+      },
+      "state": "running",
+      "task_id": "0123456789abcdef0123456789abcdef"
+    },
+    "task": {
+      "binding": {
+        "agent_generation": "",
+        "connection_id": "",
+        "local_target_ref": "",
+        "server_generation": "0123456789abcdef0123456789abcdef",
+        "target_id": "",
+        "target_ref": ""
+      },
+      "category": "",
+      "created_at": "2026-12-06T08:00:00Z",
+      "id": "0123456789abcdef0123456789abcdef",
+      "integrity": "verified",
+      "operation_id": "0123456789abcdef0123456789abcdef",
+      "result_ref": "0123456789abcdef0123456789abcdef",
+      "state": "completed",
+      "tool": "GetClipboard"
+    }
+  },
+  "TaskInfo.inline": {
+    "binding": {
+      "agent_generation": "",
+      "connection_id": "",
+      "local_target_ref": "",
+      "server_generation": "0123456789abcdef0123456789abcdef",
+      "target_id": "",
+      "target_ref": ""
+    },
+    "category": "",
+    "created_at": "2026-12-06T08:00:00Z",
+    "id": "0123456789abcdef0123456789abcdef",
+    "integrity": "verified",
+    "operation_id": "0123456789abcdef0123456789abcdef",
+    "state": "completed",
+    "tool": "GetClipboard"
+  },
+  "TaskInfo.streamed": {
+    "binding": {
+      "agent_generation": "",
+      "connection_id": "",
+      "local_target_ref": "",
+      "server_generation": "0123456789abcdef0123456789abcdef",
+      "target_id": "",
+      "target_ref": ""
+    },
+    "category": "",
+    "created_at": "2026-12-06T08:00:00Z",
+    "id": "0123456789abcdef0123456789abcdef",
+    "integrity": "verified",
+    "operation_id": "0123456789abcdef0123456789abcdef",
+    "result_ref": "0123456789abcdef0123456789abcdef",
+    "state": "completed",
+    "tool": "GetClipboard"
+  },
+  "TaskPage": {
+    "items": [
+      {
+        "binding": {
+          "agent_generation": "",
+          "connection_id": "",
+          "local_target_ref": "",
+          "server_generation": "0123456789abcdef0123456789abcdef",
+          "target_id": "",
+          "target_ref": ""
+        },
+        "category": "",
+        "created_at": "2026-12-06T08:00:00Z",
+        "id": "0123456789abcdef0123456789abcdef",
+        "integrity": "verified",
+        "operation_id": "0123456789abcdef0123456789abcdef",
+        "state": "completed",
+        "tool": "GetClipboard"
+      },
+      {
+        "binding": {
+          "agent_generation": "",
+          "connection_id": "",
+          "local_target_ref": "",
+          "server_generation": "0123456789abcdef0123456789abcdef",
+          "target_id": "",
+          "target_ref": ""
+        },
+        "category": "",
+        "created_at": "2026-12-06T08:00:00Z",
+        "id": "0123456789abcdef0123456789abcdef",
+        "integrity": "verified",
+        "operation_id": "0123456789abcdef0123456789abcdef",
+        "result_ref": "0123456789abcdef0123456789abcdef",
+        "state": "completed",
+        "tool": "GetClipboard"
+      }
+    ],
+    "limit": 50,
+    "next_cursor": ""
+  },
   "UploadInfo": {
     "accepted_bytes": 0,
     "binding": {
