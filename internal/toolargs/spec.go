@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"remote-any-mcp/internal/contract"
 )
@@ -40,8 +41,9 @@ func (f fieldSpec) validate(v any) (any, error) {
 		if !ok {
 			return bad("expected string")
 		}
-		if len(s) < f.minLength || len(s) > f.maxLength {
-			return bad("string outside byte length bound")
+		length := utf8.RuneCountInString(s)
+		if length < f.minLength || length > f.maxLength {
+			return bad("string outside Unicode code point length bound")
 		}
 		if f.normalize == "upper" {
 			s = strings.ToUpper(s)
@@ -251,6 +253,9 @@ func schemaFor(name contract.ToolName, limits contract.Limits) (map[string]any, 
 		if f.kind == "string" {
 			p["minLength"] = f.minLength
 			p["maxLength"] = f.maxLength
+			if f.minLength > 0 && !f.exactContent {
+				p["allOf"] = []any{map[string]any{"pattern": nonBlankStringPattern}}
+			}
 		}
 		if f.def != nil {
 			p["default"] = f.def
@@ -271,6 +276,8 @@ func schemaFor(name contract.ToolName, limits contract.Limits) (map[string]any, 
 			p["pattern"] = "^[!-~]{0,192}$"
 		case "digest":
 			p["pattern"] = "^[0-9a-f]{64}$"
+		case "base64":
+			p["pattern"] = base64ShapePattern
 		}
 		if f.kind == "array" {
 			p["items"] = map[string]any{"type": "string", "pattern": "^[0-9a-f]{32}$"}
@@ -290,6 +297,12 @@ func schemaFor(name contract.ToolName, limits contract.Limits) (map[string]any, 
 	}
 	return result, nil
 }
+
+const nonBlankStringPattern = "[^\\x09-\\x0D\\x20\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]"
+
+// The schema checks the standard padded alphabet and layout. canonicalBase64
+// remains authoritative for strict pad-bit canonicality and decoded-size limits.
+const base64ShapePattern = "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
 
 func caseInsensitiveEnumPattern(values []string) string {
 	parts := make([]string, 0, len(values))

@@ -114,8 +114,11 @@ func specifications(limits contract.Limits) map[contract.ToolName]toolSpec {
 				f.exactContent = true
 			}
 			switch field {
-			case "text", "content", "value_name", "data", "filter", "message", "cwd", "args", "level", "data_base64":
+			case "text", "content", "value_name", "data", "filter", "message", "cwd", "args", "level":
 				f.minLength = 0
+			case "data_base64":
+				f.minLength = 0
+				f.pattern = "base64"
 			case "quality":
 				f.min = 1
 				f.max = 100
@@ -258,6 +261,7 @@ func addAdditional(result map[contract.ToolName]toolSpec, l contract.Limits) {
 	for _, prefix := range []string{"ssh", "rdp"} {
 		data := text(true)
 		data.minLength = 4
+		data.pattern = "base64"
 		data.maxLength = min(base64EncodedLength(l.Input.ChunkBytes), int(min(max(l.MaxArgumentBytes, 0), math.MaxInt32)))
 		chunkBytes := l.Input.ChunkBytes
 		offset := fieldSpec{kind: "integer", required: true, min: 0, max: float64(uploadMax), integerMax: &uploadMax}

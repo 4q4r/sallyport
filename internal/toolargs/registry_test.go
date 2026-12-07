@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode"
 
 	"remote-any-mcp/internal/contract"
 )
@@ -383,6 +384,114 @@ func TestUploadChunkSchemaMaximumBoundary(t *testing.T) {
 	}
 }
 
+func TestStringSchemaAndRuntimeUseUnicodeCodePoints(t *testing.T) {
+	field := fieldSpec{kind: "string", minLength: 1, maxLength: 3}
+	if _, err := field.validate("éé"); err != nil {
+		t.Fatalf("two code points within maxLength rejected: %v", err)
+	}
+	if _, err := field.validate("四四四四"); err == nil {
+		t.Fatal("four code points exceeded maxLength but were accepted")
+	}
+
+	limits := testLimits()
+	schema, err := schemaFor("ssh_connect", limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	host := schema["properties"].(map[string]any)["host"].(map[string]any)
+	if _, ok := host["maxLength"].(int); !ok {
+		t.Fatalf("schema maxLength has unexpected type: %#v", host["maxLength"])
+	}
+	if !schemaAcceptsString(map[string]any{"maxLength": 3}, "éé") {
+		t.Fatal("schema helper rejected two code points within maxLength 3")
+	}
+	if schemaAcceptsString(map[string]any{"maxLength": 3}, "四四四四") {
+		t.Fatal("schema helper accepted four code points with maxLength 3")
+	}
+}
+
+func TestNonblankStringSchemaMatchesRuntimeWhitespace(t *testing.T) {
+	limits := testLimits()
+	schema, err := schemaFor("ssh_connect", limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	host := schema["properties"].(map[string]any)["host"].(map[string]any)
+	field := specifications(limits)["ssh_connect"].fields["host"]
+	blankRule := host["allOf"].([]any)[0].(map[string]any)
+	pattern := blankRule["pattern"].(string)
+	compiled, err := regexp.Compile(pattern)
+	if err != nil {
+		t.Fatalf("invalid schema whitespace pattern %q: %v", pattern, err)
+	}
+	for r := rune(0); r <= unicode.MaxRune; r++ {
+		if r >= 0xd800 && r <= 0xdfff {
+			continue
+		}
+		value := string(r)
+		wantNonblank := strings.TrimSpace(value) != ""
+		if got := compiled.MatchString(value); got != wantNonblank {
+			t.Fatalf("schema whitespace predicate disagrees with strings.TrimSpace at U+%04X: got nonblank=%v want %v", r, got, wantNonblank)
+		}
+		_, runtimeErr := field.validate(value)
+		if got := runtimeErr == nil; got != wantNonblank {
+			t.Fatalf("runtime whitespace predicate disagrees with strings.TrimSpace at U+%04X: got nonblank=%v want %v", r, got, wantNonblank)
+		}
+	}
+
+	exactContent := fieldSpec{kind: "string", minLength: 1, maxLength: 3, exactContent: true}
+	if _, err := exactContent.validate(" "); err != nil {
+		t.Fatalf("exact-content whitespace was changed into a blank rejection: %v", err)
+	}
+}
+
+func TestBase64SchemaAssertionAndRuntimeBoundary(t *testing.T) {
+	limits := testLimits()
+	for _, name := range []contract.ToolName{"ssh_upload_chunk", "rdp_upload_chunk"} {
+		t.Run(string(name), func(t *testing.T) {
+			schema, err := schemaFor(name, limits)
+			if err != nil {
+				t.Fatal(err)
+			}
+			spec := specifications(limits)[name]
+			for _, tc := range []struct {
+				name      string
+				encoded   string
+				schemaOK  bool
+				runtimeOK bool
+			}{
+				{name: "invalid alphabet", encoded: "!!!!"},
+				{name: "invalid padding placement", encoded: "AA=A"},
+				{name: "excess padding", encoded: "A==="},
+				{name: "canonical padded", encoded: "Zg==", schemaOK: true, runtimeOK: true},
+				{name: "canonical unpadded full group", encoded: "Zm9v", schemaOK: true, runtimeOK: true},
+				{name: "empty staged chunk", encoded: ""},
+				// JSON Schema regex validates alphabet and padding structure, but strict pad-bit canonicality remains a runtime check.
+				{name: "noncanonical pad bits", encoded: "Zh==", schemaOK: true},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					value := map[string]any{"upload_id": testID, "offset": int64(0), "data_base64": tc.encoded}
+					if got := schemaAcceptsChunk(schema, value); got != tc.schemaOK {
+						t.Errorf("schema acceptance=%v want %v", got, tc.schemaOK)
+					}
+					if got := runtimeAcceptsChunk(spec, value, limits); got != tc.runtimeOK {
+						t.Errorf("runtime acceptance=%v want %v", got, tc.runtimeOK)
+					}
+				})
+			}
+		})
+	}
+
+	directSchema, err := schemaFor("rdp_file_upload", limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	property := directSchema["properties"].(map[string]any)["data_base64"].(map[string]any)
+	if !schemaAcceptsString(property, "") {
+		t.Fatal("zero-byte direct upload must remain valid in schema")
+	}
+}
+
 func TestUploadChunkNonpositivePolicyFails(t *testing.T) {
 	for _, chunkBytes := range []int64{0, -1} {
 		limits := testLimits()
@@ -420,10 +529,7 @@ func schemaAcceptsChunk(schema map[string]any, value map[string]any) bool {
 		field := fields[name].(map[string]any)
 		switch value := raw.(type) {
 		case string:
-			if min, ok := field["minLength"].(int); ok && len(value) < min {
-				return false
-			}
-			if max, ok := field["maxLength"].(int); ok && len(value) > max {
+			if !schemaAcceptsString(field, value) {
 				return false
 			}
 		case int64:
@@ -431,6 +537,39 @@ func schemaAcceptsChunk(schema map[string]any, value map[string]any) bool {
 				return false
 			}
 			if multiple, ok := field["multipleOf"].(int64); ok && multiple > 0 && value%multiple != 0 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func schemaAcceptsString(schema map[string]any, value string) bool {
+	if min, ok := schema["minLength"].(int); ok && len([]rune(value)) < min {
+		return false
+	}
+	if max, ok := schema["maxLength"].(int); ok && len([]rune(value)) > max {
+		return false
+	}
+	if pattern, ok := schema["pattern"].(string); ok {
+		matched, err := regexp.MatchString(pattern, value)
+		if err != nil || !matched {
+			return false
+		}
+	}
+	if enum, ok := schema["enum"].([]string); ok {
+		found := false
+		for _, candidate := range enum {
+			found = found || value == candidate
+		}
+		if !found {
+			return false
+		}
+	}
+	if clauses, ok := schema["allOf"].([]any); ok {
+		for _, raw := range clauses {
+			clause, ok := raw.(map[string]any)
+			if !ok || !schemaAcceptsString(clause, value) {
 				return false
 			}
 		}
@@ -525,18 +664,12 @@ func schemaAccepts(schema map[string]any, value map[string]any) bool {
 			if constant, ok := field["const"]; ok && constant != v {
 				return false
 			}
-			if min, ok := field["minLength"].(int); ok {
-				str, ok := v.(string)
-				if !ok || len(str) < min {
+			if str, ok := v.(string); ok {
+				if !schemaAcceptsString(field, str) {
 					return false
 				}
-			}
-			if pattern, ok := field["pattern"].(string); ok {
-				str, ok := v.(string)
-				matched, err := regexp.MatchString(pattern, str)
-				if !ok || err != nil || !matched {
-					return false
-				}
+			} else if _, hasStringAssertion := field["minLength"]; hasStringAssertion {
+				return false
 			}
 		}
 	}
