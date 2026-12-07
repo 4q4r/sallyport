@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/jsonschema-go/jsonschema"
 )
 
 const opaqueIDPattern = "^[0-9a-f]{32}$"
@@ -146,15 +148,28 @@ func TestOutputSchemasAndTypedFixtures(t *testing.T) {
 		schemas[typ.Name()] = outputSchema(typ)
 	}
 	writeFixture(t, "output-schemas.json", schemas)
+	// Synthetic fixture IDs do not imply an issued task for controller-local work.
 	id := "0123456789abcdef0123456789abcdef"
 	binding := PublicBinding{ServerGeneration: Generation(id)}
 	at := time.Date(2026, 12, 6, 8, 0, 0, 0, time.UTC)
+	controllerLocal := OperationInfo{
+		ID: OperationID(id), Binding: binding, State: "running",
+		Result:    ResultInfo{Ref: ResultRef(id), Binding: binding, State: "receiving"},
+		CreatedAt: at, AbsoluteDeadline: at.Add(time.Minute),
+	}
+	agentBacked := controllerLocal
+	agentBacked.TaskID = TaskID(id)
 	values := map[string]any{
-		"Page":       Page{Ref: ResultRef(id), Cursor: "cursor-token", PageBytes: 65536, Data: []byte{0xff, 0xfe, 0, 10}, Block: BlockSpec{Kind: "binary", Stream: "result", MIME: "application/octet-stream"}, Integrity: "verified", EOF: true},
-		"JobInfo":    JobInfo{ID: JobID(id), ConnectionID: ConnectionID(id), RunTimeout: 30 * time.Second, CreatedAt: at, State: "queued", Binding: binding, Output: ResultInfo{Ref: ResultRef(id), Binding: binding}},
-		"Fault":      &Fault{Code: "page_not_ready", Ack: &PageAck{Cursor: "next-token", Advanced: true, ReclaimedBytes: 4}},
-		"UploadInfo": UploadInfo{ID: UploadID(id), Purpose: "rdp_file", SizeBytes: 0, ChunkBytes: 65536, State: "ready", Outcome: "not_attempted", ExpiresAt: at, Binding: binding},
-		"RDPReply":   RDPReply{Inline: []InlineBlock{{Kind: "text", Text: "ready", MIME: "text/plain"}}},
+		"Page":                       Page{Ref: ResultRef(id), Cursor: "cursor-token", PageBytes: 65536, Data: []byte{0xff, 0xfe, 0, 10}, Block: BlockSpec{Kind: "binary", Stream: "result", MIME: "application/octet-stream"}, Integrity: "verified", EOF: true},
+		"JobInfo":                    JobInfo{ID: JobID(id), ConnectionID: ConnectionID(id), RunTimeout: 30 * time.Second, CreatedAt: at, State: "queued", Binding: binding, Output: ResultInfo{Ref: ResultRef(id), Binding: binding}},
+		"Fault":                      &Fault{Code: "page_not_ready", Ack: &PageAck{Cursor: "next-token", Advanced: true, ReclaimedBytes: 4}},
+		"UploadInfo":                 UploadInfo{ID: UploadID(id), Purpose: "rdp_file", SizeBytes: 0, ChunkBytes: 65536, State: "ready", Outcome: "not_attempted", ExpiresAt: at, Binding: binding},
+		"RDPReply":                   RDPReply{Inline: []InlineBlock{{Kind: "text", Text: "ready", MIME: "text/plain"}}},
+		"OperationInfo":              controllerLocal,
+		"OperationInfo.agent_backed": agentBacked,
+		"OperationPage":              OperationPage{Items: []OperationInfo{controllerLocal, agentBacked}, Limit: 50},
+		"RDPReply.controller_local":  RDPReply{Operation: &controllerLocal},
+		"RDPReply.agent_backed":      RDPReply{Operation: &agentBacked},
 	}
 	fixtures := map[string]any{}
 	for name, value := range values {
@@ -166,12 +181,16 @@ func TestOutputSchemasAndTypedFixtures(t *testing.T) {
 		if err = json.Unmarshal(data, &object); err != nil {
 			t.Fatal(err)
 		}
-		schema, ok := schemas[name].(map[string]any)
+		schemaName, _, _ := strings.Cut(name, ".")
+		schema, ok := schemas[schemaName].(map[string]any)
 		if !ok {
 			t.Fatal("missing output schema")
 		}
 		if !validOutput(schema, object) {
 			t.Fatalf("fixture does not conform: %s %s", name, data)
+		}
+		if err := publishedOutputSchema(t, schemaName).Validate(object); err != nil {
+			t.Fatalf("fixture %s rejected by published schema: %v", name, err)
 		}
 		fixtures[name] = json.RawMessage(data)
 		object["unknown_payload"] = true
@@ -180,6 +199,163 @@ func TestOutputSchemasAndTypedFixtures(t *testing.T) {
 		}
 	}
 	writeFixture(t, "output-fixtures.json", fixtures)
+}
+
+func TestOperationTaskAssociationPublishedSchema(t *testing.T) {
+	// All IDs below are synthetic contract-test handles, never issued product IDs.
+	const id = "0123456789abcdef0123456789abcdef"
+	const taskID = "abcdef0123456789abcdef0123456789"
+	binding := PublicBinding{ServerGeneration: Generation(id)}
+	at := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+	for _, name := range []string{"OperationInfo", "OperationPage", "RDPReply"} {
+		t.Run(name, func(t *testing.T) {
+			schema := publishedOutputSchema(t, name)
+			for _, mode := range []struct {
+				name string
+				task TaskID
+			}{
+				{name: "controller_local"},
+				{name: "agent_backed", task: taskID},
+			} {
+				t.Run(mode.name, func(t *testing.T) {
+					operation := OperationInfo{
+						ID: OperationID(id), Binding: binding, State: "running", TaskID: mode.task,
+						Result:    ResultInfo{Ref: ResultRef(id), Binding: binding, State: "receiving"},
+						CreatedAt: at, AbsoluteDeadline: at.Add(time.Minute),
+					}
+					var value any = operation
+					switch name {
+					case "OperationPage":
+						value = OperationPage{Items: []OperationInfo{operation}, Limit: 50}
+					case "RDPReply":
+						value = RDPReply{Operation: &operation}
+					}
+					wire := outputObject(t, value)
+					item := wire
+					switch name {
+					case "OperationPage":
+						item = wire["items"].([]any)[0].(map[string]any)
+					case "RDPReply":
+						item = wire["operation"].(map[string]any)
+					}
+					if got, present := item["task_id"]; mode.task == "" {
+						if present {
+							t.Errorf("controller-local operation emitted task_id=%#v", got)
+						}
+					} else if !present || got != taskID {
+						t.Errorf("agent task association=%#v present=%v, want %q", got, present, taskID)
+					}
+					if err := schema.Validate(wire); err != nil {
+						t.Errorf("valid operation rejected by published schema: %v", err)
+					}
+					delete(item, "task_id")
+					if err := schema.Validate(wire); err != nil {
+						t.Errorf("absent task association rejected by published schema: %v", err)
+					}
+					for _, bad := range []any{"", nil, id[:31], id + "0", strings.ToUpper(id), id[:31] + "g"} {
+						item["task_id"] = bad
+						if err := schema.Validate(wire); err == nil {
+							t.Errorf("published schema accepted present invalid task_id=%#v", bad)
+						}
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestIssuedHandlesRemainRequiredPublishedSchema(t *testing.T) {
+	// Synthetic handles isolate schema requirements from any issuing backend.
+	const id = "0123456789abcdef0123456789abcdef"
+	binding := PublicBinding{ServerGeneration: Generation(id)}
+	at := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+	operation := OperationInfo{
+		ID: OperationID(id), TaskID: TaskID(id), Binding: binding,
+		Result: ResultInfo{Ref: ResultRef(id), Binding: binding}, CreatedAt: at, AbsoluteDeadline: at,
+	}
+	task := TaskInfo{ID: TaskID(id), OperationID: OperationID(id), ResultRef: ResultRef(id), Binding: binding, CreatedAt: at}
+	for _, tc := range []struct {
+		name   string
+		value  any
+		fields [][]string
+	}{
+		{name: "OperationInfo", value: operation, fields: [][]string{
+			{"id"}, {"binding", "server_generation"}, {"result", "ref"}, {"result", "binding", "server_generation"},
+		}},
+		{name: "TaskInfo", value: task, fields: [][]string{
+			{"id"}, {"operation_id"}, {"result_ref"}, {"binding", "server_generation"},
+		}},
+		{name: "TaskPage", value: TaskPage{Items: []TaskInfo{task}, Limit: 50}, fields: [][]string{{"id"}}},
+		{name: "RDPReply", value: RDPReply{Operation: &operation, Task: &task}, fields: [][]string{{"id"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			schema := publishedOutputSchema(t, tc.name)
+			wire := outputObject(t, tc.value)
+			if err := schema.Validate(wire); err != nil {
+				t.Fatalf("valid issued handles rejected: %v", err)
+			}
+			for _, path := range tc.fields {
+				t.Run(strings.Join(path, "."), func(t *testing.T) {
+					item := wire
+					switch tc.name {
+					case "TaskPage":
+						item = wire["items"].([]any)[0].(map[string]any)
+					case "RDPReply":
+						item = wire["task"].(map[string]any)
+					}
+					for _, part := range path[:len(path)-1] {
+						item = item[part].(map[string]any)
+					}
+					field := path[len(path)-1]
+					delete(item, field)
+					if err := schema.Validate(wire); err == nil {
+						t.Error("published schema accepted missing issued handle")
+					}
+					for _, bad := range []any{"", nil, id[:31], id + "0", strings.ToUpper(id), id[:31] + "g"} {
+						item[field] = bad
+						if err := schema.Validate(wire); err == nil {
+							t.Errorf("published schema accepted invalid issued handle=%#v", bad)
+						}
+					}
+					item[field] = id
+				})
+			}
+		})
+	}
+}
+
+func publishedOutputSchema(t *testing.T, name string) *jsonschema.Resolved {
+	t.Helper()
+	data, err := os.ReadFile("../../testdata/contracts/output-schemas.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schemas := map[string]json.RawMessage{}
+	if err := json.Unmarshal(data, &schemas); err != nil {
+		t.Fatal(err)
+	}
+	var schema jsonschema.Schema
+	if err := json.Unmarshal(schemas[name], &schema); err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := schema.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resolved
+}
+
+func outputObject(t *testing.T, value any) map[string]any {
+	t.Helper()
+	data, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	object := map[string]any{}
+	if err := json.Unmarshal(data, &object); err != nil {
+		t.Fatal(err)
+	}
+	return object
 }
 
 func TestOutputHandleBoundaries(t *testing.T) {
@@ -203,7 +379,7 @@ func TestOutputHandleBoundaries(t *testing.T) {
 		opaqueHandle("ResumeReceipt.connection_id", reflect.TypeFor[ResumeReceipt](), false, "connection_id"),
 		opaqueHandle("ResumeReceipt.job_ids[]", reflect.TypeFor[ResumeReceipt](), false, "job_ids", "[]"),
 		opaqueHandle("OperationInfo.id", reflect.TypeFor[OperationInfo](), false, "id"),
-		opaqueHandle("OperationInfo.task_id", reflect.TypeFor[OperationInfo](), false, "task_id"),
+		opaqueHandle("OperationInfo.task_id", reflect.TypeFor[OperationInfo](), false, "task_id?"),
 		opaqueHandle("OperationInfo.result.binding.server_generation", reflect.TypeFor[OperationInfo](), false, "result", "binding", "server_generation"),
 		opaqueHandle("OperationInfo.result.ref", reflect.TypeFor[OperationInfo](), false, "result", "ref"),
 		opaqueHandle("OperationInfo.binding.server_generation", reflect.TypeFor[OperationInfo](), false, "binding", "server_generation"),
@@ -237,7 +413,7 @@ func TestOutputHandleBoundaries(t *testing.T) {
 		opaqueHandle("JobPage.items[].output.ref", reflect.TypeFor[JobPage](), false, "items", "[]", "output", "ref"),
 		opaqueHandle("JobPage.items[].output.binding.server_generation", reflect.TypeFor[JobPage](), false, "items", "[]", "output", "binding", "server_generation"),
 		opaqueHandle("OperationPage.items[].id", reflect.TypeFor[OperationPage](), false, "items", "[]", "id"),
-		opaqueHandle("OperationPage.items[].task_id", reflect.TypeFor[OperationPage](), false, "items", "[]", "task_id"),
+		opaqueHandle("OperationPage.items[].task_id", reflect.TypeFor[OperationPage](), false, "items", "[]", "task_id?"),
 		opaqueHandle("OperationPage.items[].result.ref", reflect.TypeFor[OperationPage](), false, "items", "[]", "result", "ref"),
 		opaqueHandle("OperationPage.items[].result.binding.server_generation", reflect.TypeFor[OperationPage](), false, "items", "[]", "result", "binding", "server_generation"),
 		opaqueHandle("TaskPage.items[].id", reflect.TypeFor[TaskPage](), false, "items", "[]", "id"),
@@ -253,7 +429,7 @@ func TestOutputHandleBoundaries(t *testing.T) {
 		opaqueHandle("RDPReply.task.result_ref", reflect.TypeFor[RDPReply](), false, "task?", "result_ref"),
 		opaqueHandle("RDPReply.task.binding.server_generation", reflect.TypeFor[RDPReply](), false, "task?", "binding", "server_generation"),
 		opaqueHandle("RDPReply.operation.id", reflect.TypeFor[RDPReply](), false, "operation?", "id"),
-		opaqueHandle("RDPReply.operation.task_id", reflect.TypeFor[RDPReply](), false, "operation?", "task_id"),
+		opaqueHandle("RDPReply.operation.task_id", reflect.TypeFor[RDPReply](), false, "operation?", "task_id?"),
 		opaqueHandle("RDPReply.operation.binding.server_generation", reflect.TypeFor[RDPReply](), false, "operation?", "binding", "server_generation"),
 		opaqueHandle("RDPReply.operation.result.ref", reflect.TypeFor[RDPReply](), false, "operation?", "result", "ref"),
 		opaqueHandle("RDPReply.operation.result.binding.server_generation", reflect.TypeFor[RDPReply](), false, "operation?", "result", "binding", "server_generation"),

@@ -46,6 +46,11 @@ func (f fieldSpec) validate(v any) (any, error) {
 			return bad("string outside Unicode code point length bound")
 		}
 		if f.normalize == "upper" {
+			for _, c := range s {
+				if c > 0x7f {
+					return bad("expected ASCII enum value")
+				}
+			}
 			s = strings.ToUpper(s)
 		}
 		if f.minLength > 0 && !f.exactContent && strings.TrimSpace(s) == "" {

@@ -310,7 +310,7 @@ type OperationInfo struct {
 	ID               OperationID   `json:"id"`
 	Binding          PublicBinding `json:"binding"`
 	State            State         `json:"state"`
-	TaskID           TaskID        `json:"task_id"`
+	TaskID           TaskID        `json:"task_id,omitempty"`
 	Result           ResultInfo    `json:"result"`
 	CreatedAt        time.Time     `json:"created_at"`
 	RunDeadline      *time.Time    `json:"run_deadline,omitempty"`

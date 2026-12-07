@@ -162,6 +162,99 @@ func TestDocumentedRDPDefaults(t *testing.T) {
 	}
 }
 
+func TestRegistryTypePublishedSchemaAndRuntime(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/contracts/input-schemas.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schemas := map[string]json.RawMessage{}
+	if err := json.Unmarshal(data, &schemas); err != nil {
+		t.Fatal(err)
+	}
+	var published jsonschema.Schema
+	if err := json.Unmarshal(schemas["rdp_reg_write"], &published); err != nil {
+		t.Fatal(err)
+	}
+	schema, err := published.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name, spelling, want string
+		omit                 bool
+	}{
+		{name: "omitted_default", want: "REG_SZ", omit: true},
+		{name: "long_s", spelling: "REG_ſZ"},
+		{name: "long_s_expand", spelling: "REG_EXPAND_ſZ"},
+		{name: "long_s_multi", spelling: "REG_MULTI_ſZ"},
+		{name: "fullwidth", spelling: "ＲＥＧ_ＳＺ"},
+		{name: "empty"},
+		{name: "leading_space", spelling: " REG_SZ"},
+		{name: "trailing_space", spelling: "REG_SZ "},
+		{name: "trailing_newline", spelling: "REG_SZ\n"},
+		{name: "unknown_type", spelling: "REG_NONE"},
+		{name: "wrong_separator", spelling: "REG-SZ"},
+	}
+	for _, spelling := range []struct{ upper, lower, mixed string }{
+		{upper: "REG_SZ", lower: "reg_sz", mixed: "rEg_sZ"},
+		{upper: "REG_EXPAND_SZ", lower: "reg_expand_sz", mixed: "rEg_ExPaNd_sZ"},
+		{upper: "REG_DWORD", lower: "reg_dword", mixed: "rEg_dWoRd"},
+		{upper: "REG_QWORD", lower: "reg_qword", mixed: "rEg_qWoRd"},
+		{upper: "REG_BINARY", lower: "reg_binary", mixed: "rEg_bInArY"},
+		{upper: "REG_MULTI_SZ", lower: "reg_multi_sz", mixed: "rEg_mUlTi_sZ"},
+	} {
+		for _, value := range []string{spelling.upper, spelling.lower, spelling.mixed} {
+			cases = append(cases, struct {
+				name, spelling, want string
+				omit                 bool
+			}{name: value, spelling: value, want: spelling.upper})
+		}
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// This endpoint ID is synthetic and used only by the contract tests.
+			value := map[string]any{"connection_id": testID, "key": `HKCU\Software`, "value_name": "", "data": "00"}
+			regType := Optional[string]{Present: !tc.omit, Value: tc.spelling}
+			if tc.omit {
+				regType.Value = "REG_SZ"
+			} else {
+				value["reg_type"] = tc.spelling
+			}
+			wantValid := tc.want != ""
+			if err := schema.Validate(value); (err == nil) != wantValid {
+				t.Errorf("published schema accepted=%v want=%v: %v", err == nil, wantValid, err)
+			}
+			raw, err := json.Marshal(value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req, err := DecodeRDP("rdp_reg_write", raw, testLimits())
+			if (err == nil) != wantValid {
+				t.Errorf("decode accepted=%v want=%v: %v", err == nil, wantValid, err)
+			}
+			if err == nil {
+				args := req.Arguments.(RegWriteArgs)
+				if args.RegType.Value != tc.want || args.RegType.Present != !tc.omit {
+					t.Errorf("decoded registry type=%#v want=%q present=%v", args.RegType, tc.want, !tc.omit)
+				}
+				if err := ValidateRDP(req, testLimits()); err != nil {
+					t.Errorf("normalized request rejected: %v", err)
+				}
+			}
+			direct := RDPRequest{
+				Name: "rdp_reg_write", Endpoint: contract.Endpoint{ConnectionID: testID},
+				Arguments: RegWriteArgs{Key: `HKCU\Software`, ValueName: "", Data: "00", RegType: regType},
+			}
+			if err := ValidateRDP(direct, testLimits()); (err == nil) != wantValid {
+				t.Errorf("direct validation accepted=%v want=%v: %v", err == nil, wantValid, err)
+			}
+			if direct.Arguments.(RegWriteArgs).RegType != regType {
+				t.Error("direct validation mutated registry type")
+			}
+		})
+	}
+}
+
 func TestIF1Declarations(t *testing.T) {
 	for _, pkg := range []string{"contract", "toolargs"} {
 		t.Run(pkg, func(t *testing.T) {

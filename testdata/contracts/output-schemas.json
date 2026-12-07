@@ -2150,7 +2150,6 @@
       "id",
       "binding",
       "state",
-      "task_id",
       "result",
       "created_at",
       "absolute_deadline"
@@ -2550,7 +2549,6 @@
             "id",
             "binding",
             "state",
-            "task_id",
             "result",
             "created_at",
             "absolute_deadline"
@@ -3235,7 +3233,6 @@
           "id",
           "binding",
           "state",
-          "task_id",
           "result",
           "created_at",
           "absolute_deadline"

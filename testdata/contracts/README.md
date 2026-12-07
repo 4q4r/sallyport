@@ -19,6 +19,14 @@ These are W1 contract artifacts, not a running backend or MCP server.
   safe error/ACK receipts. These are starting-policy schema artifacts; final
   serializers still enforce actual whole-envelope budgets before effects.
 
+`OperationInfo.task_id` is omitted when a controller-local producer has no agent
+task. When present it must contain exactly 32 lowercase hexadecimal characters;
+empty strings and null are invalid. The same rule applies inside operation pages
+and RDP replies. Actual `TaskInfo.id` and other issued handles/generations remain
+required. Fixture keys with a dot suffix name a mode of the schema before the dot.
+Operation fixtures cover controller-local and agent-backed producers, including
+a mixed page and both RDP reply operation modes; their IDs are synthetic tests.
+
 Runtime decoding and direct Go validation use the same private field and
 cross-field rules. Optional values retain their `Present` bit and their effective
 default `Value`; callers must not substitute a zero value for an absent default.
@@ -35,7 +43,9 @@ FileRead supports `utf-8` and `binary`; FileWrite writes UTF-8 and rejects other
 encoding labels, rather than silently ignoring them as the source does. Meaningful
 empty clipboard/type text, file content, default registry value names, registry
 string data and zero-byte base64 uploads are preserved. `RegWrite.reg_type`
-retains source case-insensitivity and normalizes to uppercase before validation.
+accepts ASCII case variants and normalizes to uppercase before validation;
+non-ASCII lookalikes are rejected by both decoding and direct validation. An
+omitted type retains the `REG_SZ` default.
 Local-path copy arguments require a controller and reject local-target endpoints.
 
 Regenerate golden schema/DTO files only deliberately with
