@@ -203,6 +203,15 @@ const (
 	CHANNEL_FLAG_SHOW_PROTOCOL = 0x10
 )
 
+const (
+	// MaxChannelMessageBytes follows the supported maximum decoded surface size:
+	// 16,777,216 BGRA pixels require 64 MiB before other decoder state.
+	MaxChannelMessageBytes uint64 = 64 << 20
+	// MaxChannelReassemblyBytes permits one maximum-size message in flight per
+	// RDP connection, including reservations shared by static and dynamic channels.
+	MaxChannelReassemblyBytes uint64 = 64 << 20
+)
+
 type ChannelTransport interface {
 	GetType() (string, uint32)
 	Sender(core.ChannelSender)
@@ -215,22 +224,41 @@ type ChannelClient struct {
 }
 
 type chunkReassembly struct {
-	buf    bytes.Buffer
-	active bool
+	buf      bytes.Buffer
+	active   bool
+	total    uint32
+	reserved uint64
+	budget   *core.ReassemblyBudget
+}
+
+func (r *chunkReassembly) reset() {
+	if r.reserved > 0 {
+		if r.budget == nil || !r.budget.Release(r.reserved) {
+			slog.Error("virtual channel reassembly budget release invariant failed", "reserved", r.reserved)
+		}
+	}
+	r.buf = bytes.Buffer{}
+	r.active = false
+	r.total = 0
+	r.reserved = 0
 }
 
 type Channels struct {
 	emission.Emitter
-	channels      map[string]ChannelClient
-	transport     core.Transport
-	channelSender core.ChannelSender
+	// reassemblyMu serializes channel assembly with connection teardown.
+	reassemblyMu     sync.Mutex
+	channels         map[string]ChannelClient
+	transport        core.Transport
+	channelSender    core.ChannelSender
+	reassemblyBudget *core.ReassemblyBudget
 }
 
 func NewChannels(t core.Transport) *Channels {
 	c := &Channels{
-		Emitter:   *emission.NewEmitter(),
-		channels:  make(map[string]ChannelClient, 20),
-		transport: t,
+		Emitter:          *emission.NewEmitter(),
+		channels:         make(map[string]ChannelClient, 20),
+		transport:        t,
+		reassemblyBudget: core.NewReassemblyBudget(MaxChannelReassemblyBytes),
 	}
 	t.On("channel", c.process)
 	return c
@@ -239,6 +267,22 @@ func NewChannels(t core.Transport) *Channels {
 func (c *Channels) SetChannelSender(f core.ChannelSender) {
 	c.channelSender = f
 }
+
+// ResetReassembly discards incomplete virtual-channel messages and releases
+// their connection-scoped reservations. It is called when an RDP transport closes.
+func (c *Channels) ResetReassembly() {
+	c.reassemblyMu.Lock()
+	defer c.reassemblyMu.Unlock()
+	for _, channel := range c.channels {
+		if channel.reassembly != nil {
+			channel.reassembly.reset()
+		}
+		if resetter, ok := channel.t.(interface{ ResetReassembly() }); ok {
+			resetter.ResetReassembly()
+		}
+	}
+}
+
 func (c *Channels) Register(t ChannelTransport) {
 	name, option := t.GetType()
 	_, ok := c.channels[name]
@@ -247,7 +291,14 @@ func (c *Channels) Register(t ChannelTransport) {
 		return
 	}
 	t.Sender(c)
-	c.channels[name] = ChannelClient{ChannelDef{name, option}, t, &chunkReassembly{}}
+	if c.reassemblyBudget == nil {
+		c.reassemblyBudget = core.NewReassemblyBudget(MaxChannelReassemblyBytes)
+	}
+	state := &chunkReassembly{budget: c.reassemblyBudget}
+	if setter, ok := t.(interface{ SetReassemblyBudget(*core.ReassemblyBudget) }); ok {
+		setter.SetReassemblyBudget(c.reassemblyBudget)
+	}
+	c.channels[name] = ChannelClient{ChannelDef{name, option}, t, state}
 }
 
 func (c *Channels) SendToChannel(channel string, s []byte) (int, error) {
@@ -289,42 +340,105 @@ func (c *Channels) SendToChannel(channel string, s []byte) (int, error) {
 }
 
 func (c *Channels) process(channel string, s []byte) {
+	cli, data, dispatch := c.reassemble(channel, s)
+	if dispatch {
+		cli.t.Process(data)
+	}
+}
+
+func (c *Channels) reassemble(channel string, s []byte) (ChannelClient, []byte, bool) {
+	c.reassemblyMu.Lock()
+	defer c.reassemblyMu.Unlock()
+
 	cli, ok := c.channels[channel]
 	if !ok {
 		slog.Warn("process No found channel", "channel", channel)
-		return
+		return ChannelClient{}, nil, false
 	}
 	if len(s) < 8 {
 		slog.Warn("dropping a virtual channel PDU shorter than its header", "channel", channel, "len", len(s))
-		return
+		if cli.reassembly != nil {
+			cli.reassembly.reset()
+		}
+		return ChannelClient{}, nil, false
 	}
 	totalLen := binary.LittleEndian.Uint32(s[0:])
 	flags := binary.LittleEndian.Uint32(s[4:])
 	payload := s[8:]
 	first, last := flags&CHANNEL_FLAG_FIRST != 0, flags&CHANNEL_FLAG_LAST != 0
-	if first && last {
-		cli.t.Process(payload)
-		return
-	}
 	re := cli.reassembly
-	switch {
-	case first:
-		re.buf.Reset()
+	if re == nil {
+		return ChannelClient{}, nil, false
+	}
+	if uint64(totalLen) > MaxChannelMessageBytes {
+		if re.active {
+			re.reset()
+		}
+		slog.Warn("dropping a virtual channel PDU outside the message budget", "channel", channel,
+			"total", totalLen, "maxMessage", MaxChannelMessageBytes)
+		return ChannelClient{}, nil, false
+	}
+	if first {
+		re.reset()
+		if uint64(len(payload)) > uint64(totalLen) {
+			slog.Warn("dropping a virtual channel chunk larger than its advertised message", "channel", channel,
+				"payload", len(payload), "total", totalLen)
+			return ChannelClient{}, nil, false
+		}
+		if last {
+			if uint32(len(payload)) != totalLen {
+				slog.Warn("dropping a complete virtual channel message whose length disagrees with its header",
+					"channel", channel, "got", len(payload), "want", totalLen)
+				return ChannelClient{}, nil, false
+			}
+			return cli, payload, true
+		}
+		if totalLen == 0 {
+			slog.Warn("dropping an incomplete zero-length virtual channel message", "channel", channel)
+			return ChannelClient{}, nil, false
+		}
+		if !re.reassemblyBudgetReserve(totalLen) {
+			slog.Warn("dropping a virtual channel message outside the reassembly budget", "channel", channel,
+				"total", totalLen, "maxMessage", MaxChannelMessageBytes)
+			return ChannelClient{}, nil, false
+		}
 		re.active = true
-	case !re.active:
+		re.total = totalLen
+		re.reserved = uint64(totalLen)
+		re.buf.Grow(int(totalLen))
+	} else if !re.active {
 		slog.Warn("dropping a virtual channel chunk that continues no message", "channel", channel, "flags", flags, "len", len(payload))
-		return
+		return ChannelClient{}, nil, false
+	}
+	accumulated := uint64(re.buf.Len())
+	if totalLen != re.total || accumulated > uint64(re.total) || uint64(len(payload)) > uint64(re.total)-accumulated {
+		slog.Warn("dropping an invalid virtual channel continuation", "channel", channel,
+			"payload", len(payload), "accumulated", re.buf.Len(), "total", re.total, "headerTotal", totalLen)
+		re.reset()
+		return ChannelClient{}, nil, false
 	}
 	re.buf.Write(payload)
 	if !last {
-		return
+		return ChannelClient{}, nil, false
 	}
-	re.active = false
 	data := re.buf.Bytes()
 	if uint32(len(data)) != totalLen {
 		slog.Warn("dropping a reassembled virtual channel message whose length disagrees with its header",
 			"channel", channel, "got", len(data), "want", totalLen)
-		return
+		re.reset()
+		return ChannelClient{}, nil, false
 	}
-	cli.t.Process(data)
+	if !re.budget.Release(re.reserved) {
+		slog.Error("virtual channel reassembly budget release invariant failed", "channel", channel,
+			"reserved", re.reserved)
+	}
+	re.reserved = 0
+	re.active = false
+	re.total = 0
+	re.buf = bytes.Buffer{}
+	return cli, data, true
+}
+
+func (r *chunkReassembly) reassemblyBudgetReserve(total uint32) bool {
+	return r.budget != nil && r.budget.TryReserve(uint64(total))
 }

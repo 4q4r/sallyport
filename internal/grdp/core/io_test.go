@@ -35,6 +35,30 @@ func TestReadBytesBoundedRejectsUntrustedLengths(t *testing.T) {
 	}
 }
 
+func TestRDPImageByteSizeLimitsDimensionsAndPixelCount(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		width  int
+		height int
+		want   int
+		valid  bool
+	}{
+		{name: "single pixel", width: 1, height: 1, want: 4, valid: true},
+		{name: "pixel budget boundary", width: 4_096, height: 4_096, want: 67_108_864, valid: true},
+		{name: "width exceeds budget", width: 16_385, height: 1},
+		{name: "pixel count exceeds budget", width: 16_384, height: 1_025},
+		{name: "zero width", width: 0, height: 1},
+		{name: "zero height", width: 1, height: 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := RDPImageByteSize(tc.width, tc.height)
+			if ok != tc.valid || got != tc.want {
+				t.Fatalf("RDPImageByteSize(%d, %d) = %d, %t; want %d, %t", tc.width, tc.height, got, ok, tc.want, tc.valid)
+			}
+		})
+	}
+}
+
 func TestWriteUInt16LE(t *testing.T) {
 	buff := &bytes.Buffer{}
 	if _, err := WriteUInt32LE(66538, buff); err != nil {

@@ -1398,6 +1398,9 @@ func decodeSurfaceBitsCmd(r io.Reader) (*BitmapData, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read surface height: %w", err)
 	}
+	if _, ok := core.RDPImageByteSize(int(width), int(height)); !ok {
+		return nil, fmt.Errorf("unsupported surface dimensions %dx%d", width, height)
+	}
 	bitmapDataLength, err := core.ReadUInt32LE(r)
 	if err != nil {
 		return nil, fmt.Errorf("read surface bitmapDataLength: %w", err)
@@ -1486,6 +1489,11 @@ func decodeNSCodec(data []byte, width, height int) []byte {
 		slog.Warn("NSCodec data too short", "len", len(data))
 		return nil
 	}
+	outputSize, ok := core.RDPImageByteSize(width, height)
+	if !ok {
+		slog.Warn("NSCodec dimensions exceed supported image limits", "width", width, "height", height)
+		return nil
+	}
 
 	r := bytes.NewReader(data)
 	lumaLen, _ := core.ReadUInt32LE(r)
@@ -1567,8 +1575,8 @@ func decodeNSCodec(data []byte, width, height int) []byte {
 	//   R = Y + co - cg
 	//   G = Y + cg
 	//   B = Y - co - cg
-	totalPixels := width * height
-	pixels := make([]byte, totalPixels*4)
+	totalPixels := outputSize / 4
+	pixels := make([]byte, outputSize)
 
 	// Row widths for plane indexing (FreeRDP uses rw for Y, rw>>1 for chroma)
 	yRowWidth := width
@@ -1581,7 +1589,7 @@ func decodeNSCodec(data []byte, width, height int) []byte {
 	if chromaSubsamplingLevel == 0 && aPlane == nil {
 		// Fast path: no chroma subsampling, no alpha override.
 		// ycoCgToBGRANoSub has SIMD implementations on amd64/arm64.
-		ycoCgToBGRANoSub(pixels, yPlane, coPlane, cgPlane, width*height, shift)
+		ycoCgToBGRANoSub(pixels, yPlane, coPlane, cgPlane, totalPixels, shift)
 		return pixels
 	}
 

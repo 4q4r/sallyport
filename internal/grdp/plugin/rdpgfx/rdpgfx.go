@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"remote-any-mcp/internal/grdp/core"
 	"remote-any-mcp/internal/grdp/plugin"
 )
 
@@ -52,6 +53,8 @@ const (
 	pixelFormatXRGB8888 uint8 = 0x20
 	pixelFormatARGB8888 uint8 = 0x21
 )
+
+const maxRDPGfxMultipartOutputBytes uint64 = core.MaxRDPImagePixels * 4
 
 // Codec IDs (MS-RDPEGFX 2.2.2.1 / FreeRDP rdpgfx.h)
 const (
@@ -932,6 +935,9 @@ func (g *GfxHandler) Process(data []byte) {
 	}
 
 	if len(decompressed) == 0 {
+		if decompPooled {
+			releaseBitmapBuf(decompressed)
+		}
 		return
 	}
 
@@ -1003,8 +1009,13 @@ func (g *GfxHandler) decompressSegment(seg []byte) ([]byte, bool) {
 		// Decompress may grow beyond it; the returned slice (not buf) must be
 		// released by the caller.  Any over-small buf that gets replaced is
 		// abandoned to GC — the pool converges to the right size over time.
-		buf := acquireBitmapBuf(len(payload) * 3)
+		buf := acquireBitmapBuf(zgfxInitialBufferSize(len(payload)))
 		return g.zgfx.Decompress(payload, buf), true
+	}
+	if len(payload) > zgfxMaxSegmentOutput {
+		slog.Warn("RDPGFX: uncompressed ZGFX segment exceeds output limit",
+			"length", len(payload), "limit", zgfxMaxSegmentOutput)
+		return nil, false
 	}
 	g.zgfx.historyWrite(payload)
 	// Return a pooled copy: payload aliases the caller's network buffer, which
@@ -1026,6 +1037,11 @@ func (g *GfxHandler) decompressMultipart(data []byte) ([]byte, bool) {
 	segCount := binary.LittleEndian.Uint16(data[0:])
 	uncompSize := binary.LittleEndian.Uint32(data[2:])
 	offset := 6
+	if uint64(uncompSize) > maxRDPGfxMultipartOutputBytes {
+		slog.Warn("RDPGFX: multipart advertised output exceeds supported limit",
+			"advertised", uncompSize, "limit", maxRDPGfxMultipartOutputBytes)
+		return nil, false
+	}
 
 	// Pre-allocate to the advertised uncompressed size to avoid repeated
 	// buffer growths as each segment is appended.
@@ -1043,12 +1059,33 @@ func (g *GfxHandler) decompressMultipart(data []byte) ([]byte, bool) {
 		segData := data[offset : offset+int(segSize)]
 		offset += int(segSize)
 		raw, rawPooled := g.decompressSegment(segData)
-		if raw != nil {
-			result = append(result, raw...)
+		if raw == nil {
 			if rawPooled {
 				releaseBitmapBuf(raw)
 			}
+			releaseBitmapBuf(buf)
+			return nil, false
 		}
+		resultLen := uint64(len(result))
+		if resultLen > uint64(uncompSize) || uint64(len(raw)) > uint64(uncompSize)-resultLen {
+			if rawPooled {
+				releaseBitmapBuf(raw)
+			}
+			releaseBitmapBuf(buf)
+			slog.Warn("RDPGFX: multipart output exceeds its advertised uncompressed size",
+				"output", resultLen, "segment", len(raw), "advertised", uncompSize)
+			return nil, false
+		}
+		result = append(result, raw...)
+		if rawPooled {
+			releaseBitmapBuf(raw)
+		}
+	}
+	if uint64(len(result)) != uint64(uncompSize) {
+		releaseBitmapBuf(buf)
+		slog.Warn("RDPGFX: multipart output does not match its advertised uncompressed size",
+			"output", len(result), "advertised", uncompSize)
+		return nil, false
 	}
 	if len(result) == 0 {
 		releaseBitmapBuf(buf)
@@ -1059,7 +1096,7 @@ func (g *GfxHandler) decompressMultipart(data []byte) ([]byte, bool) {
 }
 
 func multipartPreallocationSize(advertised uint32, remaining int) int {
-	if remaining < 0 || uint64(advertised) > uint64(remaining) {
+	if uint64(advertised) > maxRDPGfxMultipartOutputBytes || remaining < 0 || uint64(advertised) > uint64(remaining) {
 		return 0
 	}
 	return int(advertised)
@@ -1334,10 +1371,15 @@ func (g *GfxHandler) onCreateSurface(data []byte) {
 	w := binary.LittleEndian.Uint16(data[2:])
 	h := binary.LittleEndian.Uint16(data[4:])
 	f := data[6]
+	imageSize, ok := core.RDPImageByteSize(int(w), int(h))
+	if !ok {
+		slog.Warn("RDPGFX: rejecting surface dimensions outside supported limits", "width", w, "height", h)
+		return
+	}
 	slog.Debug("RDPGFX: CREATE_SURFACE", "id", id, "w", w, "h", h)
 	g.surfaces[id] = &surface{
 		width: w, height: h, format: f,
-		data:        make([]byte, int(w)*int(h)*4),
+		data:        make([]byte, imageSize),
 		shadowStale: true,
 	}
 }
@@ -1457,17 +1499,30 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 
 	if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 		slog.Debug("RDPGFX: WTS1", "surfId", surfId, "codecId", codecId,
-			"w", right-left, "h", bottom-top, "bmpLen", bmpLen)
+			"w", int(right)-int(left), "h", int(bottom)-int(top), "bmpLen", bmpLen)
 	}
 
-	w := int(right - left)
-	h := int(bottom - top)
+	regionLeft := int(left)
+	regionTop := int(top)
+	regionRight := int(right)
+	regionBottom := int(bottom)
+	w := regionRight - regionLeft
+	h := regionBottom - regionTop
 	if w <= 0 || h <= 0 {
+		return
+	}
+	if _, ok := core.RDPImageByteSize(w, h); !ok {
+		slog.Warn("RDPGFX: rejecting WTS1 region outside supported image limits", "width", w, "height", h)
 		return
 	}
 
 	s, ok := g.surfaces[surfId]
 	if !ok {
+		return
+	}
+	if regionRight > int(s.width) || regionBottom > int(s.height) {
+		slog.Warn("RDPGFX: rejecting WTS1 region outside its surface", "surfaceWidth", s.width, "surfaceHeight", s.height,
+			"left", regionLeft, "top", regionTop, "right", regionRight, "bottom", regionBottom)
 		return
 	}
 
@@ -1477,7 +1532,7 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 		if skipHeavy {
 			return
 		}
-		rects := g.rfx.Decode(bmpData, int(left), int(top), s.data, int(s.width), int(s.height))
+		rects := g.rfx.Decode(bmpData, regionLeft, regionTop, s.data, int(s.width), int(s.height))
 		g.emitCaVideoRects(s, rects)
 		return
 	}
@@ -1503,8 +1558,8 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 		g.emitCaVideoRects(s, rects)
 		return
 	case codecAVC420:
-		destX := int(s.outputX) + int(left)
-		destY := int(s.outputY) + int(top)
+		destX := int(s.outputX) + regionLeft
+		destY := int(s.outputY) + regionTop
 		if g.onNV12 != nil {
 			var ownedAVC bool
 			var nv12 *H264FrameNV12
@@ -1512,7 +1567,7 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 			owned = ownedAVC
 			if nv12 != nil {
 				if decoded != nil {
-					blitToSurface(s, int(left), int(top), w, h, decoded)
+					blitToSurface(s, regionLeft, regionTop, w, h, decoded)
 					if owned {
 						releaseBitmapBuf(decoded)
 					}
@@ -1532,7 +1587,7 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 			owned = ownedAVC
 			if i420 != nil {
 				if decoded != nil {
-					blitToSurface(s, int(left), int(top), w, h, decoded)
+					blitToSurface(s, regionLeft, regionTop, w, h, decoded)
 					if owned {
 						releaseBitmapBuf(decoded)
 					}
@@ -1549,8 +1604,8 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 			owned = ownedAVC
 		}
 	case codecAVC444, codecAVC444v2:
-		destX := int(s.outputX) + int(left)
-		destY := int(s.outputY) + int(top)
+		destX := int(s.outputX) + regionLeft
+		destY := int(s.outputY) + regionTop
 		if g.onNV12 != nil {
 			var ownedAVC bool
 			var nv12 *H264FrameNV12
@@ -1558,7 +1613,7 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 			owned = ownedAVC
 			if nv12 != nil {
 				if decoded != nil {
-					blitToSurface(s, int(left), int(top), w, h, decoded)
+					blitToSurface(s, regionLeft, regionTop, w, h, decoded)
 					if owned {
 						releaseBitmapBuf(decoded)
 					}
@@ -1579,7 +1634,7 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 			owned = ownedAVC
 			if i420 != nil {
 				if decoded != nil {
-					blitToSurface(s, int(left), int(top), w, h, decoded)
+					blitToSurface(s, regionLeft, regionTop, w, h, decoded)
 					if owned {
 						releaseBitmapBuf(decoded)
 					}
@@ -1604,18 +1659,18 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 	}
 
 	if len(avcRegions) > 0 && shouldUseAVCRegions(avcRegions, w, h) {
-		g.blitAndEmitAVCRegions(s, int(left), int(top), w, h, decoded, avcRegions)
+		g.blitAndEmitAVCRegions(s, regionLeft, regionTop, w, h, decoded, avcRegions)
 		if owned {
 			releaseBitmapBuf(decoded)
 		}
 		return
 	}
 
-	blitToSurface(s, int(left), int(top), w, h, decoded)
+	blitToSurface(s, regionLeft, regionTop, w, h, decoded)
 	if owned {
-		g.emitBitmapPooled(s, int(left), int(top), w, h, decoded)
+		g.emitBitmapPooled(s, regionLeft, regionTop, w, h, decoded)
 	} else {
-		g.emitBitmap(s, int(left), int(top), w, h, decoded)
+		g.emitBitmap(s, regionLeft, regionTop, w, h, decoded)
 	}
 }
 
@@ -1854,32 +1909,40 @@ func (g *GfxHandler) onSolidFill(data []byte) {
 		if offset+8 > len(data) {
 			break
 		}
-		left := binary.LittleEndian.Uint16(data[offset:])
-		top := binary.LittleEndian.Uint16(data[offset+2:])
-		right := binary.LittleEndian.Uint16(data[offset+4:])
-		bottom := binary.LittleEndian.Uint16(data[offset+6:])
+		left := int(binary.LittleEndian.Uint16(data[offset:]))
+		top := int(binary.LittleEndian.Uint16(data[offset+2:]))
+		right := int(binary.LittleEndian.Uint16(data[offset+4:]))
+		bottom := int(binary.LittleEndian.Uint16(data[offset+6:]))
 		offset += 8
-		w := int(right - left)
-		h := int(bottom - top)
-		if w <= 0 || h <= 0 {
+		if right <= left || bottom <= top {
 			continue
 		}
 
-		// Clamp to surface bounds
-		yEnd := min(int(bottom), int(s.height))
-		xEnd := min(int(right), int(s.width))
+		xStart := left
+		yStart := top
+		xEnd := min(right, int(s.width))
+		yEnd := min(bottom, int(s.height))
+		if xStart >= xEnd || yStart >= yEnd {
+			continue
+		}
+		w := xEnd - xStart
+		h := yEnd - yStart
+		fillSize, ok := core.RDPImageByteSize(w, h)
+		if !ok {
+			continue
+		}
 
 		// Fill the first row with PutUint32 (single 32-bit store per pixel),
 		// then replicate it to subsequent rows with copy().
-		rowStart := int(top)*stride + int(left)*4
-		rowBytes := (xEnd - int(left)) * 4
-		if rowStart+rowBytes <= len(s.data) {
+		rowStart := yStart*stride + xStart*4
+		rowBytes := w * 4
+		if rowStart >= 0 && rowStart+rowBytes <= len(s.data) {
 			row := s.data[rowStart : rowStart+rowBytes]
 			for x := 0; x+4 <= rowBytes; x += 4 {
 				binary.LittleEndian.PutUint32(row[x:], pixelU32)
 			}
-			for y := int(top) + 1; y < yEnd; y++ {
-				dst := y*stride + int(left)*4
+			for y := yStart + 1; y < yEnd; y++ {
+				dst := y*stride + xStart*4
 				if dst+rowBytes <= len(s.data) {
 					copy(s.data[dst:dst+rowBytes], row)
 				}
@@ -1888,7 +1951,7 @@ func (g *GfxHandler) onSolidFill(data []byte) {
 
 		if s.mapped && g.onBitmap != nil {
 			// Build fill data: fill first row, then replicate (doubling).
-			fillData := acquireBitmapBuf(w * h * 4)
+			fillData := acquireBitmapBuf(fillSize)
 			rowW := w * 4
 			for x := 0; x+4 <= rowW; x += 4 {
 				binary.LittleEndian.PutUint32(fillData[x:], pixelU32)
@@ -1903,8 +1966,8 @@ func (g *GfxHandler) onSolidFill(data []byte) {
 			if filled < total {
 				copy(fillData[filled:total], fillData[:total-filled])
 			}
-			destL := int(s.outputX) + int(left)
-			destT := int(s.outputY) + int(top)
+			destL := int(s.outputX) + xStart
+			destT := int(s.outputY) + yStart
 			g.updatesBuf = append(g.updatesBuf, BitmapUpdate{
 				DestLeft: destL, DestTop: destT,
 				DestRight: destL + w - 1, DestBottom: destT + h - 1,
@@ -1943,13 +2006,20 @@ func (g *GfxHandler) onSurfaceToSurface(data []byte) {
 	if w <= 0 || h <= 0 {
 		return
 	}
+	if right > int(src.width) || bottom > int(src.height) {
+		return
+	}
+	bufferSize, ok := core.RDPImageByteSize(w, h)
+	if !ok {
+		return
+	}
 
 	srcStride := int(src.width) * 4
 	dstStride := int(dst.width) * 4
 	rowBytes := w * 4
 
 	// Read source rect into temporary buffer
-	srcBuf := make([]byte, w*h*4)
+	srcBuf := make([]byte, bufferSize)
 	for row := 0; row < h; row++ {
 		srcRow := top + row
 		if srcRow < 0 || srcRow >= int(src.height) {
@@ -1972,6 +2042,9 @@ func (g *GfxHandler) onSurfaceToSurface(data []byte) {
 		destX := int(binary.LittleEndian.Uint16(data[offset:]))
 		destY := int(binary.LittleEndian.Uint16(data[offset+2:]))
 		offset += 4
+		if destX+w > int(dst.width) || destY+h > int(dst.height) {
+			continue
+		}
 
 		// Copy srcBuf to dst.data at (destX, destY)
 		for row := 0; row < h; row++ {
@@ -1987,8 +2060,7 @@ func (g *GfxHandler) onSurfaceToSurface(data []byte) {
 		}
 
 		if dst.mapped && g.onBitmap != nil {
-			needed := w * h * 4
-			region := acquireBitmapBuf(needed)
+			region := acquireBitmapBuf(bufferSize)
 			copy(region, srcBuf)
 			destL := int(dst.outputX) + destX
 			destT := int(dst.outputY) + destY
@@ -2026,9 +2098,16 @@ func (g *GfxHandler) onSurfaceToCache(data []byte) {
 	if w <= 0 || h <= 0 {
 		return
 	}
+	if right > int(s.width) || bottom > int(s.height) {
+		return
+	}
+	bufferSize, ok := core.RDPImageByteSize(w, h)
+	if !ok {
+		return
+	}
 
 	stride := int(s.width) * 4
-	buf := make([]byte, w*h*4)
+	buf := make([]byte, bufferSize)
 	for row := 0; row < h; row++ {
 		sy := top + row
 		if sy < 0 || sy >= int(s.height) {

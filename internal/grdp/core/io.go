@@ -62,6 +62,29 @@ type boundedReader interface {
 	Len() int
 }
 
+const (
+	// MaxRDPImageWidth is the largest supported decoded RDP image width.
+	MaxRDPImageWidth = 16_384
+	// MaxRDPImagePixels is the largest supported decoded RDP image area.
+	MaxRDPImagePixels = 16_777_216
+)
+
+// RDPImageByteSize returns the BGRA buffer size for supported image dimensions.
+func RDPImageByteSize(width, height int) (int, bool) {
+	if width <= 0 || height <= 0 || width > MaxRDPImageWidth {
+		return 0, false
+	}
+	if height > MaxRDPImagePixels/width {
+		return 0, false
+	}
+	pixels := width * height
+	maxInt := int(^uint(0) >> 1)
+	if pixels > maxInt/4 {
+		return 0, false
+	}
+	return pixels * 4, true
+}
+
 func ReadBytesBounded(length uint64, r io.Reader) ([]byte, error) {
 	maxInt := uint64(^uint(0) >> 1)
 	if length > maxInt {

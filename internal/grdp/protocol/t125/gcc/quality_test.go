@@ -41,6 +41,28 @@ func TestConferenceResponseRejectsTruncation(t *testing.T) {
 	}
 }
 
+func TestConferenceResponseRejectsBlockLengthPastDeclaredGCCLength(t *testing.T) {
+	b := &bytes.Buffer{}
+	per.WriteChoice(0, b)
+	per.WriteObjectIdentifier(t124_02_98_oid, b)
+	per.WriteLength(0, b) // ConnectPDU length is ignored by the client.
+	per.WriteChoice(0, b)
+	per.WriteInteger16(1001, b)
+	per.WriteInteger(1, b)
+	per.WriteSelection(0, b)
+	per.WriteNumberOfSet(1, b)
+	per.WriteChoice(0, b)
+	per.WriteOctetStream(h221_sc_key, 4, b)
+	per.WriteLength(4, b)
+	core.BufferUInt16LE(0xffff, b)
+	core.BufferUInt16LE(8, b) // Declares eight block bytes against a four-byte GCC body.
+	b.Write([]byte("tail"))
+
+	if _, err := ReadConferenceCreateResponse(b.Bytes()); err == nil {
+		t.Fatal("GCC block extending beyond its declared field was accepted")
+	}
+}
+
 func TestProprietaryCertificateRejectsShortLengths(t *testing.T) {
 	for length := uint32(0); length < 8; length++ {
 		for _, lengthOffset := range []int{16, 42} {

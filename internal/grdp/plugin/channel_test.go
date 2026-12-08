@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"sync"
 	"testing"
 
 	"remote-any-mcp/internal/grdp/core"
@@ -61,6 +62,108 @@ func TestMalformedChunkSequencesAreDropped(t *testing.T) {
 
 	if m := got[RDPDR_SVC_CHANNEL_NAME].messages; len(m) != 1 || string(m[0]) != "ok" {
 		t.Fatalf("rdpdr received %q, want only [ok]", m)
+	}
+}
+
+func TestStaticReassemblyRejectsExcessAndClearsState(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		lastLength int
+	}{
+		{name: "cumulative payload exceeds advertised length", lastLength: 3},
+		{name: "continuation changes advertised length", lastLength: 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, got := newTestChannels(RDPDR_SVC_CHANNEL_NAME)
+			c.process(RDPDR_SVC_CHANNEL_NAME, chunk(3, CHANNEL_FLAG_FIRST, "ab"))
+			c.process(RDPDR_SVC_CHANNEL_NAME, chunk(tc.lastLength, 0, "cd"))
+
+			if len(got[RDPDR_SVC_CHANNEL_NAME].messages) != 0 {
+				t.Fatalf("malformed continuation dispatched %q", got[RDPDR_SVC_CHANNEL_NAME].messages)
+			}
+			re := c.channels[RDPDR_SVC_CHANNEL_NAME].reassembly
+			if re.active || re.buf.Len() != 0 {
+				t.Fatalf("invalid reassembly retained active=%t bytes=%d", re.active, re.buf.Len())
+			}
+		})
+	}
+}
+
+func TestStaticReassemblyBoundsAdvertisedAndAggregateMemory(t *testing.T) {
+	const (
+		maxMessageBytes  = int(MaxChannelMessageBytes)
+		halfMessageBytes = maxMessageBytes / 2
+	)
+
+	t.Run("rejects message above budget before buffering", func(t *testing.T) {
+		c, _ := newTestChannels("channel")
+		c.process("channel", chunk(maxMessageBytes+1, CHANNEL_FLAG_FIRST, "x"))
+
+		re := c.channels["channel"].reassembly
+		if re.active || re.buf.Len() != 0 {
+			t.Fatalf("oversized static message retained active=%t bytes=%d", re.active, re.buf.Len())
+		}
+	})
+
+	t.Run("connection budget covers concurrent channels", func(t *testing.T) {
+		c, _ := newTestChannels("channel-a", "channel-b", "channel-c")
+		c.process("channel-a", chunk(halfMessageBytes, CHANNEL_FLAG_FIRST, "x"))
+		c.process("channel-b", chunk(halfMessageBytes, CHANNEL_FLAG_FIRST, "x"))
+		c.process("channel-c", chunk(2, CHANNEL_FLAG_FIRST, "x"))
+
+		if !c.channels["channel-a"].reassembly.active || !c.channels["channel-b"].reassembly.active {
+			t.Fatal("first two channel reservations were not retained")
+		}
+		if c.channels["channel-c"].reassembly.active || c.channels["channel-c"].reassembly.buf.Len() != 0 {
+			t.Fatalf("connection budget admitted third reservation: %+v", c.channels["channel-c"].reassembly)
+		}
+
+		c.process("channel-a", chunk(1, CHANNEL_FLAG_FIRST|CHANNEL_FLAG_LAST, "z"))
+		c.process("channel-c", chunk(2, CHANNEL_FLAG_FIRST, "x"))
+		if !c.channels["channel-c"].reassembly.active {
+			t.Fatal("superseding an incomplete message did not release its reservation")
+		}
+	})
+}
+
+func TestStaticResetReleasesIncompleteReassembly(t *testing.T) {
+	c, _ := newTestChannels("channel")
+	c.process("channel", chunk(int(MaxChannelMessageBytes), CHANNEL_FLAG_FIRST, "x"))
+	if got := c.reassemblyBudget.Used(); got != MaxChannelMessageBytes {
+		t.Fatalf("reserved %d bytes, want %d", got, MaxChannelMessageBytes)
+	}
+
+	c.ResetReassembly()
+	if got := c.reassemblyBudget.Used(); got != 0 {
+		t.Fatalf("reset left %d bytes reserved", got)
+	}
+	if c.channels["channel"].reassembly.active {
+		t.Fatal("reset retained active static reassembly")
+	}
+}
+
+func TestStaticReassemblyResetIsSafeDuringInput(t *testing.T) {
+	c, _ := newTestChannels("channel")
+	for range 128 {
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			<-start
+			c.process("channel", chunk(1024, CHANNEL_FLAG_FIRST, "x"))
+		}()
+		go func() {
+			defer wg.Done()
+			<-start
+			c.ResetReassembly()
+		}()
+		close(start)
+		wg.Wait()
+	}
+	c.ResetReassembly()
+	if got := c.reassemblyBudget.Used(); got != 0 {
+		t.Fatalf("concurrent reset left %d bytes reserved", got)
 	}
 }
 

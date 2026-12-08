@@ -1111,6 +1111,9 @@ func (g *RdpClient) reregisterCallbacks() {
 
 // closeTransport closes the underlying transport and stops any active GFX handler.
 func (g *RdpClient) closeTransport() {
+	if g.channels != nil {
+		g.channels.ResetReassembly()
+	}
 	if g.gfxHandler != nil {
 		g.gfxHandler.Close()
 		g.gfxHandler = nil

@@ -259,7 +259,7 @@ func (o *OrderPdu) processSecondaryOrder(r io.Reader) error {
 	case ORDER_TYPE_CACHE_GLYPH:
 		sec.updateCacheGlyphOrder(r0, flags)
 	case ORDER_TYPE_CACHE_BRUSH:
-		sec.updateCacheBrushOrder(r0, flags)
+		return sec.updateCacheBrushOrder(r0, flags)
 	default:
 		slog.Debug("processSecondaryOrder", "Unsupport order type", orderType)
 	}
@@ -1288,34 +1288,76 @@ type CacheBrushOrder struct {
 	data   []uint8
 }
 
-func (s *Secondary) updateCacheBrushOrder(r io.Reader, flags uint16) {
+func (s *Secondary) updateCacheBrushOrder(r io.Reader, flags uint16) error {
 	var cb CacheBrushOrder
-	cb.index, _ = core.ReadUInt8(r)
-	cb.bpp, _ = core.ReadUInt8(r)
-	cb.cx, _ = core.ReadUInt8(r)
-	cb.cy, _ = core.ReadUInt8(r)
-	cb.style, _ = core.ReadUInt8(r)
-	cb.length, _ = core.ReadUInt8(r)
+	var err error
+	cb.index, err = core.ReadUInt8(r)
+	if err != nil {
+		return fmt.Errorf("read cache brush index: %w", err)
+	}
+	cb.bpp, err = core.ReadUInt8(r)
+	if err != nil {
+		return fmt.Errorf("read cache brush bpp: %w", err)
+	}
+	cb.cx, err = core.ReadUInt8(r)
+	if err != nil {
+		return fmt.Errorf("read cache brush width: %w", err)
+	}
+	cb.cy, err = core.ReadUInt8(r)
+	if err != nil {
+		return fmt.Errorf("read cache brush height: %w", err)
+	}
+	cb.style, err = core.ReadUInt8(r)
+	if err != nil {
+		return fmt.Errorf("read cache brush style: %w", err)
+	}
+	cb.length, err = core.ReadUInt8(r)
+	if err != nil {
+		return fmt.Errorf("read cache brush length: %w", err)
+	}
 	if cb.cx == 8 && cb.cy == 8 {
 		if cb.bpp == 1 {
+			cb.data = make([]uint8, 8)
 			for i := 7; i >= 0; i-- {
-				cb.data[i], _ = core.ReadUInt8(r)
+				cb.data[i], err = core.ReadUInt8(r)
+				if err != nil {
+					return fmt.Errorf("read monochrome cache brush data: %w", err)
+				}
 			}
 		} else {
 			bpp := int(cb.bpp) - 2
+			if bpp <= 0 {
+				return fmt.Errorf("invalid cache brush bpp %d", cb.bpp)
+			}
 			if int(cb.length) == 16+4*bpp {
 				/* compressed brush */
-				data, _ := core.ReadBytesBounded(uint64(cb.length), r)
-				cb.data = update_decompress_brush(data, bpp)
+				data, err := core.ReadBytesBounded(uint64(cb.length), r)
+				if err != nil {
+					return fmt.Errorf("read compressed cache brush data: %w", err)
+				}
+				cb.data, err = update_decompress_brush(data, bpp)
+				if err != nil {
+					return fmt.Errorf("decompress cache brush data: %w", err)
+				}
 			} else {
 				/* uncompressed brush */
 				scanline := 8 * 8 * bpp
-				cb.data, _ = core.ReadBytes(scanline, r)
+				cb.data, err = core.ReadBytesBounded(uint64(scanline), r)
+				if err != nil {
+					return fmt.Errorf("read uncompressed cache brush data: %w", err)
+				}
 			}
 		}
 	}
+	return nil
 }
-func update_decompress_brush(in []uint8, bpp int) []uint8 {
+func update_decompress_brush(in []uint8, bpp int) ([]uint8, error) {
+	if bpp <= 0 {
+		return nil, errors.New("invalid compressed cache brush depth")
+	}
+	if len(in) < 16+4*bpp {
+		return nil, io.ErrUnexpectedEOF
+	}
 	var pal_index, in_index, shift int
 
 	pal := in[16:]
@@ -1340,7 +1382,7 @@ func update_decompress_brush(in []uint8, bpp int) []uint8 {
 		}
 	}
 
-	return out
+	return out, nil
 }
 
 /*Primary*/

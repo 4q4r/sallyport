@@ -1,10 +1,15 @@
 package rdpgfx
 
+import "log/slog"
+
 // ZGFX (RDP8 Bulk Compression) decompressor.
 // Implements the decompression algorithm described in MS-RDPEGFX 2.2.4 / 3.3.8.
 // Based on FreeRDP's reference implementation (libfreerdp/codec/zgfx.c).
 
-const zgfxHistorySize = 2500000
+const (
+	zgfxHistorySize      = 2500000
+	zgfxMaxSegmentOutput = 65_535 // MS-RDPEGFX 3.1.9.1.2
+)
 
 type zgfxContext struct {
 	history    []byte
@@ -285,32 +290,42 @@ func (z *zgfxContext) historyWrite(data []byte) {
 	}
 }
 
-func (z *zgfxContext) outputLiteral(b byte, out *[]byte) {
+func (z *zgfxContext) outputLiteral(b byte, out *[]byte) bool {
+	if len(*out) >= zgfxMaxSegmentOutput {
+		return false
+	}
 	z.history[z.historyIdx] = b
 	z.historyIdx++
 	if z.historyIdx == zgfxHistorySize {
 		z.historyIdx = 0
 	}
 	*out = append(*out, b)
+	return true
 }
 
 // outputMatch copies `count` bytes starting `distance` bytes back in the
 // history into both the output and the history ring.  Self-referential
 // matches (count > distance) are handled via byte-wise copy after the first
 // pass, since the pattern grows as it is written.
-func (z *zgfxContext) outputMatch(distance, count int, out *[]byte) {
+func (z *zgfxContext) outputMatch(distance, count int, out *[]byte) bool {
 	// Reject distances beyond the history window: adding zgfxHistorySize only
 	// once would leave srcIdx negative and cause invalid slice bounds on
 	// malformed/hostile input.
 	if distance <= 0 || distance > zgfxHistorySize || count <= 0 {
-		return
+		return true
 	}
 	o := *out
 	base := len(o)
+	if base > zgfxMaxSegmentOutput || count > zgfxMaxSegmentOutput-base {
+		return false
+	}
 	// Grow output by `count` bytes in a single allocation step.
 	if cap(o)-base < count {
-		// Standard slice-growth: at least double cap or fit count, whichever larger.
-		newCap := max(cap(o)*2, base+count)
+		newCap := base + count
+		if cap(o) <= zgfxMaxSegmentOutput/2 {
+			newCap = max(newCap, cap(o)*2)
+		}
+		newCap = min(newCap, zgfxMaxSegmentOutput)
 		grown := make([]byte, base+count, newCap)
 		copy(grown, o)
 		o = grown
@@ -354,6 +369,7 @@ func (z *zgfxContext) outputMatch(distance, count int, out *[]byte) {
 
 	*out = o
 	z.historyWrite(o[base : base+count])
+	return true
 }
 
 // Decompress decompresses a ZGFX compressed segment payload.
@@ -373,7 +389,7 @@ func (z *zgfxContext) Decompress(data []byte, buf []byte) []byte {
 	br := newBitReaderWithCount(data)
 	// Use the caller-supplied buffer if it has enough capacity; otherwise fall
 	// back to a fresh allocation sized at 3× the compressed input.
-	estSize := len(data) * 3
+	estSize := zgfxInitialBufferSize(len(data))
 	var out []byte
 	if cap(buf) >= estSize {
 		out = buf[:0]
@@ -394,7 +410,10 @@ func (z *zgfxContext) Decompress(data []byte, buf []byte) []byte {
 			}
 			value := token.valueBase + br.getBits(token.valueBits)
 			br.bitsRemaining -= uint32(token.valueBits)
-			z.outputLiteral(byte(value), &out)
+			if !z.outputLiteral(byte(value), &out) {
+				slog.Warn("ZGFX segment exceeds maximum decoded output", "limit", zgfxMaxSegmentOutput)
+				return out[:0]
+			}
 		} else {
 			// Match token
 			if br.bitsRemaining < uint32(token.valueBits) {
@@ -409,7 +428,11 @@ func (z *zgfxContext) Decompress(data []byte, buf []byte) []byte {
 				if !ok {
 					break
 				}
-				z.outputMatch(distance, count, &out)
+				remaining := zgfxMaxSegmentOutput - len(out)
+				if count > uint64(remaining) || !z.outputMatch(distance, int(count), &out) {
+					slog.Warn("ZGFX segment exceeds maximum decoded output", "limit", zgfxMaxSegmentOutput)
+					return out[:0]
+				}
 			} else {
 				// Unencoded: read raw bytes
 				if br.bitsRemaining < 15 {
@@ -417,6 +440,10 @@ func (z *zgfxContext) Decompress(data []byte, buf []byte) []byte {
 				}
 				rawCount := int(br.getBits(15))
 				br.bitsRemaining -= 15
+				if rawCount > zgfxMaxSegmentOutput-len(out) {
+					slog.Warn("ZGFX segment exceeds maximum decoded output", "limit", zgfxMaxSegmentOutput)
+					return out[:0]
+				}
 				// Discard remaining bits in current byte to align to byte boundary
 				// (equivalent to FreeRDP's cBitsCurrent = 0; BitsCurrent = 0;)
 				if br.bitPos < 8 {
@@ -471,7 +498,7 @@ func (z *zgfxContext) decodeToken(br *bitReader) (zgfxToken, bool) {
 //	110 + 3 bits → 8 + value  (8..15)
 //	1110 + 4 bits → 16 + value (16..31)
 //	... and so on (each additional leading 1 doubles the base and adds 1 extra bit)
-func (z *zgfxContext) decodeMatchCount(br *bitReader) (int, bool) {
+func (z *zgfxContext) decodeMatchCount(br *bitReader) (uint64, bool) {
 	if br.bitsRemaining < 1 {
 		return 0, false
 	}
@@ -481,7 +508,7 @@ func (z *zgfxContext) decodeMatchCount(br *bitReader) (int, bool) {
 		return 3, true
 	}
 
-	count := 4
+	count := uint64(4)
 	extra := uint8(2)
 
 	if br.bitsRemaining < 1 {
@@ -504,7 +531,17 @@ func (z *zgfxContext) decodeMatchCount(br *bitReader) (int, bool) {
 	if br.bitsRemaining < uint32(extra) {
 		return 0, false
 	}
-	count += int(br.getBits(extra))
+	count += uint64(br.getBits(extra))
 	br.bitsRemaining -= uint32(extra)
 	return count, true
+}
+
+func zgfxInitialBufferSize(inputSize int) int {
+	if inputSize <= 0 {
+		return 0
+	}
+	if inputSize >= (zgfxMaxSegmentOutput+2)/3 {
+		return zgfxMaxSegmentOutput
+	}
+	return inputSize * 3
 }

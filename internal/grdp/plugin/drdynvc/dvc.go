@@ -59,6 +59,7 @@ type dvcChannelInfo struct {
 type dvcReassembly struct {
 	buf      bytes.Buffer
 	totalLen uint32
+	reserved uint64
 }
 
 type DvcClient struct {
@@ -69,6 +70,7 @@ type DvcClient struct {
 	channelById       map[uint32]*dvcChannelInfo   // channelId → info
 	reassembly        map[uint32]*dvcReassembly    // channelId → reassembly state
 	negotiatedVersion uint16
+	reassemblyBudget  *core.ReassemblyBudget
 }
 
 func NewDvcClient() *DvcClient {
@@ -77,6 +79,25 @@ func NewDvcClient() *DvcClient {
 		rejectedChannels: make(map[string]bool),
 		channelById:      make(map[uint32]*dvcChannelInfo),
 		reassembly:       make(map[uint32]*dvcReassembly),
+		reassemblyBudget: core.NewReassemblyBudget(plugin.MaxChannelReassemblyBytes),
+	}
+}
+
+// SetReassemblyBudget shares the parent static-channel connection budget.
+// It must be called before the client processes channel data.
+func (c *DvcClient) SetReassemblyBudget(budget *core.ReassemblyBudget) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.reassemblyBudget = budget
+}
+
+// ResetReassembly discards incomplete channel messages and releases their
+// connection-scoped reservations.
+func (c *DvcClient) ResetReassembly() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for channelID := range c.reassembly {
+		c.discardReassembly(channelID)
 	}
 }
 
@@ -193,7 +214,10 @@ func (c *DvcClient) Process(s []byte) {
 
 	switch hdr.cmd {
 	case DYNVC_DATA_FIRST, DYNVC_DATA:
-		handler, payload := c.reassemble(hdr, b)
+		handler, payload, reserved := c.reassemble(hdr, b)
+		if reserved > 0 {
+			defer c.releaseReassemblyReservation(reserved)
+		}
 		if handler != nil {
 			handler.Process(payload)
 		}
@@ -238,7 +262,7 @@ func (c *DvcClient) processClose(hdr *DvcHeader, s []byte) channelCloser {
 		return nil
 	}
 	delete(c.channelById, channelId)
-	delete(c.reassembly, channelId)
+	c.discardReassembly(channelId)
 	slog.Debug("dvc: CLOSE", "channelId", channelId, "name", ch.name)
 	closer, _ := ch.handler.(channelCloser)
 	return closer
@@ -339,7 +363,7 @@ func dvcIDBytes(cbLen uint8) int {
 		return 4
 	}
 }
-func (c *DvcClient) reassemble(hdr *DvcHeader, s []byte) (DvcChannelHandler, []byte) {
+func (c *DvcClient) reassemble(hdr *DvcHeader, s []byte) (DvcChannelHandler, []byte, uint64) {
 	r := bytes.NewReader(s)
 	channelId := readDvcId(r, hdr.cbChId)
 	var totalLen uint32
@@ -361,27 +385,68 @@ func (c *DvcClient) reassemble(hdr *DvcHeader, s []byte) (DvcChannelHandler, []b
 	defer c.mu.Unlock()
 	ch, ok := c.channelById[channelId]
 	if !ok || ch.handler == nil {
-		return nil, nil
+		return nil, nil, 0
 	}
 	if hdr.cmd == DYNVC_DATA_FIRST {
-		if uint32(len(data)) >= totalLen {
-			return ch.handler, data[:totalLen]
+		c.discardReassembly(channelId)
+		if uint64(len(data)) > uint64(totalLen) {
+			slog.Warn("dvc: first data fragment exceeds its advertised message length",
+				"channelId", channelId, "fragment", len(data), "total", totalLen)
+			return nil, nil, 0
 		}
-		ra := &dvcReassembly{totalLen: totalLen}
+		if uint64(len(data)) == uint64(totalLen) {
+			return ch.handler, data[:totalLen], 0
+		}
+		if uint64(totalLen) > plugin.MaxChannelMessageBytes || totalLen == 0 || c.reassemblyBudget == nil ||
+			!c.reassemblyBudget.TryReserve(uint64(totalLen)) {
+			slog.Warn("dvc: message exceeds the virtual channel reassembly budget",
+				"channelId", channelId, "total", totalLen, "maxMessage", plugin.MaxChannelMessageBytes)
+			return nil, nil, 0
+		}
+		ra := &dvcReassembly{totalLen: totalLen, reserved: uint64(totalLen)}
+		ra.buf.Grow(int(totalLen))
 		ra.buf.Write(data)
 		c.reassembly[channelId] = ra
-		return nil, nil
+		return nil, nil, 0
 	}
 	ra, ok := c.reassembly[channelId]
 	if !ok {
-		return ch.handler, data
+		return ch.handler, data, 0
+	}
+	accumulated := uint64(ra.buf.Len())
+	if accumulated > uint64(ra.totalLen) || uint64(len(data)) > uint64(ra.totalLen)-accumulated {
+		c.discardReassembly(channelId)
+		slog.Warn("dvc: continuation exceeds its advertised message length",
+			"channelId", channelId, "fragment", len(data), "accumulated", accumulated, "total", ra.totalLen)
+		return nil, nil, 0
 	}
 	ra.buf.Write(data)
-	if uint32(ra.buf.Len()) < ra.totalLen {
-		return nil, nil
+	if uint64(ra.buf.Len()) < uint64(ra.totalLen) {
+		return nil, nil, 0
 	}
 	delete(c.reassembly, channelId)
-	return ch.handler, ra.buf.Bytes()[:ra.totalLen]
+	return ch.handler, ra.buf.Bytes(), ra.reserved
+}
+
+func (c *DvcClient) discardReassembly(channelID uint32) {
+	ra, ok := c.reassembly[channelID]
+	if !ok {
+		return
+	}
+	delete(c.reassembly, channelID)
+	ra.buf = bytes.Buffer{}
+	c.releaseReassemblyReservation(ra.reserved)
+}
+
+func (c *DvcClient) releaseReassemblyReservation(size uint64) bool {
+	if c.reassemblyBudget == nil {
+		return size == 0
+	}
+	if !c.reassemblyBudget.Release(size) {
+		slog.Error("dvc: reassembly budget release invariant failed", "reserved", size)
+		return false
+	}
+	return true
 }
 
 func (c *DvcClient) processCapsPdu(hdr *DvcHeader, s []byte) {

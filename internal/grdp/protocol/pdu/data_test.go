@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -314,6 +315,32 @@ func TestSurfaceBitmapRejectsUntrustedPayloadLengths(t *testing.T) {
 				t.Fatal("untrusted surface bitmap length accepted")
 			}
 		})
+	}
+}
+
+func TestSurfaceBitmapRejectsUnsupportedDimensions(t *testing.T) {
+	data := make([]byte, 20+20)
+	data[8] = 32
+	data[11] = 1 // NSCodec
+	binary.LittleEndian.PutUint16(data[12:], 16_385)
+	binary.LittleEndian.PutUint16(data[14:], 1)
+	binary.LittleEndian.PutUint32(data[16:], 20)
+	if _, err := decodeSurfaceBitsCmd(bytes.NewReader(data)); err == nil {
+		t.Fatal("surface dimensions above the supported image width were accepted")
+	}
+}
+
+func TestNSCodecRejectsDimensionsThatOverflow32BitPixelMath(t *testing.T) {
+	if strconv.IntSize != 32 {
+		t.Skip("the overflow is specific to 32-bit int arithmetic")
+	}
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			t.Fatalf("NSCodec dimensions panicked before rejection: %v", recovered)
+		}
+	}()
+	if got := decodeNSCodec(make([]byte, 20), 65_535, 65_535); got != nil {
+		t.Fatalf("unsupported dimensions produced %d output bytes", len(got))
 	}
 }
 

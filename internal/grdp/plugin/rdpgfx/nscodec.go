@@ -3,6 +3,8 @@ package rdpgfx
 import (
 	"encoding/binary"
 	"sync"
+
+	"remote-any-mcp/internal/grdp/core"
 )
 
 // NSCodec decoder for Remote Desktop Protocol (MS-RDPNSC).
@@ -32,6 +34,9 @@ func releaseNSCBuf(b []byte) {
 
 func decodeNSCodec(data []byte, width, height int, out []byte, xStart, yStart, surfW, surfH int) bool {
 	if len(data) < 20 || width <= 0 || height <= 0 {
+		return false
+	}
+	if _, ok := core.RDPImageByteSize(width, height); !ok {
 		return false
 	}
 

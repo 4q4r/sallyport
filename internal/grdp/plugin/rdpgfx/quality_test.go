@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"strconv"
 	"testing"
+
+	"remote-any-mcp/internal/grdp/core"
 )
 
 func TestAllocatingAVC444ParserPreservesStreams(t *testing.T) {
@@ -75,6 +78,18 @@ func TestUncompressedRDP8SegmentOwnsOutput(t *testing.T) {
 	}
 }
 
+func TestUncompressedRDP8SegmentRejectsOutputBeyondProtocolLimit(t *testing.T) {
+	g := &GfxHandler{zgfx: newZgfxContext()}
+	segment := make([]byte, 1+zgfxMaxSegmentOutput+1)
+	segment[0] = zgfxCompressedRDP8
+	if got, pooled := g.decompressSegment(segment); pooled || got != nil {
+		if pooled {
+			releaseBitmapBuf(got)
+		}
+		t.Fatalf("uncompressed segment produced %d bytes, want rejection", len(got))
+	}
+}
+
 func TestMultipartAdvertisedSizeDoesNotPreallocate(t *testing.T) {
 	for _, size := range []uint32{0x7fffffff, 0x80000000, 0xffffffff} {
 		if got := multipartPreallocationSize(size, 6); got != 0 {
@@ -83,6 +98,44 @@ func TestMultipartAdvertisedSizeDoesNotPreallocate(t *testing.T) {
 	}
 	if got := multipartPreallocationSize(4, 4); got != 4 {
 		t.Fatalf("valid advertised size preallocation: got %d, want 4", got)
+	}
+}
+
+func TestMultipartRejectsDecodedSegmentsBeyondAdvertisedSize(t *testing.T) {
+	data := binary.LittleEndian.AppendUint16(nil, 2)
+	data = binary.LittleEndian.AppendUint32(data, 1)
+	for _, value := range []byte{1, 2} {
+		segment := []byte{zgfxCompressedRDP8, value}
+		data = binary.LittleEndian.AppendUint32(data, uint32(len(segment)))
+		data = append(data, segment...)
+	}
+	g := &GfxHandler{zgfx: newZgfxContext()}
+	got, pooled := g.decompressMultipart(data)
+	if pooled || got != nil {
+		if pooled {
+			releaseBitmapBuf(got)
+		}
+		t.Fatalf("multipart decoded %d bytes beyond its one-byte declaration", len(got))
+	}
+}
+
+func TestMultipartRejectsOutputAboveSupportedLimitBeforeDecoding(t *testing.T) {
+	data := binary.LittleEndian.AppendUint16(nil, 1)
+	data = binary.LittleEndian.AppendUint32(data, uint32(core.MaxRDPImagePixels*4+1))
+	segment := []byte{zgfxCompressedRDP8, 'x'}
+	data = binary.LittleEndian.AppendUint32(data, uint32(len(segment)))
+	data = append(data, segment...)
+	g := &GfxHandler{zgfx: newZgfxContext()}
+
+	got, pooled := g.decompressMultipart(data)
+	if pooled || got != nil {
+		if pooled {
+			releaseBitmapBuf(got)
+		}
+		t.Fatalf("oversized multipart output was dispatched: %d bytes", len(got))
+	}
+	if g.zgfx.historyIdx != 0 || g.zgfx.history[0] != 0 {
+		t.Fatal("oversized multipart output was decoded before its limit was checked")
 	}
 }
 
@@ -126,6 +179,124 @@ func TestGraphicsRejectUntrustedLengths(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestCreateSurfaceRejectsUnsupportedDimensions(t *testing.T) {
+	g := &GfxHandler{surfaces: make(map[uint16]*surface)}
+	data := make([]byte, 7)
+	binary.LittleEndian.PutUint16(data, 1)
+	binary.LittleEndian.PutUint16(data[2:], 16_385)
+	binary.LittleEndian.PutUint16(data[4:], 1)
+	g.onCreateSurface(data)
+	if _, ok := g.surfaces[1]; ok {
+		t.Fatal("surface above the supported image width was created")
+	}
+}
+
+func TestWireToSurfaceRejectsRectangleOutsideSupportedImageWidth(t *testing.T) {
+	s := &surface{width: 2, height: 2, data: make([]byte, 2*2*4), mapped: true}
+	updates := 0
+	g := &GfxHandler{
+		surfaces: map[uint16]*surface{1: s},
+		onBitmap: func([]BitmapUpdate) { updates++ },
+	}
+	data := make([]byte, 17)
+	binary.LittleEndian.PutUint16(data, 1)
+	binary.LittleEndian.PutUint16(data[9:], 16_385)
+	binary.LittleEndian.PutUint16(data[11:], 1)
+	g.onWireToSurface1Decode(data, false)
+	if updates != 0 {
+		t.Fatalf("unsupported wire rectangle emitted %d updates", updates)
+	}
+}
+
+func TestCreateSurfaceRejectsDimensionProductOverflowOn32Bit(t *testing.T) {
+	if strconv.IntSize != 32 {
+		t.Skip("the overflow is specific to 32-bit int arithmetic")
+	}
+	g := &GfxHandler{surfaces: make(map[uint16]*surface)}
+	data := make([]byte, 7)
+	binary.LittleEndian.PutUint16(data, 1)
+	binary.LittleEndian.PutUint16(data[2:], 65_535)
+	binary.LittleEndian.PutUint16(data[4:], 65_535)
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			t.Fatalf("surface dimension overflow panicked before rejection: %v", recovered)
+		}
+	}()
+	g.onCreateSurface(data)
+	if _, ok := g.surfaces[1]; ok {
+		t.Fatal("surface with overflowing dimensions was created")
+	}
+}
+
+func TestSolidFillClipsTheOutputRectangleToTheSurface(t *testing.T) {
+	s := &surface{width: 2, height: 2, data: make([]byte, 2*2*4), mapped: true}
+	var got []BitmapUpdate
+	g := &GfxHandler{
+		surfaces: map[uint16]*surface{1: s},
+		onBitmap: func(updates []BitmapUpdate) {
+			for _, update := range updates {
+				update.Data = bytes.Clone(update.Data)
+				got = append(got, update)
+			}
+		},
+	}
+	data := make([]byte, 16)
+	binary.LittleEndian.PutUint16(data, 1)
+	binary.LittleEndian.PutUint16(data[6:], 1)
+	binary.LittleEndian.PutUint16(data[12:], 3)
+	binary.LittleEndian.PutUint16(data[14:], 2)
+	g.onSolidFill(data)
+	if len(got) != 1 {
+		t.Fatalf("got %d updates, want one clipped update", len(got))
+	}
+	if got[0].Width != 2 || got[0].Height != 2 || len(got[0].Data) != 16 {
+		t.Fatalf("update dimensions/data: %dx%d/%d bytes, want 2x2/16 bytes", got[0].Width, got[0].Height, len(got[0].Data))
+	}
+}
+
+func TestSurfaceToSurfaceRejectsSourceRectangleOutsideSurface(t *testing.T) {
+	src := &surface{width: 2, height: 2, data: make([]byte, 2*2*4)}
+	dst := &surface{width: 2, height: 2, data: make([]byte, 2*2*4), mapped: true}
+	updates := 0
+	g := &GfxHandler{
+		surfaces: map[uint16]*surface{1: src, 2: dst},
+		onBitmap: func([]BitmapUpdate) { updates++ },
+	}
+	data := make([]byte, 18)
+	binary.LittleEndian.PutUint16(data, 1)
+	binary.LittleEndian.PutUint16(data[2:], 2)
+	binary.LittleEndian.PutUint16(data[8:], 3)
+	binary.LittleEndian.PutUint16(data[10:], 2)
+	binary.LittleEndian.PutUint16(data[12:], 1)
+	g.onSurfaceToSurface(data)
+	if updates != 0 {
+		t.Fatalf("out-of-bounds source rectangle emitted %d updates", updates)
+	}
+}
+
+func TestSurfaceToCacheRejectsSourceRectangleOutsideSurface(t *testing.T) {
+	src := &surface{width: 2, height: 2, data: make([]byte, 2*2*4)}
+	g := &GfxHandler{
+		surfaces:     map[uint16]*surface{1: src},
+		cacheEntries: make(map[uint16]cacheEntry),
+	}
+	data := make([]byte, 20)
+	binary.LittleEndian.PutUint16(data, 1)
+	binary.LittleEndian.PutUint16(data[10:], 3)
+	binary.LittleEndian.PutUint16(data[16:], 3)
+	binary.LittleEndian.PutUint16(data[18:], 2)
+	g.onSurfaceToCache(data)
+	if _, ok := g.cacheEntries[3]; ok {
+		t.Fatal("out-of-bounds source rectangle was cached")
+	}
+}
+
+func TestNSCodecRejectsUnsupportedDimensions(t *testing.T) {
+	if decodeNSCodec(make([]byte, 20), 16_385, 1, make([]byte, 2*2*4), 0, 0, 2, 2) {
+		t.Fatal("NSCodec accepted dimensions above the supported image width")
 	}
 }
 
