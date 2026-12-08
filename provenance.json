@@ -218,9 +218,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/core/io.go",
       "source_sha256": "3ee40eb3c0b7314735c1e988110c0d5ca9f429eaca38be35883b6273b608aae8",
-      "destination_sha256": "9c1b5af26f764aff72799346e253a6c1c725380a0aea4b660d1fd124cb25ac93",
+      "destination_sha256": "3a5d5749f6ee43d7ef575219eb06b6bbb4058b062721e48c931f5e8edf21d5e8",
       "modifications": [
-        "W0-Q 2026-12-06: Add concrete bytes.Buffer integer/byte encoders; keep fallible io.Writer helpers separate."
+        "W0-Q 2026-12-06: Add concrete bytes.Buffer integer/byte encoders; keep fallible io.Writer helpers separate.",
+        "W0-Q N4 2026-12-08: Reject negative lengths before allocation and bound uint32 reads by the remaining bytes before int conversion.",
+        "W0-Q N4 2026-12-08: Reject negative read lengths and bound unsigned lengths to remaining input before int conversion/allocation."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "bf1aa20c5cbc39ea4d8d6017824a9912cc2432ef",
@@ -235,9 +237,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/core/io_test.go",
       "source_sha256": "1e1913ffef82d6e64a9f2c5f1bd0f3786eff5f7cdbf5c82ec726efc13d67bfff",
-      "destination_sha256": "971ae654af9c0e04eba08bfab7e56a18630a5a80b3be991beacafaff7933a3fd",
+      "destination_sha256": "4dda1166df105ce22b5e27c42a8e24a0fa27a7766e380735fef8c4347f690118",
       "modifications": [
-        "W0-Q 2026-12-06: Assert the existing encoder error result."
+        "W0-Q 2026-12-06: Assert the existing encoder error result.",
+        "W0-Q N4 2026-12-08: Cover negative, oversized unsigned, and ordinary bounded reads without allocating advertised sizes."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "fc2731bc26a0e3cc4c91095de7c185eaba26c218",
@@ -475,10 +478,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/cliprdr.go",
       "source_sha256": "610c8c37461786b5e7de330204bf837b122244e89bb57795f95af1ac9ce6ba4c",
-      "destination_sha256": "5c4d1333e55db495de76c3a54075b780f6058706925662beb2949ee1739ab09e",
+      "destination_sha256": "8920089dbe8ccd5573c71ced3bda78a22618d3d15d0e87a574ce2613eb6a6b79",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Use concrete buffer encoders, check capability packing, and remove the uncalled logging-only temporary-directory no-op."
+        "W0-Q 2026-12-06: Use concrete buffer encoders, check capability packing, and remove the uncalled logging-only temporary-directory no-op.",
+        "W0-Q N4 2026-12-08: Reject malformed CLIPRDR payload lengths before dispatch.",
+        "W0-Q N4 2026-12-08: Reject malformed clipboard PDU body lengths before dispatch."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "235784452f1f99c22ec80c1209d7ed4b3f69c50b",
@@ -544,10 +549,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/handler.go",
       "source_sha256": "dc87484cccb92477622a411715b5465d0920d56ecc7afaedbf22e3fcc3340a15",
-      "destination_sha256": "39fe453f9748019b53daa6e0a981d57d07d7de05c96a48b6d86e5cd2444fd991",
+      "destination_sha256": "4abdbf2c8464efc3dd6b80df00e877831046b806b0d05d2013516bad3682a430",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Replace fallible binary.Write calls on concrete buffers with equivalent fixed-width encoders."
+        "W0-Q 2026-12-06: Replace fallible binary.Write calls on concrete buffers with equivalent fixed-width encoders.",
+        "W0-Q N4 2026-12-08: Bound CLIPRDR data reads before dispatch and preserve the non-error Process interface.",
+        "W0-Q N4 2026-12-08: Reject malformed clipboard PDU body lengths before callback or command dispatch."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "28c3cb2258641f97aba804fd95ea4fc5b1dbf6c0",
@@ -562,8 +569,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: Clipboard wire framing/file descriptor characterization and channel-send fault observation.",
-      "destination_sha256": "78d23b0f71e9abfc9e84e2ae1eafeb4bd9f9ed0707a997fe60543add630b2a6c"
+      "reason": "W0-Q 2026-12-06: Clipboard wire framing/file descriptor characterization and channel-send fault observation. W0-Q N4 2026-12-08: Cover oversized bodies, no malformed dispatch, and valid payloads for both clipboard handlers.",
+      "destination_sha256": "961834c30bc40312b7a4f6831f1b9bb3eb22ad4657d55053d0b36da0c4a39d1b"
     },
     {
       "path": "internal/grdp/plugin/drdynvc/dvc.go",
@@ -782,9 +789,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/nscodec.go",
       "source_sha256": "cfe5e55221dc15d40e62baf34c1fb1f8e18060b5b93a525233b318d161029c0c",
-      "destination_sha256": "6a0b185e222c7237b71d278f04758ba2cabc8a062affcfc57ee1dde9cbe01818",
+      "destination_sha256": "f9b05e4cfb50d37ae8b8223440679aed19cc2c28dc02b527745bcc08ce419e14",
       "modifications": [
-        "W0-Q 2026-12-06: Store plane-buffer pointers in sync.Pool; preserve helper contracts."
+        "W0-Q 2026-12-06: Store plane-buffer pointers in sync.Pool; preserve helper contracts.",
+        "W0-Q N4 2026-12-08: Validate aggregate plane and RLE run lengths against remaining bytes before conversion and decode."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "40d941a81374e19e79194649082268f9cbb15756",
@@ -827,8 +835,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: AVC444, BT.709, decoder availability, bit reader and bitmap output ownership characterization.",
-      "destination_sha256": "940a41a586709eaf20d2667922608f9a0883f6c19f1e646a45782532566d22ed"
+      "reason": "W0-Q 2026-12-06: AVC444, BT.709, decoder availability, bit reader and bitmap output ownership characterization. W0-Q N4 2026-12-08: Cover huge advertised multipart, wire-to-surface, subcodec, and NSCodec lengths with short input only.",
+      "destination_sha256": "0c65346512cf6f2eeaca2f68d05f2b2fc643b486e927a1d79a2da191f0f5ba0e"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
@@ -838,10 +846,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
       "source_sha256": "ebe59042672114fb454507b92515fef51423bcaa709f851dfd52fb0c599eb494",
-      "destination_sha256": "888c8a31fc690b9aa614e6a1d1c515b257b1235e5093bcaf611f684b5725b800",
+      "destination_sha256": "9fe1f2fd6ea94037dd1488219dc228a2607b57ae113d2e4a749e78a3bb636284",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Remove an uncalled region pool; use pointer-valued PDU/ACK pools and nonnil logging contexts; simplify an equivalent switch."
+        "W0-Q 2026-12-06: Remove an uncalled region pool; use pointer-valued PDU/ACK pools and nonnil logging contexts; simplify an equivalent switch.",
+        "W0-Q N4 2026-12-08: Bound multipart preallocation and segment lengths by enclosing bytes; compare bitmap lengths unsigned before conversion."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f487aaa4bcc5f84405229cef6ba612c5e4667d46",
@@ -977,10 +986,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/lic/lic.go",
       "source_sha256": "6079a23a9e5838a32872b514ba113a3e73aa11085d94a6672fe3fc8f74a3a73c",
-      "destination_sha256": "c7bddcf7f08424be0b7ee9b41d2138b3a8b896d433f1c554eb4abe81a6ecc046",
+      "destination_sha256": "d210655231a792e6b6151d70b748e9dc939347a9dabab99d4f440dd8a0b3e340",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Q3: change only comment indentation, preserving attribution and code."
+        "W0-Q 2026-12-06: Q3: change only comment indentation, preserving attribution and code.",
+        "W0-Q N4 2026-12-08: Reject malformed licensing framing and bound nested product/blob lengths against the declared packet bytes."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "016b759bd12e12cc4007b5e7194c6d8969611711",
@@ -1101,10 +1111,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/caps.go",
       "source_sha256": "8871b52dc8061c599980412c486f6c0a251c812e83b28ef2f918b89f2765e685",
-      "destination_sha256": "a1120ae9686315938bcaff47c4a995f3dfcef39c7a6c99d6e10635836ee4fb32",
+      "destination_sha256": "c7d62a09d4134e71f5f99fbba222c47cade8b6cae8c8abc7d097c3bccf71175d",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Give grouped constants explicit existing types and simplify error construction."
+        "W0-Q 2026-12-06: Give grouped constants explicit existing types and simplify error construction.",
+        "W0-Q N4 2026-12-08: Check capability payload lengths while unsigned against the enclosing reader before allocation."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d08d32f310c629f41e42313a815c221e210b0427",
@@ -1119,10 +1130,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/data.go",
       "source_sha256": "910363bf279d6803887af53e6ef31e84acd35aa28289fd9da06872210782f30a",
-      "destination_sha256": "10abc51ce0514a66e68a9b0fdb8c83d52286b4706e8aee6f51ca344a1c743520",
+      "destination_sha256": "6387a114c85038dab0ee99cb0ed48f6503a629510a1dfceea0a929ce0f4a0b64",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Propagate activation/bitmap/logon read errors and serialization failures; check extended-header bounds; document reconnect layout retention; store plane-buffer pointers; fix round 1 parses the Extended Logon optional flags independently in specification order and consumes padding once; fix round 2 reports every truncated surface fixed-header field with context."
+        "W0-Q 2026-12-06: Propagate activation/bitmap/logon read errors and serialization failures; check extended-header bounds; document reconnect layout retention; store plane-buffer pointers; fix round 1 parses the Extended Logon optional flags independently in specification order and consumes padding once; fix round 2 reports every truncated surface fixed-header field with context.",
+        "W0-Q N4 2026-12-08: Bound PDU descriptors, redirection fields, bitmap payloads and surface data; prevent NSCodec plane-length sum overflow."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3267534208ef8ecbf567b95fdf31281f48ad2109",
@@ -1137,8 +1149,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: Resuming-reader fault tests for activation, compressed/uncompressed bitmaps, all changed logon branches, order caches, and extended surface headers; retained NSCodec characterization; fix round 1 tests all four independent Extended Logon flag combinations, packet length, and reader consumption; fix round 2 asserts field-context errors for all truncated fixed-header prefixes.",
-      "destination_sha256": "32fa3cc112b01806a9dc0af159fa0afc077b9b760ed320498beacfc11f6475df"
+      "reason": "W0-Q 2026-12-06: Resuming-reader fault tests for activation, compressed/uncompressed bitmaps, all changed logon branches, order caches, and extended surface headers; retained NSCodec characterization; fix round 1 tests all four independent Extended Logon flag combinations, packet length, and reader consumption; fix round 2 asserts field-context errors for all truncated fixed-header prefixes. W0-Q N4 2026-12-08: Cover large redirection, surface, V3 bitmap, and NSCodec lengths plus valid redirection/bitmap input.",
+      "destination_sha256": "db18306c2dd1be01baa6a71dcd26d9c0310c2cf153c479adb9a7e3b7639beccb"
     },
     {
       "path": "internal/grdp/protocol/pdu/orders.go",
@@ -1148,10 +1160,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/orders.go",
       "source_sha256": "14649cefc1b85e7260d36b980c0f6595516e89927873a455e353f82e6bc641b1",
-      "destination_sha256": "5b60a3e4e9ceb608e4824af72392c4acd378a98a0677d4258fd2181c448d8247",
+      "destination_sha256": "b9620d88d27fe9805554f4e32855680fcf239323e64d09d399bf7bb8b41bd1fc",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Propagate order/color/cache parse errors; fix four-byte color-table stride; remove unreferenced OrderInfo bookkeeping."
+        "W0-Q 2026-12-06: Propagate order/color/cache parse errors; fix four-byte color-table stride; remove unreferenced OrderInfo bookkeeping.",
+        "W0-Q N4 2026-12-08: Bound cache bitmap payload reads against the secondary-order reader and propagate the V2 read failure."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "cbcd7bb11b7d5d522485fdcf3b41a898729d401a",
@@ -1166,10 +1179,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/pdu.go",
       "source_sha256": "3ce4280d2b28e5c1391ac175e1ddca08f007a0a0f01f09f18408c498ada5cd39",
-      "destination_sha256": "62a3d2535298c9a7ed941713656382b70a67cafb3ff46bc0c7f060c92f3b76c0",
+      "destination_sha256": "c6dd617acbfeb2d935c2b487854ba0cc02592d3f33a0d0a2f419793693755bc2",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Expose send/serialization errors via existing events; store input-pool holders; simplify equivalent dispatch switches; fix round 1 returns send status through activation and emits ready only after ALLOW_DISPLAY_UPDATES is written successfully."
+        "W0-Q 2026-12-06: Expose send/serialization errors via existing events; store input-pool holders; simplify equivalent dispatch switches; fix round 1 returns send status through activation and emits ready only after ALLOW_DISPLAY_UPDATES is written successfully.",
+        "W0-Q N4 2026-12-08: Bound FastPath update payload length against the enclosing packet before allocation."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "94411570d36d52d11e18ad212d3ba8c7d1d945c4",
@@ -1272,10 +1286,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/sec/sec.go",
       "source_sha256": "32057a89b0bc9b136d383d3ada6bbc73aa614cec90eeb05014a4daf2858d2ffc",
-      "destination_sha256": "ac902143e07256b9c2aa8c8ca287fa2c2d690eb2e4a4faea621fab9612ecbb09",
+      "destination_sha256": "724985392d19552ccfb57a58b65ec99bd06723ceb779da411f037e9de66ecc44",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Type existing constants; use concrete buffer encoding; expose license/read/pack/send/crypto errors; remove unused SEC state/getter; preserve upstream RSA encoding with a narrow SA1019 comment."
+        "W0-Q 2026-12-06: Type existing constants; use concrete buffer encoding; expose license/read/pack/send/crypto errors; remove unused SEC state/getter; preserve upstream RSA encoding with a narrow SA1019 comment.",
+        "W0-Q N4 2026-12-08: Reject malformed license framing before success/type dispatch and use bounded ServerLicenseRequest unpacking."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a309cb1c96f1e6fdb16292d0c6a65a2d33620002",
@@ -1290,10 +1305,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/sec/sec_test.go",
       "source_sha256": "0734d0cf688c6cdbf56c8aa8e00920de8e72ca685c6c7d85c438b2eb0cbe7a15",
-      "destination_sha256": "3f9ab09f297de4cda46c8d167b94d5e3b6964263c577ec4c6120d83eecea8319",
+      "destination_sha256": "d5a9b8b06023600bc4b9ff4d6d79b134e565e6ac99787b91934cf632a4e21354",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Test security send failures, truncated license input and RSA failure without partial packet transmission."
+        "W0-Q 2026-12-06: Test security send failures, truncated license input and RSA failure without partial packet transmission.",
+        "W0-Q N4 2026-12-08: Cover malformed licensing lengths, huge nested licensing fields, and valid NEW_LICENSE negotiation."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "ed964733f6bc9b0c71d88142813f4cc3efb9f62c",
@@ -1326,10 +1342,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/gcc/gcc.go",
       "source_sha256": "108b5a2cb272e2c405d13c144ad5480b217ddaf88cd2068d2e8c8c8d52f9a233",
-      "destination_sha256": "e0c97e2ebd262c437520cea6020872e0305d6c2c3faed5076db884dc05ff7e6d",
+      "destination_sha256": "d84b5cdac6bae84c881af0c499e1d6ccf5dc0853fde54d84abf0a2e0d26a2d21",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Use typed constants and concrete encoders; return packing errors and reject truncated/invalid GCC blocks while skipping unknown extensions."
+        "W0-Q 2026-12-06: Use typed constants and concrete encoders; return packing errors and reject truncated/invalid GCC blocks while skipping unknown extensions.",
+        "W0-Q N4 2026-12-08: Bound proprietary/X.509 certificate, server-random, certificate and GCC block lengths before conversion/allocation."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "28ff51fa649cd8a6faf45c259e4b1a2811c114cd",
@@ -1344,8 +1361,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: GCC framing/unknown-extension/truncation and core-block wire-length tests.",
-      "destination_sha256": "6082c16db2822b9b6640d98e7d6b9b6a0ec43fbfbebd126e817bc65eddb527d3"
+      "reason": "W0-Q 2026-12-06: GCC framing/unknown-extension/truncation and core-block wire-length tests. W0-Q N4 2026-12-08: Cover every certificate header length below eight, all huge security lengths, and valid/invalid X.509 chains.",
+      "destination_sha256": "bf4be013b30dd99ad81aae16d11b1021fc23c1ee49a6210a24e1fff7b98f3b82"
     },
     {
       "path": "internal/grdp/protocol/t125/mcs.go",
@@ -1355,10 +1372,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/mcs.go",
       "source_sha256": "28dd91c45f997547f9c7ad374fedf66eaff40174fb9895ac20bd6f21e8cdaa11",
-      "destination_sha256": "7b331f774a05cdda0b2609a8df562ece4c65caaba3e257ebd6c08d60a46054a6",
+      "destination_sha256": "4788b1c1aea523d5b888907b1bd76bc477e0f5b144afcd0cdf50b351a5dfb3dd",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Propagate domain/connect/read/send failures and preserve parsed domain fields; stop channel progression after failed sends; fix round 1 advances the static-channel request cursor only after a successful write; fix round 2 reports PER length and auto-detect payload read failures before dispatch."
+        "W0-Q 2026-12-06: Propagate domain/connect/read/send failures and preserve parsed domain fields; stop channel progression after failed sends; fix round 1 advances the static-channel request cursor only after a successful write; fix round 2 reports PER length and auto-detect payload read failures before dispatch.",
+        "W0-Q N4 2026-12-08: Propagate BER length parse errors and bound MCS user-data and channel payload lengths before allocation."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "c576c083fe9dc1a282d64e83ddfcfcf278b35594",

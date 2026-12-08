@@ -3,6 +3,7 @@ package rdpgfx
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"testing"
 )
 
@@ -71,6 +72,60 @@ func TestUncompressedRDP8SegmentOwnsOutput(t *testing.T) {
 	input[1] = 9
 	if !pooled || !bytes.Equal(out, []byte{1, 2, 3}) {
 		t.Fatalf("segment output %x", out)
+	}
+}
+
+func TestMultipartAdvertisedSizeDoesNotPreallocate(t *testing.T) {
+	for _, size := range []uint32{0x7fffffff, 0x80000000, 0xffffffff} {
+		if got := multipartPreallocationSize(size, 6); got != 0 {
+			t.Fatalf("advertised size %08x requested %d-byte preallocation", size, got)
+		}
+	}
+	if got := multipartPreallocationSize(4, 4); got != 4 {
+		t.Fatalf("valid advertised size preallocation: got %d, want 4", got)
+	}
+}
+
+func TestGraphicsRejectUntrustedLengths(t *testing.T) {
+	for _, length := range []uint32{0x7fffffff, 0x80000000, 0xffffffff} {
+		for _, name := range []string{"multipart", "wire1", "wire2", "subcodec", "nscodec"} {
+			t.Run(fmt.Sprintf("%s/%08x", name, length), func(t *testing.T) {
+				defer func() {
+					if recovered := recover(); recovered != nil {
+						t.Fatalf("graphics length panicked: %v", recovered)
+					}
+				}()
+				g := &GfxHandler{zgfx: newZgfxContext()}
+				switch name {
+				case "multipart":
+					data := make([]byte, 10)
+					binary.LittleEndian.PutUint16(data, 1)
+					binary.LittleEndian.PutUint32(data[6:], length)
+					out, pooled := g.decompressMultipart(data)
+					if pooled || out != nil {
+						t.Fatal("malformed multipart dispatched")
+					}
+				case "wire1":
+					data := make([]byte, 17)
+					binary.LittleEndian.PutUint32(data[13:], length)
+					g.onWireToSurface1Decode(data, false)
+				case "wire2":
+					data := make([]byte, 13)
+					binary.LittleEndian.PutUint32(data[9:], length)
+					g.onWireToSurface2Decode(data, false)
+				case "subcodec":
+					data := make([]byte, 13)
+					binary.LittleEndian.PutUint32(data[8:], length)
+					new(clearCodecCtx).decodeSubcodec(data, 1, 1, make([]byte, 4))
+				case "nscodec":
+					data := make([]byte, 21)
+					binary.LittleEndian.PutUint32(data, length)
+					if decodeNSCodec(data, 1, 1, make([]byte, 4), 0, 0, 1, 1) {
+						t.Fatal("malformed NSCodec dispatched")
+					}
+				}
+			})
+		}
 	}
 }
 

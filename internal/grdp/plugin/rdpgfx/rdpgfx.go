@@ -1029,19 +1029,19 @@ func (g *GfxHandler) decompressMultipart(data []byte) ([]byte, bool) {
 
 	// Pre-allocate to the advertised uncompressed size to avoid repeated
 	// buffer growths as each segment is appended.
-	buf := acquireBitmapBuf(int(uncompSize))
+	buf := acquireBitmapBuf(multipartPreallocationSize(uncompSize, len(data)-offset))
 	result := buf[:0]
 	for range segCount {
 		if offset+4 > len(data) {
 			break
 		}
-		segSize := int(binary.LittleEndian.Uint32(data[offset:]))
+		segSize := binary.LittleEndian.Uint32(data[offset:])
 		offset += 4
-		if offset+segSize > len(data) {
+		if uint64(segSize) > uint64(len(data)-offset) {
 			break
 		}
-		segData := data[offset : offset+segSize]
-		offset += segSize
+		segData := data[offset : offset+int(segSize)]
+		offset += int(segSize)
 		raw, rawPooled := g.decompressSegment(segData)
 		if raw != nil {
 			result = append(result, raw...)
@@ -1056,6 +1056,13 @@ func (g *GfxHandler) decompressMultipart(data []byte) ([]byte, bool) {
 	}
 	// If result grew beyond buf, buf was abandoned; result is the new owner.
 	return result, true
+}
+
+func multipartPreallocationSize(advertised uint32, remaining int) int {
+	if remaining < 0 || uint64(advertised) > uint64(remaining) {
+		return 0
+	}
+	return int(advertised)
 }
 
 // decodeLoop runs in a dedicated goroutine, reading decompressed PDU data
@@ -1443,7 +1450,7 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 	right := binary.LittleEndian.Uint16(data[9:])
 	bottom := binary.LittleEndian.Uint16(data[11:])
 	bmpLen := binary.LittleEndian.Uint32(data[13:])
-	if int(bmpLen) > len(data)-17 {
+	if uint64(bmpLen) > uint64(len(data)-17) {
 		return
 	}
 	bmpData := data[17 : 17+int(bmpLen)]
@@ -1624,7 +1631,7 @@ func (g *GfxHandler) onWireToSurface2Decode(data []byte, skipHeavy bool) {
 	codecCtxId := binary.LittleEndian.Uint32(data[4:])
 	pixFmt := data[8]
 	bmpLen := binary.LittleEndian.Uint32(data[9:])
-	if int(bmpLen) > len(data)-13 {
+	if uint64(bmpLen) > uint64(len(data)-13) {
 		return
 	}
 	bmpData := data[13 : 13+int(bmpLen)]
@@ -2661,14 +2668,14 @@ func (ctx *clearCodecCtx) decodeSubcodec(data []byte, surfW, surfH int, out []by
 		yStart := int(binary.LittleEndian.Uint16(data[off+2:]))
 		width := int(binary.LittleEndian.Uint16(data[off+4:]))
 		height := int(binary.LittleEndian.Uint16(data[off+6:]))
-		bmpLen := int(binary.LittleEndian.Uint32(data[off+8:]))
+		bmpLen := binary.LittleEndian.Uint32(data[off+8:])
 		subcodecId := data[off+12]
 		off += 13
-		if off+bmpLen > len(data) {
+		if uint64(bmpLen) > uint64(len(data)-off) {
 			break
 		}
-		bmpData := data[off : off+bmpLen]
-		off += bmpLen
+		bmpData := data[off : off+int(bmpLen)]
+		off += int(bmpLen)
 
 		if subcodecId == 0 { // Uncompressed BGR24
 			srcOff := 0

@@ -235,7 +235,7 @@ func (o *OrderPdu) processSecondaryOrder(r io.Reader) error {
 
 	slog.Debug("processSecondaryOrder", "SecondaryOrderType", SecondaryOrderType(orderType))
 
-	b, err := core.ReadBytes(int(length)+13-6, r)
+	b, err := core.ReadBytesBounded(uint64(length)+7, r)
 	if err != nil {
 		return err
 	}
@@ -251,7 +251,7 @@ func (o *OrderPdu) processSecondaryOrder(r io.Reader) error {
 		fallthrough
 	case ORDER_TYPE_BITMAP_COMPRESSED_V2:
 		compressed := (orderType == ORDER_TYPE_BITMAP_COMPRESSED_V2)
-		sec.updateCacheBitmapV2Order(r0, compressed, flags)
+		return sec.updateCacheBitmapV2Order(r0, compressed, flags)
 	case ORDER_TYPE_BITMAP_COMPRESSED_V3:
 		return sec.updateCacheBitmapV3Order(r0, flags)
 	case ORDER_TYPE_CACHE_COLOR_TABLE:
@@ -899,7 +899,7 @@ func (d *PolygonSc) Unpack(r io.Reader, present uint32, delta bool) error {
 	}
 	if present&0x0040 != 0 {
 		size, _ := core.ReadUInt8(r)
-		data, _ := core.ReadBytes(int(size), r)
+		data, _ := core.ReadBytesBounded(uint64(size), r)
 		d.Points = append(d.Points, Point{d.X, d.Y})
 		var flags uint8
 		r = bytes.NewReader(data)
@@ -1030,7 +1030,7 @@ func (s *Secondary) updateCacheBitmapOrder(r io.Reader, compressed bool, flags u
 		}
 	}
 	cb.bitmapComprHdr = bitmapComprHdr
-	cb.bitmapDataStream, err = core.ReadBytes(int(bitmapLength), r)
+	cb.bitmapDataStream, err = core.ReadBytesBounded(uint64(bitmapLength), r)
 	cb.bitmapLength = bitmapLength
 	return err
 }
@@ -1080,8 +1080,9 @@ type CacheBitmapV2Order struct {
 	bitmapDataStream   []byte
 }
 
-func (s *Secondary) updateCacheBitmapV2Order(r io.Reader, compressed bool, flags uint16) {
+func (s *Secondary) updateCacheBitmapV2Order(r io.Reader, compressed bool, flags uint16) error {
 	var cb CacheBitmapV2Order
+	var err error
 	cb.cacheId = uint32(flags) & 0x0003
 	cb.flags = (uint32(flags) & 0xFF80) >> 7
 	bitsPerPixelId := (uint32(flags) & 0x0078) >> 3
@@ -1119,10 +1120,13 @@ func (s *Secondary) updateCacheBitmapV2Order(r io.Reader, compressed bool, flags
 		}
 	}
 
-	cb.bitmapDataStream, _ = core.ReadBytes(int(bitmapLength), r)
+	cb.bitmapDataStream, err = core.ReadBytesBounded(uint64(bitmapLength), r)
+	if err != nil {
+		return err
+	}
 	cb.bitmapLength = bitmapLength
 	cb.compressed = compressed
-
+	return nil
 }
 
 type CacheBitmapV3Order struct {
@@ -1193,7 +1197,7 @@ func (s *Secondary) updateCacheBitmapV3Order(r io.Reader, flags uint16) error {
 		return err
 	}
 
-	bitmapData.data, err = core.ReadBytes(int(new_len), r)
+	bitmapData.data, err = core.ReadBytesBounded(uint64(new_len), r)
 	bitmapData.length = new_len
 	return err
 }
@@ -1301,7 +1305,7 @@ func (s *Secondary) updateCacheBrushOrder(r io.Reader, flags uint16) {
 			bpp := int(cb.bpp) - 2
 			if int(cb.length) == 16+4*bpp {
 				/* compressed brush */
-				data, _ := core.ReadBytes(int(cb.length), r)
+				data, _ := core.ReadBytesBounded(uint64(cb.length), r)
 				cb.data = update_decompress_brush(data, bpp)
 			} else {
 				/* uncompressed brush */

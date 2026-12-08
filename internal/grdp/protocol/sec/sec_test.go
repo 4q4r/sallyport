@@ -3,8 +3,10 @@ package sec
 import (
 	"bytes"
 	"crypto/rsa"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"math/big"
@@ -88,6 +90,78 @@ func TestTruncatedLicensePacketsEmitErrorWithoutSending(t *testing.T) {
 				t.Fatalf("truncated licensing: %v, bytes sent=%d", got, transport.written.Len())
 			}
 		})
+	}
+}
+
+func TestMalformedLicenseFramingDoesNotDispatch(t *testing.T) {
+	for _, msgType := range []byte{lic.NEW_LICENSE, lic.ERROR_ALERT, lic.LICENSE_REQUEST, lic.PLATFORM_CHALLENGE} {
+		for _, size := range []uint16{0, 1, 2, 3, 12} {
+			t.Run(fmt.Sprintf("%02x/%d", msgType, size), func(t *testing.T) {
+				transport := &recordingTransport{Emitter: *emission.NewEmitter()}
+				c := NewClient(transport)
+				errorsSeen, successes := 0, 0
+				c.On("error", func(error) { errorsSeen++ })
+				c.On("success", func() { successes++ })
+				c.On("connect", func(...any) { successes++ })
+				frame := make([]byte, 8)
+				binary.LittleEndian.PutUint16(frame, LICENSE_PKT)
+				frame[4] = msgType
+				binary.LittleEndian.PutUint16(frame[6:], size)
+				defer func() {
+					if recovered := recover(); recovered != nil {
+						t.Fatalf("malformed license panicked: %v", recovered)
+					}
+				}()
+				c.recvLicenceInfo("global", frame)
+				if errorsSeen != 1 || successes != 0 || transport.written.Len() != 0 {
+					t.Fatalf("errors=%d successes=%d writes=%d", errorsSeen, successes, transport.written.Len())
+				}
+			})
+		}
+	}
+}
+
+func TestNewLicenseFrameStillCompletesNegotiation(t *testing.T) {
+	transport := &recordingTransport{Emitter: *emission.NewEmitter()}
+	c := NewClient(transport)
+	c.clientData = []any{gcc.NewClientCoreData(uint32(gcc.US), uint32(gcc.KT_IBM_101_102_KEYS), 0)}
+	successes, connects := 0, 0
+	c.On("success", func() { successes++ })
+	c.On("connect", func(...any) { connects++ })
+	frame := make([]byte, 8)
+	binary.LittleEndian.PutUint16(frame, LICENSE_PKT)
+	frame[4] = lic.NEW_LICENSE
+	binary.LittleEndian.PutUint16(frame[6:], 4)
+	c.recvLicenceInfo("global", frame)
+	if successes != 1 || connects != 1 {
+		t.Fatalf("valid NEW_LICENSE: successes=%d connects=%d", successes, connects)
+	}
+}
+
+func TestServerLicenseRequestRejectsUntrustedFieldLengths(t *testing.T) {
+	for _, length := range []uint32{0x7fffffff, 0x80000000, 0xffffffff} {
+		for _, offset := range []int{36, 40} {
+			t.Run(fmt.Sprintf("%d/%08x", offset, length), func(t *testing.T) {
+				data := make([]byte, 54)
+				binary.LittleEndian.PutUint32(data[offset:], length)
+				var request lic.ServerLicenseRequest
+				if err := request.Unpack(bytes.NewReader(data)); err == nil {
+					t.Fatalf("accepted untrusted field length at offset %d", offset)
+				}
+			})
+		}
+	}
+	for _, length := range []uint16{0x7fff, 0x8000, 0xffff} {
+		for _, offset := range []int{46, 50} {
+			t.Run(fmt.Sprintf("%d/%04x", offset, length), func(t *testing.T) {
+				data := make([]byte, 54)
+				binary.LittleEndian.PutUint16(data[offset:], length)
+				var request lic.ServerLicenseRequest
+				if err := request.Unpack(bytes.NewReader(data)); err == nil {
+					t.Fatalf("accepted untrusted blob length at offset %d", offset)
+				}
+			})
+		}
 	}
 }
 

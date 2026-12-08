@@ -502,6 +502,10 @@ func (c *Client) recvLicenceInfo(channel string, s []byte) {
 	}
 
 	p := lic.ReadLicensePacket(r)
+	if p == nil {
+		c.Emit("error", errors.New("invalid license packet length"))
+		return
+	}
 	switch p.BMsgtype {
 	case lic.NEW_LICENSE:
 		slog.Debug("sec NEW_LICENSE")
@@ -539,7 +543,7 @@ retry:
 
 func (c *Client) sendClientNewLicenseRequest(data []byte) {
 	var req lic.ServerLicenseRequest
-	if err := struc.Unpack(bytes.NewReader(data), &req); err != nil {
+	if err := req.Unpack(bytes.NewReader(data)); err != nil {
 		c.Emit("error", err)
 		return
 	}

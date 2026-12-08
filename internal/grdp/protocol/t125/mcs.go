@@ -204,8 +204,11 @@ func ReadConnectResponse(r io.Reader) (*ConnectResponse, error) {
 	if !ber.ReadUniversalTag(ber.TAG_OCTET_STRING, false, r) {
 		return nil, errors.New("invalid expected BER tag")
 	}
-	dataLen, _ := ber.ReadLength(r)
-	c.userData, err = core.ReadBytes(dataLen, r)
+	dataLen, err := ber.ReadLength(r)
+	if err != nil {
+		return nil, err
+	}
+	c.userData, err = core.ReadBytesBounded(uint64(dataLen), r)
 	return c, err
 }
 
@@ -541,7 +544,7 @@ func (c *MCSClient) recvData(s []byte) {
 	}
 	if !found {
 		if c.messageChannelId != 0 && channelId == c.messageChannelId {
-			data, err := core.ReadBytes(int(size), r)
+			data, err := core.ReadBytesBounded(uint64(size), r)
 			if err != nil {
 				c.Emit("error", fmt.Errorf("mcs recvData get auto-detect data error: %w", err))
 				return
@@ -552,7 +555,7 @@ func (c *MCSClient) recvData(s []byte) {
 		slog.Error("mcs receive data for an unconnected layer")
 		return
 	}
-	left, err := core.ReadBytes(int(size), r)
+	left, err := core.ReadBytesBounded(uint64(size), r)
 	if err != nil {
 		c.Emit("error", fmt.Errorf("mcs recvData get data error: %w", err))
 		return

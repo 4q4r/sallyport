@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"testing"
@@ -66,5 +67,56 @@ func TestClipboardSendFailureIsLogged(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), "injected clipboard send") {
 		t.Fatalf("missing send failure: %s", logs.String())
+	}
+}
+
+func TestClipboardHandlersRejectUntrustedLengths(t *testing.T) {
+	for _, length := range []uint32{0x7fffffff, 0x80000000, 0xffffffff} {
+		t.Run(fmt.Sprintf("%08x", length), func(t *testing.T) {
+			frame := make([]byte, 8)
+			binary.LittleEndian.PutUint16(frame, CB_FORMAT_DATA_RESPONSE)
+			binary.LittleEndian.PutUint16(frame[2:], CB_RESPONSE_OK)
+			binary.LittleEndian.PutUint32(frame[4:], length)
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					t.Fatalf("clipboard handler panicked: %v", recovered)
+				}
+			}()
+			callbackCalled := false
+			NewHandler(func(string) { callbackCalled = true }, nil).Process(frame)
+			if callbackCalled {
+				t.Fatal("malformed clipboard body reached callback")
+			}
+
+			frame = bytes.Clone(frame)
+			binary.LittleEndian.PutUint16(frame, CB_MONITOR_READY)
+			sink := &qualitySink{}
+			(&CliprdrClient{w: sink}).Process(frame)
+			if len(sink.data) != 0 {
+				t.Fatalf("malformed clipboard PDU dispatched: %x", sink.data)
+			}
+		})
+	}
+
+	body := []byte{'o', 0, 'k', 0, 0, 0}
+	frame := make([]byte, 8+len(body))
+	binary.LittleEndian.PutUint16(frame[0:], CB_FORMAT_DATA_RESPONSE)
+	binary.LittleEndian.PutUint16(frame[2:], CB_RESPONSE_OK)
+	binary.LittleEndian.PutUint32(frame[4:], uint32(len(body)))
+	copy(frame[8:], body)
+	got := ""
+	NewHandler(func(text string) { got = text }, nil).Process(frame)
+	if got != "ok" {
+		t.Fatalf("valid clipboard payload: %q", got)
+	}
+	client := &CliprdrClient{reply: make(chan []byte, 1)}
+	client.Process(frame)
+	select {
+	case response := <-client.reply:
+		if !bytes.Equal(response, body) {
+			t.Fatalf("valid clipboard client payload: %x", response)
+		}
+	default:
+		t.Fatal("valid clipboard client response not delivered")
 	}
 }

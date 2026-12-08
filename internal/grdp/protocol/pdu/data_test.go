@@ -37,6 +37,10 @@ func (r *failOnceReader) Read(p []byte) (int, error) {
 	return n, nil
 }
 
+func (r *failOnceReader) Len() int {
+	return len(r.data)
+}
+
 func TestBitmapReadersPreserveFirstIOError(t *testing.T) {
 	// One uncompressed 1x1, 24-bpp rectangle containing one BGR pixel.
 	slow := []byte{1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 24, 0, 0, 0, 3, 0, 1, 2, 3}
@@ -293,5 +297,96 @@ func TestSurfaceExtendedHeaderRejectsTruncationAndLengthUnderflow(t *testing.T) 
 	binary.LittleEndian.PutUint32(data[16:], 23)
 	if _, err := decodeSurfaceBitsCmd(bytes.NewReader(data)); err == nil {
 		t.Fatal("extended header length underflow accepted")
+	}
+}
+
+func TestSurfaceBitmapRejectsUntrustedPayloadLengths(t *testing.T) {
+	for _, length := range []uint32{0x7fffffff, 0x80000000, 0xffffffff} {
+		t.Run(fmt.Sprintf("%08x", length), func(t *testing.T) {
+			data := make([]byte, 20)
+			binary.LittleEndian.PutUint32(data[16:], length)
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					t.Fatalf("surface bitmap panicked: %v", recovered)
+				}
+			}()
+			if _, err := decodeSurfaceBitsCmd(bytes.NewReader(data)); err == nil {
+				t.Fatal("untrusted surface bitmap length accepted")
+			}
+		})
+	}
+}
+
+func TestServerRedirectionRejectsUntrustedLengths(t *testing.T) {
+	for _, length := range []uint32{0x7fffffff, 0x80000000, 0xffffffff} {
+		for _, flags := range []uint32{LB_TARGET_NET_ADDRESS, LB_LOAD_BALANCE_INFO} {
+			t.Run(fmt.Sprintf("%08x/%08x", flags, length), func(t *testing.T) {
+				data := make([]byte, 18)
+				binary.LittleEndian.PutUint32(data[10:], flags)
+				binary.LittleEndian.PutUint32(data[14:], length)
+				defer func() {
+					if recovered := recover(); recovered != nil {
+						t.Fatalf("redirection panicked: %v", recovered)
+					}
+				}()
+				if _, err := readServerRedirectionPDU(bytes.NewReader(data)); err == nil {
+					t.Fatal("untrusted redirection length accepted")
+				}
+			})
+		}
+	}
+}
+
+func TestServerRedirectionReadsLoadBalanceInfo(t *testing.T) {
+	data := make([]byte, 14+4+2+4+4)
+	binary.LittleEndian.PutUint32(data[10:], LB_TARGET_NET_ADDRESS|LB_LOAD_BALANCE_INFO)
+	binary.LittleEndian.PutUint32(data[14:], 2)
+	copy(data[18:], []byte{'1', '2'})
+	binary.LittleEndian.PutUint32(data[20:], 4)
+	copy(data[24:], []byte{'t', 'o', 'k', 'n'})
+	got, err := readServerRedirectionPDU(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got.LoadBalanceInfo, []byte("tokn")) {
+		t.Fatalf("load balance info %q", got.LoadBalanceInfo)
+	}
+}
+
+func TestCacheBitmapV3RejectsUntrustedLengths(t *testing.T) {
+	for _, length := range []uint32{0x7fffffff, 0x80000000, 0xffffffff} {
+		t.Run(fmt.Sprintf("%08x", length), func(t *testing.T) {
+			data := make([]byte, 22)
+			binary.LittleEndian.PutUint32(data[18:], length)
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					t.Fatalf("V3 bitmap panicked: %v", recovered)
+				}
+			}()
+			if err := new(Secondary).updateCacheBitmapV3Order(bytes.NewReader(data), 0); err == nil {
+				t.Fatal("untrusted V3 bitmap length accepted")
+			}
+		})
+	}
+
+	data := make([]byte, 22+3)
+	binary.LittleEndian.PutUint32(data[18:], 3)
+	copy(data[22:], []byte{1, 2, 3})
+	if err := new(Secondary).updateCacheBitmapV3Order(bytes.NewReader(data), 0); err != nil {
+		t.Fatalf("valid V3 bitmap rejected: %v", err)
+	}
+}
+
+func TestNSCodecRejectsOverflowingPlaneLengths(t *testing.T) {
+	data := make([]byte, 20)
+	binary.LittleEndian.PutUint32(data, 0xffffffff)
+	binary.LittleEndian.PutUint32(data[4:], 1)
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			t.Fatalf("NSCodec panicked: %v", recovered)
+		}
+	}()
+	if got := decodeNSCodec(data, 1, 1); got != nil {
+		t.Fatal("overflowing plane lengths accepted")
 	}
 }

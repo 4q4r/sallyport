@@ -308,7 +308,7 @@ func readDemandActivePDU(r io.Reader) (*DemandActivePDU, error) {
 	if err != nil {
 		return nil, err
 	}
-	sourceDescriptorBytes, err := core.ReadBytes(int(d.LengthSourceDescriptor), r)
+	sourceDescriptorBytes, err := core.ReadBytesBounded(uint64(d.LengthSourceDescriptor), r)
 	if err != nil {
 		return nil, err
 	}
@@ -434,7 +434,7 @@ func readConfirmActivePDU(r io.Reader) (*ConfirmActivePDU, error) {
 		return nil, err
 	}
 
-	sourceDescriptorBytes, err := core.ReadBytes(int(p.LengthSourceDescriptor), r)
+	sourceDescriptorBytes, err := core.ReadBytesBounded(uint64(p.LengthSourceDescriptor), r)
 	if err != nil {
 		return nil, err
 	}
@@ -538,7 +538,7 @@ func readServerRedirectionPDU(r io.Reader) (*ServerRedirectionPDU, error) {
 		if err != nil {
 			return nil, fmt.Errorf("redir: read targetNetAddr len: %w", err)
 		}
-		if _, err := core.ReadBytes(int(cbLen), r); err != nil {
+		if _, err := core.ReadBytesBounded(uint64(cbLen), r); err != nil {
 			return nil, fmt.Errorf("redir: read targetNetAddr: %w", err)
 		}
 	}
@@ -548,7 +548,7 @@ func readServerRedirectionPDU(r io.Reader) (*ServerRedirectionPDU, error) {
 		if err != nil {
 			return nil, fmt.Errorf("redir: read loadBalanceInfo len: %w", err)
 		}
-		redir.LoadBalanceInfo, err = core.ReadBytes(int(cbLen), r)
+		redir.LoadBalanceInfo, err = core.ReadBytesBounded(uint64(cbLen), r)
 		if err != nil {
 			return nil, fmt.Errorf("redir: read loadBalanceInfo: %w", err)
 		}
@@ -818,7 +818,7 @@ func (f *BitmapUpdateDataPDU) Unpack(r io.Reader) error {
 			ln = rect.BitmapComprHdr.CbCompMainBodySize
 		}
 
-		rect.BitmapDataStream, err = core.ReadBytes(int(ln), r)
+		rect.BitmapDataStream, err = core.ReadBytesBounded(uint64(ln), r)
 		if err != nil {
 			return err
 		}
@@ -1045,12 +1045,12 @@ func (s *SaveSessionInfo) logonInfoV2(r io.Reader) (err error) {
 		return err
 	}
 
-	b, err := core.ReadBytes(int(cbDomain), r)
+	b, err := core.ReadBytesBounded(uint64(cbDomain), r)
 	if err != nil {
 		return err
 	}
 	domain := core.UnicodeDecode(b)
-	b, err = core.ReadBytes(int(cbUserName), r)
+	b, err = core.ReadBytesBounded(uint64(cbUserName), r)
 	if err != nil {
 		return err
 	}
@@ -1271,7 +1271,7 @@ func (f *FastPathBitmapUpdateDataPDU) Unpack(r io.Reader) error {
 			ln = rect.BitmapComprHdr.CbCompMainBodySize
 		}
 
-		rect.BitmapDataStream, err = core.ReadBytes(int(ln), r)
+		rect.BitmapDataStream, err = core.ReadBytesBounded(uint64(ln), r)
 		if err != nil {
 			return err
 		}
@@ -1415,9 +1415,9 @@ func decodeSurfaceBitsCmd(r io.Reader) (*BitmapData, error) {
 		bitmapDataLength -= 24
 	}
 
-	bitmapData, err := core.ReadBytes(int(bitmapDataLength), r)
+	bitmapData, err := core.ReadBytesBounded(uint64(bitmapDataLength), r)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read bitmap data: %v", err)
+		return nil, fmt.Errorf("failed to read bitmap data: %w", err)
 	}
 
 	slog.Debug("decodeSurfaceBitsCmd",
@@ -1510,8 +1510,8 @@ func decodeNSCodec(data []byte, width, height int) []byte {
 	remaining := data[20:]
 
 	// Bounds check
-	totalPlaneLen := int(lumaLen + orangeLen + greenLen + alphaLen)
-	if totalPlaneLen > len(remaining) {
+	totalPlaneLen := uint64(lumaLen) + uint64(orangeLen) + uint64(greenLen) + uint64(alphaLen)
+	if totalPlaneLen > uint64(len(remaining)) {
 		slog.Warn("NSCodec plane lengths exceed data",
 			"planeLens", totalPlaneLen, "available", len(remaining))
 		return nil

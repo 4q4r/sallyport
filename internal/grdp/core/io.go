@@ -3,6 +3,8 @@ package core
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
+	"fmt"
 	"io"
 )
 
@@ -35,6 +37,10 @@ func BufferUInt32BE(data uint32, b *bytes.Buffer) {
 type ReadBytesComplete func(result []byte, err error)
 
 func StartReadBytes(len int, r io.Reader, cb ReadBytesComplete) {
+	if len < 0 {
+		cb(nil, fmt.Errorf("negative length %d", len))
+		return
+	}
 	b := make([]byte, len)
 	go func() {
 		_, err := io.ReadFull(r, b)
@@ -43,9 +49,32 @@ func StartReadBytes(len int, r io.Reader, cb ReadBytesComplete) {
 }
 
 func ReadBytes(len int, r io.Reader) ([]byte, error) {
+	if len < 0 {
+		return nil, fmt.Errorf("negative length %d", len)
+	}
 	b := make([]byte, len)
 	length, err := io.ReadFull(r, b)
 	return b[:length], err
+}
+
+type boundedReader interface {
+	io.Reader
+	Len() int
+}
+
+func ReadBytesBounded(length uint64, r io.Reader) ([]byte, error) {
+	maxInt := uint64(^uint(0) >> 1)
+	if length > maxInt {
+		return nil, fmt.Errorf("length %d overflows int", length)
+	}
+	br, ok := r.(boundedReader)
+	if !ok {
+		return nil, errors.New("reader does not expose a bounded length")
+	}
+	if length > uint64(br.Len()) {
+		return nil, fmt.Errorf("length %d exceeds %d remaining bytes", length, br.Len())
+	}
+	return ReadBytes(int(length), br)
 }
 
 func ReadByte(r io.Reader) (byte, error) {

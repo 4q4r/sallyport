@@ -1,7 +1,9 @@
 package lic
 
 import (
+	"bytes"
 	"io"
+	"log/slog"
 
 	"remote-any-mcp/internal/grdp/core"
 )
@@ -81,15 +83,34 @@ type LicensePacket struct {
 
 func ReadLicensePacket(r io.Reader) *LicensePacket {
 	l := &LicensePacket{}
-	l.BMsgtype, _ = core.ReadUInt8(r)
-	l.Flag, _ = core.ReadUInt8(r)
-	l.WMsgSize, _ = core.ReadUint16LE(r)
+	var err error
+	if l.BMsgtype, err = core.ReadUInt8(r); err != nil {
+		return nil
+	}
+	if l.Flag, err = core.ReadUInt8(r); err != nil {
+		return nil
+	}
+	if l.WMsgSize, err = core.ReadUint16LE(r); err != nil {
+		return nil
+	}
+	if l.WMsgSize < 4 {
+		slog.Warn("invalid licensing message size", "size", l.WMsgSize)
+		return nil
+	}
+	body, err := core.ReadBytesBounded(uint64(l.WMsgSize-4), r)
+	if err != nil {
+		slog.Warn("invalid licensing message payload", "err", err)
+		return nil
+	}
 
 	switch l.BMsgtype {
 	case ERROR_ALERT:
-		l.LicensingMessage = readErrorMessage(r)
+		if len(body) < 8 {
+			return nil
+		}
+		l.LicensingMessage = readErrorMessage(bytes.NewReader(body))
 	default:
-		l.LicensingMessage, _ = core.ReadBytes(int(l.WMsgSize-4), r)
+		l.LicensingMessage = body
 	}
 
 	return l
@@ -105,6 +126,18 @@ type LicenseBinaryBlob struct {
 	WBlobType uint16 `struc:"little"`
 	WBlobLen  uint16 `struc:"little"`
 	BlobData  []byte `struc:"sizefrom=WBlobLen"`
+}
+
+func (b *LicenseBinaryBlob) Unpack(r io.Reader) error {
+	var err error
+	if b.WBlobType, err = core.ReadUint16LE(r); err != nil {
+		return err
+	}
+	if b.WBlobLen, err = core.ReadUint16LE(r); err != nil {
+		return err
+	}
+	b.BlobData, err = core.ReadBytesBounded(uint64(b.WBlobLen), r)
+	return err
 }
 
 func NewLicenseBinaryBlob(WBlobType uint16) *LicenseBinaryBlob {
@@ -140,6 +173,33 @@ type ServerLicenseRequest struct {
 	KeyExchangeList   LicenseBinaryBlob  `struc:"little"`
 	ServerCertificate LicenseBinaryBlob  `struc:"little"`
 	//ScopeList         ScopeList
+}
+
+func (s *ServerLicenseRequest) Unpack(r io.Reader) error {
+	var err error
+	if s.ServerRandom, err = core.ReadBytesBounded(32, r); err != nil {
+		return err
+	}
+	p := &s.ProductInfo
+	if p.DwVersion, err = core.ReadUInt32LE(r); err != nil {
+		return err
+	}
+	if p.CbCompanyName, err = core.ReadUInt32LE(r); err != nil {
+		return err
+	}
+	if p.PbCompanyName, err = core.ReadBytesBounded(uint64(p.CbCompanyName), r); err != nil {
+		return err
+	}
+	if p.CbProductId, err = core.ReadUInt32LE(r); err != nil {
+		return err
+	}
+	if p.PbProductId, err = core.ReadBytesBounded(uint64(p.CbProductId), r); err != nil {
+		return err
+	}
+	if err = s.KeyExchangeList.Unpack(r); err != nil {
+		return err
+	}
+	return s.ServerCertificate.Unpack(r)
 }
 
 /*

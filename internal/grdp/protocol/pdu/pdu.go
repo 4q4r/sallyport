@@ -509,7 +509,7 @@ func (c *Client) RecvFastPath(secFlag byte, s []byte) {
 		}
 
 		// Read exactly `size` bytes for this update's payload.
-		payload, err := core.ReadBytes(int(size), r)
+		payload, err := core.ReadBytesBounded(uint64(size), r)
 		if err != nil {
 			return
 		}

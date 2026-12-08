@@ -385,23 +385,75 @@ func (p *ProprietaryServerCertificate) Encrypt() []byte {
 	return nil
 }
 func (p *ProprietaryServerCertificate) Unpack(r io.Reader) error {
-	p.DwSigAlgId, _ = core.ReadUInt32LE(r)
-	p.DwKeyAlgId, _ = core.ReadUInt32LE(r)
-	p.PublicKeyBlobType, _ = core.ReadUint16LE(r)
-	p.PublicKeyBlobLen, _ = core.ReadUint16LE(r)
+	var err error
+	p.DwSigAlgId, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	p.DwKeyAlgId, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	p.PublicKeyBlobType, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
+	p.PublicKeyBlobLen, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
 	var b RSAPublicKey
-	b.Magic, _ = core.ReadUInt32LE(r)
-	b.Keylen, _ = core.ReadUInt32LE(r)
-	b.Bitlen, _ = core.ReadUInt32LE(r)
-	b.Datalen, _ = core.ReadUInt32LE(r)
-	b.PubExp, _ = core.ReadUInt32LE(r)
-	b.Modulus, _ = core.ReadBytes(int(b.Keylen)-8, r)
-	b.Padding, _ = core.ReadBytes(8, r)
+	b.Magic, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	b.Keylen, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	b.Bitlen, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	b.Datalen, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	b.PubExp, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	if b.Keylen < 8 {
+		return errors.New("invalid RSA public key length")
+	}
+	b.Modulus, err = core.ReadBytesBounded(uint64(b.Keylen-8), r)
+	if err != nil {
+		return err
+	}
+	b.Padding, err = core.ReadBytesBounded(8, r)
+	if err != nil {
+		return err
+	}
 	p.PublicKeyBlob = b
-	p.SignatureBlobType, _ = core.ReadUint16LE(r)
-	p.SignatureBlobLen, _ = core.ReadUint16LE(r)
-	p.SignatureBlob, _ = core.ReadBytes(int(p.SignatureBlobLen)-8, r)
-	p.Padding, _ = core.ReadBytes(8, r)
+	p.SignatureBlobType, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
+	p.SignatureBlobLen, err = core.ReadUint16LE(r)
+	if err != nil {
+		return err
+	}
+	if p.SignatureBlobLen < 8 {
+		return errors.New("invalid signature blob length")
+	}
+	p.SignatureBlob, err = core.ReadBytesBounded(uint64(p.SignatureBlobLen-8), r)
+	if err != nil {
+		return err
+	}
+	p.Padding, err = core.ReadBytesBounded(8, r)
+	if err != nil {
+		return err
+	}
 
 	return nil
 }
@@ -451,7 +503,29 @@ func (x *X509CertificateChain) Encrypt() []byte {
 	return nil
 }
 func (x *X509CertificateChain) Unpack(r io.Reader) error {
-	return struc.Unpack(r, x)
+	var err error
+	x.NumCertBlobs, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	if x.NumCertBlobs == 0 {
+		return errors.New("empty certificate chain")
+	}
+	x.CertBlobArray = nil
+	for range x.NumCertBlobs {
+		var blob CertBlob
+		blob.CbCert, err = core.ReadUInt32LE(r)
+		if err != nil {
+			return err
+		}
+		blob.AbCert, err = core.ReadBytesBounded(uint64(blob.CbCert), r)
+		if err != nil {
+			return err
+		}
+		x.CertBlobArray = append(x.CertBlobArray, blob)
+	}
+	x.Padding, err = core.ReadBytesBounded(12, r)
+	return err
 }
 
 type ServerCoreData struct {
@@ -509,7 +583,11 @@ type ServerCertificate struct {
 }
 
 func (sc *ServerCertificate) Unpack(r io.Reader) error {
-	sc.DwVersion, _ = core.ReadUInt32LE(r)
+	var err error
+	sc.DwVersion, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
 	var cd CertData
 	switch CertificateType(sc.DwVersion & 0x7fffffff) {
 	case CERT_CHAIN_VERSION_1:
@@ -523,7 +601,7 @@ func (sc *ServerCertificate) Unpack(r io.Reader) error {
 		return errors.New("unsupported version")
 	}
 	if cd != nil {
-		err := cd.Unpack(r)
+		err = cd.Unpack(r)
 		if err != nil {
 			slog.Error("Unpack", "err", err)
 			return err
@@ -551,16 +629,35 @@ func (d *ServerSecurityData) ScType() Message {
 	return SC_SECURITY
 }
 func (s *ServerSecurityData) Unpack(r io.Reader) error {
-	s.EncryptionMethod, _ = core.ReadUInt32LE(r)
-	s.EncryptionLevel, _ = core.ReadUInt32LE(r)
+	var err error
+	s.EncryptionMethod, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
+	s.EncryptionLevel, err = core.ReadUInt32LE(r)
+	if err != nil {
+		return err
+	}
 	if s.EncryptionMethod != 0 || s.EncryptionLevel != 0 {
-		s.ServerRandomLen, _ = core.ReadUInt32LE(r)
-		s.ServerCertLen, _ = core.ReadUInt32LE(r)
-		s.ServerRandom, _ = core.ReadBytes(int(s.ServerRandomLen), r)
+		s.ServerRandomLen, err = core.ReadUInt32LE(r)
+		if err != nil {
+			return err
+		}
+		s.ServerCertLen, err = core.ReadUInt32LE(r)
+		if err != nil {
+			return err
+		}
+		s.ServerRandom, err = core.ReadBytesBounded(uint64(s.ServerRandomLen), r)
+		if err != nil {
+			return err
+		}
 		var sc ServerCertificate
-		data, _ := core.ReadBytes(int(s.ServerCertLen), r)
+		data, err := core.ReadBytesBounded(uint64(s.ServerCertLen), r)
+		if err != nil {
+			return err
+		}
 		rd := bytes.NewReader(data)
-		err := sc.Unpack(rd)
+		err = sc.Unpack(rd)
 		if err != nil {
 			return err
 		}
@@ -672,7 +769,7 @@ func ReadConferenceCreateResponse(data []byte) ([]any, error) {
 		if l < 4 || l > ln {
 			return nil, fmt.Errorf("invalid GCC block length %d (remaining %d)", l, ln)
 		}
-		dataBytes, err := core.ReadBytes(int(l)-4, r)
+		dataBytes, err := core.ReadBytesBounded(uint64(l-4), r)
 		if err != nil {
 			return nil, err
 		}

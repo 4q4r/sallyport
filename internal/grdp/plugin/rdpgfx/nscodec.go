@@ -35,10 +35,16 @@ func decodeNSCodec(data []byte, width, height int, out []byte, xStart, yStart, s
 		return false
 	}
 
-	l0 := int(binary.LittleEndian.Uint32(data[0:]))
-	l1 := int(binary.LittleEndian.Uint32(data[4:]))
-	l2 := int(binary.LittleEndian.Uint32(data[8:]))
-	l3 := int(binary.LittleEndian.Uint32(data[12:]))
+	var planeLens [4]int
+	remaining := len(data) - 20
+	for i := range planeLens {
+		length := binary.LittleEndian.Uint32(data[i*4:])
+		if uint64(length) > uint64(remaining) {
+			return false
+		}
+		planeLens[i] = int(length)
+		remaining -= planeLens[i]
+	}
 	colorLossLevel := data[16]
 	chromaSubsampling := data[17]
 	// data[18:20] = reserved
@@ -63,7 +69,6 @@ func decodeNSCodec(data []byte, width, height int, out []byte, xStart, yStart, s
 		orgSizes[3] = width * height
 	}
 
-	planeLens := [4]int{l0, l1, l2, l3}
 	var planes [4][]byte
 	defer func() {
 		for i := 0; i < 4; i++ {
@@ -215,10 +220,14 @@ func nscRLEDecode(in []byte, out []byte, originalSize int) bool {
 					return false
 				}
 				inPos++ // skip 0xFF
-				runLen = int(binary.LittleEndian.Uint32(in[inPos:]))
+				length := binary.LittleEndian.Uint32(in[inPos:])
+				if uint64(length) > uint64(left) {
+					return false
+				}
+				runLen = int(length)
 				inPos += 4
 			}
-			if outPos+runLen > len(out) || left < runLen {
+			if runLen > len(out)-outPos || left < runLen {
 				return false
 			}
 			for r := 0; r < runLen; r++ {

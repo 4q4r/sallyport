@@ -80,14 +80,22 @@ func (h *CliprdrHandler) Process(s []byte) {
 		return
 	}
 	r := bytes.NewReader(s)
-	msgType, _ := core.ReadUint16LE(r)
-	msgFlags, _ := core.ReadUint16LE(r)
-	dataLen, _ := core.ReadUInt32LE(r)
+	msgType, err := core.ReadUint16LE(r)
+	if err != nil {
+		return
+	}
+	msgFlags, err := core.ReadUint16LE(r)
+	if err != nil {
+		return
+	}
+	dataLen, err := core.ReadUInt32LE(r)
+	if err != nil {
+		return
+	}
 
-	body := make([]byte, dataLen)
-	if dataLen > 0 {
-		n, _ := r.Read(body)
-		body = body[:n]
+	body, err := core.ReadBytesBounded(uint64(dataLen), r)
+	if err != nil {
+		return
 	}
 
 	slog.Debug("cliprdr recv", "msgType", msgType, "msgFlags", msgFlags, "dataLen", dataLen)

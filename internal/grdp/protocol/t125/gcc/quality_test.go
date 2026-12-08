@@ -2,6 +2,8 @@ package gcc
 
 import (
 	"bytes"
+	"encoding/binary"
+	"fmt"
 	"testing"
 
 	"remote-any-mcp/internal/grdp/core"
@@ -36,6 +38,70 @@ func TestConferenceResponseRejectsTruncation(t *testing.T) {
 	bad[len(bad)-2] = 3
 	if _, err := ReadConferenceCreateResponse(bad); err == nil {
 		t.Fatal("block length underflow accepted")
+	}
+}
+
+func TestProprietaryCertificateRejectsShortLengths(t *testing.T) {
+	for length := uint32(0); length < 8; length++ {
+		for _, lengthOffset := range []int{16, 42} {
+			t.Run(fmt.Sprintf("%d/%d", lengthOffset, length), func(t *testing.T) {
+				base := make([]byte, 52)
+				binary.LittleEndian.PutUint32(base[16:], 8)
+				binary.LittleEndian.PutUint16(base[42:], 8)
+				if lengthOffset == 16 {
+					binary.LittleEndian.PutUint32(base[lengthOffset:], length)
+				} else {
+					binary.LittleEndian.PutUint16(base[lengthOffset:], uint16(length))
+				}
+				if err := new(ProprietaryServerCertificate).Unpack(bytes.NewReader(base)); err == nil {
+					t.Fatalf("accepted short certificate length %d", length)
+				}
+			})
+		}
+	}
+}
+
+func TestServerSecurityRejectsUntrustedLengths(t *testing.T) {
+	for _, length := range []uint32{0x7fffffff, 0x80000000, 0xffffffff} {
+		for _, offset := range []int{8, 12} {
+			t.Run(fmt.Sprintf("%d/%08x", offset, length), func(t *testing.T) {
+				data := make([]byte, 16)
+				binary.LittleEndian.PutUint32(data[0:], 1)
+				binary.LittleEndian.PutUint32(data[offset:], length)
+				if err := new(ServerSecurityData).Unpack(bytes.NewReader(data)); err == nil {
+					t.Fatalf("accepted untrusted server security length at offset %d", offset)
+				}
+			})
+		}
+	}
+}
+
+func TestX509CertificateChainRejectsEmptyChain(t *testing.T) {
+	if err := new(X509CertificateChain).Unpack(bytes.NewReader(make([]byte, 16))); err == nil {
+		t.Fatal("empty certificate chain accepted")
+	}
+}
+
+func TestX509CertificateChainBoundsBlobsAndPreservesValidData(t *testing.T) {
+	for _, length := range []uint32{0x7fffffff, 0x80000000, 0xffffffff} {
+		data := make([]byte, 8)
+		binary.LittleEndian.PutUint32(data, 1)
+		binary.LittleEndian.PutUint32(data[4:], length)
+		if err := new(X509CertificateChain).Unpack(bytes.NewReader(data)); err == nil {
+			t.Fatalf("accepted untrusted X.509 certificate length %08x", length)
+		}
+	}
+
+	data := make([]byte, 4+4+3+12)
+	binary.LittleEndian.PutUint32(data, 1)
+	binary.LittleEndian.PutUint32(data[4:], 3)
+	copy(data[8:], "der")
+	var chain X509CertificateChain
+	if err := chain.Unpack(bytes.NewReader(data)); err != nil {
+		t.Fatalf("valid X.509 chain: %v", err)
+	}
+	if len(chain.CertBlobArray) != 1 || string(chain.CertBlobArray[0].AbCert) != "der" {
+		t.Fatalf("decoded X.509 chain: %+v", chain)
 	}
 }
 

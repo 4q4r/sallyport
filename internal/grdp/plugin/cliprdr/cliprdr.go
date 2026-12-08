@@ -43,12 +43,24 @@ func (c *CliprdrClient) GetType() (string, uint32) {
 func (c *CliprdrClient) Process(s []byte) {
 	r := bytes.NewReader(s)
 
-	msgType, _ := core.ReadUint16LE(r)
-	flag, _ := core.ReadUint16LE(r)
-	length, _ := core.ReadUInt32LE(r)
+	msgType, err := core.ReadUint16LE(r)
+	if err != nil {
+		return
+	}
+	flag, err := core.ReadUint16LE(r)
+	if err != nil {
+		return
+	}
+	length, err := core.ReadUInt32LE(r)
+	if err != nil {
+		return
+	}
 	slog.Debug(fmt.Sprintf("cliprdr: type=0x%x flag=%d length=%d, all=%d", msgType, flag, length, r.Len()))
 
-	b, _ := core.ReadBytes(int(length), r)
+	b, err := core.ReadBytesBounded(uint64(length), r)
+	if err != nil {
+		return
+	}
 
 	switch msgType {
 	case CB_CLIP_CAPS:

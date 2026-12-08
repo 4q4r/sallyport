@@ -754,11 +754,11 @@ func readCapability(r io.Reader) (Capability, error) {
 	if err != nil {
 		return nil, err
 	}
-	if int(capLen)-4 <= 0 {
+	if capLen <= 4 {
 		return nil, fmt.Errorf("Capability length expected %d", capLen)
 	}
 
-	capBytes, err := core.ReadBytes(int(capLen)-4, r)
+	capBytes, err := core.ReadBytesBounded(uint64(capLen-4), r)
 	if err != nil {
 		return nil, err
 	}
