@@ -20,6 +20,8 @@ import (
 	"log/slog"
 	"runtime"
 	"sync"
+
+	"remote-any-mcp/internal/grdp/core"
 )
 
 const (
@@ -61,11 +63,12 @@ func (d *rfxDecoder) Decode(data []byte, left, top int, surfData []byte, width, 
 	offset := 0
 	for offset+6 <= len(data) {
 		blockType := binary.LittleEndian.Uint16(data[offset:])
-		blockLen := int(binary.LittleEndian.Uint32(data[offset+2:]))
+		blockLen := binary.LittleEndian.Uint32(data[offset+2:])
 
-		if blockLen < 6 || offset+blockLen > len(data) {
+		if blockLen < 6 || uint64(blockLen) > uint64(len(data)-offset) {
 			break
 		}
+		blockLenInt := int(blockLen)
 
 		// Determine content start: blocks 0xCCC3-0xCCC7 have 2 extra bytes
 		// (codecId + channelId) per TS_RFX_CODEC_CHANNELT.
@@ -74,10 +77,10 @@ func (d *rfxDecoder) Decode(data []byte, left, top int, surfData []byte, width, 
 			headerLen = 8
 		}
 
-		if blockLen < headerLen {
+		if blockLenInt < headerLen {
 			break
 		}
-		content := data[offset+headerLen : offset+blockLen]
+		content := data[offset+headerLen : offset+blockLenInt]
 
 		switch blockType {
 		case wbtSync, wbtCodecVersions, wbtChannels, wbtContext,
@@ -89,7 +92,7 @@ func (d *rfxDecoder) Decode(data []byte, left, top int, surfData []byte, width, 
 			quants = d.decodeTileset(content, left, top, surfData, width, height)
 		}
 
-		offset += blockLen
+		offset += blockLenInt
 	}
 
 	// If no rects were parsed from REGION (e.g. numRects=0), generate one
@@ -206,17 +209,18 @@ func (d *rfxDecoder) decodeTileset(data []byte, left, top int, surfData []byte, 
 			break
 		}
 		tileBlockType := binary.LittleEndian.Uint16(data[off:])
-		tileBlockLen := int(binary.LittleEndian.Uint32(data[off+2:]))
+		tileBlockLen := binary.LittleEndian.Uint32(data[off+2:])
 
 		if tileBlockType != cbtTile {
 			break
 		}
-		if tileBlockLen < 19 || off+tileBlockLen > len(data) {
+		if tileBlockLen < 19 || uint64(tileBlockLen) > uint64(len(data)-off) {
 			break
 		}
+		tileBlockLenInt := int(tileBlockLen)
 
-		tiles = append(tiles, rfxTileWork{content: data[off+6 : off+tileBlockLen]})
-		off += tileBlockLen
+		tiles = append(tiles, rfxTileWork{content: data[off+6 : off+tileBlockLenInt]})
+		off += tileBlockLenInt
 	}
 	d.tilesBuf = tiles
 
@@ -314,7 +318,11 @@ func (d *rfxDecoder) decodeTile(data []byte, quants []rfxQuant, rlgrMode int, le
 // DecodeSurfaceRFX decodes non-progressive RemoteFX (MS-RDPRFX) encoded data
 // into a top-down BGRA pixel buffer suitable for surface bitmap commands.
 func DecodeSurfaceRFX(data []byte, width, height int) []byte {
-	output := make([]byte, width*height*4)
+	imageSize, ok := core.RDPImageByteSize(width, height)
+	if !ok {
+		return nil
+	}
+	output := make([]byte, imageSize)
 	dec := newRfxDecoder()
 	dec.Decode(data, 0, 0, output, width, height)
 	return output

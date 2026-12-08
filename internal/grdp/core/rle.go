@@ -895,7 +895,19 @@ func decompress4(output *[]uint8, width, height int, input []uint8, size int) bo
 // sufficient capacity (size = width*height*bpp). If dst is nil or too small
 // a new slice is allocated. Returns the (re)used output slice.
 func DecompressInto(input []uint8, dst []uint8, width, height int, bpp int) []uint8 {
-	size := width * height * bpp
+	if bpp < 1 || bpp > 4 {
+		return nil
+	}
+	bgraSize, ok := RDPImageByteSize(width, height)
+	if !ok {
+		return nil
+	}
+	pixels := bgraSize / 4
+	maxInt := int(^uint(0) >> 1)
+	if pixels > maxInt/bpp {
+		return nil
+	}
+	size := pixels * bpp
 	if cap(dst) >= size {
 		dst = dst[:size]
 	} else {

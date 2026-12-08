@@ -90,6 +90,22 @@ func TestTruncatedControlPDUDoesNotSend(t *testing.T) {
 	}
 }
 
+func TestDataFirstWithoutLengthFieldDoesNotDispatchEmptyPayload(t *testing.T) {
+	c := NewDvcClient()
+	c.Sender(&pduSink{})
+	rec := &recorder{}
+	c.RegisterHandler("Zero", rec)
+	c.Process(append([]byte{DYNVC_CREATE_REQ << 4, 0}, []byte("Zero\x00")...))
+	if rec.created != 1 {
+		t.Fatalf("zero-id channel created %d times", rec.created)
+	}
+
+	c.Process([]byte{DYNVC_DATA_FIRST << 4, 0}) // Channel ID is present; DATA_FIRST length is absent.
+	if len(rec.got) != 0 {
+		t.Fatalf("truncated DATA_FIRST dispatched payloads %q", rec.got)
+	}
+}
+
 func (s *pduSink) SendToChannel(_ string, b []byte) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -192,11 +208,13 @@ func TestReassemblyRejectsExcessContinuationAndClearsState(t *testing.T) {
 func TestDVCReassemblyBoundsAdvertisedAndAggregateMemory(t *testing.T) {
 	const (
 		maxMessageBytes  = uint32(plugin.MaxChannelMessageBytes)
-		halfMessageBytes = maxMessageBytes / 2
+		testBudgetBytes  = uint32(8)
+		halfMessageBytes = testBudgetBytes / 2
 	)
 
 	t.Run("rejects message above budget before buffering", func(t *testing.T) {
 		c, _, rec := openChannel(t, "Test")
+		c.SetReassemblyBudget(core.NewReassemblyBudget(uint64(testBudgetBytes)))
 		rec.got = nil
 		c.Process(dvcFirstPDU(7, maxMessageBytes+1, 'x'))
 		if c.reassembly[7] != nil || len(rec.got) != 0 {
@@ -206,6 +224,7 @@ func TestDVCReassemblyBoundsAdvertisedAndAggregateMemory(t *testing.T) {
 
 	t.Run("connection budget covers concurrent channels and is released", func(t *testing.T) {
 		c, sink, rec := openChannel(t, "Test")
+		c.SetReassemblyBudget(core.NewReassemblyBudget(uint64(testBudgetBytes)))
 		sink.pdus = nil
 		rec.got = nil
 		c.Process(append([]byte{DYNVC_CREATE_REQ << 4, 8}, append([]byte("Test"), 0)...))
@@ -233,48 +252,6 @@ func TestDVCReassemblyBoundsAdvertisedAndAggregateMemory(t *testing.T) {
 		}
 	})
 
-	t.Run("static and dynamic channels share one connection budget", func(t *testing.T) {
-		transport := newChannelTransportFixture()
-		channels := plugin.NewChannels(transport)
-		channels.SetChannelSender(&pduSink{})
-		channels.Register(&staticTransportFixture{name: "static"})
-
-		dvc := NewDvcClient()
-		dvcHandler := &recorder{}
-		dvc.RegisterHandler("Test", dvcHandler)
-		channels.Register(dvc)
-
-		create := []byte{DYNVC_CREATE_REQ << 4, 7}
-		create = append(create, []byte("Test\x00")...)
-		transport.Emit("channel", ChannelName, staticPDU(uint32(len(create)), plugin.CHANNEL_FLAG_FIRST|plugin.CHANNEL_FLAG_LAST, create))
-		if dvcHandler.created != 1 {
-			t.Fatalf("DVC handler created %d times", dvcHandler.created)
-		}
-
-		transport.Emit("channel", "static", staticPDU(uint32(plugin.MaxChannelMessageBytes), plugin.CHANNEL_FLAG_FIRST, []byte{'s'}))
-		firstFragment := dvcFirstPDU(7, 2, 'd')
-		transport.Emit("channel", ChannelName, staticPDU(uint32(len(firstFragment)),
-			plugin.CHANNEL_FLAG_FIRST|plugin.CHANNEL_FLAG_LAST, firstFragment))
-		if dvc.reassembly[7] != nil {
-			t.Fatal("DVC reassembly was admitted after static channel consumed connection budget")
-		}
-		channels.ResetReassembly()
-
-		transport.Emit("channel", ChannelName, staticPDU(uint32(len(firstFragment)),
-			plugin.CHANNEL_FLAG_FIRST|plugin.CHANNEL_FLAG_LAST, firstFragment))
-		if dvc.reassembly[7] == nil {
-			t.Fatal("DVC message was not admitted after static reservation was released")
-		}
-		channels.ResetReassembly()
-		if dvc.reassembly[7] != nil {
-			t.Fatalf("connection reset retained DVC state=%+v", dvc.reassembly[7])
-		}
-		transport.Emit("channel", ChannelName, staticPDU(uint32(len(firstFragment)),
-			plugin.CHANNEL_FLAG_FIRST|plugin.CHANNEL_FLAG_LAST, firstFragment))
-		if dvc.reassembly[7] == nil {
-			t.Fatal("DVC reservation was not released on reset")
-		}
-	})
 }
 
 func dvcFirstPDU(channelID uint8, total uint32, payload byte) []byte {

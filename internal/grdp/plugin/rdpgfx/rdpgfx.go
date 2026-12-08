@@ -56,6 +56,93 @@ const (
 
 const maxRDPGfxMultipartOutputBytes uint64 = core.MaxRDPImagePixels * 4
 
+const (
+	maxGfxMemoryBytes uint64 = 256 << 20
+)
+
+type gfxMemoryBudget struct {
+	mu            sync.Mutex
+	changed       *sync.Cond
+	limit         uint64
+	retainedLimit uint64
+	accounted     uint64
+	retained      uint64
+	closed        bool
+}
+
+func newGfxMemoryBudget(limit uint64) *gfxMemoryBudget {
+	b := &gfxMemoryBudget{limit: limit, retainedLimit: limit}
+	b.changed = sync.NewCond(&b.mu)
+	return b
+}
+
+func (b *gfxMemoryBudget) reserve(size uint64, wait bool) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if size > b.limit {
+		return false
+	}
+	for !b.closed && (b.accounted > b.limit || size > b.limit-b.accounted) {
+		if !wait {
+			return false
+		}
+		b.changed.Wait()
+	}
+	if b.closed {
+		return false
+	}
+	b.accounted += size
+	return true
+}
+
+func (b *gfxMemoryBudget) reserveRetained(size uint64) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed || b.accounted > b.limit || size > b.limit-b.accounted ||
+		b.retained > b.retainedLimit || size > b.retainedLimit-b.retained {
+		return false
+	}
+	b.accounted += size
+	b.retained += size
+	return true
+}
+
+func (b *gfxMemoryBudget) release(size uint64) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if size > b.accounted {
+		return false
+	}
+	b.accounted -= size
+	b.changed.Broadcast()
+	return true
+}
+
+func (b *gfxMemoryBudget) releaseRetained(size uint64) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if size > b.accounted || size > b.retained {
+		return false
+	}
+	b.accounted -= size
+	b.retained -= size
+	b.changed.Broadcast()
+	return true
+}
+
+func (b *gfxMemoryBudget) used() uint64 {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.accounted
+}
+
+func (b *gfxMemoryBudget) close() {
+	b.mu.Lock()
+	b.closed = true
+	b.changed.Broadcast()
+	b.mu.Unlock()
+}
+
 // Codec IDs (MS-RDPEGFX 2.2.2.1 / FreeRDP rdpgfx.h)
 const (
 	codecUncompressed uint16 = 0x0000
@@ -102,6 +189,7 @@ type BitmapUpdate struct {
 	Width, Height                            int
 	Bpp                                      int    // bytes per pixel (always 4)
 	Data                                     []byte // BGRA pixel data — see lifecycle note above
+	reservedBytes                            uint64
 }
 
 // bitmapBufPool reuses BGRA byte slices used to back BitmapUpdate.Data.
@@ -117,8 +205,9 @@ var bitmapBufPool = sync.Pool{
 // pooled is true when data was acquired from bitmapBufPool; the receiver
 // must call releaseBitmapBuf(data) after processing.
 type decodePkt struct {
-	data   []byte
-	pooled bool
+	data          []byte
+	pooled        bool
+	reservedBytes uint64
 }
 
 func acquireBitmapBuf(size int) []byte {
@@ -144,12 +233,20 @@ func releaseBitmapBuf(b []byte) {
 // pooled Data buffers of the supplied updates back to bitmapBufPool.  All
 // updates passed in must have Data acquired via acquireBitmapBuf.
 func (g *GfxHandler) emitAndReleaseUpdates(updates []BitmapUpdate) {
+	defer func() {
+		for i := range updates {
+			releaseBitmapBuf(updates[i].Data)
+			updates[i].Data = nil
+			if reserved := updates[i].reservedBytes; reserved > 0 {
+				if !g.gfxMemoryBudget().release(reserved) {
+					slog.Error("RDPGFX: pending-update budget release invariant failed", "reserved", reserved)
+				}
+				updates[i].reservedBytes = 0
+			}
+		}
+	}()
 	if g.onBitmap != nil && len(updates) > 0 {
 		g.onBitmap(updates)
-	}
-	for i := range updates {
-		releaseBitmapBuf(updates[i].Data)
-		updates[i].Data = nil
 	}
 }
 
@@ -157,6 +254,7 @@ type surface struct {
 	width, height uint16
 	format        uint8
 	data          []byte // BGRA, 4 bytes per pixel
+	reservedBytes uint64
 	outputX       uint32
 	outputY       uint32
 	mapped        bool
@@ -179,19 +277,25 @@ type clearCodecCtx struct {
 	vBarStorage      []vBarEntry
 	shortVBarStorage []vBarEntry
 	glyphStorage     map[uint16][]byte
+	memoryBudget     *gfxMemoryBudget
 	vBarCursor       int
 	shortVBarCursor  int
 }
 
-func newClearCodecCtx() *clearCodecCtx {
-	return &clearCodecCtx{
+func newClearCodecCtx(budget ...*gfxMemoryBudget) *clearCodecCtx {
+	ctx := &clearCodecCtx{
 		vBarStorage:      make([]vBarEntry, 32768),
 		shortVBarStorage: make([]vBarEntry, 16384),
 		glyphStorage:     make(map[uint16][]byte),
 	}
+	if len(budget) > 0 {
+		ctx.memoryBudget = budget[0]
+	}
+	return ctx
 }
 
 func (ctx *clearCodecCtx) Reset() {
+	ctx.releaseCaches()
 	ctx.vBarStorage = make([]vBarEntry, 32768)
 	ctx.shortVBarStorage = make([]vBarEntry, 16384)
 	ctx.glyphStorage = make(map[uint16][]byte)
@@ -199,7 +303,40 @@ func (ctx *clearCodecCtx) Reset() {
 	ctx.shortVBarCursor = 0
 }
 
+func (ctx *clearCodecCtx) releaseCaches() {
+	for _, entry := range ctx.vBarStorage {
+		ctx.releaseCache(uint64(len(entry.pixels) * 4))
+	}
+	for _, entry := range ctx.shortVBarStorage {
+		ctx.releaseCache(uint64(len(entry.pixels) * 4))
+	}
+	for _, cached := range ctx.glyphStorage {
+		ctx.releaseCache(uint64(len(cached)))
+	}
+	ctx.glyphStorage = make(map[uint16][]byte)
+	ctx.vBarStorage = make([]vBarEntry, 32768)
+	ctx.shortVBarStorage = make([]vBarEntry, 16384)
+	ctx.vBarCursor = 0
+	ctx.shortVBarCursor = 0
+}
+
+func (ctx *clearCodecCtx) reserveCache(size uint64) bool {
+	return ctx.memoryBudget == nil || ctx.memoryBudget.reserveRetained(size)
+}
+
+func (ctx *clearCodecCtx) releaseCache(size uint64) {
+	if ctx.memoryBudget != nil && size > 0 && !ctx.memoryBudget.releaseRetained(size) {
+		slog.Error("RDPGFX: ClearCodec cache budget release invariant failed", "reserved", size)
+	}
+}
+
 func (ctx *clearCodecCtx) resetVBar() {
+	for _, entry := range ctx.vBarStorage {
+		ctx.releaseCache(uint64(len(entry.pixels) * 4))
+	}
+	for _, entry := range ctx.shortVBarStorage {
+		ctx.releaseCache(uint64(len(entry.pixels) * 4))
+	}
 	ctx.vBarStorage = make([]vBarEntry, 32768)
 	ctx.shortVBarStorage = make([]vBarEntry, 16384)
 	ctx.vBarCursor = 0
@@ -209,17 +346,20 @@ func (ctx *clearCodecCtx) resetVBar() {
 type cacheEntry struct {
 	data          []byte // BGRA pixel data
 	width, height int
+	reservedBytes uint64
 }
 
 // GfxHandler implements the RDPGFX (MS-RDPEGFX) protocol.
 type GfxHandler struct {
-	surfaces     map[uint16]*surface
-	cacheEntries map[uint16]cacheEntry
-	clearCtx     *clearCodecCtx
-	zgfx         *zgfxContext
-	rfx          *rfxDecoder
-	progressive  *rfxProgressiveDecoder
-	h264dec      H264Decoder
+	surfaces         map[uint16]*surface
+	cacheEntries     map[uint16]cacheEntry
+	memoryBudget     *gfxMemoryBudget
+	memoryBudgetOnce sync.Once
+	clearCtx         *clearCodecCtx
+	zgfx             *zgfxContext
+	rfx              *rfxDecoder
+	progressive      *rfxProgressiveDecoder
+	h264dec          H264Decoder
 	// h264dec2 is the auxiliary H.264 decoder used for AVC444v2 LC=2 chroma-upgrade
 	// frames.  It decodes stream2, which carries chroma values for positions not
 	// covered by stream1's 4:2:0 quantiser.  The decoded I420 planes are combined
@@ -246,7 +386,9 @@ type GfxHandler struct {
 	sendFn        func(data []byte)
 	onBitmap      func([]BitmapUpdate)
 	// decodeCh receives decompressed PDU data for asynchronous decode.
-	decodeCh chan decodePkt
+	decodeCh     chan decodePkt
+	decodeMu     sync.Mutex
+	decodeClosed bool
 	// ackCh is a buffered channel of serialized ACK PDUs.  Every
 	// EndFrame ACK is enqueued here and the writeLoop goroutine sends
 	// each one to the server.  The server tracks outstanding frames
@@ -359,7 +501,8 @@ type GfxHandler struct {
 	// decode subsequent P-frames without waiting for the server to send a fresh
 	// IDR via ForceRefresh (which some servers, e.g. VirtualBox VRDE, ignore).
 	// Cleared on RESET_GRAPHICS to avoid feeding a stale IDR to a new pipeline.
-	lastStream1IDR []byte
+	lastStream1IDR      []byte
+	lastStream1IDRBytes uint64
 	// lastStream1IDRTime is the wall-clock time when the most recent stream1 IDR
 	// was cached, logged for diagnostics (e.g. how stale the priming IDR was).
 	// lastStream1IDRFrame is framesDecoded at the same instant, logged for diagnostics.
@@ -413,13 +556,15 @@ type GfxHandler struct {
 
 // NewGfxHandler creates a new RDPGFX handler.
 func NewGfxHandler(onBitmap func([]BitmapUpdate)) *GfxHandler {
+	memoryBudget := newGfxMemoryBudget(maxGfxMemoryBytes)
 	g := &GfxHandler{
 		surfaces:     make(map[uint16]*surface),
 		cacheEntries: make(map[uint16]cacheEntry),
-		clearCtx:     newClearCodecCtx(),
+		memoryBudget: memoryBudget,
+		clearCtx:     newClearCodecCtx(memoryBudget),
 		zgfx:         newZgfxContext(),
 		rfx:          newRfxDecoder(),
-		progressive:  newRfxProgressiveDecoder(),
+		progressive:  newRfxProgressiveDecoder(memoryBudget),
 		// h264dec2 starts nil; primeAuxDecoder creates it on the first stream2 IDR
 		// so it is always primed before decoding LC=2 P-frames.
 		onBitmap:   onBitmap,
@@ -467,8 +612,49 @@ func (g *GfxHandler) Close() {
 	g.closeOnce.Do(func() {
 		g.stopInputWatchdog()
 		g.stopAuxDecoderBrokenTimer()
+		g.decodeMu.Lock()
+		g.decodeClosed = true
+		g.gfxMemoryBudget().close()
 		close(g.doneCh)
+		g.decodeMu.Unlock()
 	})
+}
+
+func (g *GfxHandler) gfxMemoryBudget() *gfxMemoryBudget {
+	g.memoryBudgetOnce.Do(func() {
+		if g.memoryBudget == nil {
+			g.memoryBudget = newGfxMemoryBudget(maxGfxMemoryBytes)
+		}
+	})
+	return g.memoryBudget
+}
+
+func (g *GfxHandler) reservePendingUpdate(size int) bool {
+	if size <= 0 {
+		return false
+	}
+	budget := g.gfxMemoryBudget()
+	if budget.reserve(uint64(size), false) {
+		return true
+	}
+	if len(g.updatesBuf) > 0 {
+		g.emitAndReleaseUpdates(g.updatesBuf)
+		g.updatesBuf = g.updatesBuf[:0]
+	}
+	return budget.reserve(uint64(size), false)
+}
+
+func (g *GfxHandler) appendPendingUpdate(update BitmapUpdate, reservedBytes int) {
+	update.reservedBytes = uint64(reservedBytes)
+	g.updatesBuf = append(g.updatesBuf, update)
+}
+
+func (g *GfxHandler) flushPendingUpdates() {
+	if len(g.updatesBuf) == 0 {
+		return
+	}
+	g.emitAndReleaseUpdates(g.updatesBuf)
+	g.updatesBuf = g.updatesBuf[:0]
 }
 
 // NotifyLocalInput tells the graphics pipeline that a real local input event
@@ -908,14 +1094,34 @@ const (
 // This keeps the read goroutine free from any socket.Write calls that
 // could cause TCP deadlock when both sides try to write simultaneously.
 func (g *GfxHandler) Process(data []byte) {
+	var reservation uint64
+	reserved := false
 	defer func() {
 		if r := recover(); r != nil {
 			slog.Error("RDPGFX: panic in Process", "err", r)
+		}
+		if reserved {
+			if !g.gfxMemoryBudget().release(reservation) {
+				slog.Error("RDPGFX: panic recovery budget release invariant failed", "reserved", reservation)
+			}
 		}
 	}()
 	if len(data) < 1 {
 		return
 	}
+	var valid bool
+	reservation, valid = gfxPacketReservation(data)
+	if !valid {
+		return
+	}
+	budget := g.gfxMemoryBudget()
+	if !budget.reserve(reservation, false) {
+		slog.Warn("RDPGFX: decoded packet exceeds aggregate memory budget", "reserve", reservation,
+			"used", budget.used(), "limit", maxGfxMemoryBytes)
+		g.ackUncompressedDroppedFrame(data)
+		return
+	}
+	reserved = true
 
 	var decompressed []byte
 	var decompPooled bool
@@ -931,28 +1137,91 @@ func (g *GfxHandler) Process(data []byte) {
 		decompressed, decompPooled = g.decompressMultipart(data[1:])
 	default:
 		slog.Warn("RDPGFX: unknown ZGFX descriptor", "descriptor", descriptor)
-		decompressed = data
+		decompressed = acquireBitmapBuf(len(data))
+		copy(decompressed, data)
+		decompPooled = true
 	}
 
 	if len(decompressed) == 0 {
 		if decompPooled {
 			releaseBitmapBuf(decompressed)
 		}
+		if !budget.release(reservation) {
+			slog.Error("RDPGFX: invalid-packet budget release invariant failed", "reserved", reservation)
+		}
+		reserved = false
 		return
+	}
+	if uint64(len(decompressed)) > reservation {
+		if decompPooled {
+			releaseBitmapBuf(decompressed)
+		}
+		if !budget.release(reservation) {
+			slog.Error("RDPGFX: oversized-packet budget release invariant failed", "reserved", reservation)
+		}
+		reserved = false
+		slog.Error("RDPGFX: decoder output exceeded its pre-reserved size", "output", len(decompressed), "reserved", reservation)
+		return
+	}
+	if unused := reservation - uint64(len(decompressed)); unused > 0 {
+		if !budget.release(unused) {
+			slog.Error("RDPGFX: packet reservation adjustment failed", "unused", unused)
+			if decompPooled {
+				releaseBitmapBuf(decompressed)
+			}
+			return
+		}
+		reservation -= unused
 	}
 
 	// decompressSegment / decompressMultipart already return owned
 	// buffers (freshly allocated or copied from input) so we can hand
 	// the slice directly to the async decode goroutine.
-	pkt := decodePkt{data: decompressed, pooled: decompPooled}
+	pkt := decodePkt{data: decompressed, pooled: decompPooled, reservedBytes: uint64(len(decompressed))}
+	g.decodeMu.Lock()
+	if g.decodeClosed {
+		g.decodeMu.Unlock()
+		reserved = false
+		g.releaseDecodePacket(pkt)
+		return
+	}
 	select {
 	case g.decodeCh <- pkt:
+		g.decodeMu.Unlock()
+		reserved = false
 	default:
+		g.decodeMu.Unlock()
+		reserved = false
 		// Channel full — video decode is dropped, but we must still
 		// ACK any EndFrame PDUs so the server's outstanding-frame
 		// count stays accurate and it keeps sending.
 		slog.Warn("RDPGFX: decodeCh full, dropping frame (ACKs preserved)", "queueCap", cap(g.decodeCh))
 		g.ackDroppedFrames(pkt)
+	}
+}
+
+func gfxPacketReservation(data []byte) (uint64, bool) {
+	switch data[0] {
+	case zgfxSingle:
+		if len(data) < 2 {
+			return 0, false
+		}
+		if data[1]&0x20 != 0 {
+			return zgfxMaxSegmentOutput, true
+		}
+		length := uint64(len(data) - 2)
+		return length, length <= zgfxMaxSegmentOutput
+	case zgfxMultipart:
+		if len(data) < 7 {
+			return 0, false
+		}
+		advertised := uint64(binary.LittleEndian.Uint32(data[3:]))
+		if advertised > maxRDPGfxMultipartOutputBytes {
+			return 0, false
+		}
+		return advertised + zgfxMaxSegmentOutput, advertised+zgfxMaxSegmentOutput <= maxGfxMemoryBytes
+	default:
+		return uint64(len(data)), uint64(len(data)) <= maxGfxMemoryBytes
 	}
 }
 
@@ -968,15 +1237,11 @@ func (g *GfxHandler) Process(data []byte) {
 // will automatically resume (MS-RDPEGFX 2.2.2.8).
 func (g *GfxHandler) ackDroppedFrames(pkt decodePkt) {
 	data := pkt.data
-	defer func() {
-		if pkt.pooled {
-			releaseBitmapBuf(data)
-		}
-	}()
+	defer g.releaseDecodePacket(pkt)
 	for offset := 0; offset+headerSize <= len(data); {
 		cmdId := binary.LittleEndian.Uint16(data[offset:])
 		pduLength := binary.LittleEndian.Uint32(data[offset+4:])
-		if pduLength < uint32(headerSize) || int(pduLength) > len(data)-offset {
+		if pduLength < uint32(headerSize) || uint64(pduLength) > uint64(len(data)-offset) {
 			break
 		}
 		if cmdId == cmdidEndFrame {
@@ -987,6 +1252,61 @@ func (g *GfxHandler) ackDroppedFrames(pkt decodePkt) {
 		}
 		offset += int(pduLength)
 	}
+}
+
+func (g *GfxHandler) ackUncompressedDroppedFrame(data []byte) {
+	switch {
+	case len(data) > 0 && data[0] == zgfxSingle && len(data) >= 2 && data[1]&0x20 == 0:
+		g.ackDroppedFrames(decodePkt{data: data[2:]})
+	case len(data) > 0 && data[0] != zgfxSingle && data[0] != zgfxMultipart:
+		g.ackDroppedFrames(decodePkt{data: data})
+	}
+}
+
+func (g *GfxHandler) releaseDecodePacket(pkt decodePkt) {
+	if pkt.pooled {
+		releaseBitmapBuf(pkt.data)
+	}
+	if pkt.reservedBytes > 0 && !g.gfxMemoryBudget().release(pkt.reservedBytes) {
+		slog.Error("RDPGFX: decode-packet budget release invariant failed", "reserved", pkt.reservedBytes)
+	}
+}
+
+func (g *GfxHandler) drainDecodeQueue() {
+	for {
+		select {
+		case pkt := <-g.decodeCh:
+			g.releaseDecodePacket(pkt)
+		default:
+			return
+		}
+	}
+}
+
+func (g *GfxHandler) clearRetainedState() {
+	for id, retained := range g.surfaces {
+		delete(g.surfaces, id)
+		if retained.reservedBytes > 0 && !g.gfxMemoryBudget().releaseRetained(retained.reservedBytes) {
+			slog.Error("RDPGFX: surface cleanup budget release invariant failed", "surface", id,
+				"reserved", retained.reservedBytes)
+		}
+	}
+	for slot, retained := range g.cacheEntries {
+		delete(g.cacheEntries, slot)
+		if retained.reservedBytes > 0 && !g.gfxMemoryBudget().releaseRetained(retained.reservedBytes) {
+			slog.Error("RDPGFX: cache cleanup budget release invariant failed", "slot", slot,
+				"reserved", retained.reservedBytes)
+		}
+	}
+	if g.clearCtx != nil {
+		g.clearCtx.releaseCaches()
+	}
+	if g.progressive != nil {
+		g.progressive.Reset()
+	}
+	g.clearAVC444YPlane(&g.avc444YPlane)
+	g.clearAVC444YPlane(&g.avc444IDRYPlane)
+	g.clearStream1IDRCache()
 }
 
 // decompressSegment handles a single ZGFX segment (after the descriptor byte).
@@ -1118,6 +1438,7 @@ func (g *GfxHandler) decodeLoop() {
 			slog.Error("RDPGFX: panic in decodeLoop, restarting", "err", r)
 			select {
 			case <-g.doneCh:
+				g.clearRetainedState()
 				// Shutting down — free h264dec resources on this final exit.
 				if g.h264dec != nil {
 					g.h264dec.Close()
@@ -1133,6 +1454,7 @@ func (g *GfxHandler) decodeLoop() {
 			return
 		}
 		// Normal exit triggered by doneCh being closed.
+		g.clearRetainedState()
 		if g.h264dec != nil {
 			g.h264dec.Close()
 			g.h264dec = nil
@@ -1146,12 +1468,10 @@ func (g *GfxHandler) decodeLoop() {
 	for {
 		select {
 		case <-g.doneCh:
+			g.drainDecodeQueue()
 			return
 		case pkt := <-g.decodeCh:
-			g.decodePDUs(pkt.data)
-			if pkt.pooled {
-				releaseBitmapBuf(pkt.data)
-			}
+			g.decodePacket(pkt)
 		case <-g.watchdogCh:
 			// A background timer in ffmpegDecoder fired because the stall-probe
 			// or IDR-wait timeout expired while the server was sending no frames
@@ -1163,6 +1483,11 @@ func (g *GfxHandler) decodeLoop() {
 			g.maybeNotifyDecoderBroken()
 		}
 	}
+}
+
+func (g *GfxHandler) decodePacket(pkt decodePkt) {
+	defer g.releaseDecodePacket(pkt)
+	g.decodePDUs(pkt.data)
 }
 
 // skipHeavyThreshold controls when CaVideo/progressive decode is skipped.
@@ -1181,7 +1506,7 @@ func (g *GfxHandler) decodePDUs(data []byte) {
 	for offset := 0; offset+headerSize <= len(data); {
 		cmdId := binary.LittleEndian.Uint16(data[offset:])
 		pduLength := binary.LittleEndian.Uint32(data[offset+4:])
-		if pduLength < uint32(headerSize) || int(pduLength) > len(data)-offset {
+		if pduLength < uint32(headerSize) || uint64(pduLength) > uint64(len(data)-offset) {
 			break
 		}
 		pduData := data[offset+headerSize : offset+int(pduLength)]
@@ -1320,9 +1645,10 @@ func (g *GfxHandler) onResetGraphics(data []byte) {
 	w := binary.LittleEndian.Uint32(data[0:])
 	h := binary.LittleEndian.Uint32(data[4:])
 	slog.Debug("RDPGFX: RESET_GRAPHICS", "w", w, "h", h)
+	g.clearRetainedState()
 	g.surfaces = make(map[uint16]*surface)
 	g.cacheEntries = make(map[uint16]cacheEntry)
-	g.clearCtx = newClearCodecCtx()
+	g.clearCtx = newClearCodecCtx(g.gfxMemoryBudget())
 	g.framesDecoded.Store(0)
 	g.softResetCount = 0
 	g.noIDRSoftResetCount = 0
@@ -1332,9 +1658,6 @@ func (g *GfxHandler) onResetGraphics(data []byte) {
 	g.auxDecoderNoIDRRetries = 0
 	g.lc2PermanentlyDegraded = false
 	g.lastKeyframeRequest = time.Time{}
-	g.lastStream1IDR = g.lastStream1IDR[:0]
-	g.lastStream1IDRTime = time.Time{}
-	g.lastStream1IDRFrame = 0
 	g.swFallbackPrimed = false
 	g.swFallbackDroppedCount = 0
 	g.swFallbackFirstDropTime = time.Time{}
@@ -1350,9 +1673,6 @@ func (g *GfxHandler) onResetGraphics(data []byte) {
 		// so the fresh decoder is always primed before receiving LC=2 P-frames.
 		g.h264dec2 = nil
 	}
-	g.avc444YPlane = avc444YPlane{}
-	g.avc444IDRYPlane = avc444YPlane{}
-	g.progressive.Reset()
 }
 
 func (g *GfxHandler) onDeleteEncodingContext(data []byte) {
@@ -1376,11 +1696,39 @@ func (g *GfxHandler) onCreateSurface(data []byte) {
 		slog.Warn("RDPGFX: rejecting surface dimensions outside supported limits", "width", w, "height", h)
 		return
 	}
+	previous, exists := g.surfaces[id]
+	budget := g.gfxMemoryBudget()
+	if exists && cap(previous.data) >= imageSize {
+		capacity := uint64(cap(previous.data))
+		if capacity > previous.reservedBytes && !budget.reserveRetained(capacity-previous.reservedBytes) {
+			slog.Warn("RDPGFX: rejecting surface outside aggregate memory budget", "surface", id,
+				"bytes", imageSize, "used", budget.used())
+			return
+		}
+		data := previous.data[:imageSize]
+		clear(data)
+		g.surfaces[id] = &surface{
+			width: w, height: h, format: f,
+			data: data, reservedBytes: capacity, shadowStale: true,
+		}
+		return
+	}
+	if !budget.reserveRetained(uint64(imageSize)) {
+		slog.Warn("RDPGFX: rejecting surface outside aggregate memory budget", "surface", id,
+			"bytes", imageSize, "used", budget.used())
+		return
+	}
 	slog.Debug("RDPGFX: CREATE_SURFACE", "id", id, "w", w, "h", h)
+	surfaceData := make([]byte, imageSize)
 	g.surfaces[id] = &surface{
 		width: w, height: h, format: f,
-		data:        make([]byte, imageSize),
-		shadowStale: true,
+		data:          surfaceData,
+		reservedBytes: uint64(imageSize),
+		shadowStale:   true,
+	}
+	if exists && previous.reservedBytes > 0 && !budget.releaseRetained(previous.reservedBytes) {
+		slog.Error("RDPGFX: replaced surface budget release invariant failed", "surface", id,
+			"reserved", previous.reservedBytes)
 	}
 }
 
@@ -1389,7 +1737,13 @@ func (g *GfxHandler) onDeleteSurface(data []byte) {
 		return
 	}
 	id := binary.LittleEndian.Uint16(data)
-	delete(g.surfaces, id)
+	if previous, ok := g.surfaces[id]; ok {
+		delete(g.surfaces, id)
+		if previous.reservedBytes > 0 && !g.gfxMemoryBudget().releaseRetained(previous.reservedBytes) {
+			slog.Error("RDPGFX: surface-delete budget release invariant failed", "surface", id,
+				"reserved", previous.reservedBytes)
+		}
+	}
 }
 
 func (g *GfxHandler) onMapSurfaceToOutput(data []byte) {
@@ -1524,6 +1878,19 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 		slog.Warn("RDPGFX: rejecting WTS1 region outside its surface", "surfaceWidth", s.width, "surfaceHeight", s.height,
 			"left", regionLeft, "top", regionTop, "right", regionRight, "bottom", regionBottom)
 		return
+	}
+	imageSize, _ := core.RDPImageByteSize(w, h)
+	if codecId != codecCaVideo && codecId != codecProgressive {
+		if !g.gfxMemoryBudget().reserve(uint64(imageSize), false) {
+			slog.Warn("RDPGFX: dropping WTS1 frame outside aggregate memory budget", "bytes", imageSize,
+				"used", g.gfxMemoryBudget().used())
+			return
+		}
+		defer func() {
+			if !g.gfxMemoryBudget().release(uint64(imageSize)) {
+				slog.Error("RDPGFX: WTS1 frame budget release invariant failed", "bytes", imageSize)
+			}
+		}()
 	}
 
 	// CaVideo (0x0003) carries RFX tile-encoded data; decode onto the
@@ -1698,6 +2065,22 @@ func (g *GfxHandler) onWireToSurface2Decode(data []byte, skipHeavy bool) {
 
 	w := int(s.width)
 	h := int(s.height)
+	imageSize, ok := core.RDPImageByteSize(w, h)
+	if !ok {
+		return
+	}
+	if codecId != codecCaVideo && codecId != codecProgressive {
+		if !g.gfxMemoryBudget().reserve(uint64(imageSize), false) {
+			slog.Warn("RDPGFX: dropping WTS2 frame outside aggregate memory budget", "bytes", imageSize,
+				"used", g.gfxMemoryBudget().used())
+			return
+		}
+		defer func() {
+			if !g.gfxMemoryBudget().release(uint64(imageSize)) {
+				slog.Error("RDPGFX: WTS2 frame budget release invariant failed", "bytes", imageSize)
+			}
+		}()
+	}
 
 	if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 		slog.Debug("RDPGFX: WTS2", "surfId", surfId, "codecId", codecId,
@@ -1950,6 +2333,10 @@ func (g *GfxHandler) onSolidFill(data []byte) {
 		}
 
 		if s.mapped && g.onBitmap != nil {
+			if !g.reservePendingUpdate(fillSize) {
+				slog.Warn("RDPGFX: dropping solid-fill update outside aggregate memory budget", "bytes", fillSize)
+				continue
+			}
 			// Build fill data: fill first row, then replicate (doubling).
 			fillData := acquireBitmapBuf(fillSize)
 			rowW := w * 4
@@ -1968,16 +2355,14 @@ func (g *GfxHandler) onSolidFill(data []byte) {
 			}
 			destL := int(s.outputX) + xStart
 			destT := int(s.outputY) + yStart
-			g.updatesBuf = append(g.updatesBuf, BitmapUpdate{
+			g.appendPendingUpdate(BitmapUpdate{
 				DestLeft: destL, DestTop: destT,
 				DestRight: destL + w - 1, DestBottom: destT + h - 1,
 				Width: w, Height: h, Bpp: 4, Data: fillData,
-			})
+			}, fillSize)
 		}
 	}
-	if len(g.updatesBuf) > 0 {
-		g.emitAndReleaseUpdates(g.updatesBuf)
-	}
+	g.flushPendingUpdates()
 }
 
 // onSurfaceToSurface handles RDPGFX_SURFACE_TO_SURFACE_PDU (MS-RDPEGFX 2.2.2.5).
@@ -2019,6 +2404,14 @@ func (g *GfxHandler) onSurfaceToSurface(data []byte) {
 	rowBytes := w * 4
 
 	// Read source rect into temporary buffer
+	if !g.gfxMemoryBudget().reserve(uint64(bufferSize), false) {
+		return
+	}
+	defer func() {
+		if !g.gfxMemoryBudget().release(uint64(bufferSize)) {
+			slog.Error("RDPGFX: surface-copy scratch release invariant failed", "bytes", bufferSize)
+		}
+	}()
 	srcBuf := make([]byte, bufferSize)
 	for row := 0; row < h; row++ {
 		srcRow := top + row
@@ -2060,20 +2453,22 @@ func (g *GfxHandler) onSurfaceToSurface(data []byte) {
 		}
 
 		if dst.mapped && g.onBitmap != nil {
+			if !g.reservePendingUpdate(bufferSize) {
+				slog.Warn("RDPGFX: dropping surface-copy update outside aggregate memory budget", "bytes", bufferSize)
+				continue
+			}
 			region := acquireBitmapBuf(bufferSize)
 			copy(region, srcBuf)
 			destL := int(dst.outputX) + destX
 			destT := int(dst.outputY) + destY
-			g.updatesBuf = append(g.updatesBuf, BitmapUpdate{
+			g.appendPendingUpdate(BitmapUpdate{
 				DestLeft: destL, DestTop: destT,
 				DestRight: destL + w - 1, DestBottom: destT + h - 1,
 				Width: w, Height: h, Bpp: 4, Data: region,
-			})
+			}, bufferSize)
 		}
 	}
-	if len(g.updatesBuf) > 0 {
-		g.emitAndReleaseUpdates(g.updatesBuf)
-	}
+	g.flushPendingUpdates()
 }
 
 // onSurfaceToCache handles RDPGFX_SURFACE_TO_CACHE_PDU (MS-RDPEGFX 2.2.2.6).
@@ -2106,6 +2501,40 @@ func (g *GfxHandler) onSurfaceToCache(data []byte) {
 		return
 	}
 
+	previous, replacing := g.cacheEntries[cacheSlot]
+	budget := g.gfxMemoryBudget()
+	if replacing && cap(previous.data) >= bufferSize {
+		capacity := uint64(cap(previous.data))
+		if capacity > previous.reservedBytes && !budget.reserveRetained(capacity-previous.reservedBytes) {
+			slog.Warn("RDPGFX: rejecting cache entry outside aggregate memory budget", "slot", cacheSlot,
+				"bytes", bufferSize, "used", budget.used())
+			return
+		}
+		buf := previous.data[:bufferSize]
+		clear(buf)
+		stride := int(s.width) * 4
+		for row := 0; row < h; row++ {
+			sy := top + row
+			if sy < 0 || sy >= int(s.height) {
+				continue
+			}
+			srcOff := sy*stride + left*4
+			dstOff := row * w * 4
+			n := w * 4
+			if srcOff >= 0 && srcOff+n <= len(s.data) {
+				copy(buf[dstOff:dstOff+n], s.data[srcOff:srcOff+n])
+			}
+		}
+		g.cacheEntries[cacheSlot] = cacheEntry{
+			data: buf, width: w, height: h, reservedBytes: capacity,
+		}
+		return
+	}
+	if !budget.reserveRetained(uint64(bufferSize)) {
+		slog.Warn("RDPGFX: rejecting cache entry outside aggregate memory budget", "slot", cacheSlot,
+			"bytes", bufferSize, "used", budget.used())
+		return
+	}
 	stride := int(s.width) * 4
 	buf := make([]byte, bufferSize)
 	for row := 0; row < h; row++ {
@@ -2121,9 +2550,14 @@ func (g *GfxHandler) onSurfaceToCache(data []byte) {
 		}
 	}
 	g.cacheEntries[cacheSlot] = cacheEntry{
-		data:   buf,
-		width:  w,
-		height: h,
+		data:          buf,
+		width:         w,
+		height:        h,
+		reservedBytes: uint64(bufferSize),
+	}
+	if replacing && previous.reservedBytes > 0 && !budget.releaseRetained(previous.reservedBytes) {
+		slog.Error("RDPGFX: replaced cache budget release invariant failed", "slot", cacheSlot,
+			"reserved", previous.reservedBytes)
 	}
 }
 
@@ -2155,20 +2589,22 @@ func (g *GfxHandler) onCacheToSurface(data []byte) {
 
 		if s.mapped && g.onBitmap != nil {
 			needed := ce.width * ce.height * 4
+			if !g.reservePendingUpdate(needed) {
+				slog.Warn("RDPGFX: dropping cache-to-surface update outside aggregate memory budget", "bytes", needed)
+				continue
+			}
 			region := acquireBitmapBuf(needed)
 			copy(region, ce.data)
 			destL := int(s.outputX) + dx
 			destT := int(s.outputY) + dy
-			g.updatesBuf = append(g.updatesBuf, BitmapUpdate{
+			g.appendPendingUpdate(BitmapUpdate{
 				DestLeft: destL, DestTop: destT,
 				DestRight: destL + ce.width - 1, DestBottom: destT + ce.height - 1,
 				Width: ce.width, Height: ce.height, Bpp: 4, Data: region,
-			})
+			}, needed)
 		}
 	}
-	if len(g.updatesBuf) > 0 {
-		g.emitAndReleaseUpdates(g.updatesBuf)
-	}
+	g.flushPendingUpdates()
 }
 
 func (g *GfxHandler) onEvictCacheEntry(data []byte) {
@@ -2176,7 +2612,13 @@ func (g *GfxHandler) onEvictCacheEntry(data []byte) {
 		return
 	}
 	slot := binary.LittleEndian.Uint16(data)
-	delete(g.cacheEntries, slot)
+	if entry, ok := g.cacheEntries[slot]; ok {
+		delete(g.cacheEntries, slot)
+		if entry.reservedBytes > 0 && !g.gfxMemoryBudget().releaseRetained(entry.reservedBytes) {
+			slog.Error("RDPGFX: cache eviction budget release invariant failed", "slot", slot,
+				"reserved", entry.reservedBytes)
+		}
+	}
 }
 
 func (g *GfxHandler) onCacheImportOffer() {
@@ -2196,7 +2638,18 @@ func (g *GfxHandler) emitCaVideoRects(s *surface, rects []rfxRect) {
 	g.updatesBuf = g.updatesBuf[:0]
 	stride := int(s.width) * 4
 	for _, rc := range rects {
-		needed := rc.w * rc.h * 4
+		if rc.x < 0 || rc.y < 0 || rc.w <= 0 || rc.h <= 0 ||
+			rc.x > int(s.width)-rc.w || rc.y > int(s.height)-rc.h {
+			continue
+		}
+		needed, ok := core.RDPImageByteSize(rc.w, rc.h)
+		if !ok {
+			continue
+		}
+		if !g.reservePendingUpdate(needed) {
+			slog.Warn("RDPGFX: dropping decoded rectangle outside aggregate memory budget", "bytes", needed)
+			continue
+		}
 		region := acquireBitmapBuf(needed)
 		rowBytes := rc.w * 4
 		for row := 0; row < rc.h; row++ {
@@ -2208,13 +2661,13 @@ func (g *GfxHandler) emitCaVideoRects(s *surface, rects []rfxRect) {
 		}
 		destL := int(s.outputX) + rc.x
 		destT := int(s.outputY) + rc.y
-		g.updatesBuf = append(g.updatesBuf, BitmapUpdate{
+		g.appendPendingUpdate(BitmapUpdate{
 			DestLeft: destL, DestTop: destT,
 			DestRight: destL + rc.w - 1, DestBottom: destT + rc.h - 1,
 			Width: rc.w, Height: rc.h, Bpp: 4, Data: region,
-		})
+		}, needed)
 	}
-	g.emitAndReleaseUpdates(g.updatesBuf)
+	g.flushPendingUpdates()
 }
 
 func blitToSurface(s *surface, x, y, w, h int, src []byte) {
@@ -2584,9 +3037,13 @@ func (ctx *clearCodecCtx) decode(data []byte, w, h int) []byte {
 	}
 
 	if (flags&0x01 != 0) && hasGlyphIndex {
-		cached := make([]byte, len(out))
-		copy(cached, out)
-		ctx.glyphStorage[glyphIndex] = cached
+		previous := ctx.glyphStorage[glyphIndex]
+		if ctx.reserveCache(uint64(len(out))) {
+			cached := make([]byte, len(out))
+			copy(cached, out)
+			ctx.glyphStorage[glyphIndex] = cached
+			ctx.releaseCache(uint64(len(previous)))
+		}
 	}
 
 	return out
@@ -2677,6 +3134,13 @@ func (ctx *clearCodecCtx) decodeBands(data []byte, surfW, surfH int, out []byte)
 				if off+vBarShortPixelCount*3 > len(data) {
 					return
 				}
+				shortSlot := ctx.shortVBarCursor
+				previousBytes := uint64(len(ctx.shortVBarStorage[shortSlot].pixels) * 4)
+				nextBytes := uint64(vBarShortPixelCount * 4)
+				if !ctx.reserveCache(nextBytes) {
+					slog.Warn("RDPGFX: ClearCodec short VBAR cache exceeds memory budget", "bytes", nextBytes)
+					return
+				}
 				shortPixels := make([]uint32, vBarShortPixelCount)
 				for p := 0; p < vBarShortPixelCount; p++ {
 					b := data[off]
@@ -2686,9 +3150,8 @@ func (ctx *clearCodecCtx) decodeBands(data []byte, surfW, surfH int, out []byte)
 					shortPixels[p] = uint32(b) | uint32(g)<<8 | uint32(r)<<16 | uint32(0xFF)<<24
 				}
 				vBarShortEntry = vBarEntry{pixels: shortPixels}
-				if ctx.shortVBarCursor < len(ctx.shortVBarStorage) {
-					ctx.shortVBarStorage[ctx.shortVBarCursor] = vBarShortEntry
-				}
+				ctx.shortVBarStorage[shortSlot] = vBarShortEntry
+				ctx.releaseCache(previousBytes)
 				ctx.shortVBarCursor = (ctx.shortVBarCursor + 1) % len(ctx.shortVBarStorage)
 				vBarUpdate = true
 			} else if (vBarHeader & 0x8000) == 0x8000 { // VBAR_CACHE_HIT
@@ -2708,6 +3171,13 @@ func (ctx *clearCodecCtx) decodeBands(data []byte, surfW, surfH int, out []byte)
 			}
 
 			if vBarUpdate {
+				vBarSlot := ctx.vBarCursor
+				previousBytes := uint64(len(ctx.vBarStorage[vBarSlot].pixels) * 4)
+				nextBytes := uint64(bandHeight * 4)
+				if !ctx.reserveCache(nextBytes) {
+					slog.Warn("RDPGFX: ClearCodec VBAR cache exceeds memory budget", "bytes", nextBytes)
+					return
+				}
 				vBarPixels := make([]uint32, bandHeight)
 				for y := 0; y < bandHeight; y++ {
 					if y < vBarYOn || y >= vBarYOn+vBarShortPixelCount {
@@ -2717,9 +3187,8 @@ func (ctx *clearCodecCtx) decodeBands(data []byte, surfW, surfH int, out []byte)
 					}
 				}
 				curVBar = vBarEntry{pixels: vBarPixels}
-				if ctx.vBarCursor < len(ctx.vBarStorage) {
-					ctx.vBarStorage[ctx.vBarCursor] = curVBar
-				}
+				ctx.vBarStorage[vBarSlot] = curVBar
+				ctx.releaseCache(previousBytes)
 				ctx.vBarCursor = (ctx.vBarCursor + 1) % len(ctx.vBarStorage)
 			}
 

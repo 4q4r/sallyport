@@ -247,6 +247,7 @@ type Channels struct {
 	emission.Emitter
 	// reassemblyMu serializes channel assembly with connection teardown.
 	reassemblyMu     sync.Mutex
+	closed           bool
 	channels         map[string]ChannelClient
 	transport        core.Transport
 	channelSender    core.ChannelSender
@@ -273,6 +274,7 @@ func (c *Channels) SetChannelSender(f core.ChannelSender) {
 func (c *Channels) ResetReassembly() {
 	c.reassemblyMu.Lock()
 	defer c.reassemblyMu.Unlock()
+	c.closed = true
 	for _, channel := range c.channels {
 		if channel.reassembly != nil {
 			channel.reassembly.reset()
@@ -340,16 +342,18 @@ func (c *Channels) SendToChannel(channel string, s []byte) (int, error) {
 }
 
 func (c *Channels) process(channel string, s []byte) {
-	cli, data, dispatch := c.reassemble(channel, s)
+	c.reassemblyMu.Lock()
+	defer c.reassemblyMu.Unlock()
+	if c.closed {
+		return
+	}
+	cli, data, dispatch := c.reassembleLocked(channel, s)
 	if dispatch {
 		cli.t.Process(data)
 	}
 }
 
-func (c *Channels) reassemble(channel string, s []byte) (ChannelClient, []byte, bool) {
-	c.reassemblyMu.Lock()
-	defer c.reassemblyMu.Unlock()
-
+func (c *Channels) reassembleLocked(channel string, s []byte) (ChannelClient, []byte, bool) {
 	cli, ok := c.channels[channel]
 	if !ok {
 		slog.Warn("process No found channel", "channel", channel)

@@ -726,54 +726,65 @@ func ReadConferenceCreateResponse(data []byte) ([]any, error) {
 	if !per.ReadObjectIdentifier(r, t124_02_98_oid) {
 		return nil, errors.New("invalid GCC object identifier")
 	}
-	if _, err := per.ReadLength(r); err != nil {
-		return nil, err
-	}
-	if r.Len() < 1 {
-		return nil, io.ErrUnexpectedEOF
-	}
-	per.ReadChoice(r)
-	if _, err := per.ReadInteger16(r); err != nil {
-		return nil, err
-	}
-	if r.Len() < 1 {
-		return nil, io.ErrUnexpectedEOF
-	}
-	per.ReadInteger(r)
-	if _, err := per.ReadEnumerates(r); err != nil {
-		return nil, err
-	}
-	if r.Len() < 2 {
-		return nil, io.ErrUnexpectedEOF
-	}
-	per.ReadNumberOfSet(r)
-	per.ReadChoice(r)
-
-	if !per.ReadOctetStream(r, h221_sc_key, 4) {
-		return nil, errors.New("invalid GCC H221 server key")
-	}
-
-	ln, err := per.ReadLength(r)
+	responseLength, err := per.ReadLength(r)
 	if err != nil {
 		return nil, err
 	}
-	for ln > 0 {
-		t, err := core.ReadUint16LE(r)
+	responseBytes, err := core.ReadBytesBounded(uint64(responseLength), r)
+	if err != nil {
+		return nil, fmt.Errorf("read GCC response field: %w", err)
+	}
+	response := bytes.NewReader(responseBytes)
+	if response.Len() < 1 {
+		return nil, io.ErrUnexpectedEOF
+	}
+	per.ReadChoice(response)
+	if _, err := per.ReadInteger16(response); err != nil {
+		return nil, err
+	}
+	if response.Len() < 1 {
+		return nil, io.ErrUnexpectedEOF
+	}
+	per.ReadInteger(response)
+	if _, err := per.ReadEnumerates(response); err != nil {
+		return nil, err
+	}
+	if response.Len() < 2 {
+		return nil, io.ErrUnexpectedEOF
+	}
+	per.ReadNumberOfSet(response)
+	per.ReadChoice(response)
+
+	if !per.ReadOctetStream(response, h221_sc_key, 4) {
+		return nil, errors.New("invalid GCC H221 server key")
+	}
+
+	gccLength, err := per.ReadLength(response)
+	if err != nil {
+		return nil, err
+	}
+	gccBytes, err := core.ReadBytesBounded(uint64(gccLength), response)
+	if err != nil {
+		return nil, fmt.Errorf("read GCC user-data field: %w", err)
+	}
+	gcc := bytes.NewReader(gccBytes)
+	for gcc.Len() > 0 {
+		remaining := gcc.Len()
+		t, err := core.ReadUint16LE(gcc)
 		if err != nil {
 			return nil, err
 		}
-		l, err := core.ReadUint16LE(r)
+		l, err := core.ReadUint16LE(gcc)
 		if err != nil {
 			return nil, err
 		}
-		if l < 4 || l > ln {
-			return nil, fmt.Errorf("invalid GCC block length %d (remaining %d)", l, ln)
+		if l < 4 || int(l) > remaining {
+			return nil, fmt.Errorf("invalid GCC block length %d (remaining %d)", l, remaining)
 		}
-		dataBytes, err := core.ReadBytesBounded(uint64(l-4), r)
+		dataBytes, err := core.ReadBytesBounded(uint64(l-4), gcc)
 		if err != nil {
 			return nil, err
 		}
-		ln = ln - l
 		var d ScData
 		switch Message(t) {
 		case SC_CORE:

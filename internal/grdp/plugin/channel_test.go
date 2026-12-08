@@ -15,12 +15,48 @@ type recordingTransport struct {
 	messages [][]byte
 }
 
+type blockedHandoffTransport struct {
+	name    string
+	entered chan struct{}
+	release chan struct{}
+	mu      sync.Mutex
+	reset   bool
+	started bool
+}
+
 func (r *recordingTransport) GetType() (string, uint32) { return r.name, CHANNEL_OPTION_INITIALIZED }
 func (r *recordingTransport) Sender(core.ChannelSender) {}
 func (r *recordingTransport) Process(s []byte)          { r.messages = append(r.messages, bytes.Clone(s)) }
 
+func (b *blockedHandoffTransport) GetType() (string, uint32) {
+	return b.name, CHANNEL_OPTION_INITIALIZED
+}
+func (b *blockedHandoffTransport) Sender(core.ChannelSender) {}
+func (b *blockedHandoffTransport) Process([]byte) {
+	if !b.started {
+		b.started = true
+		close(b.entered)
+		<-b.release
+	}
+	b.mu.Lock()
+	b.reset = false
+	b.mu.Unlock()
+}
+func (b *blockedHandoffTransport) ResetReassembly() {
+	b.mu.Lock()
+	b.reset = true
+	b.mu.Unlock()
+}
+
 func newTestChannels(names ...string) (*Channels, map[string]*recordingTransport) {
-	c := &Channels{channels: map[string]ChannelClient{}}
+	return newTestChannelsWithBudget(MaxChannelReassemblyBytes, names...)
+}
+
+func newTestChannelsWithBudget(limit uint64, names ...string) (*Channels, map[string]*recordingTransport) {
+	c := &Channels{
+		channels:         map[string]ChannelClient{},
+		reassemblyBudget: core.NewReassemblyBudget(limit),
+	}
 	out := map[string]*recordingTransport{}
 	for _, n := range names {
 		t := &recordingTransport{name: n}
@@ -92,7 +128,8 @@ func TestStaticReassemblyRejectsExcessAndClearsState(t *testing.T) {
 func TestStaticReassemblyBoundsAdvertisedAndAggregateMemory(t *testing.T) {
 	const (
 		maxMessageBytes  = int(MaxChannelMessageBytes)
-		halfMessageBytes = maxMessageBytes / 2
+		testBudgetBytes  = 8
+		halfMessageBytes = testBudgetBytes / 2
 	)
 
 	t.Run("rejects message above budget before buffering", func(t *testing.T) {
@@ -106,7 +143,7 @@ func TestStaticReassemblyBoundsAdvertisedAndAggregateMemory(t *testing.T) {
 	})
 
 	t.Run("connection budget covers concurrent channels", func(t *testing.T) {
-		c, _ := newTestChannels("channel-a", "channel-b", "channel-c")
+		c, _ := newTestChannelsWithBudget(testBudgetBytes, "channel-a", "channel-b", "channel-c")
 		c.process("channel-a", chunk(halfMessageBytes, CHANNEL_FLAG_FIRST, "x"))
 		c.process("channel-b", chunk(halfMessageBytes, CHANNEL_FLAG_FIRST, "x"))
 		c.process("channel-c", chunk(2, CHANNEL_FLAG_FIRST, "x"))
@@ -127,10 +164,11 @@ func TestStaticReassemblyBoundsAdvertisedAndAggregateMemory(t *testing.T) {
 }
 
 func TestStaticResetReleasesIncompleteReassembly(t *testing.T) {
-	c, _ := newTestChannels("channel")
-	c.process("channel", chunk(int(MaxChannelMessageBytes), CHANNEL_FLAG_FIRST, "x"))
-	if got := c.reassemblyBudget.Used(); got != MaxChannelMessageBytes {
-		t.Fatalf("reserved %d bytes, want %d", got, MaxChannelMessageBytes)
+	const testBudgetBytes = 4
+	c, _ := newTestChannelsWithBudget(testBudgetBytes, "channel")
+	c.process("channel", chunk(testBudgetBytes, CHANNEL_FLAG_FIRST, "x"))
+	if got := c.reassemblyBudget.Used(); got != testBudgetBytes {
+		t.Fatalf("reserved %d bytes, want %d", got, testBudgetBytes)
 	}
 
 	c.ResetReassembly()
@@ -143,8 +181,8 @@ func TestStaticResetReleasesIncompleteReassembly(t *testing.T) {
 }
 
 func TestStaticReassemblyResetIsSafeDuringInput(t *testing.T) {
-	c, _ := newTestChannels("channel")
 	for range 128 {
+		c, _ := newTestChannels("channel")
 		start := make(chan struct{})
 		var wg sync.WaitGroup
 		wg.Add(2)
@@ -160,10 +198,58 @@ func TestStaticReassemblyResetIsSafeDuringInput(t *testing.T) {
 		}()
 		close(start)
 		wg.Wait()
+		if got := c.reassemblyBudget.Used(); got != 0 {
+			t.Fatalf("concurrent reset left %d bytes reserved", got)
+		}
 	}
+}
+
+func TestResetClosesTheConnectionAndRejectsLateChannelInput(t *testing.T) {
+	c, _ := newTestChannels("channel")
+	c.process("channel", chunk(8, CHANNEL_FLAG_FIRST, "x"))
 	c.ResetReassembly()
-	if got := c.reassemblyBudget.Used(); got != 0 {
-		t.Fatalf("concurrent reset left %d bytes reserved", got)
+	c.process("channel", chunk(8, CHANNEL_FLAG_FIRST, "y"))
+
+	if c.reassemblyBudget.Used() != 0 || c.channels["channel"].reassembly.active {
+		t.Fatalf("late input recreated reassembly after reset: reserved=%d active=%t", c.reassemblyBudget.Used(), c.channels["channel"].reassembly.active)
+	}
+}
+
+func TestResetSerializesWithDynamicHandlerHandoff(t *testing.T) {
+	c := &Channels{channels: make(map[string]ChannelClient)}
+	c.reassemblyBudget = core.NewReassemblyBudget(MaxChannelReassemblyBytes)
+	dynamic := &blockedHandoffTransport{
+		name:    "channel",
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+		reset:   true,
+	}
+	c.Register(dynamic)
+
+	dispatchDone := make(chan struct{})
+	go func() {
+		c.process("channel", chunk(1, CHANNEL_FLAG_FIRST|CHANNEL_FLAG_LAST, "x"))
+		close(dispatchDone)
+	}()
+	<-dynamic.entered
+
+	if c.reassemblyMu.TryLock() {
+		c.reassemblyMu.Unlock()
+		t.Fatal("dynamic handler handoff ran outside the reset serialization lock")
+	}
+	resetDone := make(chan struct{})
+	go func() {
+		c.ResetReassembly()
+		close(resetDone)
+	}()
+	close(dynamic.release)
+	<-dispatchDone
+	<-resetDone
+	dynamic.mu.Lock()
+	wasReset := dynamic.reset
+	dynamic.mu.Unlock()
+	if !wasReset {
+		t.Fatal("reset returned before clearing in-flight dynamic reassembly")
 	}
 }
 

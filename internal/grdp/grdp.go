@@ -479,6 +479,7 @@ func (g *RdpClient) Login(domain string, user string, password string) error {
 // When routingToken is non-nil it replaces the username cookie in the
 // x224 Connection Request (required for Server Redirection).
 func (g *RdpClient) doLogin(routingToken []byte) error {
+	g.closeTransport()
 	conn, err := g.dialer(g.hostPort)
 	if err != nil {
 		return fmt.Errorf("[dial err] %w", err)
@@ -573,6 +574,12 @@ func (g *RdpClient) doLogin(routingToken []byte) error {
 		gfxHandler.SetAVC444Disabled(true)
 	}
 	g.gfxHandler = gfxHandler
+	sessionChannels := g.channels
+	sessionGfxHandler := gfxHandler
+	g.pdu.On("close", func() {
+		sessionChannels.ResetReassembly()
+		sessionGfxHandler.Close()
+	})
 	dvcClient.RegisterHandler(rdpgfx.ChannelName, gfxHandler)
 
 	// RDPEDISP (Display Update Virtual Channel) handler — allows requesting
@@ -616,6 +623,7 @@ func (g *RdpClient) doLogin(routingToken []byte) error {
 
 	err = g.x224.Connect()
 	if err != nil {
+		g.closeTransport()
 		return fmt.Errorf("[x224 connect err] %w", err)
 	}
 
@@ -651,6 +659,8 @@ func (g *RdpClient) doLogin(routingToken []byte) error {
 			// Mid-session error: stop accepting input so we don't
 			// try to write to the now-dead transport.
 			g.eventReady.Store(false)
+			sessionChannels.ResetReassembly()
+			sessionGfxHandler.Close()
 		}
 	})
 
@@ -680,25 +690,19 @@ func (g *RdpClient) doLogin(routingToken []byte) error {
 	select {
 	case r := <-ch:
 		if r.err != nil {
-			if err := g.tpkt.Close(); err != nil {
-				slog.Warn("RDP close failed", "err", err)
-			}
+			g.closeTransport()
 			return fmt.Errorf("[connection err] %w", r.err)
 		}
 		if r.redirect != nil {
 			slog.Debug("Server redirect", "loadBalanceInfo", string(r.redirect.LoadBalanceInfo))
-			if err := g.tpkt.Close(); err != nil {
-				slog.Warn("RDP close failed", "err", err)
-			}
+			g.closeTransport()
 			g.eventReady.Store(false)
 			return g.doLogin(r.redirect.LoadBalanceInfo)
 		}
 		// "ready" received — session established.
 		return nil
 	case <-time.After(30 * time.Second):
-		if err := g.tpkt.Close(); err != nil {
-			slog.Warn("RDP close failed", "err", err)
-		}
+		g.closeTransport()
 		return fmt.Errorf("[connection timeout]")
 	}
 }
@@ -708,9 +712,7 @@ func (g *RdpClient) doLogin(routingToken []byte) error {
 func (g *RdpClient) handleRedirect(redir *pdu.ServerRedirectionPDU) {
 	slog.Debug("Async server redirect", "loadBalanceInfo", string(redir.LoadBalanceInfo))
 	g.reconnecting.Store(true)
-	if err := g.tpkt.Close(); err != nil {
-		slog.Warn("RDP close failed", "err", err)
-	}
+	g.closeTransport()
 	g.eventReady.Store(false)
 
 	err := g.doLogin(redir.LoadBalanceInfo)
@@ -780,12 +782,21 @@ func (g *RdpClient) OnBitmap(paint func([]Bitmap)) *RdpClient {
 				slog.Warn("skipping bitmap with unsupported bit depth", "bpp", v.BitsPerPixel)
 				continue
 			}
+			if _, ok := core.RDPImageByteSize(int(v.Width), int(v.Height)); !ok {
+				slog.Warn("skipping bitmap outside supported image dimensions", "width", v.Width, "height", v.Height)
+				continue
+			}
 
 			if v.Flags&pdu.BITMAP_NO_PROCESSING != 0 {
 				// Surface command: data is already decoded top-down BGRA
 			} else if v.IsCompress() {
-				buf := *g.decompressPool.Get().(*[]uint8)
-				buf = core.DecompressInto(v.BitmapDataStream, buf, int(v.Width), int(v.Height), Bpp)
+				holder := g.decompressPool.Get().(*[]uint8)
+				buf := core.DecompressInto(v.BitmapDataStream, *holder, int(v.Width), int(v.Height), Bpp)
+				if buf == nil {
+					*holder = (*holder)[:0]
+					g.decompressPool.Put(holder)
+					continue
+				}
 				data = buf
 				pooled = append(pooled, buf)
 			} else {

@@ -894,12 +894,22 @@ func (d *PolygonSc) Unpack(r io.Reader, present uint32, delta bool) error {
 		d.Fgcolour[0], d.Fgcolour[1], d.Fgcolour[2], d.Fgcolour[3] = b, g, r, a
 	}
 	if present&0x0020 != 0 {
-		d.Npoints, _ = core.ReadUInt8(r)
+		var err error
+		d.Npoints, err = core.ReadUInt8(r)
+		if err != nil {
+			return err
+		}
 		d.Points = make([]Point, 0, d.Npoints+1)
 	}
 	if present&0x0040 != 0 {
-		size, _ := core.ReadUInt8(r)
-		data, _ := core.ReadBytesBounded(uint64(size), r)
+		size, err := core.ReadUInt8(r)
+		if err != nil {
+			return err
+		}
+		data, err := core.ReadBytesBounded(uint64(size), r)
+		if err != nil {
+			return err
+		}
 		d.Points = append(d.Points, Point{d.X, d.Y})
 		var flags uint8
 		r = bytes.NewReader(data)

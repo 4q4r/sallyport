@@ -129,12 +129,15 @@ type DvcHeader struct {
 	cbChId uint8
 }
 
-func readHeader(r io.Reader) *DvcHeader {
-	value, _ := core.ReadUInt8(r)
+func readHeader(r io.Reader) (*DvcHeader, error) {
+	value, err := core.ReadUInt8(r)
+	if err != nil {
+		return nil, err
+	}
 	cmd := (value & 0xf0) >> 4
 	sp := (value & 0x0c) >> 2
 	cbChId := (value & 0x03) >> 0
-	return &DvcHeader{cmd, sp, cbChId}
+	return &DvcHeader{cmd, sp, cbChId}, nil
 }
 
 func (h *DvcHeader) serialize(channelId uint32) []byte {
@@ -209,7 +212,11 @@ func (c *DvcClient) Process(s []byte) {
 		slog.Warn("dvc: missing header")
 		return
 	}
-	hdr := readHeader(r)
+	hdr, err := readHeader(r)
+	if err != nil {
+		slog.Warn("dvc: invalid header", "err", err)
+		return
+	}
 	b, _ := core.ReadBytes(r.Len(), r)
 
 	switch hdr.cmd {
@@ -253,7 +260,11 @@ type channelCloser interface{ OnChannelClosed() }
 
 func (c *DvcClient) processClose(hdr *DvcHeader, s []byte) channelCloser {
 	r := bytes.NewReader(s)
-	channelId := readDvcId(r, hdr.cbChId)
+	channelId, err := readDvcId(r, hdr.cbChId)
+	if err != nil {
+		slog.Warn("dvc: truncated close channel id", "err", err)
+		return nil
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	ch, ok := c.channelById[channelId]
@@ -274,9 +285,9 @@ func (c *DvcClient) processCreateReq(hdr *DvcHeader, s []byte) channelCreator {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	r := bytes.NewReader(s)
-	channelId := readDvcId(r, hdr.cbChId)
-	if len(s) < dvcIDBytes(hdr.cbChId) {
-		slog.Warn("dvc: truncated channel id")
+	channelId, err := readDvcId(r, hdr.cbChId)
+	if err != nil {
+		slog.Warn("dvc: truncated channel id", "err", err)
 		return nil
 	}
 	nameBytes, _ := core.ReadBytes(r.Len(), r)
@@ -339,44 +350,51 @@ func (c *DvcClient) processCreateReq(hdr *DvcHeader, s []byte) channelCreator {
 	return creator
 }
 
-func readDvcId(r io.Reader, cbLen uint8) (id uint32) {
+func readDvcId(r io.Reader, cbLen uint8) (uint32, error) {
 	switch cbLen {
 	case 0:
-		i, _ := core.ReadUInt8(r)
-		id = uint32(i)
+		i, err := core.ReadUInt8(r)
+		return uint32(i), err
 	case 1:
-		i, _ := core.ReadUint16LE(r)
-		id = uint32(i)
-	default:
-		id, _ = core.ReadUInt32LE(r)
+		i, err := core.ReadUint16LE(r)
+		return uint32(i), err
 	}
-	return
+	return core.ReadUInt32LE(r)
 }
 
-func dvcIDBytes(cbLen uint8) int {
-	switch cbLen {
-	case 0:
-		return 1
-	case 1:
-		return 2
-	default:
-		return 4
-	}
-}
 func (c *DvcClient) reassemble(hdr *DvcHeader, s []byte) (DvcChannelHandler, []byte, uint64) {
 	r := bytes.NewReader(s)
-	channelId := readDvcId(r, hdr.cbChId)
+	channelId, err := readDvcId(r, hdr.cbChId)
+	if err != nil {
+		slog.Warn("dvc: truncated data channel id", "err", err)
+		return nil, nil, 0
+	}
 	var totalLen uint32
 	if hdr.cmd == DYNVC_DATA_FIRST {
 		switch hdr.sp {
 		case 0:
-			l, _ := core.ReadUInt8(r)
+			l, err := core.ReadUInt8(r)
+			if err != nil {
+				c.discardMalformedFirst(channelId)
+				slog.Warn("dvc: truncated DATA_FIRST length", "err", err)
+				return nil, nil, 0
+			}
 			totalLen = uint32(l)
 		case 1:
-			l, _ := core.ReadUint16LE(r)
+			l, err := core.ReadUint16LE(r)
+			if err != nil {
+				c.discardMalformedFirst(channelId)
+				slog.Warn("dvc: truncated DATA_FIRST length", "err", err)
+				return nil, nil, 0
+			}
 			totalLen = uint32(l)
 		default:
-			totalLen, _ = core.ReadUInt32LE(r)
+			totalLen, err = core.ReadUInt32LE(r)
+			if err != nil {
+				c.discardMalformedFirst(channelId)
+				slog.Warn("dvc: truncated DATA_FIRST length", "err", err)
+				return nil, nil, 0
+			}
 		}
 	}
 	data, _ := core.ReadBytes(r.Len(), r)
@@ -389,6 +407,11 @@ func (c *DvcClient) reassemble(hdr *DvcHeader, s []byte) (DvcChannelHandler, []b
 	}
 	if hdr.cmd == DYNVC_DATA_FIRST {
 		c.discardReassembly(channelId)
+		if !dvcMessageLengthAllowed(totalLen) {
+			slog.Warn("dvc: DATA_FIRST message exceeds the virtual channel message limit",
+				"channelId", channelId, "total", totalLen, "limit", plugin.MaxChannelMessageBytes)
+			return nil, nil, 0
+		}
 		if uint64(len(data)) > uint64(totalLen) {
 			slog.Warn("dvc: first data fragment exceeds its advertised message length",
 				"channelId", channelId, "fragment", len(data), "total", totalLen)
@@ -397,7 +420,7 @@ func (c *DvcClient) reassemble(hdr *DvcHeader, s []byte) (DvcChannelHandler, []b
 		if uint64(len(data)) == uint64(totalLen) {
 			return ch.handler, data[:totalLen], 0
 		}
-		if uint64(totalLen) > plugin.MaxChannelMessageBytes || totalLen == 0 || c.reassemblyBudget == nil ||
+		if totalLen == 0 || c.reassemblyBudget == nil ||
 			!c.reassemblyBudget.TryReserve(uint64(totalLen)) {
 			slog.Warn("dvc: message exceeds the virtual channel reassembly budget",
 				"channelId", channelId, "total", totalLen, "maxMessage", plugin.MaxChannelMessageBytes)
@@ -407,6 +430,12 @@ func (c *DvcClient) reassemble(hdr *DvcHeader, s []byte) (DvcChannelHandler, []b
 		ra.buf.Grow(int(totalLen))
 		ra.buf.Write(data)
 		c.reassembly[channelId] = ra
+		return nil, nil, 0
+	}
+	if uint64(len(data)) > plugin.MaxChannelMessageBytes {
+		c.discardReassembly(channelId)
+		slog.Warn("dvc: DATA message exceeds the virtual channel message limit",
+			"channelId", channelId, "length", len(data), "limit", plugin.MaxChannelMessageBytes)
 		return nil, nil, 0
 	}
 	ra, ok := c.reassembly[channelId]
@@ -426,6 +455,16 @@ func (c *DvcClient) reassemble(hdr *DvcHeader, s []byte) (DvcChannelHandler, []b
 	}
 	delete(c.reassembly, channelId)
 	return ch.handler, ra.buf.Bytes(), ra.reserved
+}
+
+func dvcMessageLengthAllowed(total uint32) bool {
+	return uint64(total) <= plugin.MaxChannelMessageBytes
+}
+
+func (c *DvcClient) discardMalformedFirst(channelID uint32) {
+	c.mu.Lock()
+	c.discardReassembly(channelID)
+	c.mu.Unlock()
 }
 
 func (c *DvcClient) discardReassembly(channelID uint32) {

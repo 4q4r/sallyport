@@ -11,21 +11,7 @@ import (
 )
 
 func TestConferenceResponseRejectsTruncation(t *testing.T) {
-	b := &bytes.Buffer{}
-	per.WriteChoice(0, b)
-	per.WriteObjectIdentifier(t124_02_98_oid, b)
-	per.WriteLength(0, b)
-	per.WriteChoice(0, b)
-	per.WriteInteger16(1001, b)
-	per.WriteInteger(1, b)
-	per.WriteSelection(0, b)
-	per.WriteNumberOfSet(1, b)
-	per.WriteChoice(0, b)
-	per.WriteOctetStream(h221_sc_key, 4, b)
-	per.WriteLength(4, b)
-	core.BufferUInt16LE(0xffff, b) // unknown extension is still skipped
-	core.BufferUInt16LE(4, b)
-	data := b.Bytes()
+	data := conferenceResponse(4, 0xffff, 4, nil, nil)
 	if got, err := ReadConferenceCreateResponse(data); err != nil || len(got) != 0 {
 		t.Fatalf("valid extension: %v %v", got, err)
 	}
@@ -42,25 +28,43 @@ func TestConferenceResponseRejectsTruncation(t *testing.T) {
 }
 
 func TestConferenceResponseRejectsBlockLengthPastDeclaredGCCLength(t *testing.T) {
-	b := &bytes.Buffer{}
-	per.WriteChoice(0, b)
-	per.WriteObjectIdentifier(t124_02_98_oid, b)
-	per.WriteLength(0, b) // ConnectPDU length is ignored by the client.
-	per.WriteChoice(0, b)
-	per.WriteInteger16(1001, b)
-	per.WriteInteger(1, b)
-	per.WriteSelection(0, b)
-	per.WriteNumberOfSet(1, b)
-	per.WriteChoice(0, b)
-	per.WriteOctetStream(h221_sc_key, 4, b)
-	per.WriteLength(4, b)
-	core.BufferUInt16LE(0xffff, b)
-	core.BufferUInt16LE(8, b) // Declares eight block bytes against a four-byte GCC body.
-	b.Write([]byte("tail"))
-
-	if _, err := ReadConferenceCreateResponse(b.Bytes()); err == nil {
+	data := conferenceResponse(4, 0xffff, 8, nil, []byte("tail"))
+	if _, err := ReadConferenceCreateResponse(data); err == nil {
 		t.Fatal("GCC block extending beyond its declared field was accepted")
 	}
+}
+
+func TestConferenceResponseRejectsBlockBodyBorrowingOuterTrailingBytes(t *testing.T) {
+	data := conferenceResponse(8, 0xffff, 8, nil, []byte("tail"))
+	if _, err := ReadConferenceCreateResponse(data); err == nil {
+		t.Fatal("GCC block borrowed bytes beyond the PER-declared containing field")
+	}
+}
+
+func conferenceResponse(gccLength, blockType, blockLength uint16, blockBody, trailing []byte) []byte {
+	inner := &bytes.Buffer{}
+	core.BufferUInt16LE(blockType, inner)
+	core.BufferUInt16LE(blockLength, inner)
+	inner.Write(blockBody)
+
+	responseField := &bytes.Buffer{}
+	per.WriteChoice(0, responseField)
+	per.WriteInteger16(1001, responseField)
+	per.WriteInteger(1, responseField)
+	per.WriteSelection(0, responseField)
+	per.WriteNumberOfSet(1, responseField)
+	per.WriteChoice(0, responseField)
+	per.WriteOctetStream(h221_sc_key, 4, responseField)
+	per.WriteLength(int(gccLength), responseField)
+	responseField.Write(inner.Bytes())
+
+	response := &bytes.Buffer{}
+	per.WriteChoice(0, response)
+	per.WriteObjectIdentifier(t124_02_98_oid, response)
+	per.WriteLength(responseField.Len(), response)
+	response.Write(responseField.Bytes())
+	response.Write(trailing)
+	return response.Bytes()
 }
 
 func TestProprietaryCertificateRejectsShortLengths(t *testing.T) {

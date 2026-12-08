@@ -10,6 +10,8 @@ import (
 	"runtime"
 	"sync"
 	"time"
+
+	"remote-any-mcp/internal/grdp/core"
 )
 
 type avcRect struct {
@@ -180,14 +182,15 @@ func (g *GfxHandler) fillAVC444Stream(data []byte) (stream1, stream2 *avc420Stre
 // most recently decoded AVC444 main stream.  It is used to combine with the
 // auxiliary chroma stream when LC=2 frames arrive.
 type avc444YPlane struct {
-	data      []byte // luma Y, tight-packed, stride = w
-	u         []byte // Cb (U) plane from stream1, half-res, stride = (w+1)/2
-	v         []byte // Cr (V) plane from stream1, half-res, stride = (w+1)/2
-	stride    int    // = w
-	uvStride  int    // = (w+1)/2
-	w, h      int
-	fullRange bool
-	updatedAt time.Time // last time the cache was refreshed from a live main-stream decode
+	data          []byte // luma Y, tight-packed, stride = w
+	u             []byte // Cb (U) plane from stream1, half-res, stride = (w+1)/2
+	v             []byte // Cr (V) plane from stream1, half-res, stride = (w+1)/2
+	stride        int    // = w
+	uvStride      int    // = (w+1)/2
+	w, h          int
+	fullRange     bool
+	updatedAt     time.Time // last time the cache was refreshed from a live main-stream decode
+	reservedBytes uint64
 }
 
 // avc444YStaleness is the maximum age of the Y-plane cache before LC=2
@@ -837,25 +840,13 @@ func (g *GfxHandler) decodeAVC444WithNV12(data []byte, destX, destY, destW, dest
 // chroma values (even column, even row positions) that stream2 does not cover.
 func (g *GfxHandler) updateAVC444YCache(i420 *H264FrameI420) {
 	w, h := i420.Width, i420.Height
+	if !g.ensureAVC444YPlaneCapacity(&g.avc444YPlane, w, h) {
+		return
+	}
 	uvStride := (w + 1) / 2
 	uvH := (h + 1) / 2
 	neededY := w * h
 	neededUV := uvStride * uvH
-	if cap(g.avc444YPlane.data) < neededY {
-		g.avc444YPlane.data = make([]byte, neededY)
-	} else {
-		g.avc444YPlane.data = g.avc444YPlane.data[:neededY]
-	}
-	if cap(g.avc444YPlane.u) < neededUV {
-		g.avc444YPlane.u = make([]byte, neededUV)
-	} else {
-		g.avc444YPlane.u = g.avc444YPlane.u[:neededUV]
-	}
-	if cap(g.avc444YPlane.v) < neededUV {
-		g.avc444YPlane.v = make([]byte, neededUV)
-	} else {
-		g.avc444YPlane.v = g.avc444YPlane.v[:neededUV]
-	}
 	// i420 planes are already tight-packed (strides == width/height from extractI420fromSrc).
 	// Run Y, U, V copies in parallel for large frames: each slice is an independent
 	// allocation so there is no aliasing between the goroutines' writes.
@@ -901,25 +892,11 @@ func (g *GfxHandler) updateAVC444YCache(i420 *H264FrameI420) {
 // range).
 func (g *GfxHandler) updateAVC444YCacheFromNV12(nv12 *H264FrameNV12) {
 	w, h := nv12.Width, nv12.Height
+	if !g.ensureAVC444YPlaneCapacity(&g.avc444YPlane, w, h) {
+		return
+	}
 	uvStride := (w + 1) / 2
 	uvH := (h + 1) / 2
-	neededY := w * h
-	neededUV := uvStride * uvH
-	if cap(g.avc444YPlane.data) < neededY {
-		g.avc444YPlane.data = make([]byte, neededY)
-	} else {
-		g.avc444YPlane.data = g.avc444YPlane.data[:neededY]
-	}
-	if cap(g.avc444YPlane.u) < neededUV {
-		g.avc444YPlane.u = make([]byte, neededUV)
-	} else {
-		g.avc444YPlane.u = g.avc444YPlane.u[:neededUV]
-	}
-	if cap(g.avc444YPlane.v) < neededUV {
-		g.avc444YPlane.v = make([]byte, neededUV)
-	} else {
-		g.avc444YPlane.v = g.avc444YPlane.v[:neededUV]
-	}
 	// Copy Y rows, respecting the source stride.
 	srcYStride := nv12.YStride
 	if srcYStride <= 0 {
@@ -960,21 +937,13 @@ func (g *GfxHandler) updateAVC444YCacheFromNV12(nv12 *H264FrameNV12) {
 func (g *GfxHandler) copyAVC444YToIDRCache() {
 	src := &g.avc444YPlane
 	dst := &g.avc444IDRYPlane
-	if cap(dst.data) < len(src.data) {
-		dst.data = make([]byte, len(src.data))
-	} else {
-		dst.data = dst.data[:len(src.data)]
+	if src.w <= 0 || src.h <= 0 ||
+		!g.ensureAVC444YPlaneCapacity(dst, src.w, src.h) {
+		return
 	}
-	if cap(dst.u) < len(src.u) {
-		dst.u = make([]byte, len(src.u))
-	} else {
-		dst.u = dst.u[:len(src.u)]
-	}
-	if cap(dst.v) < len(src.v) {
-		dst.v = make([]byte, len(src.v))
-	} else {
-		dst.v = dst.v[:len(src.v)]
-	}
+	dst.data = dst.data[:len(src.data)]
+	dst.u = dst.u[:len(src.u)]
+	dst.v = dst.v[:len(src.v)]
 	// Parallel copy for large frames: each slice is a separate allocation.
 	totalBytes := len(src.data) + len(src.u) + len(src.v)
 	if totalBytes >= parallelConvertMinPixels*4 {
@@ -1002,7 +971,9 @@ func (g *GfxHandler) copyAVC444YToIDRCache() {
 // The data is copied so the caller's buffer may be reused freely.
 // Only call when isH264Keyframe(h264Data) is true.
 func (g *GfxHandler) maybeCacheStream1IDR(h264Data []byte) {
-	g.lastStream1IDR = append(g.lastStream1IDR[:0], h264Data...)
+	if !g.retainStream1IDR(h264Data) {
+		return
+	}
 	g.lastStream1IDRTime = time.Now()
 	g.lastStream1IDRFrame = g.framesDecoded.Load()
 	if g.usingSWFallback {
@@ -1022,6 +993,118 @@ func (g *GfxHandler) maybeCacheStream1IDR(h264Data []byte) {
 			"idrLen", len(h264Data),
 			"framesDecoded", g.lastStream1IDRFrame)
 	}
+}
+
+func (g *GfxHandler) retainStream1IDR(data []byte) bool {
+	if len(data) == 0 {
+		g.clearStream1IDRCache()
+		return false
+	}
+	if cap(g.lastStream1IDR) >= len(data) {
+		g.lastStream1IDR = g.lastStream1IDR[:len(data)]
+		copy(g.lastStream1IDR, data)
+		return true
+	}
+
+	budget := g.gfxMemoryBudget()
+	reserved := uint64(len(data))
+	if !budget.reserveRetained(reserved) {
+		slog.Warn("RDPGFX: dropping AVC stream1 IDR replacement outside aggregate memory budget",
+			"bytes", len(data), "used", budget.used())
+		return false
+	}
+	previous := g.lastStream1IDRBytes
+	next := make([]byte, len(data))
+	copy(next, data)
+	g.lastStream1IDR = next
+	g.lastStream1IDRBytes = uint64(cap(next))
+	if previous > 0 && !budget.releaseRetained(previous) {
+		slog.Error("RDPGFX: AVC stream1 IDR cache release invariant failed", "reserved", previous)
+	}
+	return true
+}
+
+func (g *GfxHandler) clearStream1IDRCache() {
+	if g.lastStream1IDRBytes > 0 && !g.gfxMemoryBudget().releaseRetained(g.lastStream1IDRBytes) {
+		slog.Error("RDPGFX: AVC stream1 IDR cache cleanup invariant failed", "reserved", g.lastStream1IDRBytes)
+	}
+	g.lastStream1IDR = nil
+	g.lastStream1IDRBytes = 0
+	g.lastStream1IDRTime = time.Time{}
+	g.lastStream1IDRFrame = 0
+}
+
+func (g *GfxHandler) clearAVC444YPlane(plane *avc444YPlane) {
+	if plane.reservedBytes > 0 && !g.gfxMemoryBudget().releaseRetained(plane.reservedBytes) {
+		slog.Error("RDPGFX: AVC444 plane cache cleanup invariant failed", "reserved", plane.reservedBytes)
+	}
+	*plane = avc444YPlane{}
+}
+
+func (g *GfxHandler) ensureAVC444YPlaneCapacity(plane *avc444YPlane, width, height int) bool {
+	if _, ok := core.RDPImageByteSize(width, height); !ok {
+		g.clearAVC444YPlane(plane)
+		return false
+	}
+	neededY := width * height
+	uvWidth := (width + 1) / 2
+	neededUV := uvWidth * ((height + 1) / 2)
+	allocateY := cap(plane.data) < neededY
+	allocateU := cap(plane.u) < neededUV
+	allocateV := cap(plane.v) < neededUV
+	additional := uint64(0)
+	if allocateY {
+		additional += uint64(neededY)
+	}
+	if allocateU {
+		additional += uint64(neededUV)
+	}
+	if allocateV {
+		additional += uint64(neededUV)
+	}
+
+	budget := g.gfxMemoryBudget()
+	if additional > 0 && !budget.reserveRetained(additional) {
+		slog.Warn("RDPGFX: dropping AVC444 plane replacement outside aggregate memory budget",
+			"bytes", additional, "used", budget.used())
+		return false
+	}
+	reserved := additional
+	committed := false
+	defer func() {
+		if !committed && reserved > 0 && !budget.releaseRetained(reserved) {
+			slog.Error("RDPGFX: AVC444 plane allocation rollback failed", "reserved", reserved)
+		}
+	}()
+
+	oldBytes := uint64(0)
+	data, u, v := plane.data, plane.u, plane.v
+	if allocateY {
+		oldBytes += uint64(cap(data))
+		data = make([]byte, neededY)
+	} else {
+		data = data[:neededY]
+	}
+	if allocateU {
+		oldBytes += uint64(cap(u))
+		u = make([]byte, neededUV)
+	} else {
+		u = u[:neededUV]
+	}
+	if allocateV {
+		oldBytes += uint64(cap(v))
+		v = make([]byte, neededUV)
+	} else {
+		v = v[:neededUV]
+	}
+
+	plane.data, plane.u, plane.v = data, u, v
+	plane.reservedBytes = uint64(cap(data) + cap(u) + cap(v))
+	if oldBytes > 0 && !budget.releaseRetained(oldBytes) {
+		slog.Error("RDPGFX: replaced AVC444 plane cache release invariant failed", "reserved", oldBytes)
+	}
+	committed = true
+	return true
 }
 
 // isPlaneRegionBlank samples a 3×3 grid inside a rectangular region of a
@@ -2193,7 +2276,12 @@ func (g *GfxHandler) blitAndEmitAVCRegions(s *surface, left, top, frameW, frameH
 			// would paint zero-filled rows, so drop it entirely.
 			continue
 		}
-		region := acquireBitmapBuf(rw * rh * 4)
+		regionSize := rw * rh * 4
+		if !g.reservePendingUpdate(regionSize) {
+			slog.Warn("RDPGFX: dropping AVC dirty region outside aggregate memory budget", "bytes", regionSize)
+			continue
+		}
+		region := acquireBitmapBuf(regionSize)
 		for row := 0; row < rh; row++ {
 			srcOff := (ry+row)*frameStride + rx*4
 			copy(region[row*rowBytes:row*rowBytes+rowBytes],
@@ -2219,13 +2307,13 @@ func (g *GfxHandler) blitAndEmitAVCRegions(s *surface, left, top, frameW, frameH
 		}
 		destL := int(s.outputX) + left + rx
 		destT := int(s.outputY) + top + ry
-		g.updatesBuf = append(g.updatesBuf, BitmapUpdate{
+		g.appendPendingUpdate(BitmapUpdate{
 			DestLeft: destL, DestTop: destT,
 			DestRight: destL + rw - 1, DestBottom: destT + rh - 1,
 			Width: rw, Height: rh, Bpp: 4, Data: region,
-		})
+		}, regionSize)
 	}
-	g.emitAndReleaseUpdates(g.updatesBuf)
+	g.flushPendingUpdates()
 }
 
 // blitAVCRegionsToSurface copies only the dirty rectangles of a decoded AVC

@@ -3,6 +3,7 @@ package core
 
 import (
 	"fmt"
+	"strconv"
 	"testing"
 )
 
@@ -23,4 +24,24 @@ func TestSum(t *testing.T) {
 	}
 	out := Decompress(input, 64, 64, 3)
 	fmt.Println(string(out))
+}
+
+func TestDecompressIntoRejectsDimensionsOutsideImagePolicy(t *testing.T) {
+	if got := DecompressInto([]byte{0}, nil, MaxRDPImageWidth+1, 1, 4); got != nil {
+		t.Fatalf("unsupported bitmap dimensions produced %d output bytes", len(got))
+	}
+}
+
+func TestDecompressIntoRejectsDimensionOverflowOn32Bit(t *testing.T) {
+	if strconv.IntSize != 32 {
+		t.Skip("wire dimensions overflow int only on 32-bit targets")
+	}
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			t.Fatalf("invalid bitmap dimensions panicked before rejection: %v", recovered)
+		}
+	}()
+	if got := DecompressInto(nil, nil, 65_535, 65_535, 4); got != nil {
+		t.Fatalf("overflowing bitmap dimensions produced %d output bytes", len(got))
+	}
 }

@@ -51,6 +51,7 @@ type rfxTileCoeffs struct {
 	signY, signCb, signCr       *coeffArr // raw RLGR coefficients (sign state for SRL upgrade)
 	yBitPos, cbBitPos, crBitPos rfxQuant  // current bit positions (quant + progQuant)
 	quantY, quantCb, quantCr    rfxQuant
+	reservedBytes               uint64
 }
 
 type rfxProgTileWork struct {
@@ -61,16 +62,19 @@ type rfxProgTileWork struct {
 type rfxProgressiveDecoder struct {
 	mu            sync.RWMutex
 	tileCache     map[uint32]*rfxTileCoeffs // key: yIdx<<16 | xIdx
+	memoryBudget  *gfxMemoryBudget
 	rectsBuf      []rfxRect
 	quantsBuf     []rfxQuant
 	progQuantsBuf []rfxProgQuant
 	tilesBuf      []rfxProgTileWork
 }
 
-func newRfxProgressiveDecoder() *rfxProgressiveDecoder {
-	return &rfxProgressiveDecoder{
-		tileCache: make(map[uint32]*rfxTileCoeffs),
+func newRfxProgressiveDecoder(budget ...*gfxMemoryBudget) *rfxProgressiveDecoder {
+	d := &rfxProgressiveDecoder{tileCache: make(map[uint32]*rfxTileCoeffs)}
+	if len(budget) > 0 {
+		d.memoryBudget = budget[0]
 	}
+	return d
 }
 
 // Reset discards the tile coefficient cache.  Call this whenever the server
@@ -79,28 +83,68 @@ func (d *rfxProgressiveDecoder) Reset() {
 	d.mu.Lock()
 	old := d.tileCache
 	d.tileCache = make(map[uint32]*rfxTileCoeffs)
-	d.mu.Unlock()
-	// Return all cached coefficient arrays to the pool.
 	for _, tc := range old {
-		if tc != nil {
-			if tc.y != nil {
-				coeffPool.Put(tc.y)
-			}
-			if tc.cb != nil {
-				coeffPool.Put(tc.cb)
-			}
-			if tc.cr != nil {
-				coeffPool.Put(tc.cr)
-			}
-			if tc.signY != nil {
-				coeffPool.Put(tc.signY)
-			}
-			if tc.signCb != nil {
-				coeffPool.Put(tc.signCb)
-			}
-			if tc.signCr != nil {
-				coeffPool.Put(tc.signCr)
-			}
+		if tc != nil && tc.reservedBytes > 0 && d.memoryBudget != nil &&
+			!d.memoryBudget.releaseRetained(tc.reservedBytes) {
+			slog.Error("RFX progressive cache budget release invariant failed", "reserved", tc.reservedBytes)
+		}
+	}
+	d.mu.Unlock()
+	for _, tc := range old {
+		releaseRfxTileCoeffs(tc)
+	}
+}
+
+func (d *rfxProgressiveDecoder) storeTileCache(key uint32, entry *rfxTileCoeffs) bool {
+	if entry == nil {
+		return false
+	}
+	entry.reservedBytes = rfxTileCoeffsSize(entry)
+	if entry.reservedBytes == 0 {
+		releaseRfxTileCoeffs(entry)
+		return false
+	}
+
+	d.mu.Lock()
+	if d.memoryBudget != nil && !d.memoryBudget.reserveRetained(entry.reservedBytes) {
+		slog.Warn("RFX progressive tile cache exceeds aggregate memory budget",
+			"bytes", entry.reservedBytes, "used", d.memoryBudget.used())
+		d.mu.Unlock()
+		releaseRfxTileCoeffs(entry)
+		return false
+	}
+	old := d.tileCache[key]
+	d.tileCache[key] = entry
+	if old != nil && old.reservedBytes > 0 && d.memoryBudget != nil &&
+		!d.memoryBudget.releaseRetained(old.reservedBytes) {
+		slog.Error("RFX progressive cache replacement release invariant failed", "reserved", old.reservedBytes)
+	}
+	d.mu.Unlock()
+	releaseRfxTileCoeffs(old)
+	return true
+}
+
+func rfxTileCoeffsSize(tc *rfxTileCoeffs) uint64 {
+	if tc == nil {
+		return 0
+	}
+	const coeffBytes = uint64(4096 * 2)
+	var size uint64
+	for _, coeff := range []*coeffArr{tc.y, tc.cb, tc.cr, tc.signY, tc.signCb, tc.signCr} {
+		if coeff != nil {
+			size += coeffBytes
+		}
+	}
+	return size
+}
+
+func releaseRfxTileCoeffs(tc *rfxTileCoeffs) {
+	if tc == nil {
+		return
+	}
+	for _, coeff := range []*coeffArr{tc.y, tc.cb, tc.cr, tc.signY, tc.signCb, tc.signCr} {
+		if coeff != nil {
+			coeffPool.Put(coeff)
 		}
 	}
 }
@@ -126,7 +170,7 @@ func (d *rfxProgressiveDecoder) Decode(data []byte, surfData []byte, width, heig
 		blockType := binary.LittleEndian.Uint16(data[offset:])
 		blockLen := binary.LittleEndian.Uint32(data[offset+2:])
 
-		if blockLen < 6 || offset+int(blockLen) > len(data) {
+		if blockLen < 6 || uint64(blockLen) > uint64(len(data)-offset) {
 			break
 		}
 
@@ -168,6 +212,10 @@ func (d *rfxProgressiveDecoder) parseRegion(data []byte, surfData []byte, outW, 
 	// tileDataSize := binary.LittleEndian.Uint32(data[8:])
 
 	offset := 12
+	minimumBytes := uint64(numRects)*8 + uint64(numQuant)*5 + uint64(numProgQuant)*16 + uint64(numTiles)*6
+	if minimumBytes > uint64(len(data)-offset) {
+		return nil, nil
+	}
 
 	// Parse rects (8 bytes each: x, y, width, height as uint16, TS_RFX_RECT MS-RDPRFX 2.2.2.1.6)
 	if cap(d.rectsBuf) >= int(numRects) {
@@ -229,10 +277,11 @@ func (d *rfxProgressiveDecoder) parseRegion(data []byte, surfData []byte, outW, 
 		d.tilesBuf = make([]rfxProgTileWork, 0, numTiles)
 	}
 	tiles := d.tilesBuf
-	for offset+6 <= len(data) {
+	var tileCount uint16
+	for tileCount < numTiles && offset+6 <= len(data) {
 		tileType := binary.LittleEndian.Uint16(data[offset:])
 		tileLen := binary.LittleEndian.Uint32(data[offset+2:])
-		if tileLen < 6 || offset+int(tileLen) > len(data) {
+		if tileLen < 6 || uint64(tileLen) > uint64(len(data)-offset) {
 			break
 		}
 		switch tileType {
@@ -241,6 +290,7 @@ func (d *rfxProgressiveDecoder) parseRegion(data []byte, surfData []byte, outW, 
 		default:
 			slog.Debug("RFX: unknown progressive tile type", "type", tileType)
 		}
+		tileCount++
 		offset += int(tileLen)
 	}
 	d.tilesBuf = tiles
@@ -471,35 +521,12 @@ func (d *rfxProgressiveDecoder) decodeTileSimple(data []byte, quants []rfxQuant,
 
 	rfxPlaceTile(yPixels, cbPixels, crPixels, int(xIdx), int(yIdx), output, outW, outH)
 
-	d.mu.Lock()
-	old := d.tileCache[tileKey]
-	d.tileCache[tileKey] = &rfxTileCoeffs{
+	d.storeTileCache(tileKey, &rfxTileCoeffs{
 		y: newY, cb: newCb, cr: newCr,
 		signY: signY, signCb: signCb, signCr: signCr,
 		yBitPos: qY, cbBitPos: qCb, crBitPos: qCr,
 		quantY: qY, quantCb: qCb, quantCr: qCr,
-	}
-	d.mu.Unlock()
-	if old != nil {
-		if old.y != nil {
-			coeffPool.Put(old.y)
-		}
-		if old.cb != nil {
-			coeffPool.Put(old.cb)
-		}
-		if old.cr != nil {
-			coeffPool.Put(old.cr)
-		}
-		if old.signY != nil {
-			coeffPool.Put(old.signY)
-		}
-		if old.signCb != nil {
-			coeffPool.Put(old.signCb)
-		}
-		if old.signCr != nil {
-			coeffPool.Put(old.signCr)
-		}
-	}
+	})
 
 	coeffPool.Put((*coeffArr)(yPixels))
 	coeffPool.Put((*coeffArr)(cbPixels))
@@ -587,35 +614,12 @@ func (d *rfxProgressiveDecoder) decodeTileFirst(data []byte, quants []rfxQuant, 
 
 	rfxPlaceTile(yPixels, cbPixels, crPixels, int(xIdx), int(yIdx), output, outW, outH)
 
-	d.mu.Lock()
-	old := d.tileCache[tileKey]
-	d.tileCache[tileKey] = &rfxTileCoeffs{
+	d.storeTileCache(tileKey, &rfxTileCoeffs{
 		y: newY, cb: newCb, cr: newCr,
 		signY: signY, signCb: signCb, signCr: signCr,
 		yBitPos: bitPosY, cbBitPos: bitPosCb, crBitPos: bitPosCr,
 		quantY: qY, quantCb: qCb, quantCr: qCr,
-	}
-	d.mu.Unlock()
-	if old != nil {
-		if old.y != nil {
-			coeffPool.Put(old.y)
-		}
-		if old.cb != nil {
-			coeffPool.Put(old.cb)
-		}
-		if old.cr != nil {
-			coeffPool.Put(old.cr)
-		}
-		if old.signY != nil {
-			coeffPool.Put(old.signY)
-		}
-		if old.signCb != nil {
-			coeffPool.Put(old.signCb)
-		}
-		if old.signCr != nil {
-			coeffPool.Put(old.signCr)
-		}
-	}
+	})
 
 	coeffPool.Put((*coeffArr)(yPixels))
 	coeffPool.Put((*coeffArr)(cbPixels))

@@ -302,6 +302,56 @@ func BenchmarkRfxInverseDWT2D(b *testing.B) {
 	}
 }
 
+func TestRfxProgressiveRegionHonorsDeclaredTileCount(t *testing.T) {
+	const tileBlockBytes = 6
+	region := make([]byte, 12+2*tileBlockBytes)
+	binary.LittleEndian.PutUint16(region[6:], 1) // numTiles declares one tile.
+	for i := 0; i < 2; i++ {
+		offset := 12 + i*tileBlockBytes
+		binary.LittleEndian.PutUint16(region[offset:], progWBTTileUpgrade)
+		binary.LittleEndian.PutUint32(region[offset+2:], tileBlockBytes)
+	}
+
+	decoder := newRfxProgressiveDecoder()
+	decoder.parseRegion(region, nil, 0, 0)
+	if got := len(decoder.tilesBuf); got != 1 {
+		t.Fatalf("parsed %d tile blocks, want the declared count 1", got)
+	}
+}
+
+func TestRfxProgressiveRegionRejectsImpossibleCountsBeforeAllocating(t *testing.T) {
+	region := make([]byte, 12)
+	binary.LittleEndian.PutUint16(region[1:], 0xFFFF) // No rectangle descriptors follow.
+	binary.LittleEndian.PutUint16(region[6:], 0xFFFF) // No tile block headers follow.
+
+	decoder := newRfxProgressiveDecoder()
+	rects, quants := decoder.parseRegion(region, nil, 0, 0)
+	if rects != nil || quants != nil {
+		t.Fatalf("impossible region counts returned rects=%v quants=%v", rects, quants)
+	}
+	if cap(decoder.rectsBuf) != 0 || cap(decoder.tilesBuf) != 0 {
+		t.Fatalf("impossible region counts allocated scratch: rects cap=%d tiles cap=%d",
+			cap(decoder.rectsBuf), cap(decoder.tilesBuf))
+	}
+}
+
+func TestRfxProgressiveDecodeRejectsOversizedBlockLength(t *testing.T) {
+	data := make([]byte, 6)
+	binary.LittleEndian.PutUint16(data, progWBTSync)
+	binary.LittleEndian.PutUint32(data[2:], 0x80000000)
+
+	newRfxProgressiveDecoder().Decode(data, nil, 0, 0)
+}
+
+func TestRfxProgressiveRegionRejectsOversizedTileBlockLength(t *testing.T) {
+	region := make([]byte, 18)
+	binary.LittleEndian.PutUint16(region[6:], 1)
+	binary.LittleEndian.PutUint16(region[12:], progWBTTileUpgrade)
+	binary.LittleEndian.PutUint32(region[14:], 0x80000000)
+
+	newRfxProgressiveDecoder().parseRegion(region, nil, 0, 0)
+}
+
 func TestExtrapolateDWT_MatchesFreeRDP(t *testing.T) {
 	buf := make([]int16, 4096)
 	temp := make([]int16, 4096)

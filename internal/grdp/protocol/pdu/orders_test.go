@@ -21,3 +21,16 @@ func TestFastPathCacheBrushRejectsTruncatedCompressedBody(t *testing.T) {
 		t.Fatal("truncated compressed Cache Brush body was accepted")
 	}
 }
+
+func TestPolygonSCRejectsPointBodyPastOrderBoundary(t *testing.T) {
+	data := []byte{
+		1,    // one point
+		4,    // four point-data bytes are advertised
+		0, 0, // only two bytes remain in this order
+	}
+	order := new(PolygonSc)
+	err := order.Unpack(bytes.NewReader(data), 0x0020|0x0040, false)
+	if err == nil {
+		t.Fatal("truncated PolygonSC point body was accepted")
+	}
+}
