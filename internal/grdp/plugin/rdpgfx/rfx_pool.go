@@ -37,7 +37,7 @@ var planeBufPool = sync.Pool{
 
 func acquirePlaneBuf(size int) []byte {
 	b := *planeBufPool.Get().(*[]byte)
-	if cap(b) >= size {
+	if cap(b) == size {
 		return b[:size]
 	}
 	return make([]byte, size)

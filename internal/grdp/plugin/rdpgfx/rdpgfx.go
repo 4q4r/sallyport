@@ -215,7 +215,7 @@ func acquireBitmapBuf(size int) []byte {
 		return nil
 	}
 	b := bitmapBufPool.Get().([]byte)
-	if cap(b) < size {
+	if cap(b) != size {
 		return make([]byte, size)
 	}
 	return b[:size]
@@ -1118,7 +1118,7 @@ func (g *GfxHandler) Process(data []byte) {
 	if !budget.reserve(reservation, false) {
 		slog.Warn("RDPGFX: decoded packet exceeds aggregate memory budget", "reserve", reservation,
 			"used", budget.used(), "limit", maxGfxMemoryBytes)
-		g.ackUncompressedDroppedFrame(data)
+		g.ackBudgetDroppedFrames(data)
 		return
 	}
 	reserved = true
@@ -1152,7 +1152,7 @@ func (g *GfxHandler) Process(data []byte) {
 		reserved = false
 		return
 	}
-	if uint64(len(decompressed)) > reservation {
+	if uint64(cap(decompressed)) > reservation {
 		if decompPooled {
 			releaseBitmapBuf(decompressed)
 		}
@@ -1163,7 +1163,7 @@ func (g *GfxHandler) Process(data []byte) {
 		slog.Error("RDPGFX: decoder output exceeded its pre-reserved size", "output", len(decompressed), "reserved", reservation)
 		return
 	}
-	if unused := reservation - uint64(len(decompressed)); unused > 0 {
+	if unused := reservation - uint64(cap(decompressed)); unused > 0 {
 		if !budget.release(unused) {
 			slog.Error("RDPGFX: packet reservation adjustment failed", "unused", unused)
 			if decompPooled {
@@ -1177,7 +1177,7 @@ func (g *GfxHandler) Process(data []byte) {
 	// decompressSegment / decompressMultipart already return owned
 	// buffers (freshly allocated or copied from input) so we can hand
 	// the slice directly to the async decode goroutine.
-	pkt := decodePkt{data: decompressed, pooled: decompPooled, reservedBytes: uint64(len(decompressed))}
+	pkt := decodePkt{data: decompressed, pooled: decompPooled, reservedBytes: reservation}
 	g.decodeMu.Lock()
 	if g.decodeClosed {
 		g.decodeMu.Unlock()
@@ -1219,7 +1219,10 @@ func gfxPacketReservation(data []byte) (uint64, bool) {
 		if advertised > maxRDPGfxMultipartOutputBytes {
 			return 0, false
 		}
-		return advertised + zgfxMaxSegmentOutput, advertised+zgfxMaxSegmentOutput <= maxGfxMemoryBytes
+		// Multipart growth may briefly retain both old and new result
+		// buffers alongside one segment. Bound every live backing array.
+		peak := 2*advertised + zgfxMaxSegmentOutput
+		return peak, peak <= maxGfxMemoryBytes
 	default:
 		return uint64(len(data)), uint64(len(data)) <= maxGfxMemoryBytes
 	}
@@ -1254,13 +1257,138 @@ func (g *GfxHandler) ackDroppedFrames(pkt decodePkt) {
 	}
 }
 
-func (g *GfxHandler) ackUncompressedDroppedFrame(data []byte) {
-	switch {
-	case len(data) > 0 && data[0] == zgfxSingle && len(data) >= 2 && data[1]&0x20 == 0:
-		g.ackDroppedFrames(decodePkt{data: data[2:]})
-	case len(data) > 0 && data[0] != zgfxSingle && data[0] != zgfxMultipart:
-		g.ackDroppedFrames(decodePkt{data: data})
+// droppedFrameScanner retains only a PDU header and frame ID. It skips bodies
+// by declared length and ACKs only complete EndFrame PDUs, including headers
+// and IDs split across ZGFX segments. No bitmap or decoded-packet buffer exists.
+type droppedFrameScanner struct {
+	g         *GfxHandler
+	header    [headerSize]byte
+	frame     [4]byte
+	have      int
+	remaining uint32
+	invalid   bool
+}
+
+func (s *droppedFrameScanner) write(value byte) {
+	if s.invalid {
+		return
 	}
+	if s.have < headerSize {
+		s.header[s.have] = value
+		s.have++
+		if s.have == headerSize {
+			length := binary.LittleEndian.Uint32(s.header[4:])
+			if length < headerSize || uint64(length) > maxRDPGfxMultipartOutputBytes {
+				s.invalid = true
+				return
+			}
+			s.remaining = length - headerSize
+			if s.remaining == 0 {
+				s.have = 0
+			}
+		}
+		return
+	}
+	if binary.LittleEndian.Uint16(s.header[:]) == cmdidEndFrame && s.have < headerSize+4 {
+		s.frame[s.have-headerSize] = value
+		s.have++
+	}
+	s.remaining--
+	if s.remaining == 0 {
+		if s.have == headerSize+4 {
+			// A budget drop may have no queued frame left to send a later
+			// resume ACK. Report real depth, as normal EndFrame handling does.
+			s.g.onEndFrame(s.frame[:])
+		}
+		s.have = 0
+	}
+}
+
+// The normal decoder needs the full output reservation before allocating.
+// Under pressure, walk the same ZGFX grammar into the existing history ring
+// and this fixed-size scanner instead. This also preserves dictionary state
+// for subsequent packets. Work stays within 65,535 bytes per segment and the
+// validated 64 MiB multipart output ceiling; ACKs use the existing bounded queue.
+func (g *GfxHandler) ackBudgetDroppedFrames(data []byte) {
+	if !g.validDroppedPacket(data) {
+		return
+	}
+	scanner := droppedFrameScanner{g: g}
+	switch data[0] {
+	case zgfxSingle:
+		g.zgfx.walkSegment(data[1:], scanner.write)
+	case zgfxMultipart:
+		// gfxPacketReservation checked the fixed header and advertised cap.
+		total := uint64(binary.LittleEndian.Uint32(data[3:]))
+		offset := 7
+		var produced uint64
+		for range binary.LittleEndian.Uint16(data[1:]) {
+			if len(data)-offset < 4 {
+				return
+			}
+			size := binary.LittleEndian.Uint32(data[offset:])
+			offset += 4
+			if uint64(size) > uint64(len(data)-offset) {
+				return
+			}
+			// Stop the scanner at the advertised output boundary even if a
+			// malformed segment expands beyond it; never ACK a borrowed tail.
+			before := produced
+			n, ok := g.zgfx.walkSegment(data[offset:offset+int(size)], func(value byte) {
+				if produced < total {
+					scanner.write(value)
+				}
+				produced++
+			})
+			if !ok || uint64(n) != produced-before || produced > total {
+				return
+			}
+			offset += int(size)
+		}
+	default:
+		for _, value := range data {
+			scanner.write(value)
+		}
+	}
+}
+
+func (g *GfxHandler) validDroppedPacket(data []byte) bool {
+	if len(data) == 0 {
+		return false
+	}
+	if data[0] == zgfxSingle {
+		_, ok := g.zgfx.segmentSize(data[1:])
+		return ok
+	}
+	if data[0] != zgfxMultipart {
+		return true
+	}
+	if len(data) < 7 {
+		return false
+	}
+	total := uint64(binary.LittleEndian.Uint32(data[3:]))
+	if total > maxRDPGfxMultipartOutputBytes {
+		return false
+	}
+	var produced uint64
+	offset := 7
+	for range binary.LittleEndian.Uint16(data[1:]) {
+		if len(data)-offset < 4 {
+			return false
+		}
+		length := binary.LittleEndian.Uint32(data[offset:])
+		offset += 4
+		if uint64(length) > uint64(len(data)-offset) {
+			return false
+		}
+		n, ok := g.zgfx.segmentSize(data[offset : offset+int(length)])
+		if !ok || uint64(n) > total-produced {
+			return false
+		}
+		produced += uint64(n)
+		offset += int(length)
+	}
+	return produced == total
 }
 
 func (g *GfxHandler) releaseDecodePacket(pkt decodePkt) {
@@ -1325,11 +1453,8 @@ func (g *GfxHandler) decompressSegment(seg []byte) ([]byte, bool) {
 	header := seg[0]
 	payload := seg[1:]
 	if header&0x20 != 0 {
-		// Acquire a pool buffer as the initial backing for Decompress output.
-		// Decompress may grow beyond it; the returned slice (not buf) must be
-		// released by the caller.  Any over-small buf that gets replaced is
-		// abandoned to GC — the pool converges to the right size over time.
-		buf := acquireBitmapBuf(zgfxInitialBufferSize(len(payload)))
+		// Reserve one full protocol segment before acquiring its output.
+		buf := acquireBitmapBuf(zgfxMaxSegmentOutput)
 		return g.zgfx.Decompress(payload, buf), true
 	}
 	if len(payload) > zgfxMaxSegmentOutput {
@@ -1395,6 +1520,15 @@ func (g *GfxHandler) decompressMultipart(data []byte) ([]byte, bool) {
 			slog.Warn("RDPGFX: multipart output exceeds its advertised uncompressed size",
 				"output", resultLen, "segment", len(raw), "advertised", uncompSize)
 			return nil, false
+		}
+		need := len(result) + len(raw)
+		if need > cap(result) {
+			capacity := min(int(uncompSize), max(need, cap(result)*2))
+			grown := acquireBitmapBuf(capacity)
+			copy(grown, result)
+			releaseBitmapBuf(buf)
+			buf = grown
+			result = buf[:len(result)]
 		}
 		result = append(result, raw...)
 		if rawPooled {
@@ -1881,13 +2015,21 @@ func (g *GfxHandler) onWireToSurface1Decode(data []byte, skipHeavy bool) {
 	}
 	imageSize, _ := core.RDPImageByteSize(w, h)
 	if codecId != codecCaVideo && codecId != codecProgressive {
-		if !g.gfxMemoryBudget().reserve(uint64(imageSize), false) {
+		frameBytes := uint64(imageSize)
+		if codecId == codecPlanar {
+			scratch, valid := planarScratchBytes(bmpData, w, h)
+			if !valid {
+				return
+			}
+			frameBytes += scratch
+		}
+		if !g.gfxMemoryBudget().reserve(frameBytes, false) {
 			slog.Warn("RDPGFX: dropping WTS1 frame outside aggregate memory budget", "bytes", imageSize,
 				"used", g.gfxMemoryBudget().used())
 			return
 		}
 		defer func() {
-			if !g.gfxMemoryBudget().release(uint64(imageSize)) {
+			if !g.gfxMemoryBudget().release(frameBytes) {
 				slog.Error("RDPGFX: WTS1 frame budget release invariant failed", "bytes", imageSize)
 			}
 		}()
@@ -2070,13 +2212,21 @@ func (g *GfxHandler) onWireToSurface2Decode(data []byte, skipHeavy bool) {
 		return
 	}
 	if codecId != codecCaVideo && codecId != codecProgressive {
-		if !g.gfxMemoryBudget().reserve(uint64(imageSize), false) {
+		frameBytes := uint64(imageSize)
+		if codecId == codecPlanar {
+			scratch, valid := planarScratchBytes(bmpData, w, h)
+			if !valid {
+				return
+			}
+			frameBytes += scratch
+		}
+		if !g.gfxMemoryBudget().reserve(frameBytes, false) {
 			slog.Warn("RDPGFX: dropping WTS2 frame outside aggregate memory budget", "bytes", imageSize,
 				"used", g.gfxMemoryBudget().used())
 			return
 		}
 		defer func() {
-			if !g.gfxMemoryBudget().release(uint64(imageSize)) {
+			if !g.gfxMemoryBudget().release(frameBytes) {
 				slog.Error("RDPGFX: WTS2 frame budget release invariant failed", "bytes", imageSize)
 			}
 		}()
@@ -2754,9 +2904,44 @@ const (
 	planarHeaderNA      = 0x20
 )
 
+// planarScratchBytes includes all live component planes and any zero-padding
+// planes needed by an RGB header with chroma subsampling. Output is reserved
+// separately by WTS, and this reservation stays live through the paint callback.
+func planarScratchBytes(data []byte, w, h int) (uint64, bool) {
+	size, ok := core.RDPImageByteSize(w, h)
+	if !ok {
+		return 0, false
+	}
+	if len(data) == 0 {
+		return 0, true
+	}
+	pixels := uint64(size / 4)
+	chroma := pixels
+	if data[0]&planarHeaderCS != 0 {
+		chroma = uint64((w+1)/2) * uint64((h+1)/2)
+	}
+	scratch := pixels + 2*chroma
+	if data[0]&planarHeaderNA == 0 {
+		scratch += pixels
+	}
+	if data[0]&planarHeaderCS != 0 && data[0]&planarHeaderCLLMask == 0 {
+		// planeOrZero widens the two subsampled planes for the RGB path.
+		if chroma < pixels {
+			scratch += 2 * pixels
+		}
+	}
+	return scratch, true
+}
+
 func decodePlanar(data []byte, w, h int) []byte {
-	if len(data) < 1 || w <= 0 || h <= 0 {
-		return acquireBitmapBuf(w * h * 4)
+	size, ok := core.RDPImageByteSize(w, h)
+	if !ok {
+		return nil
+	}
+	if len(data) < 1 {
+		out := acquireBitmapBuf(size)
+		clear(out)
+		return out
 	}
 	header := data[0]
 	cll := header & planarHeaderCLLMask
@@ -3250,7 +3435,7 @@ func (ctx *clearCodecCtx) decodeSubcodec(data []byte, surfW, surfH int, out []by
 				}
 			}
 		} else if subcodecId == 1 { // CLEARCODEC_SUBCODEC_NSCODEC
-			decodeNSCodec(bmpData, width, height, out, xStart, yStart, surfW, surfH)
+			ctx.decodeNSCSubcodec(bmpData, width, height, out, xStart, yStart, surfW, surfH)
 		} else if subcodecId == 2 { // CLEARCODEC_SUBCODEC_RLEX
 			if len(bmpData) < 1 {
 				continue

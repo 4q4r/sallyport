@@ -1321,9 +1321,17 @@ type SurfaceCommandsResult struct {
 	FrameIDs []uint32
 }
 
+// MaxClassicBitmapBatchBytes bounds decoded output retained until a classic
+// bitmap paint callback. RDPGFX and virtual-channel limits are separate.
+const MaxClassicBitmapBatchBytes uint64 = 256 << 20
+
 // ParseSurfaceCommands parses one or more surface commands from raw data
 // and returns decoded BitmapData rectangles and frame IDs that need acknowledgment.
 func ParseSurfaceCommands(data []byte) SurfaceCommandsResult {
+	return parseSurfaceCommandsWithLimit(data, MaxClassicBitmapBatchBytes)
+}
+
+func parseSurfaceCommandsWithLimit(data []byte, remaining uint64) SurfaceCommandsResult {
 	r := bytes.NewReader(data)
 	var result SurfaceCommandsResult
 	for r.Len() > 0 {
@@ -1333,12 +1341,13 @@ func ParseSurfaceCommands(data []byte) SurfaceCommandsResult {
 		}
 		switch cmdType {
 		case CMDTYPE_SET_SURFACE_BITS, CMDTYPE_STREAM_SURFACE_BITS:
-			rect, err := decodeSurfaceBitsCmd(r)
+			rect, err := decodeSurfaceBitsCmdWithinBudget(r, remaining)
 			if err != nil {
 				slog.Warn("decodeSurfaceBitsCmd", "err", err)
 				return result
 			}
 			if rect != nil {
+				remaining -= uint64(len(rect.BitmapDataStream))
 				result.Rects = append(result.Rects, *rect)
 			}
 		case CMDTYPE_FRAME_MARKER:
@@ -1356,7 +1365,11 @@ func ParseSurfaceCommands(data []byte) SurfaceCommandsResult {
 }
 
 // decodeSurfaceBitsCmd parses a SET_SURFACE_BITS or STREAM_SURFACE_BITS command.
-func decodeSurfaceBitsCmd(r io.Reader) (*BitmapData, error) {
+func decodeSurfaceBitsCmd(r *bytes.Reader) (*BitmapData, error) {
+	return decodeSurfaceBitsCmdWithinBudget(r, MaxClassicBitmapBatchBytes)
+}
+
+func decodeSurfaceBitsCmdWithinBudget(r *bytes.Reader, remaining uint64) (*BitmapData, error) {
 	destLeft, err := core.ReadUint16LE(r)
 	if err != nil {
 		return nil, fmt.Errorf("read surface destLeft: %w", err)
@@ -1398,7 +1411,8 @@ func decodeSurfaceBitsCmd(r io.Reader) (*BitmapData, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read surface height: %w", err)
 	}
-	if _, ok := core.RDPImageByteSize(int(width), int(height)); !ok {
+	imageSize, ok := core.RDPImageByteSize(int(width), int(height))
+	if !ok {
 		return nil, fmt.Errorf("unsupported surface dimensions %dx%d", width, height)
 	}
 	bitmapDataLength, err := core.ReadUInt32LE(r)
@@ -1416,6 +1430,23 @@ func decodeSurfaceBitsCmd(r io.Reader) (*BitmapData, error) {
 			return nil, err
 		}
 		bitmapDataLength -= 24
+	}
+
+	if uint64(bitmapDataLength) > uint64(r.Len()) {
+		return nil, fmt.Errorf("surface payload length %d exceeds %d remaining bytes", bitmapDataLength, r.Len())
+	}
+	outputBytes := uint64(bitmapDataLength)
+	if codecID == 1 || codecID == 3 {
+		outputBytes = uint64(imageSize)
+	}
+	if outputBytes > remaining {
+		// Skip a complete rejected body without allocating it or decoding its
+		// pixels; later frame markers still need their acknowledgements.
+		if _, err := r.Seek(int64(bitmapDataLength), io.SeekCurrent); err != nil {
+			return nil, err
+		}
+		slog.Warn("skipping surface bitmap outside decoded batch budget", "bytes", outputBytes, "remaining", remaining)
+		return nil, nil
 	}
 
 	bitmapData, err := core.ReadBytesBounded(uint64(bitmapDataLength), r)

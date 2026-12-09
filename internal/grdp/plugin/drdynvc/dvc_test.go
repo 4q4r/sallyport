@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/emission"
 	"remote-any-mcp/internal/grdp/plugin"
 )
 
@@ -21,33 +20,6 @@ type failedSink struct {
 	err   error
 	calls int
 }
-
-type channelTransportFixture struct{ emitter *emission.Emitter }
-
-func newChannelTransportFixture() *channelTransportFixture {
-	return &channelTransportFixture{emitter: emission.NewEmitter()}
-}
-
-func (t *channelTransportFixture) Read([]byte) (int, error)    { return 0, nil }
-func (t *channelTransportFixture) Write(p []byte) (int, error) { return len(p), nil }
-func (t *channelTransportFixture) Close() error                { return nil }
-func (t *channelTransportFixture) On(event, listener any) *emission.Emitter {
-	return t.emitter.On(event, listener)
-}
-func (t *channelTransportFixture) Once(event, listener any) *emission.Emitter {
-	return t.emitter.Once(event, listener)
-}
-func (t *channelTransportFixture) Emit(event any, arguments ...any) *emission.Emitter {
-	return t.emitter.Emit(event, arguments...)
-}
-
-type staticTransportFixture struct{ name string }
-
-func (s *staticTransportFixture) GetType() (string, uint32) {
-	return s.name, plugin.CHANNEL_OPTION_INITIALIZED
-}
-func (s *staticTransportFixture) Sender(core.ChannelSender) {}
-func (s *staticTransportFixture) Process([]byte)            {}
 
 func (s *failedSink) SendToChannel(_ string, _ []byte) (int, error) { s.calls++; return 0, s.err }
 
@@ -257,12 +229,6 @@ func TestDVCReassemblyBoundsAdvertisedAndAggregateMemory(t *testing.T) {
 func dvcFirstPDU(channelID uint8, total uint32, payload byte) []byte {
 	header := uint8(DYNVC_DATA_FIRST<<4) | (2 << 2)
 	return append(binary.LittleEndian.AppendUint32([]byte{header, channelID}, total), payload)
-}
-
-func staticPDU(total uint32, flags uint32, payload []byte) []byte {
-	b := binary.LittleEndian.AppendUint32(nil, total)
-	b = binary.LittleEndian.AppendUint32(b, flags)
-	return append(b, payload...)
 }
 
 func TestCloseNotifiesAndStopsSends(t *testing.T) {

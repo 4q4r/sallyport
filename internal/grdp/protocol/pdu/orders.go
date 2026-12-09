@@ -266,31 +266,51 @@ func (o *OrderPdu) processSecondaryOrder(r io.Reader) error {
 
 	return nil
 }
-func (b *Bounds) updateBounds(r io.Reader) {
-	present, _ := core.ReadUInt8(r)
+func (b *Bounds) updateBounds(r io.Reader) error {
+	present, err := core.ReadUInt8(r)
+	if err != nil {
+		return err
+	}
 
 	if present&1 != 0 {
-		readOrderCoord(r, &b.left, false)
+		if err := readOrderCoord(r, &b.left, false); err != nil {
+			return err
+		}
 	} else if present&16 != 0 {
-		readOrderCoord(r, &b.left, true)
+		if err := readOrderCoord(r, &b.left, true); err != nil {
+			return err
+		}
 	}
 
 	if present&2 != 0 {
-		readOrderCoord(r, &b.top, false)
+		if err := readOrderCoord(r, &b.top, false); err != nil {
+			return err
+		}
 	} else if present&32 != 0 {
-		readOrderCoord(r, &b.top, true)
+		if err := readOrderCoord(r, &b.top, true); err != nil {
+			return err
+		}
 	}
 
 	if present&4 != 0 {
-		readOrderCoord(r, &b.right, false)
+		if err := readOrderCoord(r, &b.right, false); err != nil {
+			return err
+		}
 	} else if present&64 != 0 {
-		readOrderCoord(r, &b.right, true)
+		if err := readOrderCoord(r, &b.right, true); err != nil {
+			return err
+		}
 	}
 	if present&8 != 0 {
-		readOrderCoord(r, &b.bottom, false)
+		if err := readOrderCoord(r, &b.bottom, false); err != nil {
+			return err
+		}
 	} else if present&128 != 0 {
-		readOrderCoord(r, &b.bottom, true)
+		if err := readOrderCoord(r, &b.bottom, true); err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
 type PrimaryOrder interface {
@@ -306,7 +326,11 @@ var (
 func (o *OrderPdu) processPrimaryOrder(r io.Reader) error {
 	o.Primary = &Primary{}
 	if o.ControlFlags&TS_TYPE_CHANGE != 0 {
-		orderType, _ = core.ReadUInt8(r)
+		var err error
+		orderType, err = core.ReadUInt8(r)
+		if err != nil {
+			return err
+		}
 	}
 	size := 1
 	switch orderType {
@@ -329,13 +353,18 @@ func (o *OrderPdu) processPrimaryOrder(r io.Reader) error {
 	}
 	var present uint32
 	for i := 0; i < size; i++ {
-		bits, _ := core.ReadUInt8(r)
+		bits, err := core.ReadUInt8(r)
+		if err != nil {
+			return err
+		}
 		present |= uint32(bits) << (i * 8)
 	}
 
 	if o.ControlFlags&TS_BOUNDS != 0 {
 		if o.ControlFlags&TS_ZERO_BOUNDS_DELTAS == 0 {
-			bounds.updateBounds(r)
+			if err := bounds.updateBounds(r); err != nil {
+				return err
+			}
 		}
 		//slog.Debug("updateBounds")
 		o.Primary.Bounds = bounds
@@ -417,14 +446,21 @@ func (o *OrderPdu) processPrimaryOrder(r io.Reader) error {
 	o.Primary.Data = p
 	return nil
 }
-func readOrderCoord(r io.Reader, coord *int32, delta bool) {
+func readOrderCoord(r io.Reader, coord *int32, delta bool) error {
 	if delta {
-		change, _ := core.ReadUInt8(r)
+		change, err := core.ReadUInt8(r)
+		if err != nil {
+			return err
+		}
 		*coord += int32(int8(change))
 	} else {
-		change, _ := core.ReadUint16LE(r)
+		change, err := core.ReadUint16LE(r)
+		if err != nil {
+			return err
+		}
 		*coord = int32(int16(change))
 	}
+	return nil
 }
 
 type Dstblt struct {
@@ -441,16 +477,24 @@ func (d *Dstblt) Type() int {
 func (d *Dstblt) Unpack(r io.Reader, present uint32, delta bool) error {
 	slog.Debug("Dstblt Order")
 	if present&0x01 != 0 {
-		readOrderCoord(r, &d.x, delta)
+		if err := readOrderCoord(r, &d.x, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x02 != 0 {
-		readOrderCoord(r, &d.y, delta)
+		if err := readOrderCoord(r, &d.y, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x04 != 0 {
-		readOrderCoord(r, &d.cx, delta)
+		if err := readOrderCoord(r, &d.cx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x08 != 0 {
-		readOrderCoord(r, &d.cy, delta)
+		if err := readOrderCoord(r, &d.cy, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x10 != 0 {
 		d.opcode, _ = core.ReadUInt8(r)
@@ -475,16 +519,24 @@ func (d *Patblt) Type() int {
 func (d *Patblt) Unpack(r io.Reader, present uint32, delta bool) error {
 	slog.Debug("Patblt Order")
 	if present&0x01 != 0 {
-		readOrderCoord(r, &d.x, delta)
+		if err := readOrderCoord(r, &d.x, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x02 != 0 {
-		readOrderCoord(r, &d.y, delta)
+		if err := readOrderCoord(r, &d.y, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x04 != 0 {
-		readOrderCoord(r, &d.cx, delta)
+		if err := readOrderCoord(r, &d.cx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x08 != 0 {
-		readOrderCoord(r, &d.cy, delta)
+		if err := readOrderCoord(r, &d.cy, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x10 != 0 {
 		d.opcode, _ = core.ReadUInt8(r)
@@ -560,25 +612,37 @@ var d Scrblt
 func (d1 *Scrblt) Unpack(r io.Reader, present uint32, delta bool) error {
 	slog.Debug("Scrblt Order")
 	if present&0x0001 != 0 {
-		readOrderCoord(r, &d.X, delta)
+		if err := readOrderCoord(r, &d.X, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0002 != 0 {
-		readOrderCoord(r, &d.Y, delta)
+		if err := readOrderCoord(r, &d.Y, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0004 != 0 {
-		readOrderCoord(r, &d.Cx, delta)
+		if err := readOrderCoord(r, &d.Cx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0008 != 0 {
-		readOrderCoord(r, &d.Cy, delta)
+		if err := readOrderCoord(r, &d.Cy, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0010 != 0 {
 		d.Opcode, _ = core.ReadUInt8(r)
 	}
 	if present&0x0020 != 0 {
-		readOrderCoord(r, &d.Srcx, delta)
+		if err := readOrderCoord(r, &d.Srcx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0040 != 0 {
-		readOrderCoord(r, &d.Srcy, delta)
+		if err := readOrderCoord(r, &d.Srcy, delta); err != nil {
+			return err
+		}
 	}
 	*d1 = d
 	return nil
@@ -604,16 +668,24 @@ func (d *LineTo) Unpack(r io.Reader, present uint32, delta bool) error {
 		d.Mixmode, _ = core.ReadUint16LE(r)
 	}
 	if present&0x0002 != 0 {
-		readOrderCoord(r, &d.Startx, delta)
+		if err := readOrderCoord(r, &d.Startx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0004 != 0 {
-		readOrderCoord(r, &d.Starty, delta)
+		if err := readOrderCoord(r, &d.Starty, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x008 != 0 {
-		readOrderCoord(r, &d.Endx, delta)
+		if err := readOrderCoord(r, &d.Endx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0010 != 0 {
-		readOrderCoord(r, &d.Endy, delta)
+		if err := readOrderCoord(r, &d.Endy, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0020 != 0 {
 		b, g, r, a, err := updateReadColorRef(r)
@@ -675,16 +747,24 @@ func (d *OpaqueRect) Type() int {
 func (d *OpaqueRect) Unpack(r io.Reader, present uint32, delta bool) error {
 	slog.Debug("OpaqueRect Order")
 	if present&0x0001 != 0 {
-		readOrderCoord(r, &d.X, delta)
+		if err := readOrderCoord(r, &d.X, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0002 != 0 {
-		readOrderCoord(r, &d.Y, delta)
+		if err := readOrderCoord(r, &d.Y, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0004 != 0 {
-		readOrderCoord(r, &d.Cx, delta)
+		if err := readOrderCoord(r, &d.Cx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0008 != 0 {
-		readOrderCoord(r, &d.Cy, delta)
+		if err := readOrderCoord(r, &d.Cy, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0010 != 0 {
 		i, _ := core.ReadUInt8(r)
@@ -718,16 +798,24 @@ func (d *SaveBitmap) Unpack(r io.Reader, present uint32, delta bool) error {
 		d.Offset, _ = core.ReadUInt32LE(r)
 	}
 	if present&0x0002 != 0 {
-		readOrderCoord(r, &d.Left, delta)
+		if err := readOrderCoord(r, &d.Left, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0004 != 0 {
-		readOrderCoord(r, &d.Top, delta)
+		if err := readOrderCoord(r, &d.Top, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0008 != 0 {
-		readOrderCoord(r, &d.Right, delta)
+		if err := readOrderCoord(r, &d.Right, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0010 != 0 {
-		readOrderCoord(r, &d.Bottom, delta)
+		if err := readOrderCoord(r, &d.Bottom, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0020 != 0 {
 		d.action, _ = core.ReadUInt8(r)
@@ -757,25 +845,37 @@ func (d *Memblt) Unpack(r io.Reader, present uint32, delta bool) error {
 		d.ColourTable, _ = core.ReadUInt8(r)
 	}
 	if present&0x0002 != 0 {
-		readOrderCoord(r, &d.X, delta)
+		if err := readOrderCoord(r, &d.X, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0004 != 0 {
-		readOrderCoord(r, &d.Y, delta)
+		if err := readOrderCoord(r, &d.Y, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0008 != 0 {
-		readOrderCoord(r, &d.Cx, delta)
+		if err := readOrderCoord(r, &d.Cx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0010 != 0 {
-		readOrderCoord(r, &d.Cy, delta)
+		if err := readOrderCoord(r, &d.Cy, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0020 != 0 {
 		d.Opcode, _ = core.ReadUInt8(r)
 	}
 	if present&0x0040 != 0 {
-		readOrderCoord(r, &d.Srcx, delta)
+		if err := readOrderCoord(r, &d.Srcx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0080 != 0 {
-		readOrderCoord(r, &d.Srcy, delta)
+		if err := readOrderCoord(r, &d.Srcy, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0100 != 0 {
 		d.CacheIdx, _ = core.ReadUint16LE(r)
@@ -808,25 +908,37 @@ func (d *Mem3blt) Unpack(r io.Reader, present uint32, delta bool) error {
 		d.ColourTable, _ = core.ReadUInt8(r)
 	}
 	if present&0x000002 != 0 {
-		readOrderCoord(r, &d.X, delta)
+		if err := readOrderCoord(r, &d.X, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x000004 != 0 {
-		readOrderCoord(r, &d.Y, delta)
+		if err := readOrderCoord(r, &d.Y, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x000008 != 0 {
-		readOrderCoord(r, &d.Cx, delta)
+		if err := readOrderCoord(r, &d.Cx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x000010 != 0 {
-		readOrderCoord(r, &d.Cy, delta)
+		if err := readOrderCoord(r, &d.Cy, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x000020 != 0 {
 		d.Opcode, _ = core.ReadUInt8(r)
 	}
 	if present&0x000040 != 0 {
-		readOrderCoord(r, &d.Srcx, delta)
+		if err := readOrderCoord(r, &d.Srcx, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x000080 != 0 {
-		readOrderCoord(r, &d.Srcy, delta)
+		if err := readOrderCoord(r, &d.Srcy, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x000100 != 0 {
 		b, g, r, a, err := updateReadColorRef(r)
@@ -875,16 +987,28 @@ func (d *PolygonSc) Type() int {
 }
 func (d *PolygonSc) Unpack(r io.Reader, present uint32, delta bool) error {
 	if present&0x0001 != 0 {
-		readOrderCoord(r, &d.X, delta)
+		if err := readOrderCoord(r, &d.X, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0002 != 0 {
-		readOrderCoord(r, &d.Y, delta)
+		if err := readOrderCoord(r, &d.Y, delta); err != nil {
+			return err
+		}
 	}
 	if present&0x0004 != 0 {
-		d.Opcode, _ = core.ReadUInt8(r)
+		var err error
+		d.Opcode, err = core.ReadUInt8(r)
+		if err != nil {
+			return err
+		}
 	}
 	if present&0x0008 != 0 {
-		d.Fillmode, _ = core.ReadUInt8(r)
+		var err error
+		d.Fillmode, err = core.ReadUInt8(r)
+		if err != nil {
+			return err
+		}
 	}
 	if present&0x0010 != 0 {
 		b, g, r, a, err := updateReadColorRef(r)
@@ -916,13 +1040,22 @@ func (d *PolygonSc) Unpack(r io.Reader, present uint32, delta bool) error {
 		for i := 1; i <= int(d.Npoints); i++ {
 			var p Point
 			if (i-1)%4 == 0 {
-				flags, _ = core.ReadUInt8(r)
+				flags, err = core.ReadUInt8(r)
+				if err != nil {
+					return err
+				}
 			}
 			if (^flags)&0x80 != 0 {
-				p.X = parseDelta(r)
+				p.X, err = parseDelta(r)
+				if err != nil {
+					return err
+				}
 			}
 			if (^flags)&0x40 != 0 {
-				p.Y = parseDelta(r)
+				p.Y, err = parseDelta(r)
+				if err != nil {
+					return err
+				}
 			}
 			flags <<= 2
 		}
@@ -931,15 +1064,21 @@ func (d *PolygonSc) Unpack(r io.Reader, present uint32, delta bool) error {
 	return nil
 }
 
-func parseDelta(r io.Reader) (v int32) {
-	b, _ := core.ReadUInt8(r)
+func parseDelta(r io.Reader) (v int32, err error) {
+	b, err := core.ReadUInt8(r)
+	if err != nil {
+		return 0, err
+	}
 	if b&0x40 != 0 {
 		v = int32(b) | (^0x3F)
 	} else {
 		v = int32(b & 0x3F)
 	}
 	if b&0x80 != 0 {
-		b, _ := core.ReadUInt8(r)
+		b, err = core.ReadUInt8(r)
+		if err != nil {
+			return 0, err
+		}
 		v = (v << 8) | int32(b)
 	}
 	return

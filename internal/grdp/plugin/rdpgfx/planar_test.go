@@ -134,3 +134,10 @@ func TestDecodePlaneRLE_RunLength1And2(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanarRejectsUnsupportedImageDimensions(t *testing.T) {
+	if out := decodePlanar([]byte{planarHeaderNA}, 16_385, 1); out != nil {
+		releaseBitmapBuf(out)
+		t.Fatal("planar decoder accepted unsupported width")
+	}
+}

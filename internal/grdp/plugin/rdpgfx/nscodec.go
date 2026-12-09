@@ -12,17 +12,67 @@ import (
 
 var nscPlanePool = sync.Pool{
 	New: func() any {
-		b := make([]byte, 0, 64*64)
-		return &b
+		return new([]byte)
 	},
 }
 
 func acquireNSCBuf(size int) []byte {
 	b := *nscPlanePool.Get().(*[]byte)
-	if cap(b) < size {
+	if cap(b) != size {
 		return make([]byte, size)
 	}
 	return b[:size]
+}
+
+// nscPlaneSizes uses wide arithmetic before converting rounded plane sizes to
+// int, including the potentially much wider luma stride on narrow images.
+func nscPlaneSizes(width, height int, subsampled bool) ([4]int, bool) {
+	var sizes [4]int
+	imageSize, ok := core.RDPImageByteSize(width, height)
+	if !ok {
+		return sizes, false
+	}
+	pixels := uint64(imageSize / 4)
+	wide := [4]uint64{pixels, pixels, pixels, pixels}
+	if subsampled {
+		rw := (uint64(width) + 7) &^ 7
+		rh := (uint64(height) + 1) &^ 1
+		wide[0] = rw * uint64(height)
+		wide[1] = (rw / 2) * (rh / 2)
+		wide[2] = wide[1]
+	}
+	for i, size := range wide {
+		if size > uint64(^uint(0)>>1) {
+			return sizes, false
+		}
+		sizes[i] = int(size)
+	}
+	return sizes, true
+}
+
+func (ctx *clearCodecCtx) decodeNSCSubcodec(data []byte, width, height int, out []byte, x, y, surfW, surfH int) {
+	if len(data) < 20 {
+		return
+	}
+	sizes, ok := nscPlaneSizes(width, height, data[17] != 0)
+	if !ok {
+		return
+	}
+	var scratch uint64
+	for _, size := range sizes {
+		scratch += uint64(size)
+	}
+	if ctx.memoryBudget != nil {
+		if !ctx.memoryBudget.reserve(scratch, false) {
+			return
+		}
+		defer func() {
+			if !ctx.memoryBudget.release(scratch) {
+				panic("NSCodec scratch budget release invariant failed")
+			}
+		}()
+	}
+	decodeNSCodec(data, width, height, out, x, y, surfW, surfH)
 }
 
 func releaseNSCBuf(b []byte) {
@@ -59,19 +109,10 @@ func decodeNSCodec(data []byte, width, height int, out []byte, xStart, yStart, s
 	}
 
 	rw := (width + 7) &^ 7
-	rh := (height + 1) &^ 1
 
-	var orgSizes [4]int
-	if chromaSubsampling != 0 {
-		orgSizes[0] = rw * height
-		orgSizes[1] = (rw / 2) * (rh / 2)
-		orgSizes[2] = (rw / 2) * (rh / 2)
-		orgSizes[3] = width * height
-	} else {
-		orgSizes[0] = width * height
-		orgSizes[1] = width * height
-		orgSizes[2] = width * height
-		orgSizes[3] = width * height
+	orgSizes, ok := nscPlaneSizes(width, height, chromaSubsampling != 0)
+	if !ok {
+		return false
 	}
 
 	var planes [4][]byte

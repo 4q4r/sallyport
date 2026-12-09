@@ -424,12 +424,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/grdp.go",
       "source_sha256": "4caccce9faf93138db0542b5bd578c2c97bcced4cdda7b5ad3e7ae4a8c91c826",
-      "destination_sha256": "da3cf1f0859c10cb93a8a6e0c3f74ef700fd0cceec78f2f3177f4a62213db505",
+      "destination_sha256": "7608e16b27c562ab8d8476feebcc147759d0df11144ce2ae4eec613bcf77234e",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Observe transport cleanup failures and store pointer-valued decompression/line-buffer pool entries.",
         "W0-Q N4 2026-12-08: Reset connection-scoped virtual-channel reassembly reservations during transport close.",
-        "W0-Q N4 2026-12-08: Reset connection-scoped virtual-channel reassembly reservations on transport termination."
+        "W0-Q N4 2026-12-08: Reset connection-scoped virtual-channel reassembly reservations on transport termination.",
+        "W0-Q N4 v3 follow-up 2026-12-09: Bound cumulative classic decoded bitmap output before allocation and release borrowed buffers even when paint panics."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "cc90a008d48504674167391d3ea451e3b53f011b",
@@ -444,9 +445,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/grdp_test.go",
       "source_sha256": "e918145da565a5ccc102f7564140f5069f0ab157763c0300dc24ea82491a200d",
-      "destination_sha256": "bef7d5729f9c7d59f8e7332a8b3f773d5e3c84b4beba87269c2cbdbb2398ac32",
+      "destination_sha256": "520935334fc234d7d83de653df631845b47fcc2d6e5a508e98bd1c8be5d0eea1",
       "modifications": [
-        "W0-Q N4 2026-12-08: Cover virtual-channel reset lifecycle and pending static-to-DVC handoff ordering."
+        "W0-Q N4 2026-12-08: Cover virtual-channel reset lifecycle and pending static-to-DVC handoff ordering.",
+        "W0-Q N4 v3 follow-up 2026-12-09: Cover bounded classic batch rejection, ordered callbacks, budget recovery and supported maximum arithmetic."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5d6fd9a457548f189f8e564df280e34305d2aea0",
@@ -632,10 +634,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/drdynvc/dvc_test.go",
       "source_sha256": "79064f0885f1c65acfcf5a5095cc228909fe4f2ddb13fbd50739cadefd17d74f",
-      "destination_sha256": "d051ce2c8213e78955cbf01e5bbcb9d66c35732644674edf9a62ec77f9b733ae",
+      "destination_sha256": "819e01931338ea52859dbe7ccbe895123179d94acd39bf57ce217b42a91898ee",
       "modifications": [
         "W0-Q 2026-12-06: Add explicit failed-send and truncated-control tests.",
-        "W0-Q N4 2026-12-08: Cover DVC message and shared static/DVC budget limits, invalidation, and reservation release."
+        "W0-Q N4 2026-12-08: Cover DVC message and shared static/DVC budget limits, invalidation, and reservation release.",
+        "W0-Q N4 v3 follow-up 2026-12-09: Remove unused transport fixtures and a stale packet helper exposed by the full uncapped lint gate."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "0f0214fb063770ff9ce54cd87643fa50ad47929e",
@@ -825,11 +828,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/nscodec.go",
       "source_sha256": "cfe5e55221dc15d40e62baf34c1fb1f8e18060b5b93a525233b318d161029c0c",
-      "destination_sha256": "fd975a686fa6461e06279ee9eaaa3e402ddd14a8ac2364f00906c90c00e72739",
+      "destination_sha256": "81b9efbe08af7644ffa7cd99183c018bad1b513f4e568a3a5d4e935ad36090a3",
       "modifications": [
         "W0-Q 2026-12-06: Store plane-buffer pointers in sync.Pool; preserve helper contracts.",
         "W0-Q N4 2026-12-08: Validate aggregate plane and RLE run lengths against remaining bytes before conversion and decode.",
-        "W0-Q N4 2026-12-08: Reject NSCodec dimensions outside the supported image budget before plane allocation."
+        "W0-Q N4 2026-12-08: Reject NSCodec dimensions outside the supported image budget before plane allocation.",
+        "W0-Q N4 v3 follow-up 2026-12-09: Check rounded NSCodec plane sizes, reserve ClearCodec subcodec scratch, and use exact-capacity plane buffers."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "40d941a81374e19e79194649082268f9cbb15756",
@@ -852,17 +856,20 @@
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/planar_test.go",
-      "classification": "imported-verbatim",
+      "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
       "source_url": "https://github.com/stubbedev/win-rdp-mcp",
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/planar_test.go",
       "source_sha256": "88ea107f674182119779e1c72f358326fe316206d9e9f3faf1bca6ff0c94e45e",
-      "destination_sha256": "88ea107f674182119779e1c72f358326fe316206d9e9f3faf1bca6ff0c94e45e",
-      "modifications": [],
+      "destination_sha256": "887d818f3fdd18e9d330ea9fea999f46a8ab39934ab687576130dfbb78d65550",
+      "modifications": [
+        "W0-Q N4 v3 follow-up 2026-12-09: Cover supported image dimension rejection before planar output allocation."
+      ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a8d0a826d07eba823966db75cf8e637088b7546a",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "reviewed_base_destination_sha256": "88ea107f674182119779e1c72f358326fe316206d9e9f3faf1bca6ff0c94e45e"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/quality_test.go",
@@ -872,8 +879,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: AVC444, BT.709, decoder availability, bit reader and bitmap output ownership characterization. W0-Q N4 2026-12-08: Cover huge advertised multipart, wire-to-surface, subcodec, and NSCodec lengths with short input only. W0-Q N4 2026-12-08: Cover supported image limits, multipart aggregate output limits, and bounded malformed graphics input. W0-Q N4 2026-12-08: Cover bounded image and RFX lengths, aggregate graphics memory accounting, rejected cache replacements, and panic cleanup.",
-      "destination_sha256": "b55233800083caede4ebe691add228628d9d66934f75cdf1eb91430102d22089"
+      "reason": "W0-Q 2026-12-06: AVC444, BT.709, decoder availability, bit reader and bitmap output ownership characterization. W0-Q N4 2026-12-08: Cover huge advertised multipart, wire-to-surface, subcodec, and NSCodec lengths with short input only. W0-Q N4 2026-12-08: Cover supported image limits, multipart aggregate output limits, and bounded malformed graphics input. W0-Q N4 2026-12-08: Cover bounded image and RFX lengths, aggregate graphics memory accounting, rejected cache replacements, and panic cleanup. W0-Q N4 v3 follow-up 2026-12-09: Cover planar and NSCodec peak reservations, compressed and multipart budget-drop ACKs, dictionary continuity, malformed framing, and reservation release.",
+      "destination_sha256": "f845c0352fc676581de63615f519a5bb843602c8a8d7ecc8430f1896febde2e5"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
@@ -883,13 +890,14 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
       "source_sha256": "ebe59042672114fb454507b92515fef51423bcaa709f851dfd52fb0c599eb494",
-      "destination_sha256": "4d2141de7dee3a110b5258938e1ef3418d5655a9f0f5d02aa37acf3eb0963e21",
+      "destination_sha256": "8e7df38c84d60ed8ceb6de3bf4b2c2108ae4d758ff0086af643709b14427dd8f",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Remove an uncalled region pool; use pointer-valued PDU/ACK pools and nonnil logging contexts; simplify an equivalent switch.",
         "W0-Q N4 2026-12-08: Bound multipart preallocation and segment lengths by enclosing bytes; compare bitmap lengths unsigned before conversion.",
         "W0-Q N4 2026-12-08: Bound ZGFX multipart output and validate surface/rectangle dimensions before allocation.",
-        "W0-Q N4 2026-12-08: Bound aggregate RDPGFX memory, queued packet and update allocations; validate ZGFX, PDU, bitmap, and rectangle lengths before conversion or allocation."
+        "W0-Q N4 2026-12-08: Bound aggregate RDPGFX memory, queued packet and update allocations; validate ZGFX, PDU, bitmap, and rectangle lengths before conversion or allocation.",
+        "W0-Q N4 v3 follow-up 2026-12-09: Charge planar scratch and packet backing capacity, bound multipart growth, and preserve compressed budget-drop EndFrame ACKs with streaming validation and real queue depth."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f487aaa4bcc5f84405229cef6ba612c5e4667d46",
@@ -922,9 +930,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/rfx_pool.go",
       "source_sha256": "c040cb578cafd7bda399c1eff145fc72627473358adaec35a570b3d42a2a6dcf",
-      "destination_sha256": "25a7d1e2043cbbb2d57002af6a0021169aec4aa7129523fcb4a4374c9629ae76",
+      "destination_sha256": "d9db6c0d0aac12a8c052c515e9633746e638f9ecc24d23bab005866b36e11874",
       "modifications": [
-        "W0-Q 2026-12-06: Store plane-buffer pointers in sync.Pool; preserve helper contracts."
+        "W0-Q 2026-12-06: Store plane-buffer pointers in sync.Pool; preserve helper contracts.",
+        "W0-Q N4 v3 follow-up 2026-12-09: Use exact-capacity shared plane buffers so active scratch reservations cover their backing arrays."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "68c6060c99bada9da85494dca968d46fe3bb5141",
@@ -1005,9 +1014,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/zgfx.go",
       "source_sha256": "9f1adc4d4080ff0f1242ba5fc92028fb31440b789764c6cb0729a0abb84b37fd",
-      "destination_sha256": "a1bef09b7722f687f70810f6cb2062980632ae69758718fc368666342c7ef923",
+      "destination_sha256": "9993e262f66edf1ca197152fa92b27340974e605032b6d202725dac766996e72",
       "modifications": [
-        "W0-Q N4 2026-12-08: Cap per-segment decoded output at 65,535 bytes and validate match expansion before allocation."
+        "W0-Q N4 2026-12-08: Cap per-segment decoded output at 65,535 bytes and validate match expansion before allocation.",
+        "W0-Q N4 v3 follow-up 2026-12-09: Share bounded ZGFX grammar with size validation and dictionary-preserving streaming without decoded output; use fixed segment capacity and remove the obsolete sizing helper."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "e8b980963589f30951fb307e423acac06e96407a",
@@ -1183,12 +1193,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/data.go",
       "source_sha256": "910363bf279d6803887af53e6ef31e84acd35aa28289fd9da06872210782f30a",
-      "destination_sha256": "d0c0cf8c9e1851bca574a8a7fc30f3f3344cd26cd5316f8ddf491d3c7c3e322e",
+      "destination_sha256": "68c1766aae5821f95afc746ffb17b5331192cc4385fe5a98bcde4fe44730a72d",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Propagate activation/bitmap/logon read errors and serialization failures; check extended-header bounds; document reconnect layout retention; store plane-buffer pointers; fix round 1 parses the Extended Logon optional flags independently in specification order and consumes padding once; fix round 2 reports every truncated surface fixed-header field with context.",
         "W0-Q N4 2026-12-08: Bound PDU descriptors, redirection fields, bitmap payloads and surface data; prevent NSCodec plane-length sum overflow.",
-        "W0-Q N4 2026-12-08: Reject unsupported NSCodec surface dimensions before decode and output allocation."
+        "W0-Q N4 2026-12-08: Reject unsupported NSCodec surface dimensions before decode and output allocation.",
+        "W0-Q N4 v3 follow-up 2026-12-09: Enforce the shared classic output-batch limit before raw, NSCodec, and RFX legacy surface allocations while retaining later frame-marker metadata."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3267534208ef8ecbf567b95fdf31281f48ad2109",
@@ -1203,8 +1214,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: Resuming-reader fault tests for activation, compressed/uncompressed bitmaps, all changed logon branches, order caches, and extended surface headers; retained NSCodec characterization; fix round 1 tests all four independent Extended Logon flag combinations, packet length, and reader consumption; fix round 2 asserts field-context errors for all truncated fixed-header prefixes. W0-Q N4 2026-12-08: Cover large redirection, surface, V3 bitmap, and NSCodec lengths plus valid redirection/bitmap input. W0-Q N4 2026-12-08: Cover unsupported surface dimensions and bounded NSCodec decoding.",
-      "destination_sha256": "92f3baeb85ae81d6b6d831221fb1d858f47602cc2c32b13041fb86b0d46b44c4"
+      "reason": "W0-Q 2026-12-06: Resuming-reader fault tests for activation, compressed/uncompressed bitmaps, all changed logon branches, order caches, and extended surface headers; retained NSCodec characterization; fix round 1 tests all four independent Extended Logon flag combinations, packet length, and reader consumption; fix round 2 asserts field-context errors for all truncated fixed-header prefixes. W0-Q N4 2026-12-08: Cover large redirection, surface, V3 bitmap, and NSCodec lengths plus valid redirection/bitmap input. W0-Q N4 2026-12-08: Cover unsupported surface dimensions and bounded NSCodec decoding. W0-Q N4 v3 follow-up 2026-12-09: Cover tiny legacy raw, NSCodec, and RFX batches, pre-decode rejection, and retained frame-marker metadata.",
+      "destination_sha256": "5e78e1c5e527a2d316c4c4dda50b84bb90d6bb04876567a79a23516810f3efbe"
     },
     {
       "path": "internal/grdp/protocol/pdu/orders.go",
@@ -1214,12 +1225,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/orders.go",
       "source_sha256": "14649cefc1b85e7260d36b980c0f6595516e89927873a455e353f82e6bc641b1",
-      "destination_sha256": "62e5bb78ed38767eb654c2b552348a92ee266748ce08b8699fff1528f220a73a",
+      "destination_sha256": "2beea575a781608d6114c992f0e65406b131f3ac0515492883c3f9cac92ee97d",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Propagate order/color/cache parse errors; fix four-byte color-table stride; remove unreferenced OrderInfo bookkeeping.",
         "W0-Q N4 2026-12-08: Bound cache bitmap payload reads against the secondary-order reader and propagate the V2 read failure.",
-        "W0-Q N4 2026-12-08: Propagate bounded Cache Brush read and decompressor errors through FastPath order parsing."
+        "W0-Q N4 2026-12-08: Propagate bounded Cache Brush read and decompressor errors through FastPath order parsing.",
+        "W0-Q N4 v3 follow-up 2026-12-09: Propagate primary masks, bounds, coordinates, PolygonSC flags and delta truncation errors through FastPath order parsing."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "cbcd7bb11b7d5d522485fdcf3b41a898729d401a",
@@ -1234,8 +1246,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q N4 2026-12-08: Regression tests for truncated Cache Brush reads and propagated FastPath order errors.",
-      "destination_sha256": "1d39f2079baef30ba130d447db954c434f19feec7e0ab29ef7ec6b915a767931"
+      "reason": "W0-Q N4 2026-12-08: Regression tests for truncated Cache Brush reads and propagated FastPath order errors. W0-Q N4 v3 follow-up 2026-12-09: Cover missing PolygonSC flags, one- and two-byte deltas, coordinates, and valid complete deltas through public FastPath unpack.",
+      "destination_sha256": "e80fb6b1f2bc1f08cc9e3402813476de79f8091fcc24d8035d2b907f5422c079"
     },
     {
       "path": "internal/grdp/protocol/pdu/pdu.go",
@@ -2564,7 +2576,8 @@
       "2026-12-06 R1/R2/R3: independent Extended Logon optional fields, static-channel cursor advances only after successful writes, and display-update activation readiness requires successful send.",
       "2026-12-06 fix round 2: surface truncated MCS and bitmap fixed-header read errors, and remove scratch files after destination rename failures.",
       "2026-12-08 W0-Q N4: bound static/DVC reassembly with a shared per-connection budget, cap ZGFX multipart output and image dimensions, propagate Cache Brush parse errors, and characterize the GCC length rejection without claiming an unproven parser fix.",
-      "2026-12-09 W0-Q N4 round 2: close bounded RDPGFX aggregate-memory and cache-replacement paths; bound progressive/non-progressive RFX lengths and tile counts before allocation; preserve classic RLE, DVC lifecycle, GCC nested-reader, PolygonSC, and other parser boundary fixes; keep the 64 MiB static/DVC message and shared reassembly limits separate from the RDPVC JSON-frame ceiling."
+      "2026-12-09 W0-Q N4 round 2: close bounded RDPGFX aggregate-memory and cache-replacement paths; bound progressive/non-progressive RFX lengths and tile counts before allocation; preserve classic RLE, DVC lifecycle, GCC nested-reader, PolygonSC, and other parser boundary fixes; keep the 64 MiB static/DVC message and shared reassembly limits separate from the RDPVC JSON-frame ceiling.",
+      "2026-12-09 W0-Q N4 v3 follow-up: cap classic callback and legacy surface output batches at 256 MiB; account planar/NSCodec scratch and packet backing capacity in the separate 256 MiB RDPGFX budget; preserve compressed/multipart EndFrame ACKs under budget pressure without decoded output; propagate PolygonSC coordinate/flag/delta errors and close full uncapped lint debt. Static/DVC 64 MiB message and shared reassembly limits and the separate RDPVC JSON-frame ceiling are unchanged."
     ]
   }
 }

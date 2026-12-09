@@ -381,43 +381,107 @@ func (z *zgfxContext) outputMatch(distance, count int, out *[]byte) bool {
 // The returned slice may use buf's backing array or a new one if buf was too
 // small; callers that pool the output must use the RETURNED slice, not buf.
 func (z *zgfxContext) Decompress(data []byte, buf []byte) []byte {
+	out, _, _ := z.decompress(data, buf, nil, false)
+	return out
+}
+
+// walk decompresses directly into the existing history ring and a byte visitor.
+// It allocates no decoded output; the grammar and per-segment bound are shared
+// with Decompress so budget-rejected packets still advance compression history.
+func (z *zgfxContext) walk(data []byte, visit func(byte)) (int, bool) {
+	_, count, ok := z.decompress(data, nil, visit, false)
+	return count, ok
+}
+
+// segmentSize validates compression syntax and counts output without allocating
+// it or touching the shared dictionary. Drop ACKs are emitted only after this
+// pass validates the entire packet and its advertised multipart output size.
+func (z *zgfxContext) segmentSize(seg []byte) (int, bool) {
+	if len(seg) == 0 {
+		return 0, false
+	}
+	if seg[0]&0x20 == 0 {
+		return len(seg) - 1, len(seg)-1 <= zgfxMaxSegmentOutput
+	}
+	_, count, ok := z.decompress(seg[1:], nil, nil, true)
+	return count, ok
+}
+
+func (z *zgfxContext) walkSegment(seg []byte, visit func(byte)) (int, bool) {
+	if len(seg) == 0 {
+		return 0, false
+	}
+	if seg[0]&0x20 != 0 {
+		return z.walk(seg[1:], visit)
+	}
+	if len(seg)-1 > zgfxMaxSegmentOutput {
+		return 0, false
+	}
+	z.historyWrite(seg[1:])
+	for _, value := range seg[1:] {
+		visit(value)
+	}
+	return len(seg) - 1, true
+}
+
+func (z *zgfxContext) streamByte(value byte, visit func(byte)) {
+	z.history[z.historyIdx] = value
+	z.historyIdx++
+	if z.historyIdx == zgfxHistorySize {
+		z.historyIdx = 0
+	}
+	visit(value)
+}
+
+func (z *zgfxContext) decompress(data []byte, buf []byte, visit func(byte), sizeOnly bool) ([]byte, int, bool) {
 	if len(data) < 2 {
 		// Need at least 1 byte of compressed data + 1 byte of padding count
-		return nil
+		return nil, 0, false
 	}
 
 	br := newBitReaderWithCount(data)
-	// Use the caller-supplied buffer if it has enough capacity; otherwise fall
-	// back to a fresh allocation sized at 3× the compressed input.
-	estSize := zgfxInitialBufferSize(len(data))
+	// The output backing capacity is charged until the queued packet is freed.
 	var out []byte
-	if cap(buf) >= estSize {
-		out = buf[:0]
-	} else {
-		out = make([]byte, 0, estSize)
+	if visit == nil && !sizeOnly {
+		// One pre-reserved segment buffer avoids old/new backing arrays
+		// coexisting during append growth at the protocol output ceiling.
+		if cap(buf) == zgfxMaxSegmentOutput {
+			out = buf[:0]
+		} else {
+			out = make([]byte, 0, zgfxMaxSegmentOutput)
+		}
 	}
+	produced := 0
 
 	for br.hasBitsRemaining() {
 		token, ok := z.decodeToken(br)
 		if !ok {
-			break
+			return out, produced, false
 		}
 		// decodeToken already consumed prefixLen bits.
 
 		if token.tokenType == tokenLiteral {
 			if br.bitsRemaining < uint32(token.valueBits) {
-				break
+				return out, produced, false
 			}
 			value := token.valueBase + br.getBits(token.valueBits)
 			br.bitsRemaining -= uint32(token.valueBits)
-			if !z.outputLiteral(byte(value), &out) {
+			if produced >= zgfxMaxSegmentOutput {
 				slog.Warn("ZGFX segment exceeds maximum decoded output", "limit", zgfxMaxSegmentOutput)
-				return out[:0]
+				return out[:0], 0, false
 			}
+			if sizeOnly {
+				// Counting validates the same token without producing bytes.
+			} else if visit != nil {
+				z.streamByte(byte(value), visit)
+			} else {
+				z.outputLiteral(byte(value), &out)
+			}
+			produced++
 		} else {
 			// Match token
 			if br.bitsRemaining < uint32(token.valueBits) {
-				break
+				return out, produced, false
 			}
 			distance := int(token.valueBase + br.getBits(token.valueBits))
 			br.bitsRemaining -= uint32(token.valueBits)
@@ -426,44 +490,75 @@ func (z *zgfxContext) Decompress(data []byte, buf []byte) []byte {
 				// Match: copy from history
 				count, ok := z.decodeMatchCount(br)
 				if !ok {
-					break
+					return out, produced, false
 				}
-				remaining := zgfxMaxSegmentOutput - len(out)
-				if count > uint64(remaining) || !z.outputMatch(distance, int(count), &out) {
+				remaining := zgfxMaxSegmentOutput - produced
+				if count > uint64(remaining) {
 					slog.Warn("ZGFX segment exceeds maximum decoded output", "limit", zgfxMaxSegmentOutput)
-					return out[:0]
+					return out[:0], 0, false
 				}
+				if distance > zgfxHistorySize {
+					return out, produced, false
+				}
+				if sizeOnly {
+					// Match length is independent of dictionary byte values.
+				} else if visit != nil {
+					for range int(count) {
+						src := z.historyIdx - distance
+						if src < 0 {
+							src += zgfxHistorySize
+						}
+						z.streamByte(z.history[src], visit)
+					}
+				} else {
+					z.outputMatch(distance, int(count), &out)
+				}
+				produced += int(count)
 			} else {
 				// Unencoded: read raw bytes
 				if br.bitsRemaining < 15 {
-					break
+					return out, produced, false
 				}
 				rawCount := int(br.getBits(15))
 				br.bitsRemaining -= 15
-				if rawCount > zgfxMaxSegmentOutput-len(out) {
+				if rawCount > zgfxMaxSegmentOutput-produced {
 					slog.Warn("ZGFX segment exceeds maximum decoded output", "limit", zgfxMaxSegmentOutput)
-					return out[:0]
+					return out[:0], 0, false
 				}
 				// Discard remaining bits in current byte to align to byte boundary
 				// (equivalent to FreeRDP's cBitsCurrent = 0; BitsCurrent = 0;)
 				if br.bitPos < 8 {
+					if br.bitsRemaining < uint32(br.bitPos) {
+						return out, produced, false
+					}
 					br.bitsRemaining -= uint32(br.bitPos)
 					br.bytePos++
 					br.bitPos = 8
 				}
 				if br.bytePos+rawCount > len(br.data) || uint32(rawCount)*8 > br.bitsRemaining {
-					break
+					return out, produced, false
 				}
 				rawBytes := br.data[br.bytePos : br.bytePos+rawCount]
 				br.bytePos += rawCount
 				br.bitsRemaining -= uint32(rawCount) * 8
-				z.historyWrite(rawBytes)
-				out = append(out, rawBytes...)
+				if !sizeOnly {
+					z.historyWrite(rawBytes)
+				}
+				if sizeOnly {
+					// The validated raw span contributes only to produced.
+				} else if visit != nil {
+					for _, value := range rawBytes {
+						visit(value)
+					}
+				} else {
+					out = append(out, rawBytes...)
+				}
+				produced += rawCount
 			}
 		}
 	}
 
-	return out
+	return out, produced, true
 }
 
 // decodeToken consumes the next Huffman prefix (1..9 bits) from the input
@@ -534,14 +629,4 @@ func (z *zgfxContext) decodeMatchCount(br *bitReader) (uint64, bool) {
 	count += uint64(br.getBits(extra))
 	br.bitsRemaining -= uint32(extra)
 	return count, true
-}
-
-func zgfxInitialBufferSize(inputSize int) int {
-	if inputSize <= 0 {
-		return 0
-	}
-	if inputSize >= (zgfxMaxSegmentOutput+2)/3 {
-		return zgfxMaxSegmentOutput
-	}
-	return inputSize * 3
 }

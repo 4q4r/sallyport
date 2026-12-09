@@ -750,3 +750,311 @@ func TestUncompressedPixelFormatsPreserveBytesAndClearTail(t *testing.T) {
 		})
 	}
 }
+
+func TestWTSPlanarChargesTemporaryPlanes(t *testing.T) {
+	for _, wts2 := range []bool{false, true} {
+		for _, limit := range []uint64{4, 7, 8} {
+			t.Run(fmt.Sprintf("wts2=%t/limit=%d", wts2, limit), func(t *testing.T) {
+				calls := 0
+				g := &GfxHandler{memoryBudget: newGfxMemoryBudget(limit), surfaces: map[uint16]*surface{
+					1: {width: 1, height: 1, mapped: true, data: make([]byte, 4)},
+				}, onBitmap: func([]BitmapUpdate) { calls++ }}
+				// One alpha, red, green, blue byte and four output bytes peak at 8.
+				bitmap := []byte{0, 255, 10, 20, 30}
+				if wts2 {
+					data := make([]byte, 13)
+					binary.LittleEndian.PutUint16(data, 1)
+					binary.LittleEndian.PutUint16(data[2:], codecPlanar)
+					binary.LittleEndian.PutUint32(data[9:], uint32(len(bitmap)))
+					g.onWireToSurface2Decode(append(data, bitmap...), false)
+				} else {
+					data := make([]byte, 17)
+					binary.LittleEndian.PutUint16(data, 1)
+					binary.LittleEndian.PutUint16(data[2:], codecPlanar)
+					binary.LittleEndian.PutUint16(data[9:], 1)
+					binary.LittleEndian.PutUint16(data[11:], 1)
+					binary.LittleEndian.PutUint32(data[13:], uint32(len(bitmap)))
+					g.onWireToSurface1Decode(append(data, bitmap...), false)
+				}
+				want := 0
+				if limit == 8 {
+					want = 1
+				}
+				if calls != want {
+					t.Fatalf("paint calls=%d, want %d with %d-byte peak budget", calls, want, limit)
+				}
+				if used := g.memoryBudget.used(); used != 0 {
+					t.Fatalf("decode leaked %d bytes", used)
+				}
+			})
+		}
+	}
+}
+
+func TestClearCodecNSCChargesTemporaryPlanes(t *testing.T) {
+	for _, limit := range []uint64{0, 3, 4} {
+		t.Run(fmt.Sprint(limit), func(t *testing.T) {
+			budget := newGfxMemoryBudget(limit)
+			ctx := newClearCodecCtx(budget)
+			out := []byte{0, 0, 0, 0}
+			data := make([]byte, 13+20)
+			binary.LittleEndian.PutUint16(data[4:], 1)
+			binary.LittleEndian.PutUint16(data[6:], 1)
+			binary.LittleEndian.PutUint32(data[8:], 20)
+			data[12] = 1 // NSCodec, four 1-byte planes; no encoded plane bodies.
+			ctx.decodeSubcodec(data, 1, 1, out)
+			if limit < 4 && !bytes.Equal(out, []byte{0, 0, 0, 0}) {
+				t.Fatalf("NSCodec wrote output without reserving four plane bytes: %x", out)
+			}
+			if limit == 4 && out[3] != 255 {
+				t.Fatalf("valid NSCodec failed at exact scratch budget: %x", out)
+			}
+			if used := budget.used(); used != 0 {
+				t.Fatalf("NSCodec leaked %d bytes", used)
+			}
+		})
+	}
+}
+
+func compressedAckTestSegment(raw []byte) []byte {
+	bits := ""
+	for _, b := range raw {
+		bits += fmt.Sprintf("0%08b", b)
+	}
+	return append([]byte{0x24}, packZGFXTestBits(bits)...)
+}
+
+func TestBudgetDropAcknowledgesCompressedEndFrame(t *testing.T) {
+	for _, multipart := range []bool{false, true} {
+		for _, endFrame := range []bool{false, true} {
+			t.Run(fmt.Sprintf("multipart=%t/end=%t", multipart, endFrame), func(t *testing.T) {
+				raw := make([]byte, 12)
+				cmd := uint16(cmdidStartFrame)
+				if endFrame {
+					cmd = cmdidEndFrame
+				}
+				binary.LittleEndian.PutUint16(raw, cmd)
+				binary.LittleEndian.PutUint32(raw[4:], 12)
+				binary.LittleEndian.PutUint32(raw[8:], 73)
+				packet := append([]byte{zgfxSingle}, compressedAckTestSegment(raw)...)
+				probe := &GfxHandler{zgfx: newZgfxContext()}
+				decoded, pooled := probe.decompressSegment(packet[1:])
+				if !bytes.Equal(decoded, raw) {
+					t.Fatal("ACK fixture is not a valid compressed PDU")
+				}
+				if pooled {
+					releaseBitmapBuf(decoded)
+				}
+				if multipart {
+					packet = []byte{zgfxMultipart, 2, 0, 12, 0, 0, 0}
+					// Split the PDU header and frame ID across compressed segments.
+					for _, part := range [][]byte{raw[:6], raw[6:]} {
+						seg := compressedAckTestSegment(part)
+						packet = binary.LittleEndian.AppendUint32(packet, uint32(len(seg)))
+						packet = append(packet, seg...)
+					}
+				}
+				g := &GfxHandler{memoryBudget: newGfxMemoryBudget(0), zgfx: newZgfxContext(),
+					decodeCh: make(chan decodePkt, 1), ackCh: make(chan []byte, 2)}
+				g.Process(packet)
+				want := 0
+				if endFrame {
+					want = 1
+				}
+				if got := len(g.ackCh); got != want {
+					t.Fatalf("budget-dropped packet produced %d ACKs, want %d", got, want)
+				}
+				if endFrame {
+					ack := <-g.ackCh
+					if binary.LittleEndian.Uint32(ack[12:]) != 73 {
+						t.Fatalf("wrong frame ACK: %x", ack)
+					}
+					ackPDUPool.Put((*[20]byte)(ack))
+				}
+				if g.memoryBudget.used() != 0 || len(g.decodeCh) != 0 {
+					t.Fatal("drop allocated queued output or changed full budget")
+				}
+				if g.zgfx.historyIdx != 12 {
+					t.Fatalf("dropped packet lost compression history: index=%d", g.zgfx.historyIdx)
+				}
+			})
+		}
+	}
+}
+
+func TestBudgetDropPreservesHistoryMatches(t *testing.T) {
+	raw := []byte{0x0c, 0, 0, 0, 12, 0, 0, 0, 73, 0, 0, 0}
+	g := &GfxHandler{memoryBudget: newGfxMemoryBudget(0), zgfx: newZgfxContext(), ackCh: make(chan []byte, 2)}
+	g.Process(append([]byte{zgfxSingle}, compressedAckTestSegment(raw)...))
+	// Match distance 12, count 12: repeat the complete prior EndFrame.
+	g.Process(append([]byte{zgfxSingle, 0x24}, packZGFXTestBits("10001"+"01100"+"110100")...))
+	if len(g.ackCh) != 2 {
+		t.Fatalf("history match produced %d total ACKs, want 2", len(g.ackCh))
+	}
+	for range 2 {
+		ack := <-g.ackCh
+		if binary.LittleEndian.Uint32(ack[12:]) != 73 {
+			t.Fatalf("incorrect history-dependent ACK: %x", ack)
+		}
+		ackPDUPool.Put((*[20]byte)(ack))
+	}
+}
+
+func TestBudgetDropWithoutQueuedFramesDoesNotSuspendAcknowledgements(t *testing.T) {
+	raw := []byte{0x0c, 0, 0, 0, 12, 0, 0, 0, 73, 0, 0, 0}
+	g := &GfxHandler{memoryBudget: newGfxMemoryBudget(0), zgfx: newZgfxContext(), ackCh: make(chan []byte, 1)}
+	g.Process(append([]byte{zgfxSingle}, compressedAckTestSegment(raw)...))
+	if len(g.ackCh) != 1 {
+		t.Fatal("missing EndFrame ACK")
+	}
+	ack := <-g.ackCh
+	defer ackPDUPool.Put((*[20]byte)(ack))
+	if depth := binary.LittleEndian.Uint32(ack[8:]); depth != 0 {
+		t.Fatalf("budget drop with no queued ACK to resume it reported depth=%d, want zero", depth)
+	}
+}
+
+func TestBudgetDropMultipartRawAndSplitFrameID(t *testing.T) {
+	raw := []byte{0x0c, 0, 0, 0, 12, 0, 0, 0, 73, 0, 0, 0}
+	packet := []byte{zgfxMultipart, 2, 0, 12, 0, 0, 0}
+	first := append([]byte{4}, raw[:10]...)
+	second := compressedAckTestSegment(raw[10:])
+	for _, seg := range [][]byte{first, second} {
+		packet = binary.LittleEndian.AppendUint32(packet, uint32(len(seg)))
+		packet = append(packet, seg...)
+	}
+	g := &GfxHandler{memoryBudget: newGfxMemoryBudget(0), zgfx: newZgfxContext(), ackCh: make(chan []byte, 1)}
+	g.Process(packet)
+	if len(g.ackCh) != 1 {
+		t.Fatal("mixed multipart with split frame ID was not ACKed")
+	}
+	ack := <-g.ackCh
+	defer ackPDUPool.Put((*[20]byte)(ack))
+	if binary.LittleEndian.Uint32(ack[12:]) != 73 {
+		t.Fatalf("split frame ID changed: %x", ack)
+	}
+}
+
+func TestCompressedQueueFullDropReleasesBackingCapacity(t *testing.T) {
+	raw := []byte{0x0c, 0, 0, 0, 12, 0, 0, 0, 73, 0, 0, 0}
+	g := &GfxHandler{memoryBudget: newGfxMemoryBudget(zgfxMaxSegmentOutput), zgfx: newZgfxContext(),
+		decodeCh: make(chan decodePkt), ackCh: make(chan []byte, 1)}
+	g.Process(append([]byte{zgfxSingle}, compressedAckTestSegment(raw)...))
+	if len(g.ackCh) != 1 || g.memoryBudget.used() != 0 {
+		t.Fatal("queue-full drop lost ACK or leaked packet reservation")
+	}
+	ack := <-g.ackCh
+	ackPDUPool.Put((*[20]byte)(ack))
+}
+
+func TestBudgetDropDoesNotScanInsideOtherPDUBodies(t *testing.T) {
+	end := []byte{0x0c, 0, 0, 0, 12, 0, 0, 0, 73, 0, 0, 0}
+	for _, raw := range [][]byte{
+		append([]byte{1, 0, 0, 0, 20, 0, 0, 0}, end...),
+		end[:11],
+		{0x0c, 0, 0, 0, 0, 0, 0, 0},
+	} {
+		g := &GfxHandler{memoryBudget: newGfxMemoryBudget(0), zgfx: newZgfxContext(), ackCh: make(chan []byte, 1)}
+		g.Process(append([]byte{zgfxSingle}, compressedAckTestSegment(raw)...))
+		if len(g.ackCh) != 0 {
+			t.Fatal("embedded or incomplete EndFrame was ACKed")
+		}
+	}
+}
+
+func TestBudgetDropRejectsInvalidCompressedFramingBeforeACK(t *testing.T) {
+	raw := []byte{0x0c, 0, 0, 0, 12, 0, 0, 0, 73, 0, 0, 0}
+	seg := compressedAckTestSegment(raw)
+	for _, tc := range []struct {
+		name   string
+		packet []byte
+	}{
+		{"compressed truncated token", append(append([]byte{zgfxSingle}, seg[:len(seg)-1]...), 0)},
+		{"multipart output mismatch", append(binary.LittleEndian.AppendUint32([]byte{zgfxMultipart, 1, 0, 13, 0, 0, 0}, uint32(len(seg))), seg...)},
+		{"multipart missing segment", append(binary.LittleEndian.AppendUint32([]byte{zgfxMultipart, 2, 0, 12, 0, 0, 0}, uint32(len(seg))), seg...)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := &GfxHandler{memoryBudget: newGfxMemoryBudget(0), zgfx: newZgfxContext(), ackCh: make(chan []byte, 1)}
+			g.Process(tc.packet)
+			if len(g.ackCh) != 0 {
+				t.Fatal("invalid compressed packet produced EndFrame ACK")
+			}
+		})
+	}
+}
+
+func TestPlanarScratchPeakArithmetic(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		header byte
+		w, h   int
+		want   uint64
+	}{
+		{"rgba", 0, 2, 2, 16},
+		{"rgb", planarHeaderNA, 2, 2, 12},
+		{"subsampled", planarHeaderCS | 1, 3, 3, 26},
+		{"subsampled rgb padding", planarHeaderCS, 3, 3, 44},
+		{"image ceiling", 0, 4096, 4096, 67_108_864},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := planarScratchBytes([]byte{tc.header}, tc.w, tc.h)
+			if !ok || got != tc.want {
+				t.Fatalf("scratch=%d valid=%t, want %d", got, ok, tc.want)
+			}
+		})
+	}
+}
+
+func TestNSCPlaneSizesUseCheckedRoundedArithmetic(t *testing.T) {
+	sizes, ok := nscPlaneSizes(1, 16_777_216, true)
+	if !ok || sizes != [4]int{134_217_728, 33_554_432, 33_554_432, 16_777_216} {
+		t.Fatalf("rounded NSCodec sizes=%v valid=%t", sizes, ok)
+	}
+	if _, ok := nscPlaneSizes(65_535, 65_535, true); ok {
+		t.Fatal("unsupported NSCodec dimensions were accepted")
+	}
+}
+
+func TestWTSNSCRejectionKeepsRetainedAndOutputReservations(t *testing.T) {
+	for _, malformed := range []bool{false, true} {
+		t.Run(fmt.Sprint(malformed), func(t *testing.T) {
+			budget := newGfxMemoryBudget(12)
+			if !budget.reserveRetained(4) {
+				t.Fatal("could not reserve surface")
+			}
+			nsc := make([]byte, 20)
+			if malformed {
+				binary.LittleEndian.PutUint32(nsc, 1)
+			}
+			sub := make([]byte, 13)
+			binary.LittleEndian.PutUint16(sub[4:], 1)
+			binary.LittleEndian.PutUint16(sub[6:], 1)
+			binary.LittleEndian.PutUint32(sub[8:], 20)
+			sub[12] = 1
+			clearPayload := make([]byte, 14)
+			binary.LittleEndian.PutUint32(clearPayload[10:], 33)
+			clearPayload = append(clearPayload, sub...)
+			clearPayload = append(clearPayload, nsc...)
+			calls := 0
+			g := &GfxHandler{memoryBudget: budget, clearCtx: newClearCodecCtx(budget),
+				surfaces: map[uint16]*surface{1: {width: 1, height: 1, mapped: true, data: make([]byte, 4)}},
+				onBitmap: func(updates []BitmapUpdate) {
+					calls++
+					if budget.used() != 8 {
+						t.Fatalf("NSCodec over-released surface/output: %d", budget.used())
+					}
+					if malformed && !bytes.Equal(updates[0].Data, []byte{0, 0, 0, 0}) {
+						t.Fatal("malformed NSCodec wrote pixels")
+					}
+				}}
+			packet := make([]byte, 13)
+			binary.LittleEndian.PutUint16(packet, 1)
+			binary.LittleEndian.PutUint16(packet[2:], codecClearCodec)
+			binary.LittleEndian.PutUint32(packet[9:], uint32(len(clearPayload)))
+			g.onWireToSurface2Decode(append(packet, clearPayload...), false)
+			if calls != 1 || budget.used() != 4 {
+				t.Fatalf("calls=%d final budget=%d", calls, budget.used())
+			}
+		})
+	}
+}

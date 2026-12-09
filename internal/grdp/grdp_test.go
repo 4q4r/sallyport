@@ -4,11 +4,13 @@ import (
 	"encoding/binary"
 	"errors"
 	"net"
+	"sync"
 	"testing"
 
 	"remote-any-mcp/internal/grdp/core"
 	"remote-any-mcp/internal/grdp/emission"
 	"remote-any-mcp/internal/grdp/plugin"
+	"remote-any-mcp/internal/grdp/protocol/pdu"
 )
 
 type sessionTestTransport struct{ emitter *emission.Emitter }
@@ -115,4 +117,76 @@ func TestFailedReconnectReleasesPriorConnectionReassembly(t *testing.T) {
 	if channel.calls != 0 {
 		t.Fatal("old connection accepted channel data after reconnect failure")
 	}
+}
+
+func TestClassicBitmapBatchRejectsCumulativeDecodedOutput(t *testing.T) {
+	g := &RdpClient{decompressPool: sync.Pool{New: func() any { return new([]byte) }}}
+	var rects []pdu.BitmapData
+	for i := range 3 {
+		rects = append(rects, pdu.BitmapData{DestLeft: uint16(i), Width: 1, Height: 1,
+			BitsPerPixel: 32, Flags: pdu.BITMAP_COMPRESSION, BitmapDataStream: []byte{0}})
+	}
+	for range 2 {
+		calls := 0
+		g.paintBitmapBatch(rects, func(bitmaps []Bitmap) {
+			calls++
+			if len(bitmaps) != 2 {
+				t.Fatalf("paint retained %d rectangles, want two within 8 bytes", len(bitmaps))
+			}
+			for i, b := range bitmaps {
+				if b.DestLeft != i || len(b.Data) != 4 {
+					t.Fatalf("bitmap %d changed order or data size: %+v", i, b)
+				}
+			}
+		}, 8)
+		if calls != 1 {
+			t.Fatalf("paint calls=%d, want one", calls)
+		}
+	}
+}
+
+func TestClassicBitmapBatchPolicyArithmetic(t *testing.T) {
+	budget := bitmapBatchBudget{limit: maxClassicBitmapBatchBytes}
+	for range 4 {
+		if !budget.reserve(64 << 20) {
+			t.Fatal("valid aggregate output was rejected")
+		}
+	}
+	if budget.reserve(1) || budget.reserve(^uint64(0)) {
+		t.Fatal("oversized aggregate output was accepted")
+	}
+	if budget.used != 256<<20 {
+		t.Fatalf("rejection changed accounted bytes: %d", budget.used)
+	}
+}
+
+func TestClassicBitmapCallbackKeepsSmallBatchAndRecoversBudgetAfterPanic(t *testing.T) {
+	g := &RdpClient{pdu: pdu.NewClient(&sessionTestTransport{emitter: emission.NewEmitter()}),
+		decompressPool: sync.Pool{New: func() any { return new([]byte) }}}
+	rect := pdu.BitmapData{Width: 1, Height: 1, BitsPerPixel: 32,
+		Flags: pdu.BITMAP_COMPRESSION, BitmapDataStream: []byte{0}}
+	calls := 0
+	g.OnBitmap(func(bitmaps []Bitmap) {
+		calls++
+		if len(bitmaps) != 2 || len(bitmaps[0].Data) != 4 || len(bitmaps[1].Data) != 4 {
+			t.Fatalf("valid small batch changed: %+v", bitmaps)
+		}
+	})
+	g.pdu.Emit("bitmap", []pdu.BitmapData{rect, rect})
+	if calls != 1 {
+		t.Fatalf("public bitmap callback calls=%d, want 1", calls)
+	}
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Error("paint panic was swallowed")
+			}
+		}()
+		g.paintBitmapBatch([]pdu.BitmapData{rect}, func([]Bitmap) { panic("fixture") }, 4)
+	}()
+	g.paintBitmapBatch([]pdu.BitmapData{rect}, func(bitmaps []Bitmap) {
+		if len(bitmaps) != 1 {
+			t.Fatal("previous paint failure retained the batch budget")
+		}
+	}, 4)
 }

@@ -417,3 +417,43 @@ func TestNSCodecRejectsOverflowingPlaneLengths(t *testing.T) {
 		t.Fatal("overflowing plane lengths accepted")
 	}
 }
+
+func TestLegacySurfaceCommandsShareClassicOutputBatchLimit(t *testing.T) {
+	for _, codec := range []byte{0, 1, 3} {
+		t.Run(fmt.Sprint(codec), func(t *testing.T) {
+			var input []byte
+			for range 3 {
+				body := make([]byte, 22)
+				binary.LittleEndian.PutUint16(body, CMDTYPE_SET_SURFACE_BITS)
+				body[10] = 32
+				body[13] = codec
+				binary.LittleEndian.PutUint16(body[14:], 1)
+				binary.LittleEndian.PutUint16(body[16:], 1)
+				payload := []byte{1, 2, 3, 255}
+				if codec == 1 {
+					payload = make([]byte, 20)
+				}
+				binary.LittleEndian.PutUint32(body[18:], uint32(len(payload)))
+				input = append(input, body...)
+				input = append(input, payload...)
+			}
+			input = binary.LittleEndian.AppendUint16(input, CMDTYPE_FRAME_MARKER)
+			input = binary.LittleEndian.AppendUint16(input, SURFCMD_FRAMEACTION_END)
+			input = binary.LittleEndian.AppendUint32(input, 73)
+			oldDecoder := DecodeRemoteFX
+			defer func() { DecodeRemoteFX = oldDecoder }()
+			decodes := 0
+			DecodeRemoteFX = func([]byte, int, int) []byte { decodes++; return []byte{1, 2, 3, 255} }
+			result := parseSurfaceCommandsWithLimit(input, 8)
+			if len(result.Rects) != 2 {
+				t.Fatalf("legacy surface batch retained %d outputs, want two", len(result.Rects))
+			}
+			if len(result.FrameIDs) != 1 || result.FrameIDs[0] != 73 {
+				t.Fatal("batch rejection lost legacy frame ACK metadata")
+			}
+			if codec == 3 && decodes != 2 {
+				t.Fatalf("RFX allocations=%d, want two before rejection", decodes)
+			}
+		})
+	}
+}

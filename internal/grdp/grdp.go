@@ -769,76 +769,114 @@ func (g *RdpClient) OnBitmap(paint func([]Bitmap)) *RdpClient {
 		return g
 	}
 	g.pdu.On("bitmap", func(rectangles []pdu.BitmapData) {
-		bs := make([]Bitmap, 0, len(rectangles))
-		var pooled [][]uint8 // track buffers borrowed from pool
-
-		for _, v := range rectangles {
-			data := v.BitmapDataStream
-			Bpp := bpp(v.BitsPerPixel)
-			if Bpp == 0 {
-				// 1/4/8 bpp indexed formats reference a palette this client
-				// does not negotiate (it advertises 24 bpp); skip the update
-				// instead of emitting undecodable data.
-				slog.Warn("skipping bitmap with unsupported bit depth", "bpp", v.BitsPerPixel)
-				continue
-			}
-			if _, ok := core.RDPImageByteSize(int(v.Width), int(v.Height)); !ok {
-				slog.Warn("skipping bitmap outside supported image dimensions", "width", v.Width, "height", v.Height)
-				continue
-			}
-
-			if v.Flags&pdu.BITMAP_NO_PROCESSING != 0 {
-				// Surface command: data is already decoded top-down BGRA
-			} else if v.IsCompress() {
-				holder := g.decompressPool.Get().(*[]uint8)
-				buf := core.DecompressInto(v.BitmapDataStream, *holder, int(v.Width), int(v.Height), Bpp)
-				if buf == nil {
-					*holder = (*holder)[:0]
-					g.decompressPool.Put(holder)
-					continue
-				}
-				data = buf
-				pooled = append(pooled, buf)
-			} else {
-				// Uncompressed bitmaps are bottom-up; flip to top-down.
-				stride := int(v.Width) * Bpp
-				h := int(v.Height)
-				if len(data) < stride*h {
-					// Truncated/malformed stream: flipping in place would
-					// read/write out of bounds.
-					slog.Warn("skipping truncated bitmap", "len", len(data), "need", stride*h)
-					continue
-				}
-				holder := g.flipLinePool.Get().(*[]byte)
-				tmp := *holder
-				if cap(tmp) < stride {
-					tmp = make([]byte, stride)
-				} else {
-					tmp = tmp[:stride]
-				}
-				for y := 0; y < h/2; y++ {
-					top := y * stride
-					bot := (h - 1 - y) * stride
-					copy(tmp, data[top:top+stride])
-					copy(data[top:top+stride], data[bot:bot+stride])
-					copy(data[bot:bot+stride], tmp)
-				}
-				*holder = tmp[:cap(tmp)]
-				g.flipLinePool.Put(holder)
-			}
-
-			b := Bitmap{int(v.DestLeft), int(v.DestTop), int(v.DestRight), int(v.DestBottom),
-				int(v.Width), int(v.Height), Bpp, int(v.BitsPerPixel), data}
-			bs = append(bs, b)
-		}
-		paint(bs)
-
-		for _, buf := range pooled {
-			buf = buf[:cap(buf)]
-			g.decompressPool.Put(&buf)
-		}
+		g.paintBitmapBatch(rectangles, paint, maxClassicBitmapBatchBytes)
 	})
 	return g
+}
+
+// This decoded-output limit is local to one classic bitmap paint batch.
+// RDPGFX aggregate memory and virtual-channel framing have separate budgets.
+const maxClassicBitmapBatchBytes = pdu.MaxClassicBitmapBatchBytes
+
+type bitmapBatchBudget struct {
+	limit uint64
+	used  uint64
+}
+
+func (b *bitmapBatchBudget) reserve(size uint64) bool {
+	if b.used > b.limit || size > b.limit-b.used {
+		return false
+	}
+	b.used += size
+	return true
+}
+
+func (g *RdpClient) paintBitmapBatch(rectangles []pdu.BitmapData, paint func([]Bitmap), limit uint64) {
+	budget := bitmapBatchBudget{limit: limit}
+	bs := make([]Bitmap, 0, len(rectangles))
+	var pooled [][]uint8 // track buffers borrowed from pool
+	defer func() {
+		for _, buf := range pooled {
+			g.decompressPool.Put(&buf)
+		}
+	}()
+
+	for _, v := range rectangles {
+		data := v.BitmapDataStream
+		Bpp := bpp(v.BitsPerPixel)
+		if Bpp == 0 {
+			// 1/4/8 bpp indexed formats reference a palette this client
+			// does not negotiate (it advertises 24 bpp); skip the update
+			// instead of emitting undecodable data.
+			slog.Warn("skipping bitmap with unsupported bit depth", "bpp", v.BitsPerPixel)
+			continue
+		}
+		imageSize, ok := core.RDPImageByteSize(int(v.Width), int(v.Height))
+		if !ok {
+			slog.Warn("skipping bitmap outside supported image dimensions", "width", v.Width, "height", v.Height)
+			continue
+		}
+		decodedSize := uint64(imageSize / 4 * Bpp)
+		if !v.IsCompress() || v.Flags&pdu.BITMAP_NO_PROCESSING != 0 {
+			decodedSize = uint64(len(data))
+		}
+		if !budget.reserve(decodedSize) {
+			slog.Warn("skipping bitmap outside decoded batch budget", "bytes", decodedSize, "used", budget.used, "limit", limit)
+			continue
+		}
+
+		if v.Flags&pdu.BITMAP_NO_PROCESSING != 0 {
+			// Surface command: data is already decoded top-down BGRA
+		} else if v.IsCompress() {
+			holder := g.decompressPool.Get().(*[]uint8)
+			// A larger pooled backing array would retain bytes beyond the
+			// decoded size reserved for this rectangle until paint returns.
+			if uint64(cap(*holder)) > decodedSize {
+				*holder = nil
+			}
+			buf := core.DecompressInto(v.BitmapDataStream, *holder, int(v.Width), int(v.Height), Bpp)
+			if buf == nil {
+				budget.used -= decodedSize
+				*holder = (*holder)[:0]
+				g.decompressPool.Put(holder)
+				continue
+			}
+			data = buf
+			pooled = append(pooled, buf)
+		} else {
+			// Uncompressed bitmaps are bottom-up; flip to top-down.
+			stride := int(v.Width) * Bpp
+			h := int(v.Height)
+			if len(data) < stride*h {
+				// Truncated/malformed stream: flipping in place would
+				// read/write out of bounds.
+				slog.Warn("skipping truncated bitmap", "len", len(data), "need", stride*h)
+				budget.used -= decodedSize
+				continue
+			}
+			holder := g.flipLinePool.Get().(*[]byte)
+			tmp := *holder
+			if cap(tmp) < stride {
+				tmp = make([]byte, stride)
+			} else {
+				tmp = tmp[:stride]
+			}
+			for y := 0; y < h/2; y++ {
+				top := y * stride
+				bot := (h - 1 - y) * stride
+				copy(tmp, data[top:top+stride])
+				copy(data[top:top+stride], data[bot:bot+stride])
+				copy(data[bot:bot+stride], tmp)
+			}
+			*holder = tmp[:cap(tmp)]
+			g.flipLinePool.Put(holder)
+		}
+
+		b := Bitmap{int(v.DestLeft), int(v.DestTop), int(v.DestRight), int(v.DestBottom),
+			int(v.Width), int(v.Height), Bpp, int(v.BitsPerPixel), data}
+		bs = append(bs, b)
+	}
+	paint(bs)
 }
 
 // OnClipboard registers callbacks for bidirectional clipboard sharing.
