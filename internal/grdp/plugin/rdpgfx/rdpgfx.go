@@ -1388,7 +1388,8 @@ func (g *GfxHandler) validDroppedPacket(data []byte) bool {
 		produced += uint64(n)
 		offset += int(length)
 	}
-	return produced == total
+	// Validate the complete outer frame before streaming can mutate history or ACK.
+	return produced == total && offset == len(data)
 }
 
 func (g *GfxHandler) releaseDecodePacket(pkt decodePkt) {

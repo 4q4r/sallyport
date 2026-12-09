@@ -983,6 +983,50 @@ func TestBudgetDropRejectsInvalidCompressedFramingBeforeACK(t *testing.T) {
 	}
 }
 
+func compressedAckTestMultipart(raw []byte) []byte {
+	segment := compressedAckTestSegment(raw)
+	packet := []byte{zgfxMultipart, 1, 0}
+	packet = binary.LittleEndian.AppendUint32(packet, uint32(len(raw)))
+	packet = binary.LittleEndian.AppendUint32(packet, uint32(len(segment)))
+	return append(packet, segment...)
+}
+
+func assertBudgetDropRejectsMultipartTail(t *testing.T, packet []byte) {
+	t.Helper()
+	history := bytes.Repeat([]byte{0xa5}, 32)
+	g := &GfxHandler{
+		memoryBudget: newGfxMemoryBudget(0),
+		zgfx:         &zgfxContext{history: history, historyIdx: 7},
+		ackCh:        make(chan []byte, 1),
+	}
+	historyBefore := bytes.Clone(g.zgfx.history)
+	g.Process(packet)
+	if got := len(g.ackCh); got != 0 {
+		t.Errorf("malformed multipart packet produced %d ACKs, want none", got)
+	}
+	if g.zgfx.historyIdx != 7 {
+		t.Errorf("malformed multipart packet advanced history index to %d, want 7", g.zgfx.historyIdx)
+	}
+	if !bytes.Equal(g.zgfx.history, historyBefore) {
+		t.Error("malformed multipart packet mutated ZGFX history")
+	}
+}
+
+func TestBudgetDropMultipartRejectsTrailingByteBeforeHistoryOrACK(t *testing.T) {
+	endFrame := []byte{0x0c, 0, 0, 0, 12, 0, 0, 0, 73, 0, 0, 0}
+	packet := append(compressedAckTestMultipart(endFrame), 0xff)
+	assertBudgetDropRejectsMultipartTail(t, packet)
+}
+
+func TestBudgetDropMultipartRejectsUndeclaredSegmentBeforeHistoryOrACK(t *testing.T) {
+	endFrame := []byte{0x0c, 0, 0, 0, 12, 0, 0, 0, 73, 0, 0, 0}
+	packet := compressedAckTestMultipart(endFrame)
+	undeclaredSegment := compressedAckTestSegment([]byte{0x41, 0x42})
+	packet = binary.LittleEndian.AppendUint32(packet, uint32(len(undeclaredSegment)))
+	packet = append(packet, undeclaredSegment...)
+	assertBudgetDropRejectsMultipartTail(t, packet)
+}
+
 func TestPlanarScratchPeakArithmetic(t *testing.T) {
 	for _, tc := range []struct {
 		name   string

@@ -879,8 +879,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W0-Q 2026-12-06: AVC444, BT.709, decoder availability, bit reader and bitmap output ownership characterization. W0-Q N4 2026-12-08: Cover huge advertised multipart, wire-to-surface, subcodec, and NSCodec lengths with short input only. W0-Q N4 2026-12-08: Cover supported image limits, multipart aggregate output limits, and bounded malformed graphics input. W0-Q N4 2026-12-08: Cover bounded image and RFX lengths, aggregate graphics memory accounting, rejected cache replacements, and panic cleanup. W0-Q N4 v3 follow-up 2026-12-09: Cover planar and NSCodec peak reservations, compressed and multipart budget-drop ACKs, dictionary continuity, malformed framing, and reservation release.",
-      "destination_sha256": "f845c0352fc676581de63615f519a5bb843602c8a8d7ecc8430f1896febde2e5"
+      "reason": "W0-Q 2026-12-06: AVC444, BT.709, decoder availability, bit reader and bitmap output ownership characterization. W0-Q N4 2026-12-08: Cover huge advertised multipart, wire-to-surface, subcodec, and NSCodec lengths with short input only. W0-Q N4 2026-12-08: Cover supported image limits, multipart aggregate output limits, and bounded malformed graphics input. W0-Q N4 2026-12-08: Cover bounded image and RFX lengths, aggregate graphics memory accounting, rejected cache replacements, and panic cleanup. W0-Q N4 v3 follow-up 2026-12-09: Cover planar and NSCodec peak reservations, compressed and multipart budget-drop ACKs, dictionary continuity, malformed framing, and reservation release. W0-Q N4 v4 follow-up 2026-12-09: Reject a trailing byte and an undeclared trailing segment with tiny EndFrame fixtures; assert no ACK and unchanged history bytes/index.",
+      "destination_sha256": "21e6fadb22778f02f57e25bcb09fbbb998c1f1da58f02c1f00ac966124a0b1e2"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
@@ -890,14 +890,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
       "source_sha256": "ebe59042672114fb454507b92515fef51423bcaa709f851dfd52fb0c599eb494",
-      "destination_sha256": "8e7df38c84d60ed8ceb6de3bf4b2c2108ae4d758ff0086af643709b14427dd8f",
+      "destination_sha256": "c6bc74d398c266bcdca535715a4a5c3d980758131141ee1883a50693494cce5f",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Remove an uncalled region pool; use pointer-valued PDU/ACK pools and nonnil logging contexts; simplify an equivalent switch.",
         "W0-Q N4 2026-12-08: Bound multipart preallocation and segment lengths by enclosing bytes; compare bitmap lengths unsigned before conversion.",
         "W0-Q N4 2026-12-08: Bound ZGFX multipart output and validate surface/rectangle dimensions before allocation.",
         "W0-Q N4 2026-12-08: Bound aggregate RDPGFX memory, queued packet and update allocations; validate ZGFX, PDU, bitmap, and rectangle lengths before conversion or allocation.",
-        "W0-Q N4 v3 follow-up 2026-12-09: Charge planar scratch and packet backing capacity, bound multipart growth, and preserve compressed budget-drop EndFrame ACKs with streaming validation and real queue depth."
+        "W0-Q N4 v3 follow-up 2026-12-09: Charge planar scratch and packet backing capacity, bound multipart growth, and preserve compressed budget-drop EndFrame ACKs with streaming validation and real queue depth.",
+        "W0-Q N4 v4 follow-up 2026-12-09: Require exact multipart outer-payload consumption before budget-drop streaming can mutate history or emit ACKs."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f487aaa4bcc5f84405229cef6ba612c5e4667d46",
@@ -2577,7 +2578,8 @@
       "2026-12-06 fix round 2: surface truncated MCS and bitmap fixed-header read errors, and remove scratch files after destination rename failures.",
       "2026-12-08 W0-Q N4: bound static/DVC reassembly with a shared per-connection budget, cap ZGFX multipart output and image dimensions, propagate Cache Brush parse errors, and characterize the GCC length rejection without claiming an unproven parser fix.",
       "2026-12-09 W0-Q N4 round 2: close bounded RDPGFX aggregate-memory and cache-replacement paths; bound progressive/non-progressive RFX lengths and tile counts before allocation; preserve classic RLE, DVC lifecycle, GCC nested-reader, PolygonSC, and other parser boundary fixes; keep the 64 MiB static/DVC message and shared reassembly limits separate from the RDPVC JSON-frame ceiling.",
-      "2026-12-09 W0-Q N4 v3 follow-up: cap classic callback and legacy surface output batches at 256 MiB; account planar/NSCodec scratch and packet backing capacity in the separate 256 MiB RDPGFX budget; preserve compressed/multipart EndFrame ACKs under budget pressure without decoded output; propagate PolygonSC coordinate/flag/delta errors and close full uncapped lint debt. Static/DVC 64 MiB message and shared reassembly limits and the separate RDPVC JSON-frame ceiling are unchanged."
+      "2026-12-09 W0-Q N4 v3 follow-up: cap classic callback and legacy surface output batches at 256 MiB; account planar/NSCodec scratch and packet backing capacity in the separate 256 MiB RDPGFX budget; preserve compressed/multipart EndFrame ACKs under budget pressure without decoded output; propagate PolygonSC coordinate/flag/delta errors and close full uncapped lint debt. Static/DVC 64 MiB message and shared reassembly limits and the separate RDPVC JSON-frame ceiling are unchanged.",
+      "2026-12-09 W0-Q N4 v4 follow-up: reject unconsumed multipart outer bytes before budget-drop ZGFX history mutation or EndFrame ACK; cover a suffix byte and an undeclared trailing segment with bounded tests. All separate resource limits are unchanged."
     ]
   }
 }
