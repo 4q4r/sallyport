@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"math"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -54,6 +55,7 @@ var (
 	procGlobalAlloc               = kernel32.NewProc("GlobalAlloc")
 	procGlobalFree                = kernel32.NewProc("GlobalFree")
 	procGlobalLock                = kernel32.NewProc("GlobalLock")
+	procGlobalSize                = kernel32.NewProc("GlobalSize")
 	procGlobalUnlock              = kernel32.NewProc("GlobalUnlock")
 
 	procCreateCompatibleDC     = gdi32.NewProc("CreateCompatibleDC")
@@ -632,41 +634,88 @@ func getClipboard() (string, error) {
 	}
 	defer closeClipboard()
 
-	h, _, err := procGetClipboardData.Call(cfUnicodeText)
+	h, _, _ := procGetClipboardData.Call(cfUnicodeText)
 	if h == 0 {
 		// An image or file list on the clipboard is not an error worth failing
-		// the call over — there is simply no text.
-		if err != nil && !errors.Is(err, syscall.Errno(0)) {
-			return "", nil
-		}
+		// the call over — there is simply no text in the requested format.
 		return "", nil
 	}
-	ptr, err := globalLock(h)
-	if err != nil {
-		return "", err
-	}
-	defer func() {
-		if err := globalUnlock(h); err != nil {
-			logf("unlocking clipboard memory: %v", err)
+	size, _, err := procGlobalSize.Call(h)
+	if size == 0 {
+		if err == nil || errors.Is(err, syscall.Errno(0)) {
+			return "", errors.New("clipboard text block has zero size")
 		}
-	}()
-	return windows.UTF16PtrToString(ptr), nil
+		return "", fmt.Errorf("GlobalSize failed for clipboard text: %w", err)
+	}
+	if size%2 != 0 {
+		return "", fmt.Errorf("clipboard text block has odd byte size %d", size)
+	}
+	if size > uintptr(math.MaxInt) {
+		return "", fmt.Errorf("clipboard text block size %d overflows int", size)
+	}
+	buf := make([]byte, size)
+	if err := copyGlobal(h, buf); err != nil {
+		return "", fmt.Errorf("reading clipboard text: %w", err)
+	}
+	return decodeClipboardText(buf)
 }
 
-// globalLock pins a moveable global memory block and returns a pointer into it.
-//
-// The block is allocated by GlobalAlloc, so it lives outside the Go heap and
-// does not move while locked: the uintptr the call returns is a stable address,
-// and converting it is sound. go vet's unsafeptr analyzer cannot see that
-// provenance through a LazyProc call, so this is the single place in the server
-// that trips it — which is why the Windows cross-vet runs with
-// -unsafeptr=false while the host vet stays fully armed.
-func globalLock(h uintptr) (*uint16, error) {
-	ptr, _, err := procGlobalLock.Call(h)
-	if ptr == 0 {
-		return nil, fmt.Errorf("GlobalLock failed: %w", err)
+// globalLock pins a moveable global memory block and returns the address of its
+// first byte. The block lives outside the Go heap and stays stable until
+// globalUnlock. The address is kept as a uintptr and is only ever passed back to
+// Win32 memory APIs: converting it to unsafe.Pointer would claim a provenance
+// the type system cannot verify, which is exactly what go vet's unsafeptr
+// analyzer reports.
+func globalLock(h uintptr) (uintptr, error) {
+	addr, _, err := procGlobalLock.Call(h)
+	if addr == 0 {
+		return 0, fmt.Errorf("GlobalLock failed: %w", err)
 	}
-	return (*uint16)(unsafe.Pointer(ptr)), nil //nolint:govet // unsafeptr: GlobalLock returns a stable address in non-Go HGLOBAL memory until GlobalUnlock.
+	return addr, nil
+}
+
+// copyGlobal copies a locked global memory block into dst. The clipboard block
+// is read through this process's address space with ReadProcessMemory: no Go
+// pointer to the non-Go HGLOBAL memory is formed, so there is no uintptr-to-
+// unsafe.Pointer conversion to suppress.
+func copyGlobal(h uintptr, dst []byte) error {
+	if len(dst) == 0 {
+		return errors.New("copyGlobal: empty destination")
+	}
+	addr, err := globalLock(h)
+	if err != nil {
+		return err
+	}
+	var read uintptr
+	copyErr := windows.ReadProcessMemory(windows.CurrentProcess(), addr, &dst[0], uintptr(len(dst)), &read)
+	runtime.KeepAlive(dst)
+	unlockErr := globalUnlock(h)
+	if copyErr != nil {
+		return errors.Join(fmt.Errorf("ReadProcessMemory failed: %w", copyErr), unlockErr)
+	}
+	if read != uintptr(len(dst)) {
+		return errors.Join(fmt.Errorf("ReadProcessMemory read %d of %d bytes", read, len(dst)), unlockErr)
+	}
+	return unlockErr
+}
+
+// writeGlobal copies src into a locked global memory block using the same
+// integer-address path as copyGlobal.
+func writeGlobal(h uintptr, src []byte) error {
+	if len(src) == 0 {
+		return errors.New("writeGlobal: empty source")
+	}
+	addr, err := globalLock(h)
+	if err != nil {
+		return err
+	}
+	writeErr := windows.WriteProcessMemory(windows.CurrentProcess(), addr, &src[0], uintptr(len(src)), nil)
+	runtime.KeepAlive(src)
+	unlockErr := globalUnlock(h)
+	if writeErr != nil {
+		return errors.Join(fmt.Errorf("WriteProcessMemory failed: %w", writeErr), unlockErr)
+	}
+	return unlockErr
 }
 
 func globalUnlock(h uintptr) error {
@@ -689,7 +738,6 @@ func setClipboard(text string) error {
 	if err != nil {
 		return fmt.Errorf("text is not valid for the clipboard: %w", err)
 	}
-	size := uintptr(len(utf16) * 2)
 
 	if err := openClipboard(); err != nil {
 		return err
@@ -699,16 +747,14 @@ func setClipboard(text string) error {
 	if ok, _, err := procEmptyClipboard.Call(); ok == 0 {
 		return fmt.Errorf("EmptyClipboard failed: %w", err)
 	}
-	mem, _, err := procGlobalAlloc.Call(gmemMoveable, size)
+	mem, _, err := procGlobalAlloc.Call(gmemMoveable, uintptr(len(utf16)*2))
 	if mem == 0 {
 		return fmt.Errorf("GlobalAlloc failed: %w", err)
 	}
-	ptr, err := globalLock(mem)
-	if err != nil {
-		return errors.Join(err, globalFree(mem))
-	}
-	copy(unsafe.Slice(ptr, len(utf16)), utf16)
-	if err := globalUnlock(mem); err != nil {
+	// Byte view of the UTF-16 buffer; this is a pointer-to-pointer conversion of
+	// Go memory, not a reinterpretation of a syscall-returned uintptr.
+	raw := unsafe.Slice((*byte)(unsafe.Pointer(&utf16[0])), len(utf16)*2)
+	if err := writeGlobal(mem, raw); err != nil {
 		return errors.Join(err, globalFree(mem))
 	}
 

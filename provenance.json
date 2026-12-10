@@ -39,9 +39,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Require raw Windows cross-vet on amd64 and 386; document the process-memory clipboard copy and removal of the unsafeptr exception."
+      ],
       "reason": "New local instructions defining characterization scope and provenance/verification boundaries.",
-      "destination_sha256": "a689c5dfe97f97fe704a8258529381ccfba00338028dfad637d60e5e6ab30ace"
+      "destination_sha256": "9d57fcff713d7144783db5909c32f4cb00c1384b54263a22fdba1fe2b74f50d2"
     },
     {
       "path": "LICENSE",
@@ -92,9 +94,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Document raw Windows cross-vet with default analyzers on amd64 and 386; remove the unsafeptr exception."
+      ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "fee0f92f2bd6ee469974ed8852b9fc3efadbc777104427f6c73bc5417de1f76d"
+      "destination_sha256": "96cd7683ca23e89d01534035e9f23cc16b461330b90ea730b07b88c33564e917"
     },
     {
       "path": "go.mod",
@@ -1679,6 +1683,28 @@
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
     },
     {
+      "path": "internal/rdp/clipboard_text.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New portable UTF-16 clipboard decoder authored for this repository; extracted from the Windows clipboard read path so host builds test the same decoding logic. Not copied from upstream.",
+      "destination_sha256": "b29be48373142229b2e94ecbf50755d117b8e575c5d60226d96dd9082ce58474"
+    },
+    {
+      "path": "internal/rdp/clipboard_text_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New table-driven tests for the portable UTF-16 clipboard decoder covering NUL termination, malformed blocks, and surrogate handling.",
+      "destination_sha256": "60c6ae4a2c501848c24b5bc8786d3b4282751d80ad44c544085402be7af800e2"
+    },
+    {
       "path": "internal/rdp/config.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -2072,10 +2098,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "platform_windows.go",
       "source_sha256": "9f2f695be89521dc23be18f9c46d1717c608fd6b8ae70028906d7af547e5faa7",
-      "destination_sha256": "34cd71ae34a57c2bea8686168a056f2988e5c2b4fca322ab9e65c3c8a85f9f0d",
+      "destination_sha256": "0299e69c6217d695b58771dd84a7719ef16ddd00eae117b56f20b4a425b9f38d",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "W0-Q 2026-12-06: Inspect Win32 cleanup/DPI/enumeration/cursor/clipboard results; preserve ShowWindow semantics; retain one documented GlobalLock conversion exception."
+        "W0-Q 2026-12-06: Inspect Win32 cleanup/DPI/enumeration/cursor/clipboard results; preserve ShowWindow semantics; retain one documented GlobalLock conversion exception.",
+        "2026-12-10: Replace the unsafeptr exception with a bounded HGLOBAL read copied through the Win32 process-memory API; add a portable UTF-16 decoder with tests."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "81a68d01735e533db2245b31125687111e2200f0",

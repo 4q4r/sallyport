@@ -32,8 +32,10 @@ the relevant follow-on wave explicitly changes behavior.
 
 Run formatting, module download/tidy, native tests/vet/build and race checks for
 the affected scope. Compile Windows amd64 and 386, including test binaries.
-The inherited Windows vet convention excludes only unsafeptr for a documented
-non-Go-memory clipboard conversion; disclose that exception explicitly.
+Raw Windows cross-vet must pass with all default analyzers on amd64 and 386.
+Clipboard HGLOBAL bytes are copied through the Win32 process-memory API, so no
+syscall-returned uintptr is converted to unsafe.Pointer and no unsafeptr
+exception is needed.
 
 Keep GOCACHE, GOMODCACHE, GOTMPDIR and test temporary files under `.cache/`.
 Do not delete shared caches or other projects. Inspect inherited RDP environment
