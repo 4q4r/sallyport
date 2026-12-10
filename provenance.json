@@ -1752,6 +1752,19 @@
       "destination_sha256": "60c6ae4a2c501848c24b5bc8786d3b4282751d80ad44c544085402be7af800e2"
     },
     {
+      "path": "internal/rdp/clipboard_windows_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-10: Bound each PowerShell child with a real two-minute context deadline and correct the helper comment during R3b review resolution."
+      ],
+      "reason": "New Windows-only runtime tests for the real Win32 clipboard: set/get, empty-with-sentinel, at least 1 MiB exact, PowerShell cross-process read, and child Set-Clipboard text read through the HGLOBAL process-memory copy path fixed in #1.",
+      "destination_sha256": "0dc8cd2909c876725ac4be7a06c82591e25220450e5c4762d63959d0360d8030"
+    },
+    {
       "path": "internal/rdp/config.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
