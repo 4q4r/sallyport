@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"remote-any-mcp/internal/grdp/emission"
-	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
+	"github.com/4q4r/sallyport/internal/grdp/emission"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/gcc"
 )
 
 type recordingTransport struct {

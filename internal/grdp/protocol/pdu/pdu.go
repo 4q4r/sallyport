@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"sync"
 
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/emission"
-	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/emission"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/gcc"
 )
 
 var readerPool = sync.Pool{

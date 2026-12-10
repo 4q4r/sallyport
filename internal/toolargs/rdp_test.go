@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"remote-any-mcp/internal/contract"
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 func rdpRaw(fields string) []byte { return []byte(`{"connection_id":"` + testID + `"` + fields + `}`) }

@@ -8,7 +8,7 @@ import (
 
 	"github.com/lunixbochs/struc"
 
-	"remote-any-mcp/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/core"
 )
 
 type CliprdrClient struct {

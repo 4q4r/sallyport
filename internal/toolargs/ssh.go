@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"remote-any-mcp/internal/contract"
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 func DecodeSSHExecute(raw []byte, limits contract.Limits) (SSHExecute, error) {

@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"remote-any-mcp/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/core"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"

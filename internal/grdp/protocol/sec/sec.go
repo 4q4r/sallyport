@@ -16,12 +16,12 @@ import (
 
 	"github.com/lunixbochs/struc"
 
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/emission"
-	"remote-any-mcp/internal/grdp/protocol/lic"
-	"remote-any-mcp/internal/grdp/protocol/nla"
-	"remote-any-mcp/internal/grdp/protocol/t125"
-	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/emission"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/lic"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/nla"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/gcc"
 )
 
 // Pre-computed padding bytes used in MAC generation (avoids per-call allocations).

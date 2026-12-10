@@ -5,7 +5,7 @@ import (
 	"io"
 	"log/slog"
 
-	"remote-any-mcp/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/core"
 )
 
 // zeroPad is a shared zero buffer used by WritePadding to avoid per-call heap

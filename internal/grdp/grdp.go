@@ -12,20 +12,20 @@ import (
 	"time"
 	"unsafe"
 
-	"remote-any-mcp/internal/grdp/plugin"
-	"remote-any-mcp/internal/grdp/plugin/cliprdr"
-	"remote-any-mcp/internal/grdp/plugin/drdynvc"
-	"remote-any-mcp/internal/grdp/plugin/rdpedisp"
-	"remote-any-mcp/internal/grdp/plugin/rdpgfx"
+	"github.com/4q4r/sallyport/internal/grdp/plugin"
+	"github.com/4q4r/sallyport/internal/grdp/plugin/cliprdr"
+	"github.com/4q4r/sallyport/internal/grdp/plugin/drdynvc"
+	"github.com/4q4r/sallyport/internal/grdp/plugin/rdpedisp"
+	"github.com/4q4r/sallyport/internal/grdp/plugin/rdpgfx"
 
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/protocol/nla"
-	"remote-any-mcp/internal/grdp/protocol/pdu"
-	"remote-any-mcp/internal/grdp/protocol/sec"
-	"remote-any-mcp/internal/grdp/protocol/t125"
-	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
-	"remote-any-mcp/internal/grdp/protocol/tpkt"
-	"remote-any-mcp/internal/grdp/protocol/x224"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/nla"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/pdu"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/sec"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/gcc"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/tpkt"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/x224"
 )
 
 // mouseCoalescer holds all state for mouse-move coalescing.

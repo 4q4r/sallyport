@@ -10,7 +10,7 @@ import (
 	"log/slog"
 	"time"
 
-	"remote-any-mcp/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/core"
 
 	"github.com/lunixbochs/struc"
 )

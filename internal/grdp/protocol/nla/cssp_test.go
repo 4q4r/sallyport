@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"remote-any-mcp/internal/grdp/protocol/nla"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/nla"
 )
 
 func TestEncodeDERTRequest(t *testing.T) {

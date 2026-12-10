@@ -1,4 +1,4 @@
-# Remote Any MCP: RDP foundation
+# Sallyport: RDP foundation
 
 ## Current scope
 
@@ -25,7 +25,7 @@ the architecture owner in the sibling workspace `../docs/`.
 
 ## Engineering and verification
 
-Use the installed Go 1.27 toolchain, module `remote-any-mcp`, and the reviewed
+Use the installed Go 1.27 toolchain, module `github.com/4q4r/sallyport`, and the reviewed
 dependency versions. Changes to dependencies or shared contracts require the
 architecture owner's scope. Keep changes minimal and behavior-preserving until
 the relevant follow-on wave explicitly changes behavior.

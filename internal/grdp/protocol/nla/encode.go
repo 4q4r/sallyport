@@ -6,7 +6,7 @@ import (
 	"crypto/rc4"
 	"strings"
 
-	"remote-any-mcp/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/core"
 
 	"golang.org/x/crypto/md4" //nolint:staticcheck // SA1019: MS-NLMP 3.3.2 mandates MD4(UNICODE(password)) for NTOWFv2; not general-purpose hashing.
 )

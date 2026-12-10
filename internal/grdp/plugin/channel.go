@@ -9,8 +9,8 @@ import (
 	"sync"
 	"unsafe"
 
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/emission"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/emission"
 )
 
 // chunkBufPool reuses the header+payload buffers for outbound channel chunks.

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"remote-any-mcp/internal/grdp/plugin/cliprdr"
+	"github.com/4q4r/sallyport/internal/grdp/plugin/cliprdr"
 )
 
 func TestClipboardText(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"remote-any-mcp/internal/contract"
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 func crossValidate(spec toolSpec, raw, n map[string]any, l contract.Limits) error {

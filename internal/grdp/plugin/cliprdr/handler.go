@@ -14,7 +14,7 @@ import (
 	"sync"
 	"unicode/utf16"
 
-	"remote-any-mcp/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/core"
 )
 
 // CliprdrHandler implements plugin.ChannelTransport for the "cliprdr"

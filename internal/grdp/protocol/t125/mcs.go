@@ -9,14 +9,14 @@ import (
 	"reflect"
 	"time"
 
-	//	"remote-any-mcp/internal/grdp/plugin/cliprdr"
-	"remote-any-mcp/internal/grdp/plugin/drdynvc"
+	//	"github.com/4q4r/sallyport/internal/grdp/plugin/cliprdr"
+	"github.com/4q4r/sallyport/internal/grdp/plugin/drdynvc"
 
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/emission"
-	"remote-any-mcp/internal/grdp/protocol/t125/ber"
-	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
-	"remote-any-mcp/internal/grdp/protocol/t125/per"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/emission"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/ber"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/gcc"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/per"
 )
 
 // take idea from https://github.com/Madnikulin50/gordp

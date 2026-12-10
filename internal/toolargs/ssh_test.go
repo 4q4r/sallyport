@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"remote-any-mcp/internal/contract"
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 const testID = "0123456789abcdef0123456789abcdef"

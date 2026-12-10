@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/plugin"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/plugin"
 )
 
 const (

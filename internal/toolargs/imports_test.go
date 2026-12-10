@@ -33,7 +33,7 @@ func TestPackageImportBoundaries(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if pkg == "toolargs" && imp == "remote-any-mcp/internal/contract" {
+				if pkg == "toolargs" && imp == "github.com/4q4r/sallyport/internal/contract" {
 					continue
 				}
 				first, _, _ := strings.Cut(imp, "/")

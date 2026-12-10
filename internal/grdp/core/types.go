@@ -1,6 +1,6 @@
 package core
 
-import "remote-any-mcp/internal/grdp/emission"
+import "github.com/4q4r/sallyport/internal/grdp/emission"
 
 type Transport interface {
 	Read(b []byte) (n int, err error)
