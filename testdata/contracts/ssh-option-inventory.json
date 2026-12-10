@@ -1,0 +1,21 @@
+{
+  "source_revision": "672cb2971c470b8ecfc7a7148b9b80261b7b2469",
+  "source_handler": "ssh-mcp/pkg/mcp/handlers.go:61-104",
+  "source_executor": "ssh-mcp/pkg/ssh/executor.go:321-347,415-417",
+  "input_alternatives": ["command", "upload_id"],
+  "retained_options": {
+    "use_login_shell": {"type": "boolean", "default": false},
+    "enable_pty": {"type": "boolean", "default": false},
+    "pty_cols": {"type": "integer", "default": 80, "zero_default": 80, "minimum": 0, "maximum": 2147483647},
+    "pty_rows": {"type": "integer", "default": 24, "zero_default": 24, "minimum": 0, "maximum": 2147483647}
+  },
+  "removed_truncation": ["max_lines", "max_bytes"],
+  "timeout": {"field": "timeout_seconds", "type": "integer", "minimum": 1, "effective_maximum": true},
+  "semantics": {
+    "dimensions_alone_enable_pty": false,
+    "false_disables_existing_pty": false,
+    "later_dimensions_resize_existing_pty": false,
+    "login_child_changes_parent_shell_state": false,
+    "interactive_stdin_added": false
+  }
+}

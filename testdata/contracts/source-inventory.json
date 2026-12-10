@@ -1,0 +1,2085 @@
+{
+  "upstream": "win-rdp-mcp",
+  "revision": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
+  "tools_sha256": "485911719f4bc0cf51d73beee4c18ff9d970d7779bf42058e475150cf5c7e774",
+  "capabilities": [
+    {
+      "source_capability": "Snapshot",
+      "name": "rdp_snapshot",
+      "argument_type": "SnapshotArgs",
+      "fields": [
+        {
+          "source_field": "use_vision",
+          "new_field": "use_vision",
+          "source_schema": {
+            "type": "boolean",
+            "default": true,
+            "description": "Include the screenshot image (default true)."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_session.go:444",
+            "desktop.go:25"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "quality",
+          "new_field": "quality",
+          "source_schema": {
+            "type": "integer",
+            "default": 75,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "JPEG quality 1-100. Lower = smaller."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_session.go:445",
+            "desktop.go:26",
+            "desktop.go:84"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "max_width",
+          "new_field": "max_width",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Max image width in pixels. 0 = native resolution."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_session.go:445",
+            "desktop.go:27",
+            "desktop.go:85",
+            "desktop.go:464"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "monitor",
+          "new_field": "monitor",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Monitor to capture. 0 = all monitors, 1/2/3 = a specific monitor."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:28"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "left",
+          "new_field": "left",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Left edge of a region to capture; all four zero = the whole screen."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:509"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "top",
+          "new_field": "top",
+          "source_schema": {
+            "type": "integer",
+            "default": 0
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:509"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "right",
+          "new_field": "right",
+          "source_schema": {
+            "type": "integer",
+            "default": 0
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:510"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "bottom",
+          "new_field": "bottom",
+          "source_schema": {
+            "type": "integer",
+            "default": 0
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:510"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "AnnotatedSnapshot",
+      "name": "rdp_annotated_snapshot",
+      "argument_type": "AnnotatedSnapshotArgs",
+      "fields": [
+        {
+          "source_field": "max_elements",
+          "new_field": "max_elements",
+          "source_schema": {
+            "type": "integer",
+            "default": 30,
+            "description": "Maximum number of elements to annotate."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:83"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "quality",
+          "new_field": "quality",
+          "source_schema": {
+            "type": "integer",
+            "default": 75,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "JPEG quality 1-100."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_session.go:445",
+            "desktop.go:26",
+            "desktop.go:84"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "max_width",
+          "new_field": "max_width",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Max image width in pixels. 0 = native resolution."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_session.go:445",
+            "desktop.go:27",
+            "desktop.go:85",
+            "desktop.go:464"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "Click",
+      "name": "rdp_click",
+      "argument_type": "ClickArgs",
+      "fields": [
+        {
+          "source_field": "x",
+          "new_field": "x",
+          "source_schema": {
+            "type": "integer",
+            "description": "X coordinate."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:282",
+            "controller_input.go:328",
+            "controller_input.go:354",
+            "desktop.go:175",
+            "desktop.go:204",
+            "desktop.go:215",
+            "elements.go:38",
+            "elements.go:43",
+            "elements.go:46"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "y",
+          "new_field": "y",
+          "source_schema": {
+            "type": "integer",
+            "description": "Y coordinate."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:282",
+            "controller_input.go:328",
+            "controller_input.go:354",
+            "desktop.go:175",
+            "desktop.go:204",
+            "desktop.go:215",
+            "elements.go:38",
+            "elements.go:43",
+            "elements.go:46"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "element",
+          "new_field": "element",
+          "source_schema": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Element number from the latest Snapshot or AnnotatedSnapshot; clicks its center instead of x/y."
+          },
+          "required": false,
+          "handler_references": [
+            "elements.go:37",
+            "elements.go:41"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "button",
+          "new_field": "button",
+          "source_schema": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right",
+              "middle"
+            ],
+            "default": "left"
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:252",
+            "desktop.go:166"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "action",
+          "new_field": "action",
+          "source_schema": {
+            "type": "string",
+            "enum": [
+              "click",
+              "double",
+              "hover"
+            ],
+            "default": "click"
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:257",
+            "desktop.go:166",
+            "desktop.go:279"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "Type",
+      "name": "rdp_type",
+      "argument_type": "TypeArgs",
+      "fields": [
+        {
+          "source_field": "text",
+          "new_field": "text",
+          "source_schema": {
+            "type": "string",
+            "description": "Text to type."
+          },
+          "required": true,
+          "handler_references": [
+            "controller_input.go:281",
+            "desktop.go:174",
+            "desktop.go:325"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "x",
+          "new_field": "x",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "X coordinate (0 = current position)."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:282",
+            "controller_input.go:328",
+            "controller_input.go:354",
+            "desktop.go:175",
+            "desktop.go:204",
+            "desktop.go:215",
+            "elements.go:38",
+            "elements.go:43",
+            "elements.go:46"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "y",
+          "new_field": "y",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Y coordinate (0 = current position)."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:282",
+            "controller_input.go:328",
+            "controller_input.go:354",
+            "desktop.go:175",
+            "desktop.go:204",
+            "desktop.go:215",
+            "elements.go:38",
+            "elements.go:43",
+            "elements.go:46"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "clear",
+          "new_field": "clear",
+          "source_schema": {
+            "type": "boolean",
+            "default": false,
+            "description": "Clear existing content first (Ctrl+A, Delete)."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:288",
+            "desktop.go:181"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "press_enter",
+          "new_field": "press_enter",
+          "source_schema": {
+            "type": "boolean",
+            "default": false,
+            "description": "Press Enter after typing."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:300",
+            "desktop.go:193"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "Scroll",
+      "name": "rdp_scroll",
+      "argument_type": "ScrollArgs",
+      "fields": [
+        {
+          "source_field": "amount",
+          "new_field": "amount",
+          "source_schema": {
+            "type": "integer",
+            "description": "Scroll amount in notches (positive = up/right, negative = down/left)."
+          },
+          "required": true,
+          "handler_references": [
+            "controller_input.go:352",
+            "desktop.go:202"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "x",
+          "new_field": "x",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "X coordinate (0 = current)."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:282",
+            "controller_input.go:328",
+            "controller_input.go:354",
+            "desktop.go:175",
+            "desktop.go:204",
+            "desktop.go:215",
+            "elements.go:38",
+            "elements.go:43",
+            "elements.go:46"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "y",
+          "new_field": "y",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Y coordinate (0 = current)."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:282",
+            "controller_input.go:328",
+            "controller_input.go:354",
+            "desktop.go:175",
+            "desktop.go:204",
+            "desktop.go:215",
+            "elements.go:38",
+            "elements.go:43",
+            "elements.go:46"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "horizontal",
+          "new_field": "horizontal",
+          "source_schema": {
+            "type": "boolean",
+            "default": false,
+            "description": "Horizontal scroll instead of vertical."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:353",
+            "desktop.go:203"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "Move",
+      "name": "rdp_move",
+      "argument_type": "MoveArgs",
+      "fields": [
+        {
+          "source_field": "x",
+          "new_field": "x",
+          "source_schema": {
+            "type": "integer",
+            "description": "Target X."
+          },
+          "required": true,
+          "handler_references": [
+            "controller_input.go:282",
+            "controller_input.go:328",
+            "controller_input.go:354",
+            "desktop.go:175",
+            "desktop.go:204",
+            "desktop.go:215",
+            "elements.go:38",
+            "elements.go:43",
+            "elements.go:46"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "y",
+          "new_field": "y",
+          "source_schema": {
+            "type": "integer",
+            "description": "Target Y."
+          },
+          "required": true,
+          "handler_references": [
+            "controller_input.go:282",
+            "controller_input.go:328",
+            "controller_input.go:354",
+            "desktop.go:175",
+            "desktop.go:204",
+            "desktop.go:215",
+            "elements.go:38",
+            "elements.go:43",
+            "elements.go:46"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "drag",
+          "new_field": "drag",
+          "source_schema": {
+            "type": "boolean",
+            "default": false,
+            "description": "Hold the left button while moving."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:330",
+            "desktop.go:218"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "start_x",
+          "new_field": "start_x",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Drag start X."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:336",
+            "desktop.go:219"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "start_y",
+          "new_field": "start_y",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Drag start Y."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:336",
+            "desktop.go:219"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "duration",
+          "new_field": "duration",
+          "source_schema": {
+            "type": "number",
+            "default": 0.3,
+            "description": "Movement duration in seconds."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:329",
+            "desktop.go:216",
+            "desktop.go:462"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "Shortcut",
+      "name": "rdp_shortcut",
+      "argument_type": "ShortcutArgs",
+      "fields": [
+        {
+          "source_field": "keys",
+          "new_field": "keys",
+          "source_schema": {
+            "type": "string",
+            "description": "Plus-separated key names, e.g. 'ctrl+shift+esc'."
+          },
+          "required": true,
+          "handler_references": [
+            "controller_input.go:372",
+            "desktop.go:231"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "Wait",
+      "name": "rdp_wait",
+      "argument_type": "WaitArgs",
+      "fields": [
+        {
+          "source_field": "seconds",
+          "new_field": "seconds",
+          "source_schema": {
+            "type": "number",
+            "default": 1.0,
+            "description": "Seconds to wait (max 60)."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:247"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "FocusWindow",
+      "name": "rdp_focus_window",
+      "argument_type": "FocusWindowArgs",
+      "fields": [
+        {
+          "source_field": "title",
+          "new_field": "title",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Window title, fuzzy matched."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:261",
+            "desktop.go:339"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "handle",
+          "new_field": "handle",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Window handle, exact."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:261",
+            "desktop.go:277"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "MinimizeAll",
+      "name": "rdp_minimize_all",
+      "argument_type": "EmptyArgs",
+      "fields": []
+    },
+    {
+      "source_capability": "App",
+      "name": "rdp_app",
+      "argument_type": "AppArgs",
+      "fields": [
+        {
+          "source_field": "action",
+          "new_field": "action",
+          "source_schema": {
+            "type": "string",
+            "enum": [
+              "launch",
+              "switch",
+              "resize"
+            ],
+            "default": "launch"
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:257",
+            "desktop.go:166",
+            "desktop.go:279"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "name",
+          "new_field": "name",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Application name or path (launch/switch)."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:276",
+            "sysadmin.go:133",
+            "sysadmin.go:144",
+            "sysadmin.go:168",
+            "sysadmin.go:184",
+            "system.go:159"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "args",
+          "new_field": "args",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Arguments (launch)."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:284"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "handle",
+          "new_field": "handle",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Window handle (switch/resize)."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:261",
+            "desktop.go:277"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "width",
+          "new_field": "width",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "New width (resize)."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:300"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "height",
+          "new_field": "height",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "New height (resize)."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:300"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "Shell",
+      "name": "rdp_shell",
+      "argument_type": "ShellArgs",
+      "fields": [
+        {
+          "source_field": "command",
+          "new_field": "command",
+          "source_schema": {
+            "type": "string",
+            "description": "PowerShell command to execute."
+          },
+          "required": true,
+          "handler_references": [
+            "sysadmin.go:173",
+            "system.go:37"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "timeout",
+          "new_field": "timeout_seconds",
+          "source_schema": {
+            "type": "integer",
+            "default": 30,
+            "description": "Timeout in seconds."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:41",
+            "system.go:242"
+          ],
+          "status": "renamed"
+        },
+        {
+          "source_field": "cwd",
+          "new_field": "cwd",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Working directory to run in."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:43"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "GetClipboard",
+      "name": "rdp_get_clipboard",
+      "argument_type": "EmptyArgs",
+      "fields": []
+    },
+    {
+      "source_capability": "SetClipboard",
+      "name": "rdp_set_clipboard",
+      "argument_type": "TextArgs",
+      "fields": [
+        {
+          "source_field": "text",
+          "new_field": "text",
+          "source_schema": {
+            "type": "string",
+            "description": "Text to place on the clipboard."
+          },
+          "required": true,
+          "handler_references": [
+            "controller_input.go:281",
+            "desktop.go:174",
+            "desktop.go:325"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "ListProcesses",
+      "name": "rdp_list_processes",
+      "argument_type": "ListProcessesArgs",
+      "fields": [
+        {
+          "source_field": "filter",
+          "new_field": "filter",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Fuzzy filter by process name."
+          },
+          "required": false,
+          "handler_references": [
+            "sysadmin.go:120",
+            "sysadmin.go:159",
+            "system.go:65",
+            "system.go:255"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "sort_by",
+          "new_field": "sort_by",
+          "source_schema": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "memory",
+              "name"
+            ],
+            "default": "memory"
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:66"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "limit",
+          "new_field": "limit",
+          "source_schema": {
+            "type": "integer",
+            "default": 30,
+            "description": "Max rows to return."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:67",
+            "system.go:256",
+            "system.go:451"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "KillProcess",
+      "name": "rdp_kill_process",
+      "argument_type": "KillProcessArgs",
+      "fields": [
+        {
+          "source_field": "pid",
+          "new_field": "pid",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Process ID."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:147"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "name",
+          "new_field": "name",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Process name, fuzzy matched."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:276",
+            "sysadmin.go:133",
+            "sysadmin.go:144",
+            "sysadmin.go:168",
+            "sysadmin.go:184",
+            "system.go:159"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "GetSystemInfo",
+      "name": "rdp_get_system_info",
+      "argument_type": "EmptyArgs",
+      "fields": []
+    },
+    {
+      "source_capability": "ReconnectSession",
+      "name": "rdp_reconnect_session",
+      "argument_type": "ReconnectArgs",
+      "fields": [
+        {
+          "source_field": "force",
+          "new_field": "force",
+          "source_schema": {
+            "type": "boolean",
+            "default": false,
+            "description": "Reconnect even if the session appears connected."
+          },
+          "required": false,
+          "handler_references": [
+            "controller.go:331",
+            "desktop.go:370"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "Notification",
+      "name": "rdp_notification",
+      "argument_type": "NotificationArgs",
+      "fields": [
+        {
+          "source_field": "title",
+          "new_field": "title",
+          "source_schema": {
+            "type": "string",
+            "default": "win-rdp-mcp"
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:261",
+            "desktop.go:339"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "message",
+          "new_field": "message",
+          "source_schema": {
+            "type": "string",
+            "default": ""
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:340"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "PlaySound",
+      "name": "rdp_play_sound",
+      "argument_type": "PlaySoundArgs",
+      "fields": [
+        {
+          "source_field": "path",
+          "new_field": "path",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Local file path, e.g. C:\\Music\\alert.wav."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_agent.go:437",
+            "system.go:320",
+            "system.go:365",
+            "system.go:381",
+            "system.go:405",
+            "system.go:450",
+            "system.go:523",
+            "system.go:538"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "url",
+          "new_field": "url",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "URL to an audio file; downloaded to a temp file first (10 MB limit)."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:300",
+            "system.go:321"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "LockScreen",
+      "name": "rdp_lock_screen",
+      "argument_type": "EmptyArgs",
+      "fields": []
+    },
+    {
+      "source_capability": "Scrape",
+      "name": "rdp_scrape",
+      "argument_type": "URLArgs",
+      "fields": [
+        {
+          "source_field": "url",
+          "new_field": "url",
+          "source_schema": {
+            "type": "string",
+            "description": "URL to fetch."
+          },
+          "required": true,
+          "handler_references": [
+            "system.go:300",
+            "system.go:321"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "FileRead",
+      "name": "rdp_file_read",
+      "argument_type": "FileReadArgs",
+      "fields": [
+        {
+          "source_field": "path",
+          "new_field": "path",
+          "source_schema": {
+            "type": "string",
+            "description": "File path."
+          },
+          "required": true,
+          "handler_references": [
+            "controller_agent.go:437",
+            "system.go:320",
+            "system.go:365",
+            "system.go:381",
+            "system.go:405",
+            "system.go:450",
+            "system.go:523",
+            "system.go:538"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "encoding",
+          "new_field": "encoding",
+          "source_schema": {
+            "type": "string",
+            "default": "utf-8",
+            "description": "Text encoding, or 'binary' for base64."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:370"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "FileWrite",
+      "name": "rdp_file_write",
+      "argument_type": "FileWriteArgs",
+      "fields": [
+        {
+          "source_field": "path",
+          "new_field": "path",
+          "source_schema": {
+            "type": "string",
+            "description": "File path."
+          },
+          "required": true,
+          "handler_references": [
+            "controller_agent.go:437",
+            "system.go:320",
+            "system.go:365",
+            "system.go:381",
+            "system.go:405",
+            "system.go:450",
+            "system.go:523",
+            "system.go:538"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "content",
+          "new_field": "content",
+          "source_schema": {
+            "type": "string",
+            "description": "Content to write."
+          },
+          "required": true,
+          "handler_references": [
+            "system.go:382"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "encoding",
+          "new_field": "encoding",
+          "source_schema": {
+            "type": "string",
+            "default": "utf-8",
+            "description": "Text encoding."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:370"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "append",
+          "new_field": "append",
+          "source_schema": {
+            "type": "boolean",
+            "default": false,
+            "description": "Append instead of overwrite."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:390"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "FileList",
+      "name": "rdp_file_list",
+      "argument_type": "FileListArgs",
+      "fields": [
+        {
+          "source_field": "path",
+          "new_field": "path",
+          "source_schema": {
+            "type": "string",
+            "default": ".",
+            "description": "Directory path."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_agent.go:437",
+            "system.go:320",
+            "system.go:365",
+            "system.go:381",
+            "system.go:405",
+            "system.go:450",
+            "system.go:523",
+            "system.go:538"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "show_hidden",
+          "new_field": "show_hidden",
+          "source_schema": {
+            "type": "boolean",
+            "default": false,
+            "description": "Include dot-prefixed entries."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:406"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "FileSearch",
+      "name": "rdp_file_search",
+      "argument_type": "FileSearchArgs",
+      "fields": [
+        {
+          "source_field": "pattern",
+          "new_field": "pattern",
+          "source_schema": {
+            "type": "string",
+            "description": "Glob pattern, e.g. '*.log', 'report*'."
+          },
+          "required": true,
+          "handler_references": [
+            "system.go:449"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "path",
+          "new_field": "path",
+          "source_schema": {
+            "type": "string",
+            "default": ".",
+            "description": "Root directory to search."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_agent.go:437",
+            "system.go:320",
+            "system.go:365",
+            "system.go:381",
+            "system.go:405",
+            "system.go:450",
+            "system.go:523",
+            "system.go:538"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "recursive",
+          "new_field": "recursive",
+          "source_schema": {
+            "type": "boolean",
+            "default": true,
+            "description": "Search subdirectories."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:479"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "limit",
+          "new_field": "limit",
+          "source_schema": {
+            "type": "integer",
+            "default": 50,
+            "description": "Max results."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:67",
+            "system.go:256",
+            "system.go:451"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "FileDownload",
+      "name": "rdp_file_download",
+      "argument_type": "FileDownloadArgs",
+      "fields": [
+        {
+          "source_field": "path",
+          "new_field": "path",
+          "source_schema": {
+            "type": "string",
+            "description": "File path to download."
+          },
+          "required": true,
+          "handler_references": [
+            "controller_agent.go:437",
+            "system.go:320",
+            "system.go:365",
+            "system.go:381",
+            "system.go:405",
+            "system.go:450",
+            "system.go:523",
+            "system.go:538"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "local_path",
+          "new_field": "local_path",
+          "source_schema": {
+            "type": "string",
+            "description": "Save to this path on the RDP controller's machine instead of returning base64."
+          },
+          "required": false,
+          "handler_references": [
+            "controller.go:306",
+            "controller_agent.go:433",
+            "system.go:520",
+            "system.go:532"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "FileUpload",
+      "name": "rdp_file_upload",
+      "argument_type": "FileUploadArgs",
+      "fields": [
+        {
+          "source_field": "path",
+          "new_field": "path",
+          "source_schema": {
+            "type": "string",
+            "description": "Destination file path."
+          },
+          "required": true,
+          "handler_references": [
+            "controller_agent.go:437",
+            "system.go:320",
+            "system.go:365",
+            "system.go:381",
+            "system.go:405",
+            "system.go:450",
+            "system.go:523",
+            "system.go:538"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "data_base64",
+          "new_field": "data_base64",
+          "source_schema": {
+            "type": "string",
+            "description": "Base64-encoded file content (max 100 MB encoded)."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_agent.go:438",
+            "system.go:535",
+            "system.go:539"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "local_path",
+          "new_field": "local_path",
+          "source_schema": {
+            "type": "string",
+            "description": "Upload this file from the RDP controller's machine instead of data_base64."
+          },
+          "required": false,
+          "handler_references": [
+            "controller.go:306",
+            "controller_agent.go:433",
+            "system.go:520",
+            "system.go:532"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "RegRead",
+      "name": "rdp_reg_read",
+      "argument_type": "RegReadArgs",
+      "fields": [
+        {
+          "source_field": "key",
+          "new_field": "key",
+          "source_schema": {
+            "type": "string",
+            "description": "Registry key path, e.g. HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion."
+          },
+          "required": true,
+          "handler_references": [
+            "registry_windows.go:35",
+            "registry_windows.go:41",
+            "registry_windows.go:101"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "value_name",
+          "new_field": "value_name",
+          "source_schema": {
+            "type": "string",
+            "description": "Name of the value to read; empty reads the default value."
+          },
+          "required": true,
+          "handler_references": [
+            "registry_windows.go:45",
+            "registry_windows.go:106"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "RegWrite",
+      "name": "rdp_reg_write",
+      "argument_type": "RegWriteArgs",
+      "fields": [
+        {
+          "source_field": "key",
+          "new_field": "key",
+          "source_schema": {
+            "type": "string",
+            "description": "Registry key path, e.g. HKCU\\SOFTWARE\\MyApp."
+          },
+          "required": true,
+          "handler_references": [
+            "registry_windows.go:35",
+            "registry_windows.go:41",
+            "registry_windows.go:101"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "value_name",
+          "new_field": "value_name",
+          "source_schema": {
+            "type": "string",
+            "description": "Name of the value to write."
+          },
+          "required": true,
+          "handler_references": [
+            "registry_windows.go:45",
+            "registry_windows.go:106"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "data",
+          "new_field": "data",
+          "source_schema": {
+            "type": "string",
+            "description": "Value data. Numbers as strings for DWORD/QWORD; hex for REG_BINARY; '|' separated for REG_MULTI_SZ."
+          },
+          "required": true,
+          "handler_references": [
+            "registry_windows.go:107"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "reg_type",
+          "new_field": "reg_type",
+          "source_schema": {
+            "type": "string",
+            "enum": [
+              "REG_SZ",
+              "REG_EXPAND_SZ",
+              "REG_DWORD",
+              "REG_QWORD",
+              "REG_BINARY",
+              "REG_MULTI_SZ"
+            ],
+            "default": "REG_SZ"
+          },
+          "required": false,
+          "handler_references": [
+            "registry_windows.go:115"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "ServiceList",
+      "name": "rdp_service_list",
+      "argument_type": "FilterArgs",
+      "fields": [
+        {
+          "source_field": "filter",
+          "new_field": "filter",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Substring match on service name or display name."
+          },
+          "required": false,
+          "handler_references": [
+            "sysadmin.go:120",
+            "sysadmin.go:159",
+            "system.go:65",
+            "system.go:255"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "ServiceStart",
+      "name": "rdp_service_start",
+      "argument_type": "NameArgs",
+      "fields": [
+        {
+          "source_field": "name",
+          "new_field": "name",
+          "source_schema": {
+            "type": "string",
+            "description": "Service name."
+          },
+          "required": true,
+          "handler_references": [
+            "desktop.go:276",
+            "sysadmin.go:133",
+            "sysadmin.go:144",
+            "sysadmin.go:168",
+            "sysadmin.go:184",
+            "system.go:159"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "ServiceStop",
+      "name": "rdp_service_stop",
+      "argument_type": "NameArgs",
+      "fields": [
+        {
+          "source_field": "name",
+          "new_field": "name",
+          "source_schema": {
+            "type": "string",
+            "description": "Service name."
+          },
+          "required": true,
+          "handler_references": [
+            "desktop.go:276",
+            "sysadmin.go:133",
+            "sysadmin.go:144",
+            "sysadmin.go:168",
+            "sysadmin.go:184",
+            "system.go:159"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "TaskList",
+      "name": "rdp_task_list",
+      "argument_type": "FilterArgs",
+      "fields": [
+        {
+          "source_field": "filter",
+          "new_field": "filter",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Substring match on task name."
+          },
+          "required": false,
+          "handler_references": [
+            "sysadmin.go:120",
+            "sysadmin.go:159",
+            "system.go:65",
+            "system.go:255"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "TaskCreate",
+      "name": "rdp_task_create",
+      "argument_type": "TaskCreateArgs",
+      "fields": [
+        {
+          "source_field": "name",
+          "new_field": "name",
+          "source_schema": {
+            "type": "string",
+            "description": "Task name."
+          },
+          "required": true,
+          "handler_references": [
+            "desktop.go:276",
+            "sysadmin.go:133",
+            "sysadmin.go:144",
+            "sysadmin.go:168",
+            "sysadmin.go:184",
+            "system.go:159"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "command",
+          "new_field": "command",
+          "source_schema": {
+            "type": "string",
+            "description": "Command to execute."
+          },
+          "required": true,
+          "handler_references": [
+            "sysadmin.go:173",
+            "system.go:37"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "schedule",
+          "new_field": "schedule",
+          "source_schema": {
+            "type": "string",
+            "enum": [
+              "ONCE",
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY",
+              "ONSTART",
+              "ONLOGON",
+              "ONIDLE"
+            ],
+            "description": "Schedule type."
+          },
+          "required": true,
+          "handler_references": [
+            "sysadmin.go:169"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "TaskDelete",
+      "name": "rdp_task_delete",
+      "argument_type": "NameArgs",
+      "fields": [
+        {
+          "source_field": "name",
+          "new_field": "name",
+          "source_schema": {
+            "type": "string",
+            "description": "Task name."
+          },
+          "required": true,
+          "handler_references": [
+            "desktop.go:276",
+            "sysadmin.go:133",
+            "sysadmin.go:144",
+            "sysadmin.go:168",
+            "sysadmin.go:184",
+            "system.go:159"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "Ping",
+      "name": "rdp_ping",
+      "argument_type": "PingArgs",
+      "fields": [
+        {
+          "source_field": "host",
+          "new_field": "host",
+          "source_schema": {
+            "type": "string",
+            "description": "Hostname or IP address."
+          },
+          "required": true,
+          "handler_references": [
+            "sysadmin.go:224",
+            "system.go:240"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "count",
+          "new_field": "count",
+          "source_schema": {
+            "type": "integer",
+            "default": 4,
+            "description": "Number of echo requests."
+          },
+          "required": false,
+          "handler_references": [
+            "sysadmin.go:193",
+            "sysadmin.go:225"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "PortCheck",
+      "name": "rdp_port_check",
+      "argument_type": "PortCheckArgs",
+      "fields": [
+        {
+          "source_field": "host",
+          "new_field": "host",
+          "source_schema": {
+            "type": "string",
+            "description": "Hostname or IP address."
+          },
+          "required": true,
+          "handler_references": [
+            "sysadmin.go:224",
+            "system.go:240"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "port",
+          "new_field": "port",
+          "source_schema": {
+            "type": "integer",
+            "description": "Port number."
+          },
+          "required": true,
+          "handler_references": [
+            "system.go:241"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "timeout",
+          "new_field": "connect_timeout_seconds",
+          "source_schema": {
+            "type": "number",
+            "default": 5.0,
+            "description": "Connection timeout in seconds."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:41",
+            "system.go:242"
+          ],
+          "status": "renamed"
+        }
+      ]
+    },
+    {
+      "source_capability": "NetConnections",
+      "name": "rdp_net_connections",
+      "argument_type": "NetConnectionsArgs",
+      "fields": [
+        {
+          "source_field": "filter",
+          "new_field": "filter",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Substring match on address, status or PID."
+          },
+          "required": false,
+          "handler_references": [
+            "sysadmin.go:120",
+            "sysadmin.go:159",
+            "system.go:65",
+            "system.go:255"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "limit",
+          "new_field": "limit",
+          "source_schema": {
+            "type": "integer",
+            "default": 50,
+            "description": "Max rows to return."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:67",
+            "system.go:256",
+            "system.go:451"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "EventLog",
+      "name": "rdp_event_log",
+      "argument_type": "EventLogArgs",
+      "fields": [
+        {
+          "source_field": "log_name",
+          "new_field": "log_name",
+          "source_schema": {
+            "type": "string",
+            "default": "System",
+            "description": "Log name: System, Application, Security, ..."
+          },
+          "required": false,
+          "handler_references": [
+            "sysadmin.go:192"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "count",
+          "new_field": "count",
+          "source_schema": {
+            "type": "integer",
+            "default": 20,
+            "description": "Number of entries (1-1000)."
+          },
+          "required": false,
+          "handler_references": [
+            "sysadmin.go:193",
+            "sysadmin.go:225"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "level",
+          "new_field": "level",
+          "source_schema": {
+            "type": "string",
+            "enum": [
+              "",
+              "critical",
+              "error",
+              "warning",
+              "information",
+              "verbose"
+            ],
+            "default": ""
+          },
+          "required": false,
+          "handler_references": [
+            "sysadmin.go:195"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "OCR",
+      "name": "rdp_ocr",
+      "argument_type": "OCRArgs",
+      "fields": [
+        {
+          "source_field": "left",
+          "new_field": "left",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Left edge of the region; all zero = full screen."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:509"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "top",
+          "new_field": "top",
+          "source_schema": {
+            "type": "integer",
+            "default": 0
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:509"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "right",
+          "new_field": "right",
+          "source_schema": {
+            "type": "integer",
+            "default": 0
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:510"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "bottom",
+          "new_field": "bottom",
+          "source_schema": {
+            "type": "integer",
+            "default": 0
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:510"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "ScreenRecord",
+      "name": "rdp_screen_record",
+      "argument_type": "ScreenRecordArgs",
+      "fields": [
+        {
+          "source_field": "duration",
+          "new_field": "duration",
+          "source_schema": {
+            "type": "number",
+            "default": 3.0,
+            "description": "Recording length in seconds (0.5-10)."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_input.go:329",
+            "desktop.go:216",
+            "desktop.go:462"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "fps",
+          "new_field": "fps",
+          "source_schema": {
+            "type": "integer",
+            "default": 5,
+            "description": "Frames per second (1-10)."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:463"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "left",
+          "new_field": "left",
+          "source_schema": {
+            "type": "integer",
+            "default": 0,
+            "description": "Left edge of the region; all zero = full screen."
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:509"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "top",
+          "new_field": "top",
+          "source_schema": {
+            "type": "integer",
+            "default": 0
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:509"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "right",
+          "new_field": "right",
+          "source_schema": {
+            "type": "integer",
+            "default": 0
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:510"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "bottom",
+          "new_field": "bottom",
+          "source_schema": {
+            "type": "integer",
+            "default": 0
+          },
+          "required": false,
+          "handler_references": [
+            "desktop.go:510"
+          ],
+          "status": "preserved"
+        },
+        {
+          "source_field": "max_width",
+          "new_field": "max_width",
+          "source_schema": {
+            "type": "integer",
+            "default": 800,
+            "description": "Max width of the output GIF."
+          },
+          "required": false,
+          "handler_references": [
+            "controller_session.go:445",
+            "desktop.go:27",
+            "desktop.go:85",
+            "desktop.go:464"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "CancelTask",
+      "name": "rdp_cancel_task",
+      "argument_type": "TaskCancelArgs",
+      "fields": [
+        {
+          "source_field": "task_id",
+          "new_field": "task_id",
+          "source_schema": {
+            "type": "string",
+            "description": "Task ID, as reported in a [task:abc123] prefix."
+          },
+          "required": true,
+          "handler_references": [
+            "system.go:561",
+            "system.go:569"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "GetTaskStatus",
+      "name": "rdp_get_task_status",
+      "argument_type": "TaskStatusArgs",
+      "fields": [
+        {
+          "source_field": "task_id",
+          "new_field": "task_id",
+          "source_schema": {
+            "type": "string",
+            "default": "",
+            "description": "Task ID; empty lists recent tasks."
+          },
+          "required": false,
+          "handler_references": [
+            "system.go:561",
+            "system.go:569"
+          ],
+          "status": "preserved"
+        }
+      ]
+    },
+    {
+      "source_capability": "GetRunningTasks",
+      "name": "rdp_get_running_tasks",
+      "argument_type": "RunningTasksArgs",
+      "fields": []
+    }
+  ],
+  "capability_count": 45,
+  "property_occurrences": 110
+}
