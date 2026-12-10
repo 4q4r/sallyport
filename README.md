@@ -5,8 +5,9 @@
 ![Stage](https://img.shields.io/badge/stage-RDP%20bootstrap-orange)
 
 This separate Go module contains a traceable, buildable import of the RDP
-implementation. It establishes a characterization baseline for later SSH/RDP
-composition. There is no unified application or executable entrypoint yet.
+implementation and a small executable wrapper. It establishes a characterization
+baseline for later SSH/RDP composition. Unified SSH/RDP composition, the shared
+backend and strict unified configuration remain follow-on work.
 
 ## Contents
 
@@ -23,6 +24,7 @@ flowchart LR
     U[win-rdp-mcp snapshot] --> R[internal/rdp]
     U --> G[internal/grdp]
     U --> D[internal/rdpdr]
+    C[cmd/sallyport] --> R
     R --> G
     R --> D
     P[provenance.json] -. source paths and hashes .-> R
@@ -30,6 +32,8 @@ flowchart LR
     P -. source paths and hashes .-> D
 ```
 
+- `cmd/sallyport`: the `sallyport` command; a thin wrapper over the exported
+  `rdp.Main` entrypoint.
 - `internal/rdp`: former top-level RDP source/tests, moved to package `rdp`.
 - `internal/grdp`: retained RDP protocol, codecs, TLS/NTLM and virtual channels.
 - `internal/rdpdr`: retained redirected-drive implementation and tests.
@@ -64,12 +68,19 @@ export GOWORK=off GOTOOLCHAIN=local GOENV=off
 go mod download
 go mod tidy
 go mod verify
-gofmt -l internal
+gofmt -l cmd internal
 go test -count=1 ./...
 go vet ./...
 go test -race -count=1 ./...
 go build ./...
+go build ./cmd/sallyport
 ```
+
+`go build ./cmd/sallyport` produces the `sallyport` command (`sallyport.exe`
+when cross-compiled for Windows). `./sallyport health` prints the status/version
+JSON, and the retained controller, agent and standalone server remain reachable
+through their subcommands, for example `./sallyport control --target ...`
+against an explicitly authorized target.
 
 The formatting gate requires empty `gofmt -l` output. Before tests, ensure
 `WIN_RDP_MCP_SMOKE_SERVER` is absent from the parent environment and there is no
@@ -77,19 +88,20 @@ operator `~/.config/win-rdp-mcp/win-rdp-mcp.toml` to affect legacy option tests.
 The full bootstrap check logs capture the actual isolated cache/environment
 settings; inherited RDP variables were removed from those checks.
 
-The supplemental default `golangci-lint run --no-config ./...` diagnostic is
-not clean: it reported 135 issues, versus 134 on the exact unmodified RDP source
-copy. The additional finding is the retained `main` function becoming unused in
-package `rdp`. Legacy lint cleanup and the eventual command wiring are later
-work; no suppression or behavior change hides these findings. Native
-`govulncheck ./...` reported no known vulnerabilities for this baseline.
+The supplemental default `golangci-lint run --no-config ./...` diagnostic with
+the installed golangci-lint 2.14.0 reports 0 issues for the current tree. The
+earlier bootstrap measurement (135 issues versus 134 on the exact unmodified RDP
+source copy) is not reproduced with this linter baseline. No suppression or
+behavior change hides findings; native `govulncheck ./...` reported no known
+vulnerabilities for the earlier baseline.
 
 Default tests use local/in-memory transports and scratch files. The stdio smoke
-starts a child test executable, checks tool registration, and calls `Wait`.
-Do not enable the `e2e` build tag during this bootstrap. The copied remote E2E
-requires a standalone agent command that this module does not yet supply.
-Benchmarks, load tests, profiling, and live desktop/system operations belong to
-later assigned validation waves.
+starts a child test executable, and the command smoke builds and runs the
+`sallyport` binary locally. Do not enable the `e2e` build tag by default: the
+adapted remote E2E builds the command as a Windows agent and requires an
+explicitly authorized live Windows target (for example the campaign VM), not
+default CI. Benchmarks, load tests, profiling, and live desktop/system
+operations belong to later assigned validation waves.
 
 ## Platform evidence
 
@@ -117,8 +129,9 @@ this bootstrap.
 
 Legacy server/controller functions, tool schemas, option precedence, identities,
 version metadata and tests are kept for characterization. They are not the final
-product API or configuration. The retained `main` function is an ordinary
-unexported function in package `rdp`; no `go run .` launch command exists.
+product API or configuration. The retained CLI logic is the unexported `run`
+function in package `rdp`; `rdp.Main` and `cmd/sallyport` add only the process
+wrapper and change no runtime semantics.
 
 The known upstream audit findings are not repaired by this mechanical import.
 No new test double or successful stub replaces a missing implementation.
@@ -137,5 +150,5 @@ classifies itself with an explicit self-hash exclusion; the external review
 package records its content hash. Preserve inline upstream attribution comments
 and dependency license notices as described in `NOTICE`.
 
-The bootstrap uses local `main` and `feat/bootstrap` branches with no remote.
-There is no publication, release, deployment or claim of production readiness.
+Branch pushes and pull requests follow the repository review flow. There is no
+publication, release, deployment or claim of production readiness.

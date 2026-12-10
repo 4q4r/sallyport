@@ -2,10 +2,12 @@
 
 ## Current scope
 
-This module is a characterization import of the existing RDP implementation.
-It is not the unified MCP application. The bootstrap has no executable command,
-SSH implementation, shared backend API, unified configuration, job spool, or
-new MCP registry. Do not infer those contracts from the copied legacy code.
+This module is a characterization import of the existing RDP implementation
+with an executable wrapper. `cmd/sallyport` builds the `sallyport` command,
+which calls the exported `rdp.Main` entrypoint. It is not yet the unified MCP
+application: there is no SSH implementation, shared backend API, unified
+configuration, job spool, or new MCP registry. Do not infer those contracts
+from the copied legacy code.
 
 The broader architecture and detailed parameter contracts are maintained by
 the architecture owner in the sibling workspace `../docs/`.
@@ -20,8 +22,9 @@ the architecture owner in the sibling workspace `../docs/`.
 - Retained `internal/rdp/main.go`, configuration, tool schemas and package.json
   describe the upstream implementation for characterization, not the future
   product interface or release metadata. No npm command is part of this module.
-- The e2e-tagged test still assumes an upstream executable. It is retained as
-  source, not enabled or adapted by bootstrap.
+- The e2e-tagged test builds the `cmd/sallyport` package as the Windows agent.
+  It remains excluded from default checks and requires an explicitly
+  authorized live Windows target.
 
 ## Engineering and verification
 
@@ -49,4 +52,5 @@ as a bootstrap check. Later runtime gates have their own authorized boundaries.
 
 Report Linux runtime evidence, Windows compilation and unverified Windows
 runtime separately. Use real exit statuses and retain complete failure logs.
-No remote, publication, push, PR, merge or deployment belongs to this bootstrap.
+Branch pushes and pull requests follow the repository review flow. Deployment,
+publication and release remain separate owner decisions.

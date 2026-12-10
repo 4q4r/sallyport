@@ -38,7 +38,8 @@ func e2eTargetFromEnv(t *testing.T) e2eTarget {
 func buildAgent(t *testing.T, dir string) string {
 	t.Helper()
 	exe := filepath.Join(dir, "win-rdp-mcp.exe")
-	cmd := exec.Command("go", "build", "-trimpath", "-ldflags", "-s -w", "-o", exe, ".")
+	cmd := exec.Command("go", "build", "-trimpath", "-ldflags", "-s -w", "-o", exe,
+		"github.com/4q4r/sallyport/cmd/sallyport")
 	cmd.Env = append(os.Environ(), "GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("building the Windows agent: %v\n%s", err, out)
