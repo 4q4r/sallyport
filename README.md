@@ -106,10 +106,12 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o .cache/windows-amd64/ ./..
 GOOS=windows GOARCH=386 CGO_ENABLED=0 go test -c -o .cache/windows-386/ ./...
 ```
 
-The inherited Windows vet gate uses `-unsafeptr=false` for the documented
-clipboard conversion of memory outside the Go heap. Native Linux vet runs with
-all default analyzers. Windows 10/11 live smoke and Windows Server build 26100
-compatibility are unverified by this bootstrap.
+Raw Windows cross-vet runs with all default analyzers (`unsafeptr` included) and
+passes on amd64 and 386. The clipboard read copies HGLOBAL bytes through the
+Win32 process-memory API instead of converting a syscall-returned `uintptr` to
+`unsafe.Pointer`. Native Linux vet also runs with all default analyzers. Windows
+10/11 live smoke and Windows Server build 26100 compatibility are unverified by
+this bootstrap.
 
 ## Preserved legacy behavior
 
