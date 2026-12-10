@@ -4,6 +4,7 @@ package rdp
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"fmt"
 	"os"
@@ -61,15 +62,21 @@ func requireClipboardRoundTrip(t *testing.T, value string) {
 }
 
 // runClipboardPowerShell runs Windows PowerShell 5.1 in the current interactive
-// session and returns its stdout. A non-zero exit or a context timeout fails
-// the test with the captured stderr.
+// session and returns its stdout. Each child gets a real two-minute deadline:
+// a non-zero exit or a deadline expiry fails the test with the captured stdout
+// and stderr, and a hung child is killed instead of waiting for -test.timeout.
 func runClipboardPowerShell(t *testing.T, script string) string {
 	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
+		if ctx.Err() == context.DeadlineExceeded {
+			t.Fatalf("powershell exceeded the 2m command deadline: %v\nstdout: %q\nstderr: %q", err, stdout.String(), stderr.String())
+		}
 		t.Fatalf("powershell failed: %v\nstdout: %q\nstderr: %q", err, stdout.String(), stderr.String())
 	}
 	return stdout.String()
