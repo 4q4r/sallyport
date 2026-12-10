@@ -1534,6 +1534,17 @@
       "reviewed_base_destination_sha256": "26afe382572d3a3e83d048b96167675e71bfec51cd845060cf130990f5cba16e"
     },
     {
+      "path": "internal/grdp/protocol/t125/gcc/conference_response_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New regression fixtures for the GCC conference response: an exact captured Windows 11 build 26200 payload plus a truncated form that must still be rejected. Not copied from upstream.",
+      "destination_sha256": "8828b685598dd49fe13ccb4e73ceab09b5ce6e68a40f30e3c77f35665b48d323"
+    },
+    {
       "path": "internal/grdp/protocol/t125/gcc/gcc.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -1541,13 +1552,14 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/gcc/gcc.go",
       "source_sha256": "108b5a2cb272e2c405d13c144ad5480b217ddaf88cd2068d2e8c8c8d52f9a233",
-      "destination_sha256": "3a3afe940254ed029b730645730de83573f3eb573b920100c9560fa68734612a",
+      "destination_sha256": "70d2c635d3ca9b46ba0f81265134c30ab0507f45e7b6a5664a0bbda2e5906692",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Use typed constants and concrete encoders; return packing errors and reject truncated/invalid GCC blocks while skipping unknown extensions.",
         "W0-Q N4 2026-12-08: Bound proprietary/X.509 certificate, server-random, certificate and GCC block lengths before conversion/allocation.",
         "W0-Q N4 2026-12-08: Parse GCC nested data through the declared containing reader and enforce nested block boundaries.",
-        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
+        "2026-12-10 R4b: ignore the fixed 0x2A connectPDU length that [MS-RDPBCGR] 2.2.1.4 declares a dummy and parse from the enclosing outer OCTET STRING; live-verified by the cert-pinned Windows 11 E2E."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "28ff51fa649cd8a6faf45c259e4b1a2811c114cd",
@@ -1562,10 +1574,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
+        "2026-12-10 R4b: bound the block-bound fixture by its declared user-data field and move the exact-wire conference response regression to its own fixture file."
       ],
       "reason": "W0-Q 2026-12-06: GCC framing/unknown-extension/truncation and core-block wire-length tests. W0-Q N4 2026-12-08: Cover every certificate header length below eight, all huge security lengths, and valid/invalid X.509 chains. W0-Q N4 2026-12-08: Characterize rejection when a GCC block length exceeds the declared remaining GCC bytes; this fixture does not claim a parser fix.",
-      "destination_sha256": "1dd83d0b43a9ee7c24b03391e029ba7f5ed17c71b2f4881afec902592faf632e"
+      "destination_sha256": "592cf7613c51e8f446e71a4cbb8740a1a6c6e672f745c3f61c554f47f9ec134d"
     },
     {
       "path": "internal/grdp/protocol/t125/mcs.go",
@@ -1752,6 +1765,17 @@
       "modifications": [],
       "reason": "New portable UTF-16 clipboard decoder authored for this repository; extracted from the Windows clipboard read path so host builds test the same decoding logic. Not copied from upstream.",
       "destination_sha256": "b29be48373142229b2e94ecbf50755d117b8e575c5d60226d96dd9082ce58474"
+    },
+    {
+      "path": "internal/rdp/clipboard_text_bench_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New focused benchmark for the portable UTF-16 clipboard decoder across 64 B to 1 MiB payloads and malformed inputs. Not copied from upstream.",
+      "destination_sha256": "cc0f5d722446dabbb694b046ee5dabe24f5dcf3035e27fe1118dec22a5a5c0e6"
     },
     {
       "path": "internal/rdp/clipboard_text_test.go",
@@ -1949,10 +1973,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "e2e_test.go",
       "source_sha256": "aabc918997159fc3308114cc937cde71d1856a2834af1c3b7ef2483108c6c811",
-      "destination_sha256": "927c7e03d2e5ab6e995518ea648a5b04529011c3331d7e26cd8fa59d5122fea3",
+      "destination_sha256": "574054c16d3a861a3fac79e3fdd0bd7511b7055dfc599b078e17e9f89393b939",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "2026-12-10 R4a: build the github.com/4q4r/sallyport/cmd/sallyport package as the Windows agent instead of the package directory; output name and build flags unchanged."
+        "2026-12-10 R4a: build the github.com/4q4r/sallyport/cmd/sallyport package as the Windows agent instead of the package directory; output name and build flags unchanged.",
+        "2026-12-10 R4b: log each assertion, run the controller with --debug and forward its stderr into the test log; assertions unchanged. The live cert-pinned run passed 14/14."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "b940846d5e52010a23d09a66a34090e8adde6ca1",
@@ -2059,6 +2084,17 @@
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "6ca63184ba3fa70a363a32efeaadb3109fa8e7da",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/load_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New opt-in live load harness (WIN_RDP_LOAD=1) for one MCP session: per-tool latency batches over 1/4/8 workers plus a byte-identical FileUpload/FileDownload transfer. Not copied from upstream.",
+      "destination_sha256": "57b6e418d594a5e2fae2fbb7d4bd4fd3e0cc7ac9f8f8ea13a2f78be89642b307"
     },
     {
       "path": "internal/rdp/main.go",
@@ -2271,6 +2307,17 @@
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "41e20895ddf9b5a10179932900e0022bac8609ae",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/result_bench_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New focused benchmark for jpegBytes on a synthetic 1920x1080 RGBA frame at quality 75, native and maxwidth 1280. Not copied from upstream.",
+      "destination_sha256": "6dee209ffcf787596c47675f10252a26ce8ea7bc5d24976ea5bdba500b375352"
     },
     {
       "path": "internal/rdp/rpc.go",
@@ -2673,11 +2720,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/rdpdr/drive.go",
       "source_sha256": "0b7af706f5506e33b1045cdf3c6a9233fda2259f61da58dcf4baa59dc5f77c80",
-      "destination_sha256": "6154e21ad0637f2d858abfa8eae3bb01a1db578d5fee89bd75ab4623397f8919",
+      "destination_sha256": "e0804a948c00f7a101a1aed7f94d6ede3a19e84e0b4eaacbfcbac89f353b65f6",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Observe open-file and directory-handle cleanup failures.",
-        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
+        "2026-12-10 R4b: announce DeviceData as a null-terminated raw ANSI name because Windows reads it as ANSI and ignores PreferredDosName, so \\tsclient\\mcp becomes visible to the guest."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "8a7ab26d4c074f32a7dd4bdd84b495830b71f7a3",
@@ -2692,9 +2740,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/rdpdr/drive_test.go",
       "source_sha256": "d59784236af35a1e4210c7d099bc36e7806e2dc0fe8e5e5e95b2424b88928073",
-      "destination_sha256": "55a298a6721e1edcc903a25ae67a81a6b26fa6363b9c3261323bb2b067087739",
+      "destination_sha256": "56f3122001d679fe30296bc66464bd11a090a4a23d1da11e433bdf048e316fc6",
       "modifications": [
-        "W0-Q 2026-12-06: Assert cleanup results, accepting only an absent escape-test scratch path."
+        "W0-Q 2026-12-06: Assert cleanup results, accepting only an absent escape-test scratch path.",
+        "2026-12-10 R4b: assert the exact ANSI DeviceData announce wire bytes."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d0b550ec5b1ec61b581ee8a5d15d50fee8394f15",
@@ -3021,7 +3070,8 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-10: Record the module rename to github.com/4q4r/sallyport: append per-file rename notes and refresh destination hashes; record set and classifications unchanged.",
-        "2026-12-10 R4a: add entrypoint, command and command-smoke records; append the e2e build-path adaptation and refresh modified destination hashes."
+        "2026-12-10 R4a: add entrypoint, command and command-smoke records; append the e2e build-path adaptation and refresh modified destination hashes.",
+        "2026-12-10 R4b: add GCC conference-response, clipboard-decode benchmark, live load and JPEG benchmark records; append the two wire fixes and E2E instrumentation notes; refresh modified destination hashes."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
@@ -3045,7 +3095,8 @@
       "2026-12-09 W0-Q N4 round 2: close bounded RDPGFX aggregate-memory and cache-replacement paths; bound progressive/non-progressive RFX lengths and tile counts before allocation; preserve classic RLE, DVC lifecycle, GCC nested-reader, PolygonSC, and other parser boundary fixes; keep the 64 MiB static/DVC message and shared reassembly limits separate from the RDPVC JSON-frame ceiling.",
       "2026-12-09 W0-Q N4 v3 follow-up: cap classic callback and legacy surface output batches at 256 MiB; account planar/NSCodec scratch and packet backing capacity in the separate 256 MiB RDPGFX budget; preserve compressed/multipart EndFrame ACKs under budget pressure without decoded output; propagate PolygonSC coordinate/flag/delta errors and close full uncapped lint debt. Static/DVC 64 MiB message and shared reassembly limits and the separate RDPVC JSON-frame ceiling are unchanged.",
       "2026-12-09 W0-Q N4 v4 follow-up: reject unconsumed multipart outer bytes before budget-drop ZGFX history mutation or EndFrame ACK; cover a suffix byte and an undeclared trailing segment with bounded tests. All separate resource limits are unchanged.",
-      "2026-12-10 R4a: add the exported rdp.Main wrapper and cmd/sallyport, adapt the e2e agent build to the command package, add hermetic command health/stdio smoke coverage; no live target contacted."
+      "2026-12-10 R4a: add the exported rdp.Main wrapper and cmd/sallyport, adapt the e2e agent build to the command package, add hermetic command health/stdio smoke coverage; no live target contacted.",
+      "2026-12-10 R4b: ignore the dummy GCC connectPDU length, announce RDPDR DeviceData as ANSI, add the live E2E load and focused benchmark harness; live-verified on the cert-pinned Windows 11 guest; no dependency changes."
     ]
   }
 }

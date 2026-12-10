@@ -726,15 +726,15 @@ func ReadConferenceCreateResponse(data []byte) ([]any, error) {
 	if !per.ReadObjectIdentifier(r, t124_02_98_oid) {
 		return nil, errors.New("invalid GCC object identifier")
 	}
-	responseLength, err := per.ReadLength(r)
-	if err != nil {
+	// ConnectData::connectPDU carries a PER length of the fixed value 0x2A,
+	// which [MS-RDPBCGR] 2.2.1.4 requires clients to ignore: the conference
+	// response continues to the end of the BER OCTET STRING that supplied
+	// data. Treating it as a bound truncates any server whose user data is
+	// longer than the remaining prefix, which is the normal Windows layout.
+	if _, err := per.ReadLength(r); err != nil {
 		return nil, err
 	}
-	responseBytes, err := core.ReadBytesBounded(uint64(responseLength), r)
-	if err != nil {
-		return nil, fmt.Errorf("read GCC response field: %w", err)
-	}
-	response := bytes.NewReader(responseBytes)
+	response := r
 	if response.Len() < 1 {
 		return nil, io.ErrUnexpectedEOF
 	}

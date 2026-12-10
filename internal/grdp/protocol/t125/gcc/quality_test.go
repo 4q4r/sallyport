@@ -34,10 +34,13 @@ func TestConferenceResponseRejectsBlockLengthPastDeclaredGCCLength(t *testing.T)
 	}
 }
 
-func TestConferenceResponseRejectsBlockBodyBorrowingOuterTrailingBytes(t *testing.T) {
-	data := conferenceResponse(8, 0xffff, 8, nil, []byte("tail"))
+func TestConferenceResponseRejectsBlockBodyPastDeclaredUserDataLength(t *testing.T) {
+	// The 0x2A connectPDU length is a dummy that [MS-RDPBCGR] 2.2.1.4 says to
+	// ignore, so the user-data length is the containing field: a block header
+	// that claims more body bytes than that field holds must be rejected.
+	data := conferenceResponse(8, 0xffff, 12, []byte("tail"), nil)
 	if _, err := ReadConferenceCreateResponse(data); err == nil {
-		t.Fatal("GCC block borrowed bytes beyond the PER-declared containing field")
+		t.Fatal("GCC block body extending beyond the declared user-data field was accepted")
 	}
 }
 
