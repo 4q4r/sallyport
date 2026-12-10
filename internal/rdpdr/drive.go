@@ -293,7 +293,13 @@ func (d *Drive) announceDevicesIfReady() error {
 	dos := make([]byte, 8)
 	copy(dos, d.name)
 	w.bytes(dos)
-	fullName := encodeUTF16(d.name, true)
+	// [MS-RDPEFS] 2.2.3.1 calls DeviceData a null-terminated Unicode string,
+	// but the Windows RDPDR redirector reads it as ANSI and ignores
+	// PreferredDosName when DeviceDataLength is nonzero. Sending UTF-16 puts a
+	// NUL after the first character, so the share never appears under its
+	// announced name in the session. FreeRDP and IronRDP both send the raw
+	// name bytes with one NUL; match that wire format.
+	fullName := append([]byte(d.name), 0)
 	w.u32(uint32(len(fullName)))
 	w.bytes(fullName)
 	return d.send(w)
