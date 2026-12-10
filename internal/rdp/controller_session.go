@@ -12,11 +12,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"remote-any-mcp/internal/grdp"
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/plugin/cliprdr"
-	"remote-any-mcp/internal/grdp/plugin/drdynvc"
-	"remote-any-mcp/internal/rdpdr"
+	"github.com/4q4r/sallyport/internal/grdp"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/plugin/cliprdr"
+	"github.com/4q4r/sallyport/internal/grdp/plugin/drdynvc"
+	"github.com/4q4r/sallyport/internal/rdpdr"
 )
 
 const (

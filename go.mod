@@ -1,4 +1,4 @@
-module remote-any-mcp
+module github.com/4q4r/sallyport
 
 go 1.27
 

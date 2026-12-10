@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"testing"
 
-	"remote-any-mcp/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/core"
 )
 
 func TestAllocatingAVC444ParserPreservesStreams(t *testing.T) {

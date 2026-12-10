@@ -1,4 +1,4 @@
-# Remote Any MCP — RDP foundation
+# Sallyport — RDP foundation
 
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go)
 ![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)

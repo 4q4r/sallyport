@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"remote-any-mcp/internal/grdp/plugin/drdynvc"
+	"github.com/4q4r/sallyport/internal/grdp/plugin/drdynvc"
 )
 
 const (

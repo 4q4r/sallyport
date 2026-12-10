@@ -4,7 +4,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"remote-any-mcp/internal/grdp/protocol/nla"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/nla"
 )
 
 func TestNTOWFv2(t *testing.T) {

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"remote-any-mcp/internal/grdp"
-	"remote-any-mcp/internal/grdp/protocol/pdu"
+	"github.com/4q4r/sallyport/internal/grdp"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/pdu"
 )
 
 type inputEvent struct {

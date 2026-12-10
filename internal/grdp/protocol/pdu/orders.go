@@ -7,7 +7,7 @@ import (
 	"io"
 	"log/slog"
 
-	"remote-any-mcp/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/core"
 )
 
 type ControlFlag uint8

@@ -51,3 +51,8 @@ deployment has occurred. Future distributed controller/agent binaries require
 the applicable corresponding source and preserved license notices.
 
 The software is provided under its applicable licenses without warranty.
+
+Module rename dated 2026-12-10: the repository and Go module identity is now
+Sallyport (github.com/4q4r/sallyport). Import paths, module metadata,
+documentation and local configuration fixture names were updated mechanically;
+source attribution, license terms and imported code behavior are unchanged.

@@ -21,7 +21,7 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 
-	"remote-any-mcp/internal/contract"
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 func contractToolName(s string) contract.ToolName { return contract.ToolName(s) }

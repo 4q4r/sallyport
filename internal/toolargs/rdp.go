@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"strconv"
 
-	"remote-any-mcp/internal/contract"
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 func DecodeRDP(name contract.ToolName, raw []byte, limits contract.Limits) (RDPRequest, error) {

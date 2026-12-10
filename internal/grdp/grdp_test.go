@@ -7,10 +7,10 @@ import (
 	"sync"
 	"testing"
 
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/emission"
-	"remote-any-mcp/internal/grdp/plugin"
-	"remote-any-mcp/internal/grdp/protocol/pdu"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/emission"
+	"github.com/4q4r/sallyport/internal/grdp/plugin"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/pdu"
 )
 
 type sessionTestTransport struct{ emitter *emission.Emitter }

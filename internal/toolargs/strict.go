@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"remote-any-mcp/internal/contract"
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 // strictObject checks size before parsing, checks exact names before decoding

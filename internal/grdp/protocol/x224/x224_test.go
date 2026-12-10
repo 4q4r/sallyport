@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"remote-any-mcp/internal/grdp/emission"
+	"github.com/4q4r/sallyport/internal/grdp/emission"
 )
 
 type fakeTransport struct {

@@ -10,5 +10,5 @@ coverage.out
 .env
 .env.*
 !*.example
-/remote-any-mcp.toml
+/sallyport.toml
 /win-rdp-mcp.toml

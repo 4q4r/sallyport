@@ -7,8 +7,8 @@ import (
 	"io"
 	"log/slog"
 
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/gcc"
 
 	"github.com/lunixbochs/struc"
 )

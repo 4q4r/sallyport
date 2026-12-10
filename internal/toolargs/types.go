@@ -2,7 +2,7 @@
 // objects are flat; Point, Region and Optional are internal typed groupings.
 package toolargs
 
-import "remote-any-mcp/internal/contract"
+import "github.com/4q4r/sallyport/internal/contract"
 
 type ExecuteOptions struct {
 	TimeoutSeconds *int32

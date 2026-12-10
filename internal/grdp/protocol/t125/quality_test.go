@@ -7,11 +7,11 @@ import (
 	"io"
 	"testing"
 
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/emission"
-	"remote-any-mcp/internal/grdp/protocol/t125/ber"
-	"remote-any-mcp/internal/grdp/protocol/t125/gcc"
-	"remote-any-mcp/internal/grdp/protocol/t125/per"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/emission"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/ber"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/gcc"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/t125/per"
 )
 
 // errorTransport injects real interface-boundary I/O failures for unit tests.

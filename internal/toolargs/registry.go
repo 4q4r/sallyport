@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"remote-any-mcp/internal/contract"
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 var specificationCache sync.Map // contract.Limits -> map[contract.ToolName]toolSpec

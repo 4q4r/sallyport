@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"remote-any-mcp/internal/grdp/core"
-	"remote-any-mcp/internal/grdp/protocol/nla"
+	"github.com/4q4r/sallyport/internal/grdp/core"
+	"github.com/4q4r/sallyport/internal/grdp/protocol/nla"
 
 	"github.com/lunixbochs/struc"
 )

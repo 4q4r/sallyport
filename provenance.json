@@ -28,9 +28,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the local configuration ignore entry to /sallyport.toml; other rules unchanged."
+      ],
       "reason": "New repository ignore rules for project-owned caches, build output and local credentials/configuration.",
-      "destination_sha256": "0ebec8e963e65d8d518e3e220277d7877b6e1e9fd147f42f1c25979c07cfc4b0"
+      "destination_sha256": "426c12a237730cf36658e653f663c7b2339b18ea188accc8f45b9e42f90bd4d9"
     },
     {
       "path": "AGENTS.md",
@@ -40,10 +42,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-10: Require raw Windows cross-vet on amd64 and 386; document the process-memory clipboard copy and removal of the unsafeptr exception."
+        "2026-12-10: Require raw Windows cross-vet on amd64 and 386; document the process-memory clipboard copy and removal of the unsafeptr exception.",
+        "2026-12-10: Rename the title and module reference to Sallyport / github.com/4q4r/sallyport; instructions unchanged."
       ],
       "reason": "New local instructions defining characterization scope and provenance/verification boundaries.",
-      "destination_sha256": "9d57fcff713d7144783db5909c32f4cb00c1384b54263a22fdba1fe2b74f50d2"
+      "destination_sha256": "ae69549aa7441cf25ad99ba46b976ead23a455d3926368d9fc16a01e7bc55934"
     },
     {
       "path": "LICENSE",
@@ -81,10 +84,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "W0-Q 2026-12-06: Add the dated W0-Q quality modification mark and its runtime/provenance limits."
+        "W0-Q 2026-12-06: Add the dated W0-Q quality modification mark and its runtime/provenance limits.",
+        "2026-12-10: Append the module rename notice naming github.com/4q4r/sallyport; upstream attribution and license terms unchanged."
       ],
       "reason": "New attribution and modification notice with retained license references and distribution boundary.",
-      "destination_sha256": "e675b9c8cccae220d5321a3804126fc5f279ac5b5e0d0d2a2928f1d40ccc9850",
+      "destination_sha256": "d78e7042ef9aa7d491e51e6f2e1c87e17e84f3a13121507d9b3618bf7a25d468",
       "reviewed_base_destination_sha256": "b70fcf9514bd9b67170688cd92bb66feacaf9fa9b7824bbb63e5fbc8d0ace448"
     },
     {
@@ -95,10 +99,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-10: Document raw Windows cross-vet with default analyzers on amd64 and 386; remove the unsafeptr exception."
+        "2026-12-10: Document raw Windows cross-vet with default analyzers on amd64 and 386; remove the unsafeptr exception.",
+        "2026-12-10: Rename the document title to Sallyport; content unchanged."
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "96cd7683ca23e89d01534035e9f23cc16b461330b90ea730b07b88c33564e917"
+      "destination_sha256": "d9371a8aa9e1b9b9d11c2162a5b38b7224f3a96746bdb3c216571da3cf858d7b"
     },
     {
       "path": "go.mod",
@@ -108,9 +113,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "go.mod",
       "source_sha256": "6a4cc727abd97c10f32a8d6117a3614ebe55eb6d76d7cad5cd7007b73e67bee4",
-      "destination_sha256": "6f352fef7aae459dc2f7a6f3cd438468c3a8c6d71ed24516e4e14e29d6e83e47",
+      "destination_sha256": "e39e9babcf2c1c5b94d52871416953c632848bbf4538d80e7816af83c0ef7d1f",
       "modifications": [
-        "Rename module only; preserve RDP Go/toolchain and dependency versions, including SDK v1.9.0 and x/crypto v0.59.0."
+        "Rename module only; preserve RDP Go/toolchain and dependency versions, including SDK v1.9.0 and x/crypto v0.59.0.",
+        "2026-12-10: Rename the module path to github.com/4q4r/sallyport; go/toolchain and dependency requirements unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f630f9a88b36cd9397e237f3c1ca43528d6001bc",
@@ -447,9 +453,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/core/types.go",
       "source_sha256": "d7c703994a8109465bcfbc4300282981c20ed7c88a151b0b59e528c56b055dc0",
-      "destination_sha256": "7325cf056100d27b24432739d501c18c7af19f5b3fe8b8c5148307eaa6182758",
+      "destination_sha256": "7ca7a5645840801baec76358c5846065c38d2792acf0e80d100a3a9fbbd2d588",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "fd28b2dd91dd3b64a7d2910d0789359727310b2b",
@@ -494,13 +501,14 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/grdp.go",
       "source_sha256": "4caccce9faf93138db0542b5bd578c2c97bcced4cdda7b5ad3e7ae4a8c91c826",
-      "destination_sha256": "7608e16b27c562ab8d8476feebcc147759d0df11144ce2ae4eec613bcf77234e",
+      "destination_sha256": "dba0775d64cb230b3a03fcc9649a0867737306548a6d28fa5fc2830c341156b7",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Observe transport cleanup failures and store pointer-valued decompression/line-buffer pool entries.",
         "W0-Q N4 2026-12-08: Reset connection-scoped virtual-channel reassembly reservations during transport close.",
         "W0-Q N4 2026-12-08: Reset connection-scoped virtual-channel reassembly reservations on transport termination.",
-        "W0-Q N4 v3 follow-up 2026-12-09: Bound cumulative classic decoded bitmap output before allocation and release borrowed buffers even when paint panics."
+        "W0-Q N4 v3 follow-up 2026-12-09: Bound cumulative classic decoded bitmap output before allocation and release borrowed buffers even when paint panics.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "cc90a008d48504674167391d3ea451e3b53f011b",
@@ -515,10 +523,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/grdp_test.go",
       "source_sha256": "e918145da565a5ccc102f7564140f5069f0ab157763c0300dc24ea82491a200d",
-      "destination_sha256": "520935334fc234d7d83de653df631845b47fcc2d6e5a508e98bd1c8be5d0eea1",
+      "destination_sha256": "5b1e8de21064bd2ce6bdd65b12f4a5e788b901000fd45d5398b326cfc7928acf",
       "modifications": [
         "W0-Q N4 2026-12-08: Cover virtual-channel reset lifecycle and pending static-to-DVC handoff ordering.",
-        "W0-Q N4 v3 follow-up 2026-12-09: Cover bounded classic batch rejection, ordered callbacks, budget recovery and supported maximum arithmetic."
+        "W0-Q N4 v3 follow-up 2026-12-09: Cover bounded classic batch rejection, ordered callbacks, budget recovery and supported maximum arithmetic.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5d6fd9a457548f189f8e564df280e34305d2aea0",
@@ -547,11 +556,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/channel.go",
       "source_sha256": "964bbd42dee4947b3910ef12a1d6ab3096b2f6f65c74f7a461adc8e7d81a0769",
-      "destination_sha256": "a49a535ebff63be454789ba4dc62f1fa8ac6165dd77f5a3328a2b7583530a113",
+      "destination_sha256": "a5b11d5e71b026595c41076b8e61923bef0b1dc925ae7f400a6a62f152f45f59",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Use a persistent pointer holder for outbound chunk buffers and normalize the unregistered-channel error.",
-        "W0-Q N4 2026-12-08: Bound static and DVC message sizes and shared incomplete reassembly bytes; reject invalid chunks and serialize reassembly with connection reset."
+        "W0-Q N4 2026-12-08: Bound static and DVC message sizes and shared incomplete reassembly bytes; reject invalid chunks and serialize reassembly with connection reset.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3921e387657626c3576e1b5cf9ab38c915b203d5",
@@ -566,10 +576,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/channel_test.go",
       "source_sha256": "715986508e608f22b83c63c693b5e3558dd19e24fc7f33efe67493be196c7e27",
-      "destination_sha256": "cd350e74d8c99cc08b4500c6577176e533e183d9c7f031b196fb3d9dfab3411f",
+      "destination_sha256": "d9d7121cb8a35e9f942fe72455f03e77cb98b54ce79ae3d53e14f2b17605c14f",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q N4 2026-12-08: Cover static and shared reassembly limits, malformed chunks, reservation reset, and concurrent reset/input."
+        "W0-Q N4 2026-12-08: Cover static and shared reassembly limits, malformed chunks, reservation reset, and concurrent reset/input.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3f65cc51041e362ef21e7479bcb5c6e41ff1561b",
@@ -583,12 +594,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/cliprdr.go",
       "source_sha256": "610c8c37461786b5e7de330204bf837b122244e89bb57795f95af1ac9ce6ba4c",
-      "destination_sha256": "8920089dbe8ccd5573c71ced3bda78a22618d3d15d0e87a574ce2613eb6a6b79",
+      "destination_sha256": "18ba879739c8feee042a54c7697be40dc6e3bbbb592491089934c3f0f2e51bf2",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Use concrete buffer encoders, check capability packing, and remove the uncalled logging-only temporary-directory no-op.",
         "W0-Q N4 2026-12-08: Reject malformed CLIPRDR payload lengths before dispatch.",
-        "W0-Q N4 2026-12-08: Reject malformed clipboard PDU body lengths before dispatch."
+        "W0-Q N4 2026-12-08: Reject malformed clipboard PDU body lengths before dispatch.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "235784452f1f99c22ec80c1209d7ed4b3f69c50b",
@@ -620,9 +632,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/cliprdr_test.go",
       "source_sha256": "dfe8b4d43beedfab5b26425e72580e6541d44fdd257fdeaf3dc9b2cd3dc3a8fa",
-      "destination_sha256": "52a34ae316790fe81eddf2f28dd9c1970283aa412feb53558b5eec71beef42b6",
+      "destination_sha256": "8833038c316080bdadfb7de5a9afa65b1d6924927ad560a73acf68f443ec548f",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "506b0d6979f2ee86f20b330caf1faa9d0356d919",
@@ -636,10 +649,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/cliprdr_types.go",
       "source_sha256": "f40db77577a74d11ff537f2181970ba8609f8d2b63f0c9eaa29c8bc799c14de8",
-      "destination_sha256": "459f315aa68e200ee7df66341d5afebcea6c1a3d9fb83a445d9710eda6224d9b",
+      "destination_sha256": "b4700a9f3e75cd91f675c8bfbf7db366285f5e11cf1ff64a9c0169527128ec26",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Use concrete buffer encoders and log failed clipboard sends."
+        "W0-Q 2026-12-06: Use concrete buffer encoders and log failed clipboard sends.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "790ec16944d307d64657ed24f8c627619415d14d",
@@ -654,12 +668,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/cliprdr/handler.go",
       "source_sha256": "dc87484cccb92477622a411715b5465d0920d56ecc7afaedbf22e3fcc3340a15",
-      "destination_sha256": "4abdbf2c8464efc3dd6b80df00e877831046b806b0d05d2013516bad3682a430",
+      "destination_sha256": "3178b9c2189eacac5abe084ceccc795d48eec0698e47efa80afd010181a0450a",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Replace fallible binary.Write calls on concrete buffers with equivalent fixed-width encoders.",
         "W0-Q N4 2026-12-08: Bound CLIPRDR data reads before dispatch and preserve the non-error Process interface.",
-        "W0-Q N4 2026-12-08: Reject malformed clipboard PDU body lengths before callback or command dispatch."
+        "W0-Q N4 2026-12-08: Reject malformed clipboard PDU body lengths before callback or command dispatch.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "28c3cb2258641f97aba804fd95ea4fc5b1dbf6c0",
@@ -685,11 +700,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/drdynvc/dvc.go",
       "source_sha256": "35954dd66ff41a2adfc85f78c464b3d8f902240a41957f2c9cfdbaaf0b41da47",
-      "destination_sha256": "d585a35a5dbdfddd0b378066d6aeedc01a4f68dd12255d598409171c54be128f",
+      "destination_sha256": "267ba2b52cec1321128f9782967348cc833915b3b8aa17ee2631d403c0cf3a7a",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Remove the never-read ChannelClient map/type; preserve DVC framing, reject truncated controls, and prevent activation/negotiation after failed sends.",
-        "W0-Q N4 2026-12-08: Bound DVC reassembly per message and per connection; release reservations on completion, invalidation, channel close, and connection reset."
+        "W0-Q N4 2026-12-08: Bound DVC reassembly per message and per connection; release reservations on completion, invalidation, channel close, and connection reset.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "832661f981db626c63022e163eb5ad58574fa5d2",
@@ -704,11 +720,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/drdynvc/dvc_test.go",
       "source_sha256": "79064f0885f1c65acfcf5a5095cc228909fe4f2ddb13fbd50739cadefd17d74f",
-      "destination_sha256": "819e01931338ea52859dbe7ccbe895123179d94acd39bf57ce217b42a91898ee",
+      "destination_sha256": "d1fdd6696ced31ed7ac30b580e56aa9a8e6139b9e482efa385a5bdb143c6b931",
       "modifications": [
         "W0-Q 2026-12-06: Add explicit failed-send and truncated-control tests.",
         "W0-Q N4 2026-12-08: Cover DVC message and shared static/DVC budget limits, invalidation, and reservation release.",
-        "W0-Q N4 v3 follow-up 2026-12-09: Remove unused transport fixtures and a stale packet helper exposed by the full uncapped lint gate."
+        "W0-Q N4 v3 follow-up 2026-12-09: Remove unused transport fixtures and a stale packet helper exposed by the full uncapped lint gate.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "0f0214fb063770ff9ce54cd87643fa50ad47929e",
@@ -751,10 +768,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/avc.go",
       "source_sha256": "10bd0676ed627428419bc1037f3a75298858667334abe86c8793bf92be4fc774",
-      "destination_sha256": "0a72e24661e218981a6beb80b32d7aeb777dc2a69d4298a38bf76cfc210e7c1f",
+      "destination_sha256": "6ab3dc711b365853544153d9408d23842a25ca5bc8dd6b4e99b4d53909222adf",
       "modifications": [
         "W0-Q 2026-12-06: Use nonnil logging contexts and remove a redundant auxiliary-stream error assignment.",
-        "W0-Q N4 2026-12-08: Account retained AVC444 and stream1 IDR planes; preserve prior cached bytes and diagnostics when peak-budget replacement is rejected."
+        "W0-Q N4 2026-12-08: Account retained AVC444 and stream1 IDR planes; preserve prior cached bytes and diagnostics when peak-budget replacement is rejected.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "8bfd79083804269f7e32a6aa383c33c1912d6710",
@@ -898,12 +916,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/nscodec.go",
       "source_sha256": "cfe5e55221dc15d40e62baf34c1fb1f8e18060b5b93a525233b318d161029c0c",
-      "destination_sha256": "81b9efbe08af7644ffa7cd99183c018bad1b513f4e568a3a5d4e935ad36090a3",
+      "destination_sha256": "b2f964913bc2ef7c49e430807df7430cfcaa1ba08f7fe2ef8fb8d830d4f810a8",
       "modifications": [
         "W0-Q 2026-12-06: Store plane-buffer pointers in sync.Pool; preserve helper contracts.",
         "W0-Q N4 2026-12-08: Validate aggregate plane and RLE run lengths against remaining bytes before conversion and decode.",
         "W0-Q N4 2026-12-08: Reject NSCodec dimensions outside the supported image budget before plane allocation.",
-        "W0-Q N4 v3 follow-up 2026-12-09: Check rounded NSCodec plane sizes, reserve ClearCodec subcodec scratch, and use exact-capacity plane buffers."
+        "W0-Q N4 v3 follow-up 2026-12-09: Check rounded NSCodec plane sizes, reserve ClearCodec subcodec scratch, and use exact-capacity plane buffers.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "40d941a81374e19e79194649082268f9cbb15756",
@@ -948,9 +967,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "W0-Q 2026-12-06: AVC444, BT.709, decoder availability, bit reader and bitmap output ownership characterization. W0-Q N4 2026-12-08: Cover huge advertised multipart, wire-to-surface, subcodec, and NSCodec lengths with short input only. W0-Q N4 2026-12-08: Cover supported image limits, multipart aggregate output limits, and bounded malformed graphics input. W0-Q N4 2026-12-08: Cover bounded image and RFX lengths, aggregate graphics memory accounting, rejected cache replacements, and panic cleanup. W0-Q N4 v3 follow-up 2026-12-09: Cover planar and NSCodec peak reservations, compressed and multipart budget-drop ACKs, dictionary continuity, malformed framing, and reservation release. W0-Q N4 v4 follow-up 2026-12-09: Reject a trailing byte and an undeclared trailing segment with tiny EndFrame fixtures; assert no ACK and unchanged history bytes/index.",
-      "destination_sha256": "21e6fadb22778f02f57e25bcb09fbbb998c1f1da58f02c1f00ac966124a0b1e2"
+      "destination_sha256": "16002617c1ddbddf6427e51abe14284e016eed5eb6876c65721944900bd515e7"
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
@@ -960,7 +981,7 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/rdpgfx.go",
       "source_sha256": "ebe59042672114fb454507b92515fef51423bcaa709f851dfd52fb0c599eb494",
-      "destination_sha256": "c6bc74d398c266bcdca535715a4a5c3d980758131141ee1883a50693494cce5f",
+      "destination_sha256": "1ec3b96bd9d70fbb9f5ca45893daaf74270ba7c05b44e4512bfe1b14f4873ce2",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Remove an uncalled region pool; use pointer-valued PDU/ACK pools and nonnil logging contexts; simplify an equivalent switch.",
@@ -968,7 +989,8 @@
         "W0-Q N4 2026-12-08: Bound ZGFX multipart output and validate surface/rectangle dimensions before allocation.",
         "W0-Q N4 2026-12-08: Bound aggregate RDPGFX memory, queued packet and update allocations; validate ZGFX, PDU, bitmap, and rectangle lengths before conversion or allocation.",
         "W0-Q N4 v3 follow-up 2026-12-09: Charge planar scratch and packet backing capacity, bound multipart growth, and preserve compressed budget-drop EndFrame ACKs with streaming validation and real queue depth.",
-        "W0-Q N4 v4 follow-up 2026-12-09: Require exact multipart outer-payload consumption before budget-drop streaming can mutate history or emit ACKs."
+        "W0-Q N4 v4 follow-up 2026-12-09: Require exact multipart outer-payload consumption before budget-drop streaming can mutate history or emit ACKs.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f487aaa4bcc5f84405229cef6ba612c5e4667d46",
@@ -983,10 +1005,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/plugin/rdpgfx/rfx.go",
       "source_sha256": "01c022e3e4b5aaeaa965b9447fa989df09cdf9797231aff98ec1ae599abb1808",
-      "destination_sha256": "7be09e80960823a32c2e1d3bec9efe375897e3bcd2b217d7774067e44c0bf628",
+      "destination_sha256": "a16c6d426b270bf199d9891857ab641b551626b518e6e9b8e82a571d02f07597",
       "modifications": [
         "W0-Q N4 2026-12-08: Reject unsupported standalone RemoteFX output dimensions before allocation.",
-        "W0-Q N4 2026-12-08: Bound non-progressive RemoteFX block and tile lengths before int conversion and validate standalone output dimensions before allocation."
+        "W0-Q N4 2026-12-08: Bound non-progressive RemoteFX block and tile lengths before int conversion and validate standalone output dimensions before allocation.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "eca39d635266ba9014cd7909537b6c4cc48e89c3",
@@ -1120,11 +1143,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/lic/lic.go",
       "source_sha256": "6079a23a9e5838a32872b514ba113a3e73aa11085d94a6672fe3fc8f74a3a73c",
-      "destination_sha256": "d210655231a792e6b6151d70b748e9dc939347a9dabab99d4f440dd8a0b3e340",
+      "destination_sha256": "4da24d92214f0255b9b3eb5f445ce2c61780e11fa4a264f9da4abcbeb608a990",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Q3: change only comment indentation, preserving attribution and code.",
-        "W0-Q N4 2026-12-08: Reject malformed licensing framing and bound nested product/blob lengths against the declared packet bytes."
+        "W0-Q N4 2026-12-08: Reject malformed licensing framing and bound nested product/blob lengths against the declared packet bytes.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "016b759bd12e12cc4007b5e7194c6d8969611711",
@@ -1156,10 +1180,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/nla/cssp_test.go",
       "source_sha256": "3523cb6e9a51f9b46ec75dbdf62761ad3268a8a38d9647ec1a539df851153f66",
-      "destination_sha256": "9a65d16ddd5b3953a43641ef1f57a1f59ced314c8d7795b30815a3cdb4bec097",
+      "destination_sha256": "28c0afa91323422f41889e04fe45420cd44f438c77c909acae8135c67f374828",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Keep the golden DER fixture and add serialization/MIC fault tests."
+        "W0-Q 2026-12-06: Keep the golden DER fixture and add serialization/MIC fault tests.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "7e76ba2158907a63b351d07deaa6bda07794e079",
@@ -1174,11 +1199,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/nla/encode.go",
       "source_sha256": "c0358a587c07bf18331606b7956f4aabeaa2bf468dc2c0404a5995d82dcabaea",
-      "destination_sha256": "5217fbfc8f71355024cea59d77ceb4e99f17a9c78d012d819c017e43b9483c9a",
+      "destination_sha256": "40db6ed411660cc58d1ff39c717f90a1d4e3466371624cadc7c1ac7a662f2308",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "Apply gofmt import-order normalization required by the shorter owned module prefix.",
-        "W0-Q 2026-12-06: Retain protocol-required MD4 with one SA1019 compatibility explanation."
+        "W0-Q 2026-12-06: Retain protocol-required MD4 with one SA1019 compatibility explanation.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5cd3add0897f48ae947a46be428c51ec9c05554e",
@@ -1193,9 +1219,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/nla/encode_test.go",
       "source_sha256": "ce24d4bb151821a52cab91b7a962232d2d83b36e3754d0f4624b0b8a7f40c976",
-      "destination_sha256": "5e927e5d6d2399088ed021d43d02007e782c65b64c1679ba9cab7660c024f0d4",
+      "destination_sha256": "02149fb759f20ba2836bff51a3544413d9b1eb424652516e933253ec58a8f04e",
       "modifications": [
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "999ce38e1ab4857e535432574e04c649451165b9",
@@ -1209,10 +1236,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/nla/ntlm.go",
       "source_sha256": "9c975c4678cbdad084054f77d74d3c34738efa9115fd87396e15e6bbdfa7e172",
-      "destination_sha256": "2b303872d9caee95883439bed758e5c22279e60e7db5f873e3dcc93b9af60f6b",
+      "destination_sha256": "667aec57b07de2cf5b8e108dd83a6fa672e91e1dff593c5eeb44e3fa2a4d1a2a",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Return packing/MIC errors and propagate them through authentication."
+        "W0-Q 2026-12-06: Return packing/MIC errors and propagate them through authentication.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3f1839f7065b8e9a8d0e4e4cc9d63890a4e35782",
@@ -1227,10 +1255,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/nla/ntlm_test.go",
       "source_sha256": "1041da2b21d46d6cdbbfa30ec1620ab70b180cc27fa147bb3228ed81ad27535f",
-      "destination_sha256": "ec7870e1efa2d640e2768984ab2e628387f45c0328750f98caff606c1351d2f1",
+      "destination_sha256": "7d8c3851a5bc978b18a36d28e4c7c00fe4fa90aacbaa91685d746c4169feb9cb",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Check the golden negotiate-message packing result."
+        "W0-Q 2026-12-06: Check the golden negotiate-message packing result.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "51a89a5801bf6fe4717bb9f86fe35e8998255f05",
@@ -1245,11 +1274,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/caps.go",
       "source_sha256": "8871b52dc8061c599980412c486f6c0a251c812e83b28ef2f918b89f2765e685",
-      "destination_sha256": "c7d62a09d4134e71f5f99fbba222c47cade8b6cae8c8abc7d097c3bccf71175d",
+      "destination_sha256": "f28c25c12859c9341c479629085fd0be4c6b679ba96160bdd2cf7cc33b243723",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Give grouped constants explicit existing types and simplify error construction.",
-        "W0-Q N4 2026-12-08: Check capability payload lengths while unsigned against the enclosing reader before allocation."
+        "W0-Q N4 2026-12-08: Check capability payload lengths while unsigned against the enclosing reader before allocation.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d08d32f310c629f41e42313a815c221e210b0427",
@@ -1264,13 +1294,14 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/data.go",
       "source_sha256": "910363bf279d6803887af53e6ef31e84acd35aa28289fd9da06872210782f30a",
-      "destination_sha256": "68c1766aae5821f95afc746ffb17b5331192cc4385fe5a98bcde4fe44730a72d",
+      "destination_sha256": "807050db9f58eaf0603bdd758e27baf9d86840ebfe04e692071fea8ab0c34706",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Propagate activation/bitmap/logon read errors and serialization failures; check extended-header bounds; document reconnect layout retention; store plane-buffer pointers; fix round 1 parses the Extended Logon optional flags independently in specification order and consumes padding once; fix round 2 reports every truncated surface fixed-header field with context.",
         "W0-Q N4 2026-12-08: Bound PDU descriptors, redirection fields, bitmap payloads and surface data; prevent NSCodec plane-length sum overflow.",
         "W0-Q N4 2026-12-08: Reject unsupported NSCodec surface dimensions before decode and output allocation.",
-        "W0-Q N4 v3 follow-up 2026-12-09: Enforce the shared classic output-batch limit before raw, NSCodec, and RFX legacy surface allocations while retaining later frame-marker metadata."
+        "W0-Q N4 v3 follow-up 2026-12-09: Enforce the shared classic output-batch limit before raw, NSCodec, and RFX legacy surface allocations while retaining later frame-marker metadata.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "3267534208ef8ecbf567b95fdf31281f48ad2109",
@@ -1296,13 +1327,14 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/orders.go",
       "source_sha256": "14649cefc1b85e7260d36b980c0f6595516e89927873a455e353f82e6bc641b1",
-      "destination_sha256": "2beea575a781608d6114c992f0e65406b131f3ac0515492883c3f9cac92ee97d",
+      "destination_sha256": "de001b7dc27c958b127e206307359d8dffe083e1d5c549a025cf6a0960ec278e",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Propagate order/color/cache parse errors; fix four-byte color-table stride; remove unreferenced OrderInfo bookkeeping.",
         "W0-Q N4 2026-12-08: Bound cache bitmap payload reads against the secondary-order reader and propagate the V2 read failure.",
         "W0-Q N4 2026-12-08: Propagate bounded Cache Brush read and decompressor errors through FastPath order parsing.",
-        "W0-Q N4 v3 follow-up 2026-12-09: Propagate primary masks, bounds, coordinates, PolygonSC flags and delta truncation errors through FastPath order parsing."
+        "W0-Q N4 v3 follow-up 2026-12-09: Propagate primary masks, bounds, coordinates, PolygonSC flags and delta truncation errors through FastPath order parsing.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "cbcd7bb11b7d5d522485fdcf3b41a898729d401a",
@@ -1328,11 +1360,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/pdu.go",
       "source_sha256": "3ce4280d2b28e5c1391ac175e1ddca08f007a0a0f01f09f18408c498ada5cd39",
-      "destination_sha256": "c6dd617acbfeb2d935c2b487854ba0cc02592d3f33a0d0a2f419793693755bc2",
+      "destination_sha256": "143dda268127f6960815dcb0324be09cd65162c5f349492d1f229946dd957e65",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Expose send/serialization errors via existing events; store input-pool holders; simplify equivalent dispatch switches; fix round 1 returns send status through activation and emits ready only after ALLOW_DISPLAY_UPDATES is written successfully.",
-        "W0-Q N4 2026-12-08: Bound FastPath update payload length against the enclosing packet before allocation."
+        "W0-Q N4 2026-12-08: Bound FastPath update payload length against the enclosing packet before allocation.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "94411570d36d52d11e18ad212d3ba8c7d1d945c4",
@@ -1347,10 +1380,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/pdu/pdu_test.go",
       "source_sha256": "b979276309ffe7e0ccbab4f444e2c1f1002ceca8ea5dfad84e86bbd04c1a5a05",
-      "destination_sha256": "63f5db8d99509d1fb9ebfe1bf8943cc91cc819cff277ec34cf9918942688210d",
+      "destination_sha256": "fb44a6015118caf266f7c986515c89d4e3a80d9463974f060d057a7b074a039c",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Test send and packing failures before transport writes; retain capability wire fixtures; fix round 1 covers initial and reactivation send failures, activation short-circuiting, and successful write-before-ready ordering."
+        "W0-Q 2026-12-06: Test send and packing failures before transport writes; retain capability wire fixtures; fix round 1 covers initial and reactivation send failures, activation short-circuiting, and successful write-before-ready ordering.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "8b723e84f0bc53081e5411e69d7ec0d0ae504b06",
@@ -1435,11 +1469,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/sec/sec.go",
       "source_sha256": "32057a89b0bc9b136d383d3ada6bbc73aa614cec90eeb05014a4daf2858d2ffc",
-      "destination_sha256": "724985392d19552ccfb57a58b65ec99bd06723ceb779da411f037e9de66ecc44",
+      "destination_sha256": "50894b7c373c2bbb49e9f41c0fe5225934627791f261c2ae3714c8533eee8678",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Type existing constants; use concrete buffer encoding; expose license/read/pack/send/crypto errors; remove unused SEC state/getter; preserve upstream RSA encoding with a narrow SA1019 comment.",
-        "W0-Q N4 2026-12-08: Reject malformed license framing before success/type dispatch and use bounded ServerLicenseRequest unpacking."
+        "W0-Q N4 2026-12-08: Reject malformed license framing before success/type dispatch and use bounded ServerLicenseRequest unpacking.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a309cb1c96f1e6fdb16292d0c6a65a2d33620002",
@@ -1454,11 +1489,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/sec/sec_test.go",
       "source_sha256": "0734d0cf688c6cdbf56c8aa8e00920de8e72ca685c6c7d85c438b2eb0cbe7a15",
-      "destination_sha256": "d5a9b8b06023600bc4b9ff4d6d79b134e565e6ac99787b91934cf632a4e21354",
+      "destination_sha256": "ed86e7da8ff3c31cc066dae3578197783a926f5b5f72dd2e5a632cb88f3749a0",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Test security send failures, truncated license input and RSA failure without partial packet transmission.",
-        "W0-Q N4 2026-12-08: Cover malformed licensing lengths, huge nested licensing fields, and valid NEW_LICENSE negotiation."
+        "W0-Q N4 2026-12-08: Cover malformed licensing lengths, huge nested licensing fields, and valid NEW_LICENSE negotiation.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "ed964733f6bc9b0c71d88142813f4cc3efb9f62c",
@@ -1473,10 +1509,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/ber/ber.go",
       "source_sha256": "826961f1242cdd8c0798e8d29dc15ce5a2dc4c55fb54b450dbac31cb2a7cf4cf",
-      "destination_sha256": "4624a36ad2c37f165780c897f2c02580901402ba02c2733b65bb968ba87457b9",
+      "destination_sha256": "5223509305171f83877608d7a6c13aba8b2af17d2cc54bc75525d8e83fda6ac2",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Use concrete encoding buffers and explicit constant types; propagate length/integer read errors."
+        "W0-Q 2026-12-06: Use concrete encoding buffers and explicit constant types; propagate length/integer read errors.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f8a892fcbba3dbff2a35404d9736ab487601bd03",
@@ -1491,12 +1528,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/gcc/gcc.go",
       "source_sha256": "108b5a2cb272e2c405d13c144ad5480b217ddaf88cd2068d2e8c8c8d52f9a233",
-      "destination_sha256": "edf06425643b005c531e4ece1960b7458f068358614f14d5b3d735411c4d24a8",
+      "destination_sha256": "3a3afe940254ed029b730645730de83573f3eb573b920100c9560fa68734612a",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Use typed constants and concrete encoders; return packing errors and reject truncated/invalid GCC blocks while skipping unknown extensions.",
         "W0-Q N4 2026-12-08: Bound proprietary/X.509 certificate, server-random, certificate and GCC block lengths before conversion/allocation.",
-        "W0-Q N4 2026-12-08: Parse GCC nested data through the declared containing reader and enforce nested block boundaries."
+        "W0-Q N4 2026-12-08: Parse GCC nested data through the declared containing reader and enforce nested block boundaries.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "28ff51fa649cd8a6faf45c259e4b1a2811c114cd",
@@ -1510,9 +1548,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "W0-Q 2026-12-06: GCC framing/unknown-extension/truncation and core-block wire-length tests. W0-Q N4 2026-12-08: Cover every certificate header length below eight, all huge security lengths, and valid/invalid X.509 chains. W0-Q N4 2026-12-08: Characterize rejection when a GCC block length exceeds the declared remaining GCC bytes; this fixture does not claim a parser fix.",
-      "destination_sha256": "7cc2df003dec2c1eb9c635f94e62614f5bb7e960e8cf45464de79ddbc03f26ef"
+      "destination_sha256": "1dd83d0b43a9ee7c24b03391e029ba7f5ed17c71b2f4881afec902592faf632e"
     },
     {
       "path": "internal/grdp/protocol/t125/mcs.go",
@@ -1522,11 +1562,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/mcs.go",
       "source_sha256": "28dd91c45f997547f9c7ad374fedf66eaff40174fb9895ac20bd6f21e8cdaa11",
-      "destination_sha256": "4788b1c1aea523d5b888907b1bd76bc477e0f5b144afcd0cdf50b351a5dfb3dd",
+      "destination_sha256": "1dc86fadd32573cfd234cc6db2dc94259e30c442fe3cc5c4db561e9a41d0501b",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Propagate domain/connect/read/send failures and preserve parsed domain fields; stop channel progression after failed sends; fix round 1 advances the static-channel request cursor only after a successful write; fix round 2 reports PER length and auto-detect payload read failures before dispatch.",
-        "W0-Q N4 2026-12-08: Propagate BER length parse errors and bound MCS user-data and channel payload lengths before allocation."
+        "W0-Q N4 2026-12-08: Propagate BER length parse errors and bound MCS user-data and channel payload lengths before allocation.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "c576c083fe9dc1a282d64e83ddfcfcf278b35594",
@@ -1541,10 +1582,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/t125/per/per.go",
       "source_sha256": "4ce134ff5d5af5fd120caecca098b933b36568207ea1f6e175b496193b729190",
-      "destination_sha256": "a3f99fa8791ecb993c9048833646f15cb97743b701eeb44236be0abf45fcbe0c",
+      "destination_sha256": "f55643f5acafc75a30862bce40a6381f34d8f52fa32cff59259a59b52be17c64",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Use concrete buffers and propagate both missing length bytes."
+        "W0-Q 2026-12-06: Use concrete buffers and propagate both missing length bytes.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "b34771cccdd6775efbb7a135a9b6cc3413d0e6f8",
@@ -1558,9 +1600,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "W0-Q 2026-12-06: MCS send faults and complete domain-parameter parsing/truncation tests; fix round 1 covers failed-write cursor stability and successful static-channel order; fix round 2 tests reject truncated receive frames and auto-detect payloads before dispatch/state changes.",
-      "destination_sha256": "e734cdbacd45ebfd6c2ca6d3dd73d488f4efd9e973cb1ef677a4b228c92f5eef"
+      "destination_sha256": "e2a134e2da0c3d01cfb7ce903b7d598398ab23ccee59317fa4c18e785d287295"
     },
     {
       "path": "internal/grdp/protocol/tpkt/tpkt.go",
@@ -1570,10 +1614,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/tpkt/tpkt.go",
       "source_sha256": "36375fb6ea7399c75e740827d53b3b157d90bdafd67bc1b9065a9f6802807125",
-      "destination_sha256": "ab3bb33f089e449100debde7d1a057b0ad26381a1e947204beef25ad4ce855f4",
+      "destination_sha256": "32bfd9ec69987c48087e6b611b081c3fc8269e4ce872a1178bcc7c22d55e327e",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Use pointer pool entries; inspect deadline results and propagate DER serialization errors."
+        "W0-Q 2026-12-06: Use pointer pool entries; inspect deadline results and propagate DER serialization errors.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "778f5b254fc3e634c82cde61a28eaa175615a1d0",
@@ -1588,10 +1633,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/x224/x224.go",
       "source_sha256": "1b651ed1d355cc1cd95b6904ef42f2262299e40d17ba3e69401437b51a3f0c14",
-      "destination_sha256": "f9bb3518c375ab8cdd5ec2e2700b74191d6f2537b99993596cb5e62ec0d6094e",
+      "destination_sha256": "e891d272b8e21562705763f755a9c8cd02ded440fbcc6ae64ca87fe78737d170",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Type constants, remove unused failureCode, return serialization failures and stop failed connects; observe cleanup failures."
+        "W0-Q 2026-12-06: Type constants, remove unused failureCode, return serialization failures and stop failed connects; observe cleanup failures.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "55a0bb78c2979f0d2714aaa62d76b1a5a52ca601",
@@ -1606,10 +1652,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/grdp/protocol/x224/x224_test.go",
       "source_sha256": "58d177317158b5a23fcfc35b5401b51e8b1db7108382139212fcee1c10f95a74",
-      "destination_sha256": "6ee090e54a0f3286817d91cdcb7c62c5ef568adb5616bb0c2f8e7473294424c6",
+      "destination_sha256": "9785bacb2e7c37235d6816a04eeabd7a7e23743442930f2d131caa055a71d577",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Adapt the existing negotiation fixture to the explicitly typed constant."
+        "W0-Q 2026-12-06: Adapt the existing negotiation fixture to the explicitly typed constant.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "b3ee65e705a70077ae17a1f36ef2ec7828309eb4",
@@ -1744,11 +1791,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller.go",
       "source_sha256": "bde375140cf6a5c9ea986deba8694a2e56adcf2f1ec74f3f21fe32037afe090c",
-      "destination_sha256": "6c9e5792a1b6037247e5eed945b513c188707714c354dfff218eefbedaa0f27a",
+      "destination_sha256": "5b528992b783387c288964fd5b1af9e933b02a4e60a11f396b6c2fc9c6d56ea3",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Observe usage-output failures."
+        "W0-Q 2026-12-06: Observe usage-output failures.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "511362ba80f26ba118906a7c5305a80c49ef6740",
@@ -1763,11 +1811,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "54e8c27d6cf3107cda578ad10a7d692801dcd0b1f497513b35db0e5ae65dd78d",
+      "destination_sha256": "816fa1c4b3b5c7ae7661f98d340a9014b375746036e34f357716c657b2d42dd6",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Observe source/staged cleanup errors and join file-copy failure cleanup results, including failed final rename cleanup."
+        "W0-Q 2026-12-06: Observe source/staged cleanup errors and join file-copy failure cleanup results, including failed final rename cleanup.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
@@ -1782,10 +1831,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_input.go",
       "source_sha256": "62704ece7bd6a783dd2fa6c58e7f3563e0e31cfed64812a680b2c9cc41b65ee3",
-      "destination_sha256": "9dd4b797c1615e72620e5f61df7c31a665054dd84d6347cc14c310ff860b7559",
+      "destination_sha256": "b0eacb2e5622330d9851a71769e49867ae36e5f3869104ddc6b938e2ab37880b",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "dea7e572c218d26ab6f8314316061fb49c3f9b23",
@@ -1799,10 +1849,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_options_test.go",
       "source_sha256": "494c9d014ecbfb31648b6d5f477ecf2e296f5277e00a7a7a49dac036d38e3f80",
-      "destination_sha256": "f2fe2b62cdaa89c3917561a824059a6261296d93111a7a8463ccb540e90defba",
+      "destination_sha256": "dac6719c9eb4068b61417145d777b9d2810591a50171c9da8c83e18b7803306c",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a04cb446981b8ad3c300b07aa5fd0df9b26ab5db",
@@ -1816,11 +1867,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_session.go",
       "source_sha256": "335aac248a5a6745a70395f8f062083e43d71f6cf706b8c129c6f11ac606cdb8",
-      "destination_sha256": "91822fda0c9127de2585674e4f8d59038132c004e66611ea66d2e44741f1958e",
+      "destination_sha256": "cb20641836c3aece43e39c2ab77baa2305e285f2d77d73a1901736692bf658d5",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Join redirected-drive creation and scratch cleanup failures."
+        "W0-Q 2026-12-06: Join redirected-drive creation and scratch cleanup failures.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d391fc598495170b98d26b6b9f77ad40af1e79dc",
@@ -1835,10 +1887,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_test.go",
       "source_sha256": "2f60c2686a780e197660a6ebb03077b1f54d2c4b37b2c6f70da32164fef81dde",
-      "destination_sha256": "d8096df8e3fc42783eb6dcc43d1e16d78c3e4b14b23cee82d2a32b28ac0f629b",
+      "destination_sha256": "b76328d071e0869ea8842322d08f6788ace36a00cc591b47266362315d98dab7",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged."
+        "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a8354adf8ee8203e9d0979fed9083c20a3fd2985",
@@ -2571,10 +2624,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "internal/rdpdr/drive.go",
       "source_sha256": "0b7af706f5506e33b1045cdf3c6a9233fda2259f61da58dcf4baa59dc5f77c80",
-      "destination_sha256": "dbb5e757e79bb3b0d81e5a014ff1230ff098b88e33dc9194a7cd4ca0d034d58e",
+      "destination_sha256": "6154e21ad0637f2d858abfa8eae3bb01a1db578d5fee89bd75ab4623397f8919",
       "modifications": [
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
-        "W0-Q 2026-12-06: Observe open-file and directory-handle cleanup failures."
+        "W0-Q 2026-12-06: Observe open-file and directory-handle cleanup failures.",
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "8a7ab26d4c074f32a7dd4bdd84b495830b71f7a3",
@@ -2650,9 +2704,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "59eec63263f3f539886cd99ce5e397f6ab5bf21ff14a330e40eaa41998d82e17"
+      "destination_sha256": "1b2ca110b9a9b01c4d56a936d0226533bb045ec865e82fb9345f534ee65ffe13"
     },
     {
       "path": "internal/toolargs/rdp.go",
@@ -2661,9 +2717,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "81a0cde1d33147ca1139060b9c372b1f618551c6017acb88e4cd89022bc6e32a"
+      "destination_sha256": "f36a414a5e621e06d5cee0641ecaec934ef28ec864d984828cd016908dd7017a"
     },
     {
       "path": "internal/toolargs/rdp_test.go",
@@ -2672,9 +2730,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "168915d6e51a7b2d453e449b146d44e15b00a32eac013993381b1208b645ea83"
+      "destination_sha256": "b4fedfbc38051b186bf6824519985884e3552bacd04af94dbbdda14cb9b3a59a"
     },
     {
       "path": "internal/toolargs/registry.go",
@@ -2683,9 +2743,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "83f745eacb96f5385f6d21bf33d05282ac1cf01b808fc6c243f0e864024994f7"
+      "destination_sha256": "880219a66946ba2d3ff00a79c5c837bd8427675275216f6635d6b4681b5dd705"
     },
     {
       "path": "internal/toolargs/registry_test.go",
@@ -2694,9 +2756,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "205b5eadf03da46e85ba13eaa9475badc0a8bfc505ffc33fe1bf8bf06d951bb3"
+      "destination_sha256": "9bb4c07aabe2550dc34e8013abb8b221bc7a7d212906c93c3d8ceb9c50f6501c"
     },
     {
       "path": "internal/toolargs/schema.go",
@@ -2716,9 +2780,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "e4db3c4ba8adf05cf79831b41fa6223337c568e626cec2a6e94135c0ad23b203"
+      "destination_sha256": "f810e70a6e6ab7f76fe28364761b47f7cdb4f6786f6c0774ccf69ef73c2bbc39"
     },
     {
       "path": "internal/toolargs/ssh.go",
@@ -2727,9 +2793,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "828abc521c165387de135fd1610cb4b71a88acad2e640d8efd8104c892a6b924"
+      "destination_sha256": "cab0b1b5f864d8edf91dbb5c3dd2369753f1cb80b7af8787ab04f54f58131f4d"
     },
     {
       "path": "internal/toolargs/ssh_test.go",
@@ -2738,9 +2806,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "0fdebbfcfdab187761b8b054d16c80e27b60ae82c6a19d871afc893d50db6aec"
+      "destination_sha256": "728491c1e941779a6c5dc6784791d95ced94a5c462669ed06aee1f7a153e7776"
     },
     {
       "path": "internal/toolargs/strict.go",
@@ -2749,9 +2819,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "374ed14293f05dad65e71b723757cd95ae22530745463bc5e347c84495a7e354"
+      "destination_sha256": "dc0cde48844c060df21a8c7c14d91c0c692d192b522b024f69e738ff96897764"
     },
     {
       "path": "internal/toolargs/types.go",
@@ -2760,9 +2832,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "720b4d15a658bded27c0c145abdc9411feeef43f23df86b2ee86f583f9c07d79"
+      "destination_sha256": "8b90873f460d2861509ca0e90a4717f5791c53c73a5f119777e6e9db33d0529f"
     },
     {
       "path": "internal/toolargs/validate.go",
@@ -2771,9 +2845,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+      ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "65b9b520c890c5b85fc92b7ea02448fb39fe9639114d116da7b0ffa7eaf362ce"
+      "destination_sha256": "dbe0cf836cddada0b2f464e1e04bd68120ad12d63efb1763c872d72dcead42e1"
     },
     {
       "path": "testdata/contracts/README.md",
@@ -2804,9 +2880,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Update the embedded import path to github.com/4q4r/sallyport/internal/contract; declarations unchanged."
+      ],
       "reason": "New declaration fixture extracted from the reviewed IF-1 contract and checked against the corresponding committed W1 Go declarations.",
-      "destination_sha256": "9fc2d02b9e3872804450a1f8c702fb3617b7ebd3a5406d3191d92b0bc0b5643e"
+      "destination_sha256": "35f937ca3b11b7948cd4da07be8abf99c6e557011cae2c2234d84b4638b29e49"
     },
     {
       "path": "testdata/contracts/input-schemas.json",
@@ -2892,7 +2970,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-10: Record the module rename to github.com/4q4r/sallyport: append per-file rename notes and refresh destination hashes; record set and classifications unchanged."
+      ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
       "hash_policy": "Self-hash excluded; see external review-package/SHA256SUMS and import-audit.json."
