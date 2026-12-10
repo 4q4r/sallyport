@@ -43,10 +43,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-10: Require raw Windows cross-vet on amd64 and 386; document the process-memory clipboard copy and removal of the unsafeptr exception.",
-        "2026-12-10: Rename the title and module reference to Sallyport / github.com/4q4r/sallyport; instructions unchanged."
+        "2026-12-10: Rename the title and module reference to Sallyport / github.com/4q4r/sallyport; instructions unchanged.",
+        "2026-12-10 R4a: document the cmd/sallyport executable wrapper and the adapted e2e agent build path; restate push/review and release boundaries."
       ],
       "reason": "New local instructions defining characterization scope and provenance/verification boundaries.",
-      "destination_sha256": "ae69549aa7441cf25ad99ba46b976ead23a455d3926368d9fc16a01e7bc55934"
+      "destination_sha256": "d1d23f1e2452ef0943138d199ee7b5d47d750714eb1c49a136cdeda4adee7672"
     },
     {
       "path": "LICENSE",
@@ -100,10 +101,22 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-10: Document raw Windows cross-vet with default analyzers on amd64 and 386; remove the unsafeptr exception.",
-        "2026-12-10: Rename the document title to Sallyport; content unchanged."
+        "2026-12-10: Rename the document title to Sallyport; content unchanged.",
+        "2026-12-10 R4a: document the sallyport command build, health output and retained subcommands; record the adapted e2e path and the current golangci-lint baseline."
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "d9371a8aa9e1b9b9d11c2162a5b38b7224f3a96746bdb3c216571da3cf858d7b"
+      "destination_sha256": "6a7bdc39dbb44241a6028b97761313d886f711bd9a9074e85fa6250f42fcc1ee"
+    },
+    {
+      "path": "cmd/sallyport/main.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New executable entrypoint package for the retained RDP implementation; it calls the exported rdp.Main wrapper and exits with its status without changing runtime semantics.",
+      "destination_sha256": "6ad5311c47748edf15540f19a43c01729f512de76c4343293771b41e80102df5"
     },
     {
       "path": "go.mod",
@@ -1936,9 +1949,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "e2e_test.go",
       "source_sha256": "aabc918997159fc3308114cc937cde71d1856a2834af1c3b7ef2483108c6c811",
-      "destination_sha256": "69114f5c1f4f186187848387a95a9c0360ec8cf8b262a1be14a673b9aef39ffc",
+      "destination_sha256": "927c7e03d2e5ab6e995518ea648a5b04529011c3331d7e26cd8fa59d5122fea3",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "2026-12-10 R4a: build the github.com/4q4r/sallyport/cmd/sallyport package as the Windows agent instead of the package directory; output name and build flags unchanged."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "b940846d5e52010a23d09a66a34090e8adde6ca1",
@@ -1975,6 +1989,28 @@
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "0741ef16e9fd72ecf72be0fbab529a995bea594c",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/entrypoint.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New exported Main wrapper around the retained unexported run function; it only logs a returned error and maps it to process exit status 1 or 0.",
+      "destination_sha256": "5a4fad36ac95b4383db5185d237c1f48c6810e53647011387d326fac3254a2ef"
+    },
+    {
+      "path": "internal/rdp/entrypoint_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "New hermetic command smoke test: builds the sallyport command into a test scratch directory, checks the health JSON and lists every enabled tool over a local stdio session. Not copied from upstream.",
+      "destination_sha256": "712c59895e5b80c8a8a50255d14baf07d2634fb0ea71a9fc16267a1f322268f5"
     },
     {
       "path": "internal/rdp/fuzzy.go",
@@ -2984,7 +3020,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-10: Record the module rename to github.com/4q4r/sallyport: append per-file rename notes and refresh destination hashes; record set and classifications unchanged."
+        "2026-12-10: Record the module rename to github.com/4q4r/sallyport: append per-file rename notes and refresh destination hashes; record set and classifications unchanged.",
+        "2026-12-10 R4a: add entrypoint, command and command-smoke records; append the e2e build-path adaptation and refresh modified destination hashes."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
@@ -3007,7 +3044,8 @@
       "2026-12-08 W0-Q N4: bound static/DVC reassembly with a shared per-connection budget, cap ZGFX multipart output and image dimensions, propagate Cache Brush parse errors, and characterize the GCC length rejection without claiming an unproven parser fix.",
       "2026-12-09 W0-Q N4 round 2: close bounded RDPGFX aggregate-memory and cache-replacement paths; bound progressive/non-progressive RFX lengths and tile counts before allocation; preserve classic RLE, DVC lifecycle, GCC nested-reader, PolygonSC, and other parser boundary fixes; keep the 64 MiB static/DVC message and shared reassembly limits separate from the RDPVC JSON-frame ceiling.",
       "2026-12-09 W0-Q N4 v3 follow-up: cap classic callback and legacy surface output batches at 256 MiB; account planar/NSCodec scratch and packet backing capacity in the separate 256 MiB RDPGFX budget; preserve compressed/multipart EndFrame ACKs under budget pressure without decoded output; propagate PolygonSC coordinate/flag/delta errors and close full uncapped lint debt. Static/DVC 64 MiB message and shared reassembly limits and the separate RDPVC JSON-frame ceiling are unchanged.",
-      "2026-12-09 W0-Q N4 v4 follow-up: reject unconsumed multipart outer bytes before budget-drop ZGFX history mutation or EndFrame ACK; cover a suffix byte and an undeclared trailing segment with bounded tests. All separate resource limits are unchanged."
+      "2026-12-09 W0-Q N4 v4 follow-up: reject unconsumed multipart outer bytes before budget-drop ZGFX history mutation or EndFrame ACK; cover a suffix byte and an undeclared trailing segment with bounded tests. All separate resource limits are unchanged.",
+      "2026-12-10 R4a: add the exported rdp.Main wrapper and cmd/sallyport, adapt the e2e agent build to the command package, add hermetic command health/stdio smoke coverage; no live target contacted."
     ]
   }
 }
