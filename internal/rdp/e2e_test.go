@@ -98,12 +98,15 @@ func TestEndToEnd(t *testing.T) {
 	agent := buildAgent(t, dir)
 
 	args := []string{"control", "--target", target.host, "--user", target.user,
-		"--pass-file", target.passFile, "--agent-exe", agent, "--enable-all"}
+		"--pass-file", target.passFile, "--agent-exe", agent, "--debug", "--enable-all"}
 	if target.certSHA256 != "" {
 		args = append(args, "--tls-cert-sha256", target.certSHA256)
 	}
 	cmd := exec.Command(os.Args[0], args...)
 	cmd.Env = append(os.Environ(), smokeServerEnv+"=1")
+	// Keep the controller's diagnostics in the test log: the default
+	// CommandTransport discards the child's stderr.
+	cmd.Stderr = os.Stderr
 	client := mcp.NewClient(&mcp.Implementation{Name: "e2e", Version: "0"}, nil)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
@@ -117,33 +120,44 @@ func TestEndToEnd(t *testing.T) {
 	if res := s.call("Snapshot", nil); res.IsError || !e2eHasImage(res) {
 		t.Fatalf("Snapshot: %s", e2eText(res))
 	}
+	t.Log("assertion 01: Snapshot returns a non-empty image: PASS")
 	if info := s.ok("GetSystemInfo", nil); !strings.Contains(info, "**Controller:**") || !strings.Contains(info, "**win-rdp-mcp:**") {
 		t.Fatalf("GetSystemInfo lacks the version lines:\n%s", info)
 	}
+	t.Log("assertion 02: GetSystemInfo carries Controller and agent version lines: PASS")
 	if out := s.ok("Shell", map[string]any{"command": "'e2e ' + (6*7)"}); !strings.Contains(out, "e2e 42") {
 		t.Fatalf("Shell: %s", out)
 	}
+	t.Log("assertion 03: Shell evaluates e2e 42: PASS")
 	if out := s.ok("Shell", map[string]any{"command": "'45°F ünïcode ✓'"}); !strings.Contains(out, "45°F ünïcode ✓") {
 		t.Fatalf("non-ASCII Shell output was mangled: %s", out)
 	}
+	t.Log("assertion 04: Shell preserves non-ASCII output: PASS")
 
 	s.ok("App", map[string]any{"name": "notepad.exe"})
+	t.Log("assertion 05: App launches notepad.exe: PASS")
 	s.ok("Wait", map[string]any{"seconds": 3})
+	t.Log("assertion 06: Wait succeeds: PASS")
 	s.ok("Shortcut", map[string]any{"keys": "ctrl+n"})
+	t.Log("assertion 07: Shortcut ctrl+n succeeds: PASS")
 	listing := s.ok("Snapshot", map[string]any{"use_vision": false})
 	if !strings.Contains(listing, "Click takes element=N") {
 		t.Fatalf("Snapshot listed no elements:\n%s", listing)
 	}
+	t.Log("assertion 08: Snapshot use_vision=false lists clickable elements: PASS")
 	long := strings.Repeat("pasted text ", 20) + "END"
 	if out := s.ok("Type", map[string]any{"text": long}); !strings.HasPrefix(out, "Pasted") {
 		t.Fatalf("long single-line text was not pasted: %s", out)
 	}
+	t.Log("assertion 09: long single-line Type uses Paste: PASS")
 	if out := s.ok("Type", map[string]any{"text": " typed !@#"}); !strings.HasPrefix(out, "Typed") {
 		t.Fatalf("short text was not typed: %s", out)
 	}
+	t.Log("assertion 10: short Type uses key events: PASS")
 	if res := s.call("Click", map[string]any{"element": 999}); !res.IsError {
 		t.Fatal("clicking a missing element succeeded")
 	}
+	t.Log("assertion 11: Click on a missing element is an error: PASS")
 
 	payload := make([]byte, 5<<20)
 	if _, err := rand.Read(payload); err != nil {
@@ -160,9 +174,12 @@ func TestEndToEnd(t *testing.T) {
 	if got, err := os.ReadFile(down); err != nil || !bytes.Equal(got, payload) {
 		t.Fatalf("the file round trip differs (%v)", err)
 	}
+	t.Log("assertion 12: 5 MiB FileUpload+FileDownload round trip is byte-identical: PASS")
 
 	s.ok("ReconnectSession", map[string]any{"force": true})
+	t.Log("assertion 13: ReconnectSession force succeeds: PASS")
 	if out := s.ok("Shell", map[string]any{"command": "'after reconnect'"}); !strings.Contains(out, "after reconnect") {
 		t.Fatalf("the agent did not recover after a reconnect: %s", out)
 	}
+	t.Log("assertion 14: Shell works after the forced reconnect: PASS")
 }
