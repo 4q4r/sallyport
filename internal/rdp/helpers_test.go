@@ -7,6 +7,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 func TestRatioAndPartialRatio(t *testing.T) {
@@ -90,24 +92,6 @@ func TestArgumentCoercion(t *testing.T) {
 	}
 }
 
-func TestDecodeArguments(t *testing.T) {
-	for name, raw := range map[string]any{
-		"nil":     nil,
-		"map":     map[string]any{"x": 1.0},
-		"rawJSON": []byte(`{"x":1}`),
-	} {
-		t.Run(name, func(t *testing.T) {
-			args, err := decodeArguments(raw)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if args == nil {
-				t.Fatal("decodeArguments returned a nil map")
-			}
-		})
-	}
-}
-
 func TestPSQuoteEscapesSingleQuotes(t *testing.T) {
 	// A path or title carrying a quote must stay data, never become script. In
 	// a PowerShell single-quoted string the only escape is a doubled quote, so
@@ -169,11 +153,25 @@ func TestTableAligns(t *testing.T) {
 
 // ── Task manager ─────────────────────────────────────────────────────────────
 
+func testBinding() contract.Binding {
+	return contract.Binding{
+		Owner:    contract.Owner{Principal: "alice", ServerGeneration: "gen-1"},
+		TargetID: "t1",
+	}
+}
+
+func newTestTaskManager(t *testing.T) *taskManager {
+	t.Helper()
+	return newTaskManager(contract.Limits{RDP: contract.RDPLimits{MaxPendingTasks: 16, MaxTaskHistory: 5}},
+		testBinding(), nil, nil, nil)
+}
+
 func TestTaskManagerStampsAndRecordsTasks(t *testing.T) {
-	m := newTaskManager()
-	result, err := m.run(t.Context(), "GetSystemInfo", func(context.Context) (toolResult, error) {
-		return textResult("hello"), nil
-	})
+	m := newTestTaskManager(t)
+	result, task, err := m.run(t.Context(), "rdp_get_system_info", "GetSystemInfo", 0, nil,
+		func(context.Context) (toolResult, error) {
+			return textResult("hello"), nil
+		})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,25 +179,26 @@ func TestTaskManagerStampsAndRecordsTasks(t *testing.T) {
 		t.Errorf("result should carry a task id, got %q", result.Content[0].Text)
 	}
 
-	listed := m.list("")
-	if len(listed) != 1 || listed[0].Status != statusCompleted {
+	listed := m.list("alice")
+	if len(listed) != 1 || listed[0].State != contract.State("completed") || listed[0].ID != task.ID {
 		t.Fatalf("expected one completed task, got %+v", listed)
 	}
-	if listed[0].Duration == nil {
-		t.Error("a finished task should report a duration")
+	if listed[0].StartedAt == nil || listed[0].CompletedAt == nil {
+		t.Error("a finished task should report both timestamps")
 	}
 }
 
 func TestTaskManagerRecordsFailures(t *testing.T) {
-	m := newTaskManager()
-	_, err := m.run(t.Context(), "Shell", func(context.Context) (toolResult, error) {
-		return toolResult{}, errors.New("boom")
-	})
+	m := newTestTaskManager(t)
+	_, _, err := m.run(t.Context(), "rdp_shell", "Shell", 0, nil,
+		func(context.Context) (toolResult, error) {
+			return toolResult{}, errors.New("boom")
+		})
 	if err == nil {
 		t.Fatal("expected the tool error to surface")
 	}
-	listed := m.list(statusFailed)
-	if len(listed) != 1 || listed[0].Error != "boom" {
+	listed := m.list("alice", statusFailed)
+	if len(listed) != 1 || listed[0].Fault == nil || listed[0].Fault.Message != "boom" {
 		t.Fatalf("expected one failed task carrying the message, got %+v", listed)
 	}
 }
@@ -207,7 +206,7 @@ func TestTaskManagerRecordsFailures(t *testing.T) {
 // Desktop tools must not overlap: two synthetic clicks at once are two clicks
 // in the wrong places.
 func TestDesktopTasksRunOneAtATime(t *testing.T) {
-	m := newTaskManager()
+	m := newTestTaskManager(t)
 	var (
 		mu      sync.Mutex
 		running int
@@ -219,19 +218,20 @@ func TestDesktopTasksRunOneAtATime(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, _ = m.run(t.Context(), "Click", func(context.Context) (toolResult, error) {
-				mu.Lock()
-				running++
-				peak = max(peak, running)
-				mu.Unlock()
+			_, _, _ = m.run(t.Context(), "rdp_click", "Click", 0, nil,
+				func(context.Context) (toolResult, error) {
+					mu.Lock()
+					running++
+					peak = max(peak, running)
+					mu.Unlock()
 
-				time.Sleep(20 * time.Millisecond)
+					time.Sleep(20 * time.Millisecond)
 
-				mu.Lock()
-				running--
-				mu.Unlock()
-				return textResult("clicked"), nil
-			})
+					mu.Lock()
+					running--
+					mu.Unlock()
+					return textResult("clicked"), nil
+				})
 		}()
 	}
 	wg.Wait()
@@ -242,49 +242,72 @@ func TestDesktopTasksRunOneAtATime(t *testing.T) {
 }
 
 func TestCancelTask(t *testing.T) {
-	m := newTaskManager()
-	started := make(chan string, 1)
+	m := newTestTaskManager(t)
+	started := make(chan contract.TaskID, 1)
 	done := make(chan struct{})
 
 	go func() {
 		defer close(done)
-		_, _ = m.run(t.Context(), "Wait", func(ctx context.Context) (toolResult, error) {
-			started <- m.list(statusRunning)[0].ID
-			<-ctx.Done()
-			return toolResult{}, ctx.Err()
-		})
+		_, _, _ = m.run(t.Context(), "rdp_wait", "Wait", 0, nil,
+			func(ctx context.Context) (toolResult, error) {
+				started <- m.list("alice", statusRunning)[0].ID
+				<-ctx.Done()
+				return toolResult{}, ctx.Err()
+			})
 	}()
 
 	id := <-started
-	if _, err := m.cancelTask(id); err != nil {
+	if _, err := m.cancelTask("alice", id); err != nil {
 		t.Fatalf("cancelling a running task: %v", err)
 	}
 	<-done
 
-	task, ok := m.get(id)
-	if !ok || task.Status != statusCancelled {
-		t.Fatalf("task status = %+v, want cancelled", task)
+	task, ok := m.get("alice", id)
+	if !ok || task.State != contract.State("cancelled") {
+		t.Fatalf("task state = %+v, want cancelled", task)
 	}
 	// Cancelling twice is a mistake worth reporting, not a silent no-op.
-	if _, err := m.cancelTask(id); err == nil {
+	if _, err := m.cancelTask("alice", id); err == nil {
 		t.Error("cancelling an already-cancelled task should fail")
 	}
-	if _, err := m.cancelTask("nosuchtask"); err == nil {
+	if _, err := m.cancelTask("alice", "nosuchtask"); err == nil {
 		t.Error("cancelling an unknown task should fail")
+	}
+	// A different principal must never reach another owner's task.
+	if _, err := m.cancelTask("bob", id); err == nil {
+		t.Error("cancelling another principal's task should fail")
 	}
 }
 
 func TestTaskHistoryIsPruned(t *testing.T) {
-	m := newTaskManager()
-	for range maxTaskHistory + 20 {
-		if _, err := m.run(t.Context(), "GetSystemInfo", func(context.Context) (toolResult, error) {
-			return textResult("ok"), nil
-		}); err != nil {
+	m := newTestTaskManager(t)
+	for range m.maxHistory + 3 {
+		if _, _, err := m.run(t.Context(), "rdp_get_system_info", "GetSystemInfo", 0, nil,
+			func(context.Context) (toolResult, error) {
+				return textResult("ok"), nil
+			}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got := len(m.tasks); got > maxTaskHistory+1 {
-		t.Errorf("task history holds %d entries, want it pruned to about %d", got, maxTaskHistory)
+	m.mu.Lock()
+	got := len(m.tasks)
+	m.mu.Unlock()
+	if got > m.maxHistory {
+		t.Errorf("task history holds %d entries, want it pruned to %d", got, m.maxHistory)
+	}
+}
+
+func TestTaskListIsScopedBeforeCounting(t *testing.T) {
+	m := newTestTaskManager(t)
+	if _, _, err := m.run(t.Context(), "rdp_get_system_info", "GetSystemInfo", 0, nil,
+		func(context.Context) (toolResult, error) { return textResult("ok"), nil }); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.list("bob"); len(got) != 0 {
+		t.Fatalf("another principal saw %d task(s)", len(got))
+	}
+	if got := m.list("alice"); len(got) != 1 {
+		t.Fatalf("owner saw %d task(s), want 1", len(got))
 	}
 }
 

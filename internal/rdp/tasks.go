@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 	"sync"
 	"time"
+
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 // Tools are grouped by what they contend on, and each group gets its own
@@ -73,12 +76,16 @@ const (
 )
 
 type taskInfo struct {
-	ID       string       `json:"task_id"`
-	Tool     string       `json:"tool_name"`
-	Category toolCategory `json:"category"`
-	Status   taskStatus   `json:"status"`
-	Duration *float64     `json:"duration"`
-	Error    string       `json:"error,omitempty"`
+	ID          contract.TaskID
+	Tool        contract.ToolName
+	Source      string
+	Category    toolCategory
+	Status      taskStatus
+	OperationID contract.OperationID
+	Binding     contract.Binding
+	Public      contract.PublicBinding
+	Duration    *float64
+	Error       string
 
 	createdAt   time.Time
 	startedAt   time.Time
@@ -101,144 +108,332 @@ func (t *taskInfo) snapshot() taskInfo {
 	return out
 }
 
-// maxTaskHistory caps how many finished tasks are kept for GetTaskStatus.
-const maxTaskHistory = 100
-
-// acquireTimeout is how long a tool waits for its category slot before giving
-// up. Long enough for a slow screenshot to finish, short enough that a wedged
-// desktop tool does not hang the client.
-const acquireTimeout = 30 * time.Second
-
-type taskManager struct {
-	mu    sync.Mutex
-	tasks map[string]*taskInfo
-	sems  map[toolCategory]chan struct{}
+// toContract projects the internal task record onto the public IF-1 value.
+func (t taskInfo) toContract() contract.TaskInfo {
+	out := contract.TaskInfo{
+		ID:          t.ID,
+		Binding:     t.Public,
+		OperationID: t.OperationID,
+		Tool:        t.Tool,
+		Category:    string(t.Category),
+		State:       contract.State(t.Status),
+		CreatedAt:   t.createdAt,
+	}
+	if !t.startedAt.IsZero() {
+		started := t.startedAt
+		out.StartedAt = &started
+	}
+	if !t.completedAt.IsZero() {
+		completed := t.completedAt
+		out.CompletedAt = &completed
+	}
+	if t.Error != "" {
+		out.Fault = &contract.Fault{Code: "task_failed", Message: t.Error}
+	}
+	return out
 }
 
-func newTaskManager() *taskManager {
+const (
+	defaultMaxPendingTasks = 64
+	defaultMaxTaskHistory  = 100
+	defaultAcquireTimeout  = 30 * time.Second
+)
+
+// taskManager is one endpoint's bounded task registry. It is never a package
+// singleton: each locally-owned target, remote connection and served agent
+// channel has its own manager, and every record carries the authenticated
+// owner/binding it was created under.
+type taskManager struct {
+	mu         sync.Mutex
+	tasks      map[contract.TaskID]*taskInfo
+	sems       map[toolCategory]chan struct{}
+	maxPending int
+	maxHistory int
+	binding    contract.Binding
+	public     contract.PublicBinding
+	newID      func() (string, error)
+	now        func() time.Time
+}
+
+func newTaskManager(limits contract.Limits, binding contract.Binding, sharedDesktop chan struct{}, newID func() (string, error), now func() time.Time) *taskManager {
 	sems := make(map[toolCategory]chan struct{}, len(categoryLimits))
 	for cat, limit := range categoryLimits {
 		sems[cat] = make(chan struct{}, limit)
 	}
-	return &taskManager{tasks: map[string]*taskInfo{}, sems: sems}
+	if sharedDesktop != nil {
+		sems[catDesktop] = sharedDesktop
+	}
+	maxPending := int(limits.RDP.MaxPendingTasks)
+	if maxPending <= 0 {
+		maxPending = defaultMaxPendingTasks
+	}
+	maxHistory := int(limits.RDP.MaxTaskHistory)
+	if maxHistory <= 0 {
+		maxHistory = defaultMaxTaskHistory
+	}
+	if newID == nil {
+		newID = newTaskID
+	}
+	if now == nil {
+		now = time.Now
+	}
+	return &taskManager{
+		tasks:      map[contract.TaskID]*taskInfo{},
+		sems:       sems,
+		maxPending: maxPending,
+		maxHistory: maxHistory,
+		binding:    binding,
+		public:     publicBinding(binding),
+		newID:      newID,
+		now:        now,
+	}
 }
 
-func newTaskID() string {
-	var b [6]byte
-	_, _ = rand.Read(b[:])
-	return hex.EncodeToString(b[:])
+// validOpaqueID reports whether a public handle has the exact shape the shared
+// IF-1 validator accepts: 32 lowercase hex characters. Raw agent-internal ids
+// are rejected everywhere rather than being forwarded.
+func validOpaqueID(s string) bool {
+	if len(s) != 32 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c >= '0' && c <= '9' || c >= 'a' && c <= 'f' {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+// newTaskID returns the 32 lowercase hex characters the shared IF-1 validator
+// requires of every opaque handle: task ids, connection ids, local target refs.
+func newTaskID() (string, error) {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", fmt.Errorf("generating a task id: %w", err)
+	}
+	return hex.EncodeToString(b[:]), nil
 }
 
 // run executes fn under the tool's category budget, tracking it as a task so
-// GetTaskStatus and CancelTask can see it. The returned result carries a
-// [task:id] prefix so the model can refer back to this call.
-func (m *taskManager) run(ctx context.Context, tool string, fn func(context.Context) (toolResult, error)) (toolResult, error) {
-	cat := categoryFor(tool)
-	ctx, cancel := context.WithCancel(ctx)
+// TaskStatus and CancelTask can see it. The timeout is the caller-selected
+// per-tool budget; there is no hidden package-wide wrapper.
+//
+// sharedLock overrides the desktop semaphore for one call. Remote endpoints use
+// it on controller-local desktop operations so two connections never fight
+// over the same physical mouse, while their agent-side work stays concurrent.
+func (m *taskManager) run(ctx context.Context, tool contract.ToolName, source string, timeout time.Duration, sharedLock chan struct{}, fn func(context.Context) (toolResult, error)) (toolResult, contract.TaskInfo, error) {
+	cat := categoryFor(source)
+	rawID, err := m.newID()
+	if err != nil {
+		return toolResult{}, contract.TaskInfo{}, err
+	}
+	task := &taskInfo{
+		ID: contract.TaskID(rawID), Tool: tool, Source: source, Category: cat,
+		Status: statusPending, createdAt: m.now(),
+	}
+
+	runCtx, cancel := context.WithCancel(ctx)
+	if timeout > 0 {
+		runCtx, cancel = context.WithTimeout(ctx, timeout)
+	}
 	defer cancel()
 
-	task := &taskInfo{
-		ID: newTaskID(), Tool: tool, Category: cat,
-		Status: statusPending, createdAt: time.Now(), cancel: cancel,
-	}
 	m.mu.Lock()
+	if m.pendingLocked() >= m.maxPending {
+		m.mu.Unlock()
+		return toolResult{}, contract.TaskInfo{}, fmt.Errorf("too many pending RDP tasks (limit %d)", m.maxPending)
+	}
+	// Copy the endpoint identity in the same critical section that publishes the
+	// task. setAgentGeneration replaces both fields under m.mu, so reading them
+	// before the lock would publish a task whose private binding and public
+	// projection can disagree.
+	task.Binding = m.binding
+	task.Public = m.public
+	// Install the cancel hook in the same critical section that publishes the
+	// task, so a cancel that races the insert can never miss it.
+	task.cancel = cancel
 	m.tasks[task.ID] = task
 	m.pruneLocked()
 	m.mu.Unlock()
 
 	sem := m.sems[cat]
-	acquireCtx, acquireCancel := context.WithTimeout(ctx, acquireTimeout)
+	if cat == catDesktop && sharedLock != nil {
+		sem = sharedLock
+	}
+	acquireCtx, acquireCancel := context.WithTimeout(runCtx, defaultAcquireTimeout)
 	defer acquireCancel()
-
 	select {
 	case sem <- struct{}{}:
 		defer func() { <-sem }()
 	case <-acquireCtx.Done():
+		m.mu.Lock()
+		cancelled := task.Status == statusCancelled
+		m.mu.Unlock()
+		if cancelled {
+			return textResult("Cancelled before execution"), m.view(task), nil
+		}
+		if runCtx.Err() != nil {
+			// The caller or the process canceled while the task was queued;
+			// report the cancellation, not a misleading lock timeout.
+			m.finish(task, statusFailed, runCtx.Err().Error())
+			return toolResult{}, m.view(task), fmt.Errorf("%s error: %w", source, runCtx.Err())
+		}
 		msg := fmt.Sprintf("timeout waiting for the %s lock (another %s task is running)", cat, cat)
 		m.finish(task, statusFailed, msg)
-		return toolResult{}, fmt.Errorf("[task:%s] %s error: %s", task.ID, tool, msg)
+		return toolResult{}, m.view(task), fmt.Errorf("%s error: %s", source, msg)
 	}
 
 	m.mu.Lock()
 	cancelled := task.Status == statusCancelled
 	if !cancelled {
 		task.Status = statusRunning
-		task.startedAt = time.Now()
+		task.startedAt = m.now()
 	}
 	m.mu.Unlock()
 	if cancelled {
-		return textResult("[task:%s] Cancelled before execution", task.ID), nil
+		return textResult("Cancelled before execution"), m.view(task), nil
 	}
 
-	result, err := fn(ctx)
+	result, err := fn(runCtx)
 	if err != nil {
 		m.finish(task, statusFailed, err.Error())
-		// The task id leads, so a failure reads like every successful result
-		// and the model can quote the same id back to GetTaskStatus.
-		return toolResult{}, fmt.Errorf("[task:%s] %s error: %w", task.ID, tool, err)
+		return toolResult{}, m.view(task), fmt.Errorf("%s error: %w", source, err)
 	}
 	m.finish(task, statusCompleted, "")
-	return result.withTaskID(task.ID), nil
+	return result.withTaskID(string(task.ID)), m.view(task), nil
+}
+
+// view snapshots one task under the lock so a concurrent cancel cannot race the
+// returned copy.
+func (m *taskManager) view(task *taskInfo) contract.TaskInfo {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.backfillLocked(task)
+	return task.snapshot().toContract()
+}
+
+// backfillLocked binds the known agent generation onto a task before the task
+// is exposed. The first agent-proxied task is published before the attach
+// completes, so every read path and every late attach must project the current
+// generation rather than a stale empty value. Caller holds m.mu.
+func (m *taskManager) backfillLocked(task *taskInfo) {
+	if task.Public.AgentGeneration == "" && m.public.AgentGeneration != "" {
+		task.Public.AgentGeneration = m.public.AgentGeneration
+	}
 }
 
 func (m *taskManager) finish(task *taskInfo, status taskStatus, errMsg string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	// A task cancelled mid-flight keeps that verdict rather than being
-	// overwritten by the failure its own cancellation caused.
 	if task.Status != statusCancelled {
 		task.Status = status
 		task.Error = errMsg
 	}
-	task.completedAt = time.Now()
+	// A proxied tool may have attached the agent after the task was created;
+	// bind the generation before the task is ever exposed.
+	m.backfillLocked(task)
+	task.completedAt = m.now()
+	m.pruneLocked()
 }
 
-func (m *taskManager) cancelTask(id string) (taskInfo, error) {
+// setAgentGeneration records the attached agent build for future tasks and
+// backfills every task that is still in this manager's window, including a task
+// that already finished while the attach was in flight.
+func (m *taskManager) setAgentGeneration(generation contract.Generation) {
+	if generation == "" {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.binding.AgentGeneration = generation
+	m.public.AgentGeneration = generation
+	for _, task := range m.tasks {
+		m.backfillLocked(task)
+	}
+}
+
+func (m *taskManager) pendingLocked() int {
+	count := 0
+	for _, task := range m.tasks {
+		if task.Status == statusPending || task.Status == statusRunning {
+			count++
+		}
+	}
+	return count
+}
+
+func (m *taskManager) cancelTask(owner contract.PrincipalID, id contract.TaskID) (contract.TaskInfo, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	task, ok := m.tasks[id]
-	if !ok {
-		return taskInfo{}, fmt.Errorf("task %s not found", id)
+	if !ok || task.Public.ServerGeneration == "" || task.Binding.Owner.Principal != owner {
+		return contract.TaskInfo{}, fmt.Errorf("task %s not found", id)
 	}
 	if task.Status != statusPending && task.Status != statusRunning {
-		return taskInfo{}, fmt.Errorf("task %s is already %s", id, task.Status)
+		return contract.TaskInfo{}, fmt.Errorf("task %s is already %s", id, task.Status)
 	}
 	task.Status = statusCancelled
-	task.completedAt = time.Now()
+	task.completedAt = m.now()
 	if task.cancel != nil {
 		task.cancel()
 	}
-	return task.snapshot(), nil
+	m.backfillLocked(task)
+	return task.snapshot().toContract(), nil
 }
 
-func (m *taskManager) get(id string) (taskInfo, bool) {
+func (m *taskManager) cancelAll() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, task := range m.tasks {
+		if task.Status == statusPending || task.Status == statusRunning {
+			if task.cancel != nil {
+				task.cancel()
+			}
+		}
+	}
+}
+
+func (m *taskManager) get(owner contract.PrincipalID, id contract.TaskID) (contract.TaskInfo, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	task, ok := m.tasks[id]
-	if !ok {
-		return taskInfo{}, false
+	if !ok || task.Binding.Owner.Principal != owner {
+		return contract.TaskInfo{}, false
 	}
-	return task.snapshot(), true
+	m.backfillLocked(task)
+	return task.snapshot().toContract(), true
 }
 
-// list returns tasks newest first, optionally filtered by status.
-func (m *taskManager) list(status taskStatus) []taskInfo {
+// list returns tasks newest first, filtered by owner and status before any
+// count, sort or page decision.
+func (m *taskManager) list(owner contract.PrincipalID, statuses ...taskStatus) []contract.TaskInfo {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	var out []taskInfo
+	var out []contract.TaskInfo
 	for task := range maps.Values(m.tasks) {
-		if status != "" && task.Status != status {
+		if task.Binding.Owner.Principal != owner {
 			continue
 		}
-		out = append(out, task.snapshot())
+		if len(statuses) > 0 && !slices.Contains(statuses, task.Status) {
+			continue
+		}
+		m.backfillLocked(task)
+		out = append(out, task.snapshot().toContract())
 	}
-	slices.SortFunc(out, func(a, b taskInfo) int { return b.createdAt.Compare(a.createdAt) })
+	slices.SortFunc(out, func(a, b contract.TaskInfo) int {
+		if a.CreatedAt.Equal(b.CreatedAt) {
+			return strings.Compare(string(b.ID), string(a.ID))
+		}
+		return b.CreatedAt.Compare(a.CreatedAt)
+	})
 	return out
 }
 
-// pruneLocked trims finished tasks past maxTaskHistory, oldest first. Caller
-// holds m.mu.
+// pruneLocked trims finished tasks past maxHistory, oldest first. Caller holds
+// m.mu.
 func (m *taskManager) pruneLocked() {
 	var done []*taskInfo
 	for task := range maps.Values(m.tasks) {
@@ -247,11 +442,11 @@ func (m *taskManager) pruneLocked() {
 			done = append(done, task)
 		}
 	}
-	if len(done) <= maxTaskHistory {
+	if len(done) <= m.maxHistory {
 		return
 	}
 	slices.SortFunc(done, func(a, b *taskInfo) int { return a.createdAt.Compare(b.createdAt) })
-	for _, task := range done[:len(done)-maxTaskHistory] {
+	for _, task := range done[:len(done)-m.maxHistory] {
 		delete(m.tasks, task.ID)
 	}
 }

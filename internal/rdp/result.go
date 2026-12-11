@@ -42,13 +42,13 @@ func textResult(format string, args ...any) toolResult {
 	if len(args) > 0 {
 		text = fmt.Sprintf(format, args...)
 	}
-	return toolResult{Content: []contentBlock{{Type: "text", Text: text}}}
+	return toolResult{Content: []contentBlock{{Type: "text", Text: text, MIME: "text/plain"}}}
 }
 
 func imageResult(data []byte, mime, caption string) toolResult {
 	return toolResult{Content: []contentBlock{
 		{Type: "image", Data: data, MIME: mime},
-		{Type: "text", Text: caption},
+		{Type: "text", Text: caption, MIME: "text/plain"},
 	}}
 }
 
@@ -60,10 +60,13 @@ func (r toolResult) withTaskID(id string) toolResult {
 	for i, c := range r.Content {
 		if c.Type == "text" {
 			r.Content[i].Text = prefix + c.Text
+			if r.Content[i].MIME == "" {
+				r.Content[i].MIME = "text/plain"
+			}
 			return r
 		}
 	}
-	r.Content = append(r.Content, contentBlock{Type: "text", Text: strings.TrimSpace(prefix)})
+	r.Content = append(r.Content, contentBlock{Type: "text", Text: strings.TrimSpace(prefix), MIME: "text/plain"})
 	return r
 }
 
@@ -232,7 +235,7 @@ func boxAverage(sum uint64, area int, reciprocal uint64) byte {
 		return byte(sum)
 	}
 	hi, lo := bits.Mul64(sum, reciprocal)
-	lo, carry := bits.Add64(lo, 1<<63, 0)
+	_, carry := bits.Add64(lo, 1<<63, 0)
 	hi += carry
 	return byte(hi)
 }

@@ -460,6 +460,6 @@ func (s *rdpSession) snapshot(ctx context.Context, args arguments, proxy *agentP
 	case proxy != nil:
 		text += " (window/element list appears once the in-session agent finishes starting.)"
 	}
-	blocks = append(blocks, contentBlock{Type: "text", Text: text})
+	blocks = append(blocks, contentBlock{Type: "text", Text: text, MIME: "text/plain"})
 	return toolResult{Content: blocks}, nil
 }
