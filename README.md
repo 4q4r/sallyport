@@ -150,5 +150,39 @@ classifies itself with an explicit self-hash exclusion; the external review
 package records its content hash. Preserve inline upstream attribution comments
 and dependency license notices as described in `NOTICE`.
 
+The in-repo gate is `cmd/provenance`. Both source checkouts must be at the pinned
+snapshot commits above; `verify` reads those pins from `provenance.json` and
+rejects a checkout whose history does not contain them.
+
+```sh
+go run ./cmd/provenance verify \
+  --source win-rdp-mcp=/path/to/win-rdp-mcp \
+  --source ssh-mcp=/path/to/ssh-mcp
+```
+
+`verify` checks the schema, duplicate and sorted records, the self record last
+with a null hash, tracked-file coverage in both directions, destination digests,
+required notices (`LICENSE`, `NOTICE`, `internal/grdp/LICENSE`), W1
+classifications and every pinned source digest and git blob. A source repository
+without a `--source` mapping fails instead of being skipped. Exit codes are `0`
+(pass), `1` (verification or operation failure) and `2` (usage); `--json` emits
+machine-readable counts and failures.
+
+Maintainer workflow:
+
+1. Stage a new tracked file with `git add`, then register it:
+   `go run ./cmd/provenance add --path <file> --classification <class> --reason <text>`.
+   Imported classes additionally require `--source <repo>=<dir>`, `--source-path`,
+   `--source-url` and `--license-basis`; the tool derives the commit, SHA-256 and
+   git blob from the pinned snapshot.
+2. `go run ./cmd/provenance refresh --date YYYY-MM-DD --note <text>` appends that
+   dated note to every changed record and to the self record, then refreshes the
+   destination hashes. It is append-only and idempotent; `--dry-run` previews it.
+3. Re-run the `verify` invocation above.
+
+The full gate is `gofmt -l cmd internal`, `go vet ./...`, `go test ./...`,
+`go test -race ./internal/provenance`, `go build ./cmd/...` and the `verify`
+invocation above, all from the repository root.
+
 Branch pushes and pull requests follow the repository review flow. There is no
 publication, release, deployment or claim of production readiness.
