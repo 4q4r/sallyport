@@ -1966,9 +1966,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks."
+      ],
       "reason": "New portable UTF-16 clipboard decoder authored for this repository; extracted from the Windows clipboard read path so host builds test the same decoding logic. Not copied from upstream.",
-      "destination_sha256": "b29be48373142229b2e94ecbf50755d117b8e575c5d60226d96dd9082ce58474"
+      "destination_sha256": "0bbe735d52013a1da895e0c38d7aa0cf8d09442b612d423603c4f23ada87134b"
     },
     {
       "path": "internal/rdp/clipboard_text_bench_test.go",
@@ -1988,9 +1990,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks."
+      ],
       "reason": "New table-driven tests for the portable UTF-16 clipboard decoder covering NUL termination, malformed blocks, and surrogate handling.",
-      "destination_sha256": "60c6ae4a2c501848c24b5bc8786d3b4282751d80ad44c544085402be7af800e2"
+      "destination_sha256": "d81922740da76e9814d3cee8fe74d8e7cae8e7f2371e2c38eb384b01fa8220f7"
     },
     {
       "path": "internal/rdp/clipboard_windows_test.go",
@@ -2504,9 +2508,10 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "result.go",
       "source_sha256": "220f60363f8f0af50204e6d7418e4e9ce68880af814a0c88b53be7e14c15865c",
-      "destination_sha256": "d0426241a1c66ba3ac6f5b8c02b3a355d42a23670df6feef11e9bc884c9026c4",
+      "destination_sha256": "ec1a7ebb25047e4c0e7683e46b891c312bae396078594d65c158b7ab8cd0fbb8",
       "modifications": [
-        "Move to internal/rdp and change package main to package rdp for composition preparation."
+        "Move to internal/rdp and change package main to package rdp for composition preparation.",
+        "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "41e20895ddf9b5a10179932900e0022bac8609ae",
@@ -2519,9 +2524,22 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks."
+      ],
       "reason": "New focused benchmark for jpegBytes on a synthetic 1920x1080 RGBA frame at quality 75, native and maxwidth 1280. Not copied from upstream.",
-      "destination_sha256": "6dee209ffcf787596c47675f10252a26ce8ea7bc5d24976ea5bdba500b375352"
+      "destination_sha256": "cd46eac4f3bf83c97b33a0bf1a32acfac3c08895f0cda3635070e578dffa8990"
+    },
+    {
+      "path": "internal/rdp/result_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Tests and the pure-resize benchmark for the R7 screenshot downscale change.",
+      "destination_sha256": "57463a1418c043df9cc7c9c41b32b8382470a5dbbab23a63c0e68e59e5bcf982"
     },
     {
       "path": "internal/rdp/rpc.go",
@@ -3279,7 +3297,8 @@
         "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate.",
         "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add.",
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
-        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write."
+        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
+        "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

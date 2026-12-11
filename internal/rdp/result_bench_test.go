@@ -1,6 +1,7 @@
 package rdp
 
 import (
+	"fmt"
 	"image"
 	"testing"
 )
@@ -21,6 +22,23 @@ func syntheticScreen(width, height int) *image.RGBA {
 		}
 	}
 	return img
+}
+
+func BenchmarkResizeToWidth(b *testing.B) {
+	for _, maxWidth := range []int{800, 1280} {
+		img := syntheticScreen(1920, 1080)
+		b.Run(fmt.Sprintf("1920x1080-maxwidth%d", maxWidth), func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(1920 * 1080 * 4)
+			var out image.Image
+			for b.Loop() {
+				out = resizeToWidth(img, maxWidth)
+			}
+			if out.Bounds().Dx() != maxWidth {
+				b.Fatalf("width = %d, want %d", out.Bounds().Dx(), maxWidth)
+			}
+		})
+	}
 }
 
 func BenchmarkJPEGBytes(b *testing.B) {
