@@ -540,7 +540,7 @@ func TestUploadCommitUnknownWhenTheChannelDies(t *testing.T) {
 	if committed.State != "unknown" || committed.Outcome != "unknown" {
 		t.Fatalf("commit info = %+v, want an unknown outcome", committed)
 	}
-	if committed.Fault == nil || committed.Fault.Code != "commit_unknown" {
+	if committed.Fault == nil || committed.Fault.Code != "outcome_unknown" {
 		t.Fatalf("fault = %+v", committed.Fault)
 	}
 }

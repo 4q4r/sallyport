@@ -34,10 +34,7 @@ const (
 	maxUploadReceipts = 4096
 )
 
-var (
-	errWireTransferUnknown = errors.New("rdpvc: the transfer is no longer live")
-	errWireReplyTimeout    = errors.New("rdpvc: the control reply did not arrive in time")
-)
+var errWireReplyTimeout = errors.New("rdpvc: the control reply did not arrive in time")
 
 type wireCall struct {
 	transferID contract.TransferID
@@ -619,9 +616,11 @@ func publishInlineResult(ctx context.Context, payload wireInlinePayload, writer 
 		ManifestSHA256: sha256Hex(manifestRoot(entries)),
 	}
 	if payload.IsError {
+		// A tool-level failure is a result state, not a protocol fault: the
+		// error text already rides the inline blocks and the closed fault set
+		// has no tool-error code.
 		completion.State = "failed"
 		completion.Integrity = ""
-		completion.Fault = &contract.Fault{Code: "tool_error", Message: "the tool reported an error result"}
 	}
 	for _, entry := range entries {
 		completion.Blocks = append(completion.Blocks, wireBlockSeal{
@@ -638,11 +637,13 @@ func decodeInline(raw jsontext.Value) (wireInlinePayload, error) {
 	if len(raw) == 0 {
 		return payload, errors.New("rdpvc: the inline result carries no payload")
 	}
-	if err := json.Unmarshal(raw, &payload, json.RejectUnknownMembers(true)); err != nil {
-		return payload, fmt.Errorf("rdpvc: decoding the inline result: %w", err)
-	}
+	// Bound the buffered input before parsing it, not after: a rejected
+	// payload must never be decoded first.
 	if len(raw) > maxInlineResultBytes {
 		return payload, fmt.Errorf("rdpvc: the inline result is %d bytes, over the %d byte bound", len(raw), maxInlineResultBytes)
+	}
+	if err := json.Unmarshal(raw, &payload, json.RejectUnknownMembers(true)); err != nil {
+		return payload, fmt.Errorf("rdpvc: decoding the inline result: %w", err)
 	}
 	return payload, nil
 }
@@ -784,7 +785,9 @@ func faultError(f *contract.Fault) error {
 	if f == nil {
 		return errors.New("rdpvc: the agent reported an unspecified failure")
 	}
-	return fmt.Errorf("%s: %s", f.Code, f.Message)
+	// The fault is its own error so the caller can inspect the canonical code
+	// without parsing text; Fault.Error renders the sanitized public form.
+	return f
 }
 
 // wireUploadState is one controller-issued staged upload. It retains the last
@@ -1002,7 +1005,7 @@ func (c *wireClient) commitUpload(ctx context.Context, id contract.UploadID) (co
 	}); err != nil {
 		info := state.snapshot()
 		info.State, info.Outcome = "unknown", "unknown"
-		info.Fault = &contract.Fault{Code: "commit_unknown", Message: "the commit request could not be delivered; the target state is unknown"}
+		info.Fault = &contract.Fault{Code: "outcome_unknown", Message: "the commit request could not be delivered; the target state is unknown"}
 		c.dropUpload(id)
 		return info, nil
 	}
@@ -1010,13 +1013,13 @@ func (c *wireClient) commitUpload(ctx context.Context, id contract.UploadID) (co
 	case <-ctx.Done():
 		info := state.snapshot()
 		info.State, info.Outcome = "unknown", "unknown"
-		info.Fault = &contract.Fault{Code: "commit_unknown", Message: "the commit acknowledgement was not received; the target state is unknown"}
+		info.Fault = &contract.Fault{Code: "outcome_unknown", Message: "the commit acknowledgement was not received; the target state is unknown"}
 		c.dropUpload(id)
 		return info, nil
 	case <-c.closed:
 		info := state.snapshot()
 		info.State, info.Outcome = "unknown", "unknown"
-		info.Fault = &contract.Fault{Code: "commit_unknown", Message: "the channel closed after the commit request; the target state is unknown"}
+		info.Fault = &contract.Fault{Code: "outcome_unknown", Message: "the channel closed after the commit request; the target state is unknown"}
 		c.dropUpload(id)
 		return info, nil
 	case msg := <-state.finals:
@@ -1076,18 +1079,6 @@ func (c *wireClient) abortUpload(ctx context.Context, id contract.UploadID) (con
 	}
 }
 
-// uploadStatus reports the retained live state of one upload. It never asks
-// again, never renews the stage TTL and never retransmits a chunk.
-func (c *wireClient) uploadStatus(id contract.UploadID) (contract.UploadInfo, error) {
-	c.mu.Lock()
-	state := c.uploads[id]
-	c.mu.Unlock()
-	if state == nil {
-		return contract.UploadInfo{}, errWireTransferUnknown
-	}
-	return state.snapshot(), nil
-}
-
 func (c *wireClient) dropUpload(id contract.UploadID) {
 	c.mu.Lock()
 	delete(c.uploads, id)
@@ -1098,38 +1089,4 @@ func (s *wireUploadState) snapshot() contract.UploadInfo {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.info
-}
-
-// requestStatus asks the target for its retained operation state. It is used
-// only to recover a lost reply, never to justify a replay.
-func (c *wireClient) requestStatus(ctx context.Context, call *wireCall) (wireMessage, error) {
-	if err := c.send(wireMessage{
-		Version:     wireVersionNumber,
-		Kind:        wireStatus,
-		OperationID: call.operation,
-		TaskID:      call.task,
-		TransferID:  call.transferID,
-		Direction:   wireResultDirection,
-	}); err != nil {
-		return wireMessage{}, err
-	}
-	timer := time.NewTimer(wireRequestTimeout)
-	defer timer.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return wireMessage{}, ctx.Err()
-		case <-c.closed:
-			return wireMessage{}, errAgentChannelClosed
-		case <-timer.C:
-			return wireMessage{}, errors.New("rdpvc: the status request timed out")
-		case msg := <-call.events:
-			if msg.Kind == wireStatusResult {
-				return msg, nil
-			}
-			if msg.Fault != nil {
-				return msg, nil
-			}
-		}
-	}
 }

@@ -203,6 +203,24 @@ func (s *Service) findOperation(owner contract.PrincipalID, id contract.Operatio
 	return op
 }
 
+// faultForError maps a worker failure onto the closed public fault set. A
+// fault produced by the wire keeps its canonical code; context endings and
+// transport failures get their fixed code. Raw error text never enters a
+// public fault, because the boundary canonicalizes messages anyway.
+func faultForError(err error) *contract.Fault {
+	var f *contract.Fault
+	if errors.As(err, &f) {
+		return f
+	}
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return &contract.Fault{Code: "deadline_exceeded"}
+	case errors.Is(err, context.Canceled):
+		return &contract.Fault{Code: "cancelled"}
+	}
+	return &contract.Fault{Code: "connection_lost"}
+}
+
 // finishOperation records the terminal state exactly once. The caller owns the
 // matching WaitGroup slot from admission.
 func (s *Service) finishOperation(op *managedOperation, state contract.State, result contract.ResultInfo, fault *contract.Fault) {
@@ -446,7 +464,10 @@ func (s *Service) invokeManaged(ctx context.Context, call contract.Call, ep *end
 	if err != nil {
 		procCancel()
 		_ = writer.Abort(context.Background())
-		s.finishOperation(op, "failed", writer.Info(), &contract.Fault{Code: "operation_failed", Message: err.Error()})
+		// Admission failed before any invocation: the only bounded cause is a
+		// full task/operation budget, which the closed fault set names
+		// queue_full.
+		s.finishOperation(op, "failed", writer.Info(), &contract.Fault{Code: "queue_full"})
 		return contract.RDPReply{}, true, err
 	}
 	// The result becomes visible only after every reservation succeeded: a
@@ -455,7 +476,10 @@ func (s *Service) invokeManaged(ctx context.Context, call contract.Call, ep *end
 	if err := writer.Publish(); err != nil {
 		procCancel()
 		_ = writer.Abort(context.Background())
-		s.finishOperation(op, "failed", writer.Info(), &contract.Fault{Code: "operation_failed", Message: err.Error()})
+		// Publication is the last reservation; its failure is already a
+		// canonical output fault (cancelled/invalid_argument), so the
+		// operation mirrors that code instead of inventing a raw-text one.
+		s.finishOperation(op, "failed", writer.Info(), faultForError(err))
 		return contract.RDPReply{}, true, err
 	}
 	start <- taskInfo.ID
@@ -469,13 +493,13 @@ func (s *Service) invokeManaged(ctx context.Context, call contract.Call, ep *end
 			// A transport or cancellation failure leaves the result unfinished:
 			// abort it so a consumer never sees a partial result as complete.
 			state = "failed"
-			fault = &contract.Fault{Code: "operation_failed", Message: run.err.Error()}
+			fault = faultForError(run.err)
 			_ = writer.Abort(context.Background())
 		case info.State == "failed":
 			// The producer finished the result as an error (a tool-level failure
-			// is a result, not a protocol fault); the operation mirrors it.
+			// is a result, not a protocol fault); the operation mirrors the
+			// state and carries no fault of its own.
 			state = "failed"
-			fault = &contract.Fault{Code: "tool_error", Message: "the tool reported an error result"}
 		case info.State == "cancelled":
 			state = "cancelled"
 		}

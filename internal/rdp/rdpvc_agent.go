@@ -318,10 +318,10 @@ func (s *agentSession) onPrepare(msg wireMessage) error {
 	}
 	source, ok := contractToSource[msg.Tool]
 	if !ok {
-		return s.fault(msg, "unknown_tool", "unknown tool: "+string(msg.Tool))
+		return s.fault(msg, "not_found", "unknown tool: "+string(msg.Tool))
 	}
 	if !s.toolEnabled(source) {
-		return s.fault(msg, "not_enabled", string(msg.Tool)+" is not enabled on this agent")
+		return s.fault(msg, "not_found", string(msg.Tool)+" is not enabled on this agent")
 	}
 	payload, err := agentArguments(msg.Arguments, s.ep)
 	if err != nil {
@@ -343,13 +343,13 @@ func (s *agentSession) onPrepare(msg wireMessage) error {
 		same := existing.tool == msg.Tool && existing.transferID == msg.TransferID && existing.task == msg.TaskID
 		existing.mu.Unlock()
 		if !same {
-			return s.fault(msg, "operation_conflict", "an operation with this id is already prepared differently")
+			return s.fault(msg, "invalid_argument", "an operation with this id is already prepared differently")
 		}
 		return s.replyPrepared(msg)
 	}
 	if len(s.ops) >= s.maxOperations() {
 		s.mu.Unlock()
-		return s.fault(msg, "capacity_exhausted", "the agent operation budget is full")
+		return s.fault(msg, "queue_full", "the agent operation budget is full")
 	}
 	s.ops[key] = &agentOperation{
 		transferID: msg.TransferID,
@@ -379,7 +379,7 @@ func (s *agentSession) onStart(msg wireMessage) error {
 	op := s.ops[string(msg.OperationID)]
 	s.mu.Unlock()
 	if op == nil {
-		return s.fault(msg, "not_prepared", "the operation was not prepared on this agent")
+		return s.fault(msg, "not_found", "the operation was not prepared on this agent")
 	}
 	op.mu.Lock()
 	if op.started {
@@ -427,8 +427,18 @@ func (s *agentSession) runOperation(ctx context.Context, op *agentOperation) {
 	}
 	result, _, err := s.ep.invoke(ctx, op.tool, op.source, op.args, 0)
 	if err != nil {
-		s.failOperation(op, "task_failed", boundedText(err.Error()))
-		return
+		switch {
+		case errors.Is(err, context.DeadlineExceeded):
+			s.failOperation(op, "deadline_exceeded", boundedText(err.Error()))
+			return
+		case errors.Is(err, context.Canceled):
+			s.cancelOperation(ctx, op)
+			return
+		}
+		// A tool-level failure is a result, not a protocol fault. The legacy
+		// agent answers with an IsError result, so the v1 path keeps the same
+		// shape instead of inventing a fault code the closed set lacks.
+		result = toolResult{IsError: true, Content: []contentBlock{{Type: "text", Text: boundedText(err.Error())}}}
 	}
 	payload := wireInlinePayload{IsError: result.IsError}
 	for _, block := range result.Content {
@@ -445,7 +455,7 @@ func (s *agentSession) runOperation(ctx context.Context, op *agentOperation) {
 	}
 	encoded, err := json.Marshal(payload)
 	if err != nil {
-		s.failOperation(op, "result_encode_failed", err.Error())
+		s.failOperation(op, "integrity_failed", err.Error())
 		return
 	}
 	if int64(len(encoded)) <= s.inlineBound() {
@@ -534,7 +544,7 @@ func (s *agentSession) streamFileOperation(ctx context.Context, op *agentOperati
 	path := op.args.stringOr("path", "")
 	f, err := os.Open(path)
 	if err != nil {
-		s.failOperation(op, "file_error", err.Error())
+		s.failOperation(op, "not_found", err.Error())
 		return
 	}
 	defer func() {
@@ -544,11 +554,11 @@ func (s *agentSession) streamFileOperation(ctx context.Context, op *agentOperati
 	}()
 	info, err := f.Stat()
 	if err != nil {
-		s.failOperation(op, "file_error", err.Error())
+		s.failOperation(op, "not_found", err.Error())
 		return
 	}
 	if info.IsDir() {
-		s.failOperation(op, "file_error", path+" is a directory")
+		s.failOperation(op, "invalid_argument", path+" is a directory")
 		return
 	}
 
@@ -655,7 +665,7 @@ func (s *agentSession) sendBlockStream(ctx context.Context, op *agentOperation, 
 			break
 		}
 		if readErr != nil {
-			s.failOperation(op, "file_error", readErr.Error())
+			s.failOperation(op, "integrity_failed", readErr.Error())
 			return contract.BlockSeal{}, false
 		}
 	}
@@ -673,7 +683,7 @@ func (s *agentSession) abortStream(ctx context.Context, op *agentOperation) {
 		s.cancelOperation(ctx, op)
 		return
 	}
-	s.failOperation(op, "transfer_failed", "the controller stopped acknowledging result chunks")
+	s.failOperation(op, "connection_lost", "the controller stopped acknowledging result chunks")
 }
 
 // finishResult sends the terminal completion for the accepted blocks and
@@ -906,7 +916,7 @@ func (s *agentSession) onStatus(msg wireMessage) error {
 		up := s.uploads[msg.TransferID]
 		s.mu.Unlock()
 		if up == nil {
-			return s.fault(msg, "not_prepared", "the upload is not prepared on this agent")
+			return s.fault(msg, "not_found", "the upload is not prepared on this agent")
 		}
 		return s.out.send(wireMessage{
 			Version:    wireVersionNumber,
@@ -926,7 +936,7 @@ func (s *agentSession) onStatus(msg wireMessage) error {
 	}
 	s.mu.Unlock()
 	if op == nil {
-		return s.fault(msg, "not_prepared", "the operation is not prepared on this agent")
+		return s.fault(msg, "not_found", "the operation is not prepared on this agent")
 	}
 	op.mu.Lock()
 	state := "prepared"
@@ -990,7 +1000,7 @@ func (s *agentSession) onUploadBegin(msg wireMessage) error {
 		maxBytes = 64 << 20
 	}
 	if begin.SizeBytes < 0 || begin.SizeBytes > maxBytes {
-		return s.fault(msg, "upload_too_large", fmt.Sprintf("declared size %d exceeds the %d byte upload bound", begin.SizeBytes, maxBytes))
+		return s.fault(msg, "request_too_large", fmt.Sprintf("declared size %d exceeds the %d byte upload bound", begin.SizeBytes, maxBytes))
 	}
 	if begin.Path == "" {
 		return s.fault(msg, "invalid_argument", "a destination path is required")
@@ -1011,21 +1021,21 @@ func (s *agentSession) onUploadBegin(msg wireMessage) error {
 				Upload:     existing.info(),
 			})
 		}
-		return s.fault(msg, "upload_conflict", "an upload with this id is already reserved differently")
+		return s.fault(msg, "invalid_argument", "an upload with this id is already reserved differently")
 	}
 	if len(s.uploads) >= s.maxUploads() {
 		s.mu.Unlock()
-		return s.fault(msg, "capacity_exhausted", "the agent upload budget is full")
+		return s.fault(msg, "staging_full", "the agent upload budget is full")
 	}
 	s.mu.Unlock()
 
 	if err := s.reserveStaging(begin.SizeBytes); err != nil {
-		return s.fault(msg, "capacity_exhausted", err.Error())
+		return s.fault(msg, "staging_full", err.Error())
 	}
 	stage, stagePath, err := stageUpload(begin.Path, msg.TransferID)
 	if err != nil {
 		s.releaseStaging(begin.SizeBytes)
-		return s.fault(msg, "upload_rejected", err.Error())
+		return s.fault(msg, "invalid_argument", err.Error())
 	}
 	size := begin.SizeBytes
 	up := &agentUpload{
@@ -1077,11 +1087,11 @@ func (s *agentSession) onChunk(msg wireMessage) error {
 	up := s.uploads[msg.TransferID]
 	s.mu.Unlock()
 	if up == nil {
-		return s.fault(msg, "not_prepared", "the upload is not prepared on this agent")
+		return s.fault(msg, "not_found", "the upload is not prepared on this agent")
 	}
 	ack, err := up.accept(*msg.Chunk)
 	if err != nil {
-		return s.fault(msg, "upload_conflict", err.Error())
+		return s.fault(msg, "invalid_argument", err.Error())
 	}
 	return s.out.send(wireMessage{
 		Version:    wireVersionNumber,
@@ -1100,9 +1110,9 @@ func (s *agentSession) onUploadCommit(msg wireMessage) error {
 	up := s.uploads[msg.TransferID]
 	s.mu.Unlock()
 	if up == nil {
-		return s.fault(msg, "not_prepared", "the upload is not prepared on this agent")
+		return s.fault(msg, "not_found", "the upload is not prepared on this agent")
 	}
-	info, err := up.commit()
+	info, code, err := up.commit()
 	if err != nil {
 		return s.out.send(wireMessage{
 			Version:    wireVersionNumber,
@@ -1110,7 +1120,7 @@ func (s *agentSession) onUploadCommit(msg wireMessage) error {
 			TransferID: msg.TransferID,
 			Direction:  wireUploadDirection,
 			Upload:     info,
-			Fault:      &contract.Fault{Code: "commit_failed", Message: boundedText(err.Error())},
+			Fault:      &contract.Fault{Code: code, Message: boundedText(err.Error())},
 		})
 	}
 	return s.out.send(wireMessage{
@@ -1264,45 +1274,48 @@ func (u *agentUpload) accept(chunk wireChunk) (wireAck, error) {
 	return ack, nil
 }
 
-func (u *agentUpload) commit() (*contract.UploadInfo, error) {
+func (u *agentUpload) commit() (*contract.UploadInfo, contract.ErrorCode, error) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.done {
 		info := u.infoLocked()
 		if u.outcome == "committed" {
-			return info, nil
+			return info, "", nil
 		}
-		return info, errors.New("the upload already failed")
+		return info, "invalid_argument", errors.New("the upload already failed")
 	}
-	fail := func(err error) (*contract.UploadInfo, error) {
+	// Every rejection carries the closest code of the closed public fault set;
+	// fault messages are canonicalized at the boundary, so the code is the
+	// only durable detail a controller can act on.
+	fail := func(code contract.ErrorCode, err error) (*contract.UploadInfo, contract.ErrorCode, error) {
 		u.state, u.outcome = "failed", "failed"
 		// A rejected stage never becomes the destination; it is removed and
 		// its reservation returned before the failure is reported.
 		_ = u.cleanupStageLocked()
-		return u.infoLocked(), err
+		return u.infoLocked(), code, err
 	}
 	if u.next != u.size {
-		return fail(fmt.Errorf("accepted %d of %d declared bytes", u.next, u.size))
+		return fail("integrity_failed", fmt.Errorf("accepted %d of %d declared bytes", u.next, u.size))
 	}
 	sum := sum32(u.digest)
 	if sum != u.sha256 {
-		return fail(errors.New("the staged digest does not match the declared digest"))
+		return fail("integrity_failed", errors.New("the staged digest does not match the declared digest"))
 	}
 	if err := u.stage.Sync(); err != nil {
-		return fail(fmt.Errorf("syncing the upload stage: %w", err))
+		return fail("cleanup_failed", fmt.Errorf("syncing the upload stage: %w", err))
 	}
 	if err := u.stage.Close(); err != nil {
-		return fail(fmt.Errorf("closing the upload stage: %w", err))
+		return fail("cleanup_failed", fmt.Errorf("closing the upload stage: %w", err))
 	}
 	u.stage = nil
 	if err := os.Rename(u.stagePath, u.path); err != nil {
-		return fail(fmt.Errorf("committing the upload: %w", err))
+		return fail("cleanup_failed", fmt.Errorf("committing the upload: %w", err))
 	}
 	u.stagePath = ""
 	u.done = true
 	u.state, u.outcome = "completed", "committed"
 	u.releaseStagingLocked()
-	return u.infoLocked(), nil
+	return u.infoLocked(), "", nil
 }
 
 func (u *agentUpload) infoLocked() *contract.UploadInfo {

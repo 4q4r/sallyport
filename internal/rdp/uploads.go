@@ -32,7 +32,7 @@ func (u *managedUpload) snapshot() contract.UploadInfo {
 	if u.client.isClosed() && !terminalUploadState(info.State) {
 		info.State = "unknown"
 		info.Outcome = "unknown"
-		info.Fault = &contract.Fault{Code: "channel_closed", Message: "the agent channel closed; the accepted stage state is unknown"}
+		info.Fault = &contract.Fault{Code: "outcome_unknown", Message: "the agent channel closed; the accepted stage state is unknown"}
 	}
 	return info
 }
