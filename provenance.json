@@ -2153,6 +2153,109 @@
       "reviewed_base_destination_sha256": "642fdfa8b6bddb74046189b539239177490d33eae0f9568f9b5ccf59c359e28a"
     },
     {
+      "path": "internal/output/cursor.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Opaque HMAC-signed cursor encoding, parsing and unread-charge accounting for the shared output spool",
+      "destination_sha256": "9ef0d2918274fbec021ee008a6e5f5cd19c6dcdf18fc88f26c0d421f79e10fe0"
+    },
+    {
+      "path": "internal/output/cursor_fuzz_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Fuzz tests for cursor round-trip, forged-token parser invariants and charge formula bounds",
+      "destination_sha256": "01f05f7d737d17d18db7c391898452d267aa4704532257584d8fe5a1f39596be"
+    },
+    {
+      "path": "internal/output/errors.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Bounded contract fault constructors used by the output spool",
+      "destination_sha256": "a5a9c1178c3b4136363849d0063db984ea2eaf6a955596624859ca38384742ee"
+    },
+    {
+      "path": "internal/output/hash.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "SHA-256 helper for per-block exact-byte seals",
+      "destination_sha256": "05faf8f52dbc00276900ea563a6a4be0df25f7460daf5dad5d6d3c12d06faf96"
+    },
+    {
+      "path": "internal/output/output.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Store lifecycle, two-layer quotas, status, sweep, close and cleanup accounting for the shared output spool",
+      "destination_sha256": "e423d7d79c1c3e212f42a3369a4d59e39128c862813af34ec09861b34caa5c49"
+    },
+    {
+      "path": "internal/output/output_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage."
+      ],
+      "reason": "Behavioral tests for output lifecycle, quotas, backpressure, concurrency, fault injection and bounded footprint",
+      "destination_sha256": "59c58c8021daa513ebe2e8d73e3b9d325b7977ef0215261e995ea392efcd46d3"
+    },
+    {
+      "path": "internal/output/page.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Consuming page reads, issued-cursor chain, ACK/reclaim ordering and terminal TTL rules",
+      "destination_sha256": "84c4c8e74e2a31827ffe2a0b9d23c0454b14fe33876c929d1172b85bcfb12d1d"
+    },
+    {
+      "path": "internal/output/page_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Page budget, pending/ACK, FIFO cursor ownership, TTL and mutating-read gate regression tests",
+      "destination_sha256": "d877f7721e98fc027051d365319b173eb7f27930d3debd508c2487a0bdb10370"
+    },
+    {
+      "path": "internal/output/writer.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage."
+      ],
+      "reason": "Writer publish, write, finish and abort paths with reserved-credit backpressure and manifest verification",
+      "destination_sha256": "34483c9b4950e5645d2cff976c70e6186c7459fb929c6e05bef7266e5ee1be87"
+    },
+    {
       "path": "internal/privatefs/acl_linux_test.go",
       "classification": "new",
       "source_repository": null,
@@ -4328,6 +4431,17 @@
       "destination_sha256": "615c377c2e1d3b5fa0082b626c8e6dcafbcf257e5a94bb6d345b0cb5a30d7b69"
     },
     {
+      "path": "testdata/output/arbitrary.bin",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Deterministic 4096-byte fixture with NUL and non-UTF-8 bytes for exact-byte output tests",
+      "destination_sha256": "62b0e1cc3a2c875e0fb7fd27d01bdc11f050b7eedf5efaea3c8d4cb3cc805020"
+    },
+    {
       "path": "provenance.json",
       "classification": "new",
       "source_repository": null,
@@ -4345,7 +4459,8 @@
         "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks.",
         "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
-        "2026-12-11: merge main (README and W3) into W2 branch"
+        "2026-12-11: merge main (README and W3) into W2 branch",
+        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
