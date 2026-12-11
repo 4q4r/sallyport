@@ -305,7 +305,18 @@ func (m *taskManager) run(ctx context.Context, tool contract.ToolName, source st
 func (m *taskManager) view(task *taskInfo) contract.TaskInfo {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.backfillLocked(task)
 	return task.snapshot().toContract()
+}
+
+// backfillLocked binds the known agent generation onto a task before the task
+// is exposed. The first agent-proxied task is published before the attach
+// completes, so every read path and every late attach must project the current
+// generation rather than a stale empty value. Caller holds m.mu.
+func (m *taskManager) backfillLocked(task *taskInfo) {
+	if task.Public.AgentGeneration == "" && m.public.AgentGeneration != "" {
+		task.Public.AgentGeneration = m.public.AgentGeneration
+	}
 }
 
 func (m *taskManager) finish(task *taskInfo, status taskStatus, errMsg string) {
@@ -317,14 +328,14 @@ func (m *taskManager) finish(task *taskInfo, status taskStatus, errMsg string) {
 	}
 	// A proxied tool may have attached the agent after the task was created;
 	// bind the generation before the task is ever exposed.
-	if task.Public.AgentGeneration == "" && m.public.AgentGeneration != "" {
-		task.Public.AgentGeneration = m.public.AgentGeneration
-	}
+	m.backfillLocked(task)
 	task.completedAt = m.now()
 	m.pruneLocked()
 }
 
-// setAgentGeneration records the attached agent build for future tasks.
+// setAgentGeneration records the attached agent build for future tasks and
+// backfills every task that is still in this manager's window, including a task
+// that already finished while the attach was in flight.
 func (m *taskManager) setAgentGeneration(generation contract.Generation) {
 	if generation == "" {
 		return
@@ -333,6 +344,9 @@ func (m *taskManager) setAgentGeneration(generation contract.Generation) {
 	defer m.mu.Unlock()
 	m.binding.AgentGeneration = generation
 	m.public.AgentGeneration = generation
+	for _, task := range m.tasks {
+		m.backfillLocked(task)
+	}
 }
 
 func (m *taskManager) pendingLocked() int {
@@ -360,6 +374,7 @@ func (m *taskManager) cancelTask(owner contract.PrincipalID, id contract.TaskID)
 	if task.cancel != nil {
 		task.cancel()
 	}
+	m.backfillLocked(task)
 	return task.snapshot().toContract(), nil
 }
 
@@ -382,6 +397,7 @@ func (m *taskManager) get(owner contract.PrincipalID, id contract.TaskID) (contr
 	if !ok || task.Binding.Owner.Principal != owner {
 		return contract.TaskInfo{}, false
 	}
+	m.backfillLocked(task)
 	return task.snapshot().toContract(), true
 }
 
@@ -399,6 +415,7 @@ func (m *taskManager) list(owner contract.PrincipalID, statuses ...taskStatus) [
 		if len(statuses) > 0 && !slices.Contains(statuses, task.Status) {
 			continue
 		}
+		m.backfillLocked(task)
 		out = append(out, task.snapshot().toContract())
 	}
 	slices.SortFunc(out, func(a, b contract.TaskInfo) int {

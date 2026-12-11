@@ -154,6 +154,21 @@ func TestFrameReaderRejectsOversizedFrames(t *testing.T) {
 	}
 }
 
+// A 0x80000000 frame length turns negative in a 32-bit int, so the cap must be
+// compared before any conversion. The same bytes are also over the cap on a
+// 64-bit build, and this test runs under GOARCH=386 as well.
+func TestFrameReaderRejectsHighBitFrameLength(t *testing.T) {
+	for _, header := range [][]byte{
+		{0x00, 0x00, 0x00, 0x80}, // 2^31
+		{0xFF, 0xFF, 0xFF, 0xFF}, // ^uint32(0)
+	} {
+		var fr frameReader
+		if _, err := fr.push(header); err == nil || !strings.Contains(err.Error(), "exceeds") {
+			t.Fatalf("frame header %v = %v, want the size error", header, err)
+		}
+	}
+}
+
 func TestAgentAttachesAndAnswersConcurrentCalls(t *testing.T) {
 	h := startAgent(t, "aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa", map[string]bool{"Wait": true})
 	conn, err := h.link.wait(context.Background(), 5*time.Second)

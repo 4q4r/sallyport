@@ -74,7 +74,7 @@ func snapshotTool(ctx context.Context, store *elementStore, args arguments) (too
 		}
 	}
 
-	parts = append(parts, contentBlock{Type: "text", Text: strings.TrimRight(b.String(), "\n")})
+	parts = append(parts, contentBlock{Type: "text", Text: strings.TrimRight(b.String(), "\n"), MIME: "text/plain"})
 	return toolResult{Content: parts}, nil
 }
 

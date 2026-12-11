@@ -119,10 +119,13 @@ func (f *frameReader) push(data []byte) ([]rpcMessage, error) {
 	f.buf = append(f.buf, data...)
 	var out []rpcMessage
 	for len(f.buf) >= rpcFrameHeader {
-		n := int(binary.LittleEndian.Uint32(f.buf))
-		if n > maxRPCFrame {
-			return out, fmt.Errorf("frame of %d bytes exceeds the %d byte limit", n, maxRPCFrame)
+		// Compare in uint64 before converting: a hostile 32-bit frame length
+		// (>= 0x80000000) would turn negative in int and slip past the cap.
+		length := uint64(binary.LittleEndian.Uint32(f.buf))
+		if length > uint64(maxRPCFrame) {
+			return out, fmt.Errorf("frame of %d bytes exceeds the %d byte limit", length, maxRPCFrame)
 		}
+		n := int(length)
 		if len(f.buf) < rpcFrameHeader+n {
 			break
 		}

@@ -1,6 +1,7 @@
 package rdp
 
 import (
+	"context"
 	"slices"
 	"testing"
 
@@ -230,24 +231,45 @@ func TestEveryIF1CapabilityKeepsItsRouteClass(t *testing.T) {
 	}
 }
 
+// A real handler result must reach the reply with a non-empty MIME. A
+// hand-built block that already carries text/plain cannot catch a producer that
+// forgets it, which is the defect this test now guards.
 func TestReplyPreservesBlockOrderAndMIME(t *testing.T) {
-	result := toolResult{Content: []contentBlock{
-		{Type: "image", Data: []byte{1, 2, 3}, MIME: "image/gif"},
-		{Type: "text", Text: "recording ready", MIME: "text/plain"},
-	}}
-	task := contract.TaskInfo{ID: "task-1"}
-	reply := replyFor(result, task)
-	if reply.Task == nil || reply.Task.ID != task.ID {
+	text, err := waitTool(context.Background(), arguments{"seconds": 0.001})
+	if err != nil {
+		t.Fatal(err)
+	}
+	text = text.withTaskID("task-1")
+	reply := replyFor(text, contract.TaskInfo{ID: "task-1"})
+	if reply.Task == nil || reply.Task.ID != "task-1" {
 		t.Fatalf("reply task = %+v", reply.Task)
 	}
-	if len(reply.Inline) != 2 {
-		t.Fatalf("inline blocks = %d, want 2", len(reply.Inline))
+	if len(reply.Inline) != 1 {
+		t.Fatalf("inline blocks = %d, want 1", len(reply.Inline))
 	}
-	first, second := reply.Inline[0], reply.Inline[1]
+	if got := reply.Inline[0]; got.Kind != contract.BlockKind("text") || got.MIME != "text/plain" || got.Text == "" {
+		t.Errorf("real text handler block = %+v", got)
+	}
+
+	// imageResult is the shared constructor every image-producing handler uses;
+	// the caption must carry text/plain and the image must stay first.
+	image := imageResult([]byte{1, 2, 3}, "image/gif", "recording ready")
+	imageReply := replyFor(image, contract.TaskInfo{ID: "task-2"})
+	if len(imageReply.Inline) != 2 {
+		t.Fatalf("inline blocks = %d, want 2", len(imageReply.Inline))
+	}
+	first, second := imageReply.Inline[0], imageReply.Inline[1]
 	if first.Kind != contract.BlockKind("image") || first.MIME != "image/gif" || len(first.Data) != 3 || first.Text != "" {
 		t.Errorf("image block = %+v", first)
 	}
 	if second.Kind != contract.BlockKind("text") || second.MIME != "text/plain" || second.Text != "recording ready" {
 		t.Errorf("text block = %+v", second)
+	}
+
+	// replyFor also defaults a producer that forgot the MIME, so an agent block
+	// cannot reach a client with an empty type.
+	defaulted := replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: "bare"}}}, contract.TaskInfo{})
+	if len(defaulted.Inline) != 1 || defaulted.Inline[0].MIME != "text/plain" {
+		t.Errorf("defaulted text block = %+v", defaulted.Inline)
 	}
 }

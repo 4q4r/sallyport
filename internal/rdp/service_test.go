@@ -337,14 +337,18 @@ func TestTwoPrincipalsSeeOnlyTheirOwnTasks(t *testing.T) {
 		t.Fatal("two principals shared one task id")
 	}
 
-	alicePage, err := svc.TaskStatus(context.Background(), alice.Owner, contract.TaskQuery{})
+	alicePage, err := svc.TaskStatus(context.Background(), alice.Owner, contract.TaskQuery{
+		Endpoint: contract.Endpoint{ConnectionID: aliceInfo.ID},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(alicePage.Items) != 1 || alicePage.Items[0].ID != aliceReply.Task.ID {
 		t.Fatalf("alice history = %+v", alicePage)
 	}
-	bobPage, err := svc.TaskStatus(context.Background(), bob.Owner, contract.TaskQuery{})
+	bobPage, err := svc.TaskStatus(context.Background(), bob.Owner, contract.TaskQuery{
+		Endpoint: contract.Endpoint{ConnectionID: bobInfo.ID},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -376,9 +380,42 @@ func TestTwoPrincipalsSeeOnlyTheirOwnTasks(t *testing.T) {
 		t.Fatal("a specific task id accepted a redundant endpoint selector")
 	}
 
-	running, err := svc.RunningTasks(context.Background(), alice.Owner, contract.Endpoint{}, contract.ListQuery{})
+	running, err := svc.RunningTasks(context.Background(), alice.Owner, contract.Endpoint{ConnectionID: aliceInfo.ID}, contract.ListQuery{})
 	if err != nil || len(running.Items) != 0 {
 		t.Fatalf("running tasks = %+v, %v", running, err)
+	}
+	// History and running are scoped to one explicit endpoint; an empty
+	// selector must be rejected rather than aggregating every owner endpoint.
+	if _, err := svc.TaskStatus(context.Background(), alice.Owner, contract.TaskQuery{}); err == nil || !strings.Contains(err.Error(), "exactly one") {
+		t.Fatalf("unscoped history = %v, want the selector error", err)
+	}
+	if _, err := svc.RunningTasks(context.Background(), alice.Owner, contract.Endpoint{}, contract.ListQuery{}); err == nil || !strings.Contains(err.Error(), "exactly one") {
+		t.Fatalf("unscoped running = %v, want the selector error", err)
+	}
+}
+
+// A cursor this window no longer recognizes is a stale page, not a silent
+// restart at page one. A valid cursor still advances by one.
+func TestPaginateTasksRejectsAnUnknownCursor(t *testing.T) {
+	items := []contract.TaskInfo{
+		{ID: contract.TaskID(strings.Repeat("a", 32))},
+		{ID: contract.TaskID(strings.Repeat("b", 32))},
+	}
+	page, err := paginateTasks(items, contract.ListQuery{Cursor: contract.Cursor(items[0].ID), Limit: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Items) != 1 || page.Items[0].ID != items[1].ID {
+		t.Fatalf("cursor page = %+v", page)
+	}
+
+	_, err = paginateTasks(items, contract.ListQuery{Cursor: contract.Cursor(strings.Repeat("c", 32))})
+	if err == nil {
+		t.Fatal("an unknown cursor was accepted")
+	}
+	var stale interface{ Code() contract.ErrorCode }
+	if !errors.As(err, &stale) || stale.Code() != "cursor_reclaimed" {
+		t.Fatalf("unknown cursor = %v, want the cursor_reclaimed code", err)
 	}
 }
 
@@ -426,7 +463,7 @@ func TestServiceCloseCancelsAnActiveTask(t *testing.T) {
 	}()
 	deadline := time.Now().Add(2 * time.Second)
 	for {
-		running, err := svc.RunningTasks(context.Background(), call.Owner, contract.Endpoint{}, contract.ListQuery{})
+		running, err := svc.RunningTasks(context.Background(), call.Owner, contract.Endpoint{ConnectionID: info.ID}, contract.ListQuery{})
 		if err == nil && len(running.Items) == 1 {
 			break
 		}

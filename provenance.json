@@ -2603,10 +2603,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "agent_channel.go",
       "source_sha256": "3a188a5661cf7524fe9e3016b90a5afe84993be4fb7ea552e5380b42b3b199a9",
-      "destination_sha256": "b336129777770d89bd92312c182b910c691a40fabc64a72ff336a0a723b39fbb",
+      "destination_sha256": "b5f8988dcf04eb144a384b3f68ed2ecca77e68d3799dcc0dfd1cdabfc1156645",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "c359ce69587582a63efbd85e15500e0528934a3f",
@@ -2636,9 +2637,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+      ],
       "reason": "Controlled opener and stream fixtures for IF-1 agent channel validation, ownership, cancellation, partial-open cleanup and close semantics.",
-      "destination_sha256": "4240aff9d966dd58da45fd03d0f908a9dc4d32fdbb2a380dc4bda6b1cdcffcf0"
+      "destination_sha256": "a322dec3cf7a5e1a48f219fa83eb4660f2a7e1b61705b24d3ad24b4e9283f2bd"
     },
     {
       "path": "internal/rdp/agent_channel_windows.go",
@@ -2847,12 +2850,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_session.go",
       "source_sha256": "335aac248a5a6745a70395f8f062083e43d71f6cf706b8c129c6f11ac606cdb8",
-      "destination_sha256": "cb20641836c3aece43e39c2ab77baa2305e285f2d77d73a1901736692bf658d5",
+      "destination_sha256": "6a62d55bb2c5c2b9c6b392d21b9210f7fd0b8c174d0fbd94590d1907d27cd075",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Join redirected-drive creation and scratch cleanup failures.",
-        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d391fc598495170b98d26b6b9f77ad40af1e79dc",
@@ -2886,11 +2890,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "desktop.go",
       "source_sha256": "ee665ab6ecc0b60a7796bdc1d808a9899d027ecd6b1da05f2fe6872371a6e182",
-      "destination_sha256": "e3b1f5c86b7be536c5bc3eeb758093d6b5b222352cc349a95f58dd0090dad347",
+      "destination_sha256": "6a6b5d0ef68fce92339de27fb9a2a341fedc04135f414b7e4d8394a12464de60",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "W0-Q 2026-12-06: Observe OCR scratch write/close/removal failures.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "ba216f8bcb8401df964b46bf1a19c889491ddbe3",
@@ -3279,12 +3284,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "result.go",
       "source_sha256": "220f60363f8f0af50204e6d7418e4e9ce68880af814a0c88b53be7e14c15865c",
-      "destination_sha256": "15785acea18432696a3f6c3c7b02e3fb0b99eb5f760241c4c8fa762e66eed0bb",
+      "destination_sha256": "bf06c5eb232875543cd174733326b31903835c766c8599ff7bc11324603c98bf",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks.",
         "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "41e20895ddf9b5a10179932900e0022bac8609ae",
@@ -3324,10 +3330,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "rpc.go",
       "source_sha256": "3a5e56106ae8949c9dd2338e515b27925d75a290878f98ef87225f383b2190ea",
-      "destination_sha256": "f59fd7aa337057b1aadd22db52e920bbc452a4243797b68a387abf9879c2b66d",
+      "destination_sha256": "b55baf5f5677505b97fb376819ee90aabd98eb325b09c6bf751dd27255e1e9c8",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "2ee8155dfb24df3c1eb2c2cf5c6d1fe353a4f671",
@@ -3341,11 +3348,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "rpc_test.go",
       "source_sha256": "dfecbae7d4fb7a2befa2ef7331d9be796cf45266b1f819057b1f17224eb36277",
-      "destination_sha256": "df9f6882797bca2928b35276488fc14867900cda82f3e049c9f77bcca7f5258a",
+      "destination_sha256": "f02c5f4eb69f59361ff233a02c520c094ff2f5fda5329bb7b38663265a536af7",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "W0-Q 2026-12-06: Assert frame writes and observe the unconfigured-agent goroutine result.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "cd86e2b6e9d735950404682ea39e0aba0d9aecea",
@@ -3438,9 +3446,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+      ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "9c784668ddb6129ee8965a9391a936a8ad8c0ae2d02b3e074cd47c227651b406"
+      "destination_sha256": "3176b1db75df76f19bdf4fd4621c618ca689b1af30064e72b982c511d5429c9d"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -3471,9 +3481,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+      ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
-      "destination_sha256": "624997bffb31e6b8fa79dd8627e9083d6b060aaae7b96346c000105cbaae8336"
+      "destination_sha256": "1d5b94cd943b0820ef662cd1215b61ba2dad1ebf439b6dec2c54cd0b23783e35"
     },
     {
       "path": "internal/rdp/smoke_test.go",
@@ -3552,16 +3564,28 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "system.go",
       "source_sha256": "3dcdba62f982bab9eb73ea181922fc94f4872c11203c5a47b8ef1827048704cd",
-      "destination_sha256": "83a5cc884ffcc0f356137738bb3ad2e7ef435401a898abd8637311e7db4baa19",
+      "destination_sha256": "68b23c23b9251047560e2c1206c0a92d06f0e1620f151aa365703e83473b556a",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "W0-Q 2026-12-06: Observe probe/sound/file-write close errors; make the in-memory table sink invariant explicit.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "e13e478ff97caac8533789de65c8795a739fa3e2",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
       "reviewed_base_destination_sha256": "9b08f7a685b5eb37a93cbbf8bcfde838c95112427d1cb1b04543c95f1cf4635d"
+    },
+    {
+      "path": "internal/rdp/system_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "regression coverage for the shell command budget, port-check socket timeout and file-write encoding fixes",
+      "destination_sha256": "e96ccc45d9f77bc5c0a861c24156c13d2f2311424cdbc582e7182cd00727af03"
     },
     {
       "path": "internal/rdp/tasks.go",
@@ -3571,14 +3595,26 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "tasks.go",
       "source_sha256": "85be789a8af45f534bafb3f32e56fcc3abe8500a419ecb29925a01f3a1f1aff4",
-      "destination_sha256": "b3c8df10e1a658c8bd6101a67d18219d7c56a2af8b13980f71c330149c160149",
+      "destination_sha256": "9e11468cefb966bdc2d88561ba2ed4ab478d8825b4eba1bd71077790083e583b",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "613ff85a80e4b5ed65debf5f92ca174724c14ea3",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/tasks_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "regression coverage for task agent-generation backfill while running and after a late attach",
+      "destination_sha256": "d7241613f8a25c77ceb03ac495861bd9ab5876d67128038a6e9fd04134875176"
     },
     {
       "path": "internal/rdp/tasks_windows.go",
@@ -3673,10 +3709,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "tools_test.go",
       "source_sha256": "c4a0cb1e7111c572c0dcf3affd31d1e52c9db35beb98911fa096b7fcc19014fd",
-      "destination_sha256": "63594ee166159f424deabd36d9bac74d2a5b72d008753171ae5d0b3892e67372",
+      "destination_sha256": "0c09f8f0530d73981ca232c3b4c6a2b6c1f76e50fe332ac43f25fee1b7042e6c",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "c2661f819c3755c6ffa1efe027c22770c193a6f6",
@@ -4483,7 +4520,8 @@
         "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-11: merge main (README and W3) into W2 branch",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

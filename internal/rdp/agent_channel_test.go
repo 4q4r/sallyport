@@ -264,6 +264,49 @@ func TestRunAgentChannelBoundsTheOpenDeadline(t *testing.T) {
 	}
 }
 
+// Close must not return while an abandoned native open still owns a channel:
+// the late close is part of the service's worker join.
+func TestServiceCloseWaitsForALateAgentOpen(t *testing.T) {
+	svc := agentService(t, contract.ProcessMode("agent"), 0)
+	svc.opts.Limits.RDP.ConnectTimeout = 20 * time.Millisecond
+	release := make(chan struct{})
+	late := newFakeStream()
+	svc.openAgent = func(string) (io.ReadWriteCloser, error) {
+		<-release
+		return late, nil
+	}
+	runErr := make(chan error, 1)
+	go func() { runErr <- svc.RunAgentChannel(context.Background(), testBuild) }()
+	select {
+	case err := <-runErr:
+		if err == nil || !strings.Contains(err.Error(), "timed out") {
+			t.Fatalf("run = %v, want the per-attempt deadline", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("the open attempt was not bounded")
+	}
+
+	closeDone := make(chan error, 1)
+	go func() { closeDone <- svc.Close(context.Background()) }()
+	select {
+	case err := <-closeDone:
+		t.Fatalf("Close returned before the late open was joined: %v", err)
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(release)
+	select {
+	case err := <-closeDone:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Close did not return after the late open completed")
+	}
+	if late.closeCount() != 1 {
+		t.Fatalf("the late channel was not closed exactly once: closes = %d", late.closeCount())
+	}
+}
+
 func TestServeAgentChannelRejectsNil(t *testing.T) {
 	svc := agentService(t, contract.ProcessMode("agent"), 0)
 	if err := svc.ServeAgentChannel(context.Background(), nil, testBuild); err == nil || !strings.Contains(err.Error(), "non-nil") {

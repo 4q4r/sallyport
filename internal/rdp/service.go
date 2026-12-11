@@ -133,6 +133,7 @@ type Service struct {
 	closeOnce    sync.Once
 	closeErr     error
 	agentWG      sync.WaitGroup
+	openWG       sync.WaitGroup
 
 	// openAgent is the private per-instance native opener. Production wires the
 	// existing Windows WTS adapter; tests may replace it in-package only.
@@ -198,6 +199,31 @@ func (s *Service) ready() error {
 		return errors.New("rdp: service is closed")
 	}
 	return nil
+}
+
+// trackAgentServe registers a served channel with Close. The closed check and
+// the Add share the service lock with Close's flag, so no Add can start a Wait
+// that has already observed a zero counter.
+func (s *Service) trackAgentServe() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return false
+	}
+	s.agentWG.Add(1)
+	return true
+}
+
+// trackAgentOpen registers one native-open attempt, including the late close of
+// a channel that arrives after the attempt deadline.
+func (s *Service) trackAgentOpen() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return false
+	}
+	s.openWG.Add(1)
+	return true
 }
 
 func (s *Service) newPublicID() (string, error) {
@@ -468,6 +494,19 @@ func validateEndpointSelector(sel contract.Endpoint) error {
 	return nil
 }
 
+// requireEndpointSelector enforces the IF-1 history/running rule: exactly one
+// explicit endpoint selector, never an owner-wide aggregation. The specific
+// task-ID path deliberately requires the opposite (no selector).
+func requireEndpointSelector(sel contract.Endpoint) error {
+	if err := validateEndpointSelector(sel); err != nil {
+		return err
+	}
+	if sel.ConnectionID == "" && sel.LocalTargetRef == "" {
+		return errors.New("rdp: exactly one of connection_id or local_target_ref is required")
+	}
+	return nil
+}
+
 // publicSnapshot returns the public binding with the attached agent build
 // overlaid. binding and public are immutable after construction; only the
 // agent generation changes, and it is guarded here.
@@ -723,6 +762,19 @@ func (s *Service) Invoke(ctx context.Context, call contract.Call, req toolargs.R
 	if req.TimeoutSeconds != nil {
 		timeout = time.Duration(*req.TimeoutSeconds) * time.Second
 	}
+	if source == "Shell" {
+		// The shell handler cannot see the immutable limits, so hand it the
+		// exact budget that also bounds the task: no hidden second timeout can
+		// shorten the caller-selected command budget.
+		seconds := int64(timeout / time.Second)
+		if timeout%time.Second != 0 {
+			seconds++
+		}
+		if seconds < 1 {
+			seconds = 1
+		}
+		args["timeout_seconds"] = seconds
+	}
 	result, task, err := ep.invoke(ctx, req.Name, source, args, timeout)
 	if err != nil {
 		return contract.RDPReply{}, err
@@ -734,14 +786,20 @@ func replyFor(result toolResult, task contract.TaskInfo) contract.RDPReply {
 	reply := contract.RDPReply{Task: &task}
 	for _, block := range result.Content {
 		kind := contract.BlockKind("text")
+		mime := block.MIME
 		if block.Type == "image" {
 			kind = contract.BlockKind("image")
+		} else if mime == "" {
+			// IF-1 requires an ordinary text block to carry text/plain. The
+			// producers all set it; this default keeps an agent-supplied block
+			// from reaching an MCP client with an empty MIME.
+			mime = "text/plain"
 		}
 		reply.Inline = append(reply.Inline, contract.InlineBlock{
 			Kind: kind,
 			Text: block.Text,
 			Data: block.Data,
-			MIME: block.MIME,
+			MIME: mime,
 		})
 	}
 	return reply
@@ -854,6 +912,9 @@ func (s *Service) TaskStatus(ctx context.Context, owner contract.Owner, q contra
 		}
 		return contract.TaskPage{}, fmt.Errorf("rdp: task %q not found", q.TaskID)
 	}
+	if err := requireEndpointSelector(q.Endpoint); err != nil {
+		return contract.TaskPage{}, err
+	}
 	return paginateTasks(s.collectTasks(owner, q.Endpoint), q.List)
 }
 
@@ -866,7 +927,7 @@ func (s *Service) RunningTasks(ctx context.Context, owner contract.Owner, endpoi
 	if err := s.ready(); err != nil {
 		return contract.TaskPage{}, err
 	}
-	if err := validateEndpointSelector(endpoint); err != nil {
+	if err := requireEndpointSelector(endpoint); err != nil {
 		return contract.TaskPage{}, err
 	}
 	var items []contract.TaskInfo
@@ -915,6 +976,22 @@ func (s *Service) snapshotEndpoints() []*endpoint {
 	return out
 }
 
+// staleCursorError reports a cursor this page window does not recognize. The
+// IF-1 fault code is cursor_reclaimed; an unknown cursor never silently
+// restarts at the first page, because callers cannot tell that apart from a
+// legitimately empty window.
+type staleCursorError struct {
+	cursor contract.Cursor
+}
+
+func (e *staleCursorError) Error() string {
+	return fmt.Sprintf("rdp: cursor %q is stale or unknown; request the first page again", e.cursor)
+}
+
+// Code exposes the machine-readable contract code without binding the facade
+// to a transport-specific error type.
+func (e *staleCursorError) Code() contract.ErrorCode { return "cursor_reclaimed" }
+
 func paginateTasks(items []contract.TaskInfo, q contract.ListQuery) (contract.TaskPage, error) {
 	if q.Limit < 0 {
 		return contract.TaskPage{}, errors.New("rdp: limit must not be negative")
@@ -925,11 +1002,16 @@ func paginateTasks(items []contract.TaskInfo, q contract.ListQuery) (contract.Ta
 	}
 	start := 0
 	if q.Cursor != "" {
+		found := false
 		for i, item := range items {
 			if contract.Cursor(item.ID) == q.Cursor {
 				start = i + 1
+				found = true
 				break
 			}
+		}
+		if !found {
+			return contract.TaskPage{}, &staleCursorError{cursor: q.Cursor}
 		}
 	}
 	if start > len(items) {
@@ -1066,6 +1148,7 @@ func (s *Service) Close(ctx context.Context) error {
 			}
 		}
 		s.agentWG.Wait()
+		s.openWG.Wait()
 	})
 	if err := ctx.Err(); err != nil && s.closeErr == nil {
 		return err

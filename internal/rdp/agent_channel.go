@@ -100,19 +100,66 @@ func (s *Service) RunAgentChannel(ctx context.Context, expectedBuild string) err
 	return fmt.Errorf("rdp agent channel: %d attempt(s) failed: %w", attempts, last)
 }
 
-type openAgentResult struct {
-	channel io.ReadWriteCloser
-	err     error
+// agentOpenAttempt is one native-open handoff. Exactly one side owns the
+// channel: either the caller claims it, or the opener goroutine closes it
+// because the attempt was abandoned. The opener goroutine is registered with
+// Close, so a channel that arrives after the deadline is always closed before
+// Close can return.
+type agentOpenAttempt struct {
+	mu        sync.Mutex
+	claimed   bool
+	completed bool
+	channel   io.ReadWriteCloser
+	err       error
+	done      chan struct{}
+}
+
+func newAgentOpenAttempt() *agentOpenAttempt {
+	return &agentOpenAttempt{done: make(chan struct{})}
+}
+
+// complete publishes the opener result and closes the channel when the caller
+// already abandoned the attempt.
+func (a *agentOpenAttempt) complete(channel io.ReadWriteCloser, err error) {
+	a.mu.Lock()
+	a.completed = true
+	a.channel, a.err = channel, err
+	claimed := a.claimed
+	a.mu.Unlock()
+	close(a.done)
+	if claimed && channel != nil {
+		if cerr := channel.Close(); cerr != nil {
+			logf("closing a late agent channel: %v", cerr)
+		}
+	}
+}
+
+// claim transfers ownership to the caller. completed reports whether the opener
+// had already finished; when false, the opener keeps ownership and closes any
+// channel it later produces.
+func (a *agentOpenAttempt) claim() (channel io.ReadWriteCloser, err error, completed bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.claimed = true
+	if !a.completed {
+		return nil, nil, false
+	}
+	return a.channel, a.err, true
 }
 
 // openAgentBounded runs one native open under the configured connect deadline.
-// If the opener finishes after the deadline, the late channel is closed by the
-// Service: ownership transfers on success even when cancellation wins.
+// If the opener finishes after the deadline, the attempt is abandoned and the
+// opener goroutine owns and closes the late channel; Service.Close joins that
+// goroutine through openWG.
 func (s *Service) openAgentBounded(ctx context.Context, timeout time.Duration) (io.ReadWriteCloser, error) {
-	done := make(chan openAgentResult, 1)
+	if !s.trackAgentOpen() {
+		return nil, errors.New("rdp agent channel: the service is closed")
+	}
+	attempt := newAgentOpenAttempt()
 	go func() {
+		defer s.openWG.Done()
 		channel, err := s.openAgent(agentChannelName)
-		done <- openAgentResult{channel: channel, err: err}
+		attempt.complete(channel, err)
 	}()
 	var timeoutC <-chan time.Time
 	if timeout > 0 {
@@ -121,36 +168,37 @@ func (s *Service) openAgentBounded(ctx context.Context, timeout time.Duration) (
 		timeoutC = timer.C
 	}
 	select {
-	case result := <-done:
-		if result.err != nil {
-			if result.channel != nil {
+	case <-attempt.done:
+		channel, err, _ := attempt.claim()
+		if err != nil {
+			if channel != nil {
 				// An opener that reports failure must clean up partial handles;
 				// close defensively so a broken adapter cannot leak one.
-				return nil, errors.Join(result.err, result.channel.Close())
+				return nil, errors.Join(err, channel.Close())
 			}
-			return nil, result.err
+			return nil, err
 		}
-		if result.channel == nil {
+		if channel == nil {
 			return nil, errors.New("rdp agent channel: the native opener returned no channel")
 		}
-		return result.channel, nil
+		return channel, nil
 	case <-timeoutC:
-		go closeLateOpen(done)
+		closeLateAgentOpen(attempt)
 		return nil, fmt.Errorf("rdp agent channel: opening the native channel timed out after %s", timeout)
 	case <-ctx.Done():
-		go closeLateOpen(done)
+		closeLateAgentOpen(attempt)
 		return nil, ctx.Err()
 	}
 }
 
-// closeLateOpen owns a channel that arrives after the attempt was abandoned.
-func closeLateOpen(done <-chan openAgentResult) {
-	result := <-done
-	if result.channel == nil {
-		return
-	}
-	if err := result.channel.Close(); err != nil {
-		logf("closing a late agent channel: %v", err)
+// closeLateAgentOpen abandons the attempt. A channel that completed in the same
+// instant is closed here; one that completes later is closed by its opener
+// goroutine before openWG releases.
+func closeLateAgentOpen(attempt *agentOpenAttempt) {
+	if channel, _, completed := attempt.claim(); completed && channel != nil {
+		if err := channel.Close(); err != nil {
+			logf("closing a late agent channel: %v", err)
+		}
 	}
 }
 
@@ -163,7 +211,9 @@ func (s *Service) ServeAgentChannel(ctx context.Context, channel io.ReadWriteClo
 	}
 	ctx, release := s.bindLife(ctx)
 	defer release()
-	s.agentWG.Add(1)
+	if !s.trackAgentServe() {
+		return errors.Join(errors.New("rdp: service is closed"), channel.Close())
+	}
 	defer s.agentWG.Done()
 	if err := s.validateAgent(expectedBuild); err != nil {
 		return errors.Join(err, channel.Close())

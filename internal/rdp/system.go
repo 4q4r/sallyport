@@ -32,12 +32,30 @@ import (
 // a shell slot indefinitely.
 const maxShellTimeout = 10 * time.Minute
 
+// runShell is the shell command executor. It is a variable only so tests on a
+// host without PowerShell can substitute a POSIX shell or observe the selected
+// budget; production always runs through runPowerShell.
+var runShell = runPowerShell
+
+// shellBudget is the one budget the command actually runs under. Service.Invoke
+// hands the validated request-level timeout_seconds down (it already bounds the
+// task as well), so the command and its task cannot disagree. A direct handler
+// call without the facade gets the documented 10-minute ceiling rather than a
+// hidden 30-second cap.
+func shellBudget(args arguments) time.Duration {
+	seconds := args.int64Or("timeout_seconds", 0)
+	if seconds <= 0 {
+		return maxShellTimeout
+	}
+	return min(max(time.Duration(seconds)*time.Second, time.Second), maxShellTimeout)
+}
+
 func shellTool(ctx context.Context, args arguments) (toolResult, error) {
 	command := args.stringOr("command", "")
 	if command == "" {
 		return toolResult{}, fmt.Errorf("command is required")
 	}
-	timeout := min(max(time.Duration(args.intOr("timeout", 30))*time.Second, time.Second), maxShellTimeout)
+	timeout := shellBudget(args)
 
 	if cwd := args.stringOr("cwd", ""); cwd != "" {
 		command = "Set-Location -LiteralPath " + psQuote(cwd) + "; " + command
@@ -45,7 +63,7 @@ func shellTool(ctx context.Context, args arguments) (toolResult, error) {
 
 	// A failing command is a result the model should read and react to, not a
 	// protocol error — so the output is returned either way.
-	out, err := runPowerShell(ctx, command, timeout)
+	out, err := runShell(ctx, command, timeout)
 	if err != nil {
 		if out == "" {
 			return toolResult{}, err
@@ -235,14 +253,23 @@ func systemInfoTool(ctx context.Context, args arguments) (toolResult, error) {
 
 // ── Network ──────────────────────────────────────────────────────────────────
 
+// dialProbe performs the TCP connect for rdp_port_check. It is a variable so a
+// test can observe the exact socket timeout the handler selected; production
+// always dials through net.Dialer.
+var dialProbe = func(ctx context.Context, address string, timeout time.Duration) (net.Conn, error) {
+	dialer := net.Dialer{Timeout: timeout}
+	return dialer.DialContext(ctx, "tcp", address)
+}
+
 func portCheckTool(ctx context.Context, args arguments) (toolResult, error) {
 	target := args.stringOr("host", "")
 	port := args.intOr("port", 0)
-	timeout := time.Duration(min(max(args.floatOr("timeout", 5.0), 0.1), 60) * float64(time.Second))
+	// The typed connect_timeout_seconds (0.1..60, default 5) is the socket
+	// timeout; the clamp is defence in depth for direct handler callers.
+	timeout := time.Duration(min(max(args.floatOr("connect_timeout_seconds", 5.0), 0.1), 60) * float64(time.Second))
 
 	address := net.JoinHostPort(target, strconv.Itoa(port))
-	dialer := net.Dialer{Timeout: timeout}
-	conn, err := dialer.DialContext(ctx, "tcp", address)
+	conn, err := dialProbe(ctx, address, timeout)
 	if err != nil {
 		return textResult("Port %d on %s is CLOSED (%v)", port, target, err), nil
 	}
@@ -386,6 +413,12 @@ func fileReadTool(_ context.Context, args arguments) (toolResult, error) {
 func fileWriteTool(_ context.Context, args arguments) (toolResult, error) {
 	path := args.stringOr("path", "")
 	content := args.stringOr("content", "")
+	// IF-1 forbids a silently ignored encoding. utf-8 is the only legal write
+	// encoding today; an explicit check keeps a future enum expansion from
+	// silently writing UTF-8 when another encoding was requested.
+	if encoding := args.stringOr("encoding", "utf-8"); encoding != "utf-8" {
+		return toolResult{}, fmt.Errorf("file write encoding %q is not supported; only utf-8 is allowed", encoding)
+	}
 
 	if dir := filepath.Dir(path); dir != "" {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
