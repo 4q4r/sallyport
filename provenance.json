@@ -20,27 +20,6 @@
       "reason": "Existing RDP version subsumes SSH snapshot v0.58.0; no new requirement or downgrade is needed."
     }
   },
-  "not_imported": {
-    "ssh_source": "SSH source and APIs belong to a later assigned implementation wave.",
-    "rdp_internal_cmd": "Standalone tools-list CLI is not a runtime dependency of the imported RDP packages.",
-    "rdp_release_and_packaging": "No executable, Nix/npm publication, CI/release automation or packaging is introduced by this bootstrap."
-  },
-  "quality_pass": {
-    "name": "W0-Q",
-    "date": "2026-12-06",
-    "reviewed_base": "8669ea761186db3342ba7e4b30ede65f373b215d",
-    "scope": "Full imported lint inventory Q1, unreachable wrapper Q2 and whitespace Q3; no unified application or IF-1 contracts.",
-    "fix_rounds": [
-      "2026-12-06 R1/R2/R3: independent Extended Logon optional fields, static-channel cursor advances only after successful writes, and display-update activation readiness requires successful send.",
-      "2026-12-06 fix round 2: surface truncated MCS and bitmap fixed-header read errors, and remove scratch files after destination rename failures.",
-      "2026-12-08 W0-Q N4: bound static/DVC reassembly with a shared per-connection budget, cap ZGFX multipart output and image dimensions, propagate Cache Brush parse errors, and characterize the GCC length rejection without claiming an unproven parser fix.",
-      "2026-12-09 W0-Q N4 round 2: close bounded RDPGFX aggregate-memory and cache-replacement paths; bound progressive/non-progressive RFX lengths and tile counts before allocation; preserve classic RLE, DVC lifecycle, GCC nested-reader, PolygonSC, and other parser boundary fixes; keep the 64 MiB static/DVC message and shared reassembly limits separate from the RDPVC JSON-frame ceiling.",
-      "2026-12-09 W0-Q N4 v3 follow-up: cap classic callback and legacy surface output batches at 256 MiB; account planar/NSCodec scratch and packet backing capacity in the separate 256 MiB RDPGFX budget; preserve compressed/multipart EndFrame ACKs under budget pressure without decoded output; propagate PolygonSC coordinate/flag/delta errors and close full uncapped lint debt. Static/DVC 64 MiB message and shared reassembly limits and the separate RDPVC JSON-frame ceiling are unchanged.",
-      "2026-12-09 W0-Q N4 v4 follow-up: reject unconsumed multipart outer bytes before budget-drop ZGFX history mutation or EndFrame ACK; cover a suffix byte and an undeclared trailing segment with bounded tests. All separate resource limits are unchanged.",
-      "2026-12-10 R4a: add the exported rdp.Main wrapper and cmd/sallyport, adapt the e2e agent build to the command package, add hermetic command health/stdio smoke coverage; no live target contacted.",
-      "2026-12-10 R4b: ignore the dummy GCC connectPDU length, announce RDPDR DeviceData as ANSI, add the live E2E load and focused benchmark harness; live-verified on the cert-pinned Windows 11 guest; no dependency changes."
-    ]
-  },
   "files": [
     {
       "path": ".gitignore",
@@ -2251,6 +2230,127 @@
       ],
       "reason": "Admission, binding, chunk, TTL, zero-file and receipt-bound tests for input staging.",
       "destination_sha256": "dfd14843c3545d7eb3c29fed2bd8c2686dc4f58d808e6ca48633cfb13e942750"
+    },
+    {
+      "path": "internal/output/cursor.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Opaque HMAC-signed cursor encoding, parsing and unread-charge accounting for the shared output spool",
+      "destination_sha256": "9ef0d2918274fbec021ee008a6e5f5cd19c6dcdf18fc88f26c0d421f79e10fe0"
+    },
+    {
+      "path": "internal/output/cursor_fuzz_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Fuzz tests for cursor round-trip, forged-token parser invariants and charge formula bounds",
+      "destination_sha256": "01f05f7d737d17d18db7c391898452d267aa4704532257584d8fe5a1f39596be"
+    },
+    {
+      "path": "internal/output/errors.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Bounded contract fault constructors used by the output spool",
+      "destination_sha256": "a5a9c1178c3b4136363849d0063db984ea2eaf6a955596624859ca38384742ee"
+    },
+    {
+      "path": "internal/output/hash.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "SHA-256 helper for per-block exact-byte seals",
+      "destination_sha256": "05faf8f52dbc00276900ea563a6a4be0df25f7460daf5dad5d6d3c12d06faf96"
+    },
+    {
+      "path": "internal/output/ledger_internal_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "White-box ledger regressions for stale-sweep commit inertness and concurrent Abort plus Sweep charge invariants",
+      "destination_sha256": "76784729696404948bce03b6533247fec69580ba26541aaedd781f5c7622a3a0"
+    },
+    {
+      "path": "internal/output/output.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport."
+      ],
+      "reason": "Store lifecycle, two-layer quotas, status, sweep, close and cleanup accounting for the shared output spool",
+      "destination_sha256": "fce65016591ceaa7a56c58faf2fa147e95b3af98e16edc9dfba9be15cdd8c234"
+    },
+    {
+      "path": "internal/output/output_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage.",
+        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport.",
+        "2026-12-11: W4: errcheck fixes in output tests"
+      ],
+      "reason": "Behavioral tests for output lifecycle, quotas, backpressure, concurrency, fault injection and bounded footprint",
+      "destination_sha256": "7f1d16c40a15f7568e313d5a7f58f5a43ff628363958c0be3f27a7681733f4a8"
+    },
+    {
+      "path": "internal/output/page.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Consuming page reads, issued-cursor chain, ACK/reclaim ordering and terminal TTL rules",
+      "destination_sha256": "84c4c8e74e2a31827ffe2a0b9d23c0454b14fe33876c929d1172b85bcfb12d1d"
+    },
+    {
+      "path": "internal/output/page_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W4: errcheck fixes in page_test"
+      ],
+      "reason": "Page budget, pending/ACK, FIFO cursor ownership, TTL and mutating-read gate regression tests",
+      "destination_sha256": "2755a75f0221df4d5fc521578080f57f999adb6ffc6a21813258460a1f41180e"
+    },
+    {
+      "path": "internal/output/writer.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage.",
+        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport."
+      ],
+      "reason": "Writer publish, write, finish and abort paths with reserved-credit backpressure and manifest verification",
+      "destination_sha256": "67b6a2199e231f650fe3e762d9e52b8282b739394430dcc733a64b5459c56ba4"
     },
     {
       "path": "internal/privatefs/acl_linux_test.go",
@@ -4616,6 +4716,17 @@
       "destination_sha256": "b7796c96681a1e88fdd89b8ae38fff4e1b8d3be58da4721abc8c34216843af43"
     },
     {
+      "path": "testdata/output/arbitrary.bin",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Deterministic 4096-byte fixture with NUL and non-UTF-8 bytes for exact-byte output tests",
+      "destination_sha256": "62b0e1cc3a2c875e0fb7fd27d01bdc11f050b7eedf5efaea3c8d4cb3cc805020"
+    },
+    {
       "path": "provenance.json",
       "classification": "new",
       "source_repository": null,
@@ -4634,15 +4745,40 @@
         "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-11: merge main (README and W3) into W2 branch",
+        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage.",
+        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport.",
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage",
+        "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
-        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage",
-        "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures"
+        "2026-12-11: W4: errcheck fixes in output tests",
+        "2026-12-11: W4: errcheck fixes in page_test"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
       "hash_policy": "Self-hash excluded; see external review-package/SHA256SUMS and import-audit.json."
     }
-  ]
+  ],
+  "not_imported": {
+    "ssh_source": "SSH source and APIs belong to a later assigned implementation wave.",
+    "rdp_internal_cmd": "Standalone tools-list CLI is not a runtime dependency of the imported RDP packages.",
+    "rdp_release_and_packaging": "No executable, Nix/npm publication, CI/release automation or packaging is introduced by this bootstrap."
+  },
+  "quality_pass": {
+    "name": "W0-Q",
+    "date": "2026-12-06",
+    "reviewed_base": "8669ea761186db3342ba7e4b30ede65f373b215d",
+    "scope": "Full imported lint inventory Q1, unreachable wrapper Q2 and whitespace Q3; no unified application or IF-1 contracts.",
+    "fix_rounds": [
+      "2026-12-06 R1/R2/R3: independent Extended Logon optional fields, static-channel cursor advances only after successful writes, and display-update activation readiness requires successful send.",
+      "2026-12-06 fix round 2: surface truncated MCS and bitmap fixed-header read errors, and remove scratch files after destination rename failures.",
+      "2026-12-08 W0-Q N4: bound static/DVC reassembly with a shared per-connection budget, cap ZGFX multipart output and image dimensions, propagate Cache Brush parse errors, and characterize the GCC length rejection without claiming an unproven parser fix.",
+      "2026-12-09 W0-Q N4 round 2: close bounded RDPGFX aggregate-memory and cache-replacement paths; bound progressive/non-progressive RFX lengths and tile counts before allocation; preserve classic RLE, DVC lifecycle, GCC nested-reader, PolygonSC, and other parser boundary fixes; keep the 64 MiB static/DVC message and shared reassembly limits separate from the RDPVC JSON-frame ceiling.",
+      "2026-12-09 W0-Q N4 v3 follow-up: cap classic callback and legacy surface output batches at 256 MiB; account planar/NSCodec scratch and packet backing capacity in the separate 256 MiB RDPGFX budget; preserve compressed/multipart EndFrame ACKs under budget pressure without decoded output; propagate PolygonSC coordinate/flag/delta errors and close full uncapped lint debt. Static/DVC 64 MiB message and shared reassembly limits and the separate RDPVC JSON-frame ceiling are unchanged.",
+      "2026-12-09 W0-Q N4 v4 follow-up: reject unconsumed multipart outer bytes before budget-drop ZGFX history mutation or EndFrame ACK; cover a suffix byte and an undeclared trailing segment with bounded tests. All separate resource limits are unchanged.",
+      "2026-12-10 R4a: add the exported rdp.Main wrapper and cmd/sallyport, adapt the e2e agent build to the command package, add hermetic command health/stdio smoke coverage; no live target contacted.",
+      "2026-12-10 R4b: ignore the dummy GCC connectPDU length, announce RDPDR DeviceData as ANSI, add the live E2E load and focused benchmark harness; live-verified on the cert-pinned Windows 11 guest; no dependency changes."
+    ]
+  }
 }
