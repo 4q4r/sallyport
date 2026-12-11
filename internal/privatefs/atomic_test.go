@@ -614,24 +614,36 @@ func TestCommitRejectsRootPathSwap(t *testing.T) {
 }
 
 func TestPrepareAtomicRejectsRenameNoReplaceProbeFailure(t *testing.T) {
-	root, rootDir := openTestRoot(t)
-	base := t.TempDir()
-	dest := filepath.Join(base, "target.txt")
-	old := probeRenameNoReplace
-	probeRenameNoReplace = func(string) error { return fail("prepare", errUnsupportedFS) }
-	defer func() { probeRenameNoReplace = old }()
-	if _, err := PrepareAtomic(context.Background(), root, dest, []string{base}, 1); err == nil {
-		t.Fatal("PrepareAtomic accepted a filesystem without RENAME_NOREPLACE")
+	flagIgnored := fail("prepare", errors.New("RENAME_NOREPLACE did not preserve the probe destination"))
+	tests := []struct {
+		name     string
+		probeErr error
+	}{
+		{name: "unsupported filesystem", probeErr: fail("prepare", errUnsupportedFS)},
+		{name: "flag ignored", probeErr: flagIgnored},
 	}
-	if _, err := os.Lstat(dest); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("destination touched after probe failure: %v", err)
-	}
-	entries, err := os.ReadDir(rootDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(entries) != 0 {
-		t.Fatalf("stage was created after probe failure: %v", entries)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root, rootDir := openTestRoot(t)
+			base := t.TempDir()
+			dest := filepath.Join(base, "target.txt")
+			old := probeRenameNoReplace
+			probeRenameNoReplace = func(string) error { return tc.probeErr }
+			defer func() { probeRenameNoReplace = old }()
+			if _, err := PrepareAtomic(context.Background(), root, dest, []string{base}, 1); err == nil {
+				t.Fatal("PrepareAtomic accepted a filesystem without usable RENAME_NOREPLACE")
+			}
+			if _, err := os.Lstat(dest); !errors.Is(err, fs.ErrNotExist) {
+				t.Fatalf("destination touched after probe failure: %v", err)
+			}
+			entries, err := os.ReadDir(rootDir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(entries) != 0 {
+				t.Fatalf("stage was created after probe failure: %v", entries)
+			}
+		})
 	}
 }
 

@@ -40,7 +40,7 @@ func checkWindowsPrivateACL(t *testing.T, path string) {
 	if dacl == nil || dacl.AceCount == 0 {
 		t.Fatal("missing or empty DACL")
 	}
-	haveUser, haveSystem, haveAdmins := false, false, false
+	var principals daclPrincipals
 	user := windowsCurrentUserSID(t)
 	for i := uint16(0); i < dacl.AceCount; i++ {
 		var ace *windows.ACCESS_ALLOWED_ACE
@@ -60,17 +60,11 @@ func checkWindowsPrivateACL(t *testing.T, path string) {
 		if !windowsAllowedSID(t, sid) {
 			t.Fatalf("DACL grants access to %s", sid)
 		}
-		switch sid.String() {
-		case user:
-			haveUser = true
-		case "S-1-5-18":
-			haveSystem = true
-		case "S-1-5-32-544":
-			haveAdmins = true
-		}
+		principals.note(sid.String(), user)
 	}
-	if !haveUser || !haveSystem || !haveAdmins {
-		t.Fatalf("DACL principals: user=%v system=%v administrators=%v", haveUser, haveSystem, haveAdmins)
+	if !principals.complete() {
+		t.Fatalf("DACL principals: user=%v system=%v administrators=%v",
+			principals.user, principals.system, principals.administrators)
 	}
 }
 
@@ -89,8 +83,8 @@ func windowsAllowedSID(t *testing.T, sid *windows.SID) bool {
 	t.Helper()
 	allowed := map[string]bool{
 		windowsCurrentUserSID(t): true,
-		"S-1-5-18":               true, // LOCAL SYSTEM
-		"S-1-5-32-544":           true, // BUILTIN\Administrators
+		localSystemSID:           true,
+		administratorsSID:        true,
 	}
 	return allowed[sid.String()]
 }

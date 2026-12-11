@@ -41,7 +41,7 @@ func allowedSID(sid *windows.SID, user *windows.SID) bool {
 		return false
 	}
 	switch sid.String() {
-	case user.String(), "S-1-5-18", "S-1-5-32-544": // current user, SYSTEM, Administrators
+	case user.String(), localSystemSID, administratorsSID: // current user, SYSTEM, Administrators
 		return true
 	default:
 		return false
@@ -76,7 +76,7 @@ func checkPrivateDACL(user *windows.SID, dacl *windows.ACL) error {
 	if user == nil || dacl == nil || dacl.AceCount == 0 {
 		return fail("private", errNotPrivate)
 	}
-	var haveUser, haveSystem, haveAdmins bool
+	var principals daclPrincipals
 	for i := uint16(0); i < dacl.AceCount; i++ {
 		var ace *windows.ACCESS_ALLOWED_ACE
 		if err := windows.GetAce(dacl, uint32(i), &ace); err != nil {
@@ -95,16 +95,9 @@ func checkPrivateDACL(user *windows.SID, dacl *windows.ACL) error {
 		if !allowedSID(sid, user) {
 			return fail("private", errNotPrivate)
 		}
-		switch sid.String() {
-		case user.String():
-			haveUser = true
-		case "S-1-5-18":
-			haveSystem = true
-		case "S-1-5-32-544":
-			haveAdmins = true
-		}
+		principals.note(sid.String(), user.String())
 	}
-	if !haveUser || !haveSystem || !haveAdmins {
+	if !principals.complete() {
 		return fail("private", errNotPrivate)
 	}
 	return nil

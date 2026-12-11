@@ -63,6 +63,13 @@ func renameNoReplace(stage, destination string) error {
 	return unix.Renameat2(unix.AT_FDCWD, stage, unix.AT_FDCWD, destination, unix.RENAME_NOREPLACE)
 }
 
+// renameat2ProbeNoReplace is the probe's syscall seam. Tests substitute the
+// result to exercise the unsupported and flag-ignored branches without mount
+// privileges; the production commit path in renameNoReplace never uses it.
+var renameat2ProbeNoReplace = func(stage, destination string) error {
+	return unix.Renameat2(unix.AT_FDCWD, stage, unix.AT_FDCWD, destination, unix.RENAME_NOREPLACE)
+}
+
 // platformProbeRenameNoReplace proves the destination filesystem implements
 // RENAME_NOREPLACE before any stage is created. The private root is on the
 // same verified device as the destination. Two empty files are created; a
@@ -87,7 +94,7 @@ func platformProbeRenameNoReplace(dir string) error {
 		return errors.Join(wrap("prepare", err), removeProbe(firstName), removeProbe(secondName))
 	}
 
-	probeErr := unix.Renameat2(unix.AT_FDCWD, firstName, unix.AT_FDCWD, secondName, unix.RENAME_NOREPLACE)
+	probeErr := renameat2ProbeNoReplace(firstName, secondName)
 	var result error
 	switch {
 	case errors.Is(probeErr, unix.EEXIST):
