@@ -2308,10 +2308,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage.",
-        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport."
+        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport.",
+        "2026-12-11: W4: errcheck fixes in output tests"
       ],
       "reason": "Behavioral tests for output lifecycle, quotas, backpressure, concurrency, fault injection and bounded footprint",
-      "destination_sha256": "008587b53d8d458c8555703a4bf51c8e63b2f29d716c7eb6d49c724001a9844e"
+      "destination_sha256": "7f1d16c40a15f7568e313d5a7f58f5a43ff628363958c0be3f27a7681733f4a8"
     },
     {
       "path": "internal/output/page.go",
@@ -4748,7 +4749,8 @@
         "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
-        "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test."
+        "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
+        "2026-12-11: W4: errcheck fixes in output tests"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

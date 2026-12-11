@@ -82,18 +82,6 @@ func (a *testAuth) Check(_ context.Context, _ contract.Owner, _ contract.Binding
 	return a.err
 }
 
-func (a *testAuth) setErr(err error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.err = err
-}
-
-func (a *testAuth) snapshot() (int, []contract.ToolName) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.calls, append([]contract.ToolName(nil), a.tools...)
-}
-
 // testDisk is an injected private-root replacement. Names are flat; the store
 // never receives or emits a path.
 type testDisk struct {
@@ -515,12 +503,12 @@ func TestPreparePublishAndStatus(t *testing.T) {
 	if _, err := e.store.Status(context.Background(), testOwner, info.Ref); err == nil {
 		t.Fatal("unpublished result is discoverable through Status")
 	} else {
-		wantFault(t, err, "not_found")
+		_ = wantFault(t, err, "not_found")
 	}
 	if err := w.Write(context.Background(), 0, []byte("x")); err == nil {
 		t.Fatal("write before publish succeeded")
 	} else {
-		wantFault(t, err, "invalid_argument")
+		_ = wantFault(t, err, "invalid_argument")
 	}
 
 	if err := w.Publish(); err != nil {
@@ -573,7 +561,7 @@ func TestPreparePublishAndStatus(t *testing.T) {
 	if err := e.finish(w, done); err == nil {
 		t.Fatal("second Finish succeeded")
 	} else {
-		wantFault(t, err, "invalid_argument")
+		_ = wantFault(t, err, "invalid_argument")
 	}
 }
 
@@ -592,7 +580,7 @@ func TestCountAndReservationQuotas(t *testing.T) {
 		if _, err := e.store.Prepare(context.Background(), sshBinding(), []contract.BlockSpec{spec}); err == nil {
 			t.Fatal("third result admitted past MaxResults")
 		} else {
-			wantFault(t, err, "queue_full")
+			_ = wantFault(t, err, "queue_full")
 		}
 		if err := b.Abort(context.Background()); err != nil {
 			t.Fatalf("Abort: %v", err)
@@ -616,7 +604,7 @@ func TestCountAndReservationQuotas(t *testing.T) {
 		if _, err := e.store.Prepare(context.Background(), sshBinding(), tooMany); err == nil {
 			t.Fatal("over-reserved prepared result was admitted")
 		} else {
-			wantFault(t, err, "queue_full")
+			_ = wantFault(t, err, "queue_full")
 		}
 	})
 
@@ -634,7 +622,7 @@ func TestCountAndReservationQuotas(t *testing.T) {
 		if _, err := e.store.Prepare(context.Background(), sshBinding(), []contract.BlockSpec{spec}); err == nil {
 			t.Fatal("aggregate quota admitted another reservation")
 		} else {
-			wantFault(t, err, "queue_full")
+			_ = wantFault(t, err, "queue_full")
 		}
 		for _, w := range writers {
 			if err := w.Abort(context.Background()); err != nil {
@@ -694,7 +682,7 @@ func TestWriteBackpressureAndCancellation(t *testing.T) {
 	cancel()
 	select {
 	case err := <-cancelled:
-		wantFault(t, err, "cancelled")
+		_ = wantFault(t, err, "cancelled")
 	case <-time.After(2 * time.Second):
 		t.Fatal("cancelled writer did not return")
 	}
@@ -814,12 +802,12 @@ func TestBeginBlockOrderAndLimits(t *testing.T) {
 	if err := w.BeginBlock(context.Background(), resultSpec(2, "image", "image/png")); err == nil {
 		t.Fatal("out-of-order block index was accepted")
 	} else {
-		wantFault(t, err, "invalid_argument")
+		_ = wantFault(t, err, "invalid_argument")
 	}
 	if err := w.BeginBlock(context.Background(), resultSpec(0, "text", "text/plain")); err == nil {
 		t.Fatal("duplicate block index was accepted")
 	} else {
-		wantFault(t, err, "invalid_argument")
+		_ = wantFault(t, err, "invalid_argument")
 	}
 	second := resultSpec(1, "image", "image/png")
 	if err := w.BeginBlock(context.Background(), second); err != nil {
@@ -829,7 +817,7 @@ func TestBeginBlockOrderAndLimits(t *testing.T) {
 	if err := w.BeginBlock(context.Background(), resultSpec(2, "binary", "application/octet-stream")); err == nil {
 		t.Fatal("block beyond MaxBlocks was accepted")
 	} else {
-		wantFault(t, err, "invalid_argument")
+		_ = wantFault(t, err, "invalid_argument")
 	}
 
 	completion := buildCompletion([]producedBlock{
@@ -869,7 +857,7 @@ func TestFinishSealAndManifestVerification(t *testing.T) {
 		e.write(w, 0, []byte("abc"))
 		completion := buildCompletion([]producedBlock{{spec: spec, data: []byte("abc")}}, "completed", "verified")
 		completion.Blocks[0].SHA256[0] ^= 0xff
-		wantFault(t, e.finish(w, completion), "integrity_failed")
+		_ = wantFault(t, e.finish(w, completion), "integrity_failed")
 		info := w.Info()
 		if info.State != "failed" || info.Integrity != "failed" {
 			t.Fatalf("bad seal state = %q/%q", info.State, info.Integrity)
@@ -885,7 +873,7 @@ func TestFinishSealAndManifestVerification(t *testing.T) {
 		e.write(w, 0, []byte("abc"))
 		completion := buildCompletion([]producedBlock{{spec: spec, data: []byte("abc")}}, "completed", "verified")
 		completion.ManifestSHA256[0] ^= 0xff
-		wantFault(t, e.finish(w, completion), "integrity_failed")
+		_ = wantFault(t, e.finish(w, completion), "integrity_failed")
 	})
 
 	t.Run("known size mismatch", func(t *testing.T) {
@@ -897,7 +885,7 @@ func TestFinishSealAndManifestVerification(t *testing.T) {
 		e.write(w, 0, []byte("abc"))
 		completion := buildCompletion([]producedBlock{{spec: known, data: []byte("abc")}}, "completed", "verified")
 		completion.Blocks[0].SizeBytes = 10
-		wantFault(t, e.finish(w, completion), "integrity_failed")
+		_ = wantFault(t, e.finish(w, completion), "integrity_failed")
 	})
 
 	t.Run("non-terminal state rejected without consuming the writer", func(t *testing.T) {
@@ -906,7 +894,7 @@ func TestFinishSealAndManifestVerification(t *testing.T) {
 		e.write(w, 0, []byte("abc"))
 		completion := buildCompletion([]producedBlock{{spec: spec, data: []byte("abc")}}, "completed", "verified")
 		completion.State = "running"
-		wantFault(t, e.finish(w, completion), "invalid_argument")
+		_ = wantFault(t, e.finish(w, completion), "invalid_argument")
 		completion.State = "completed"
 		if err := e.finish(w, completion); err != nil {
 			t.Fatalf("valid Finish after rejected Finish: %v", err)
@@ -918,7 +906,7 @@ func TestFinishSealAndManifestVerification(t *testing.T) {
 		e.publish(w)
 		e.write(w, 0, []byte("abc"))
 		completion := buildCompletion([]producedBlock{{spec: spec, data: []byte("abc")}}, "completed", "failed")
-		wantFault(t, e.finish(w, completion), "integrity_failed")
+		_ = wantFault(t, e.finish(w, completion), "integrity_failed")
 	})
 }
 
@@ -935,7 +923,7 @@ func TestAbortAndCleanupFailure(t *testing.T) {
 	if _, err := e.store.Status(context.Background(), testOwner, prepared.Info().Ref); err == nil {
 		t.Fatal("aborted prepared result is discoverable")
 	} else {
-		wantFault(t, err, "not_found")
+		_ = wantFault(t, err, "not_found")
 	}
 
 	active := e.prepare(sshBinding(), spec)
@@ -946,7 +934,7 @@ func TestAbortAndCleanupFailure(t *testing.T) {
 	if err := active.Abort(context.Background()); err == nil {
 		t.Fatal("Abort hid a cleanup failure")
 	} else {
-		wantFault(t, err, "cleanup_failed")
+		_ = wantFault(t, err, "cleanup_failed")
 	}
 	status := e.status(info.Ref)
 	if status.State != "cancelled" || status.CleanupError == nil || status.CleanupError.Code != "cleanup_failed" {
@@ -959,7 +947,7 @@ func TestAbortAndCleanupFailure(t *testing.T) {
 	if _, err := e.store.Prepare(context.Background(), sshBinding(), []contract.BlockSpec{spec}); err == nil {
 		t.Fatal("cleanup-failed result released its count slot")
 	} else {
-		wantFault(t, err, "queue_full")
+		_ = wantFault(t, err, "queue_full")
 	}
 
 	e.disk.setFailRemoveAll(false)
@@ -969,7 +957,7 @@ func TestAbortAndCleanupFailure(t *testing.T) {
 	if _, err := e.store.Status(context.Background(), testOwner, info.Ref); err == nil {
 		t.Fatal("cleanup-succeeded aborted result is still discoverable")
 	} else {
-		wantFault(t, err, "not_found")
+		_ = wantFault(t, err, "not_found")
 	}
 	if e.disk.footprint(t) != 0 {
 		t.Fatalf("Sweep left %d bytes", e.disk.footprint(t))
@@ -1025,14 +1013,14 @@ func TestSweepExpiryTombstoneAndRetry(t *testing.T) {
 	if _, err := e.read(info.Ref, info.Streams[0].InitialCursor, nil, nil); err == nil {
 		t.Fatal("expired result served a page")
 	} else {
-		wantFault(t, err, "result_expired")
+		_ = wantFault(t, err, "result_expired")
 	}
 
 	e.disk.setFailRemoveAll(true)
 	if err := e.store.Sweep(context.Background()); err == nil {
 		t.Fatal("Sweep hid a cleanup failure")
 	} else {
-		wantFault(t, err, "cleanup_failed")
+		_ = wantFault(t, err, "cleanup_failed")
 	}
 	status = e.status(info.Ref)
 	if status.State != "expired" || status.CleanupError == nil {
@@ -1048,7 +1036,7 @@ func TestSweepExpiryTombstoneAndRetry(t *testing.T) {
 	if _, err := e.store.Status(context.Background(), testOwner, info.Ref); err == nil {
 		t.Fatal("expired result still present after cleanup")
 	} else {
-		wantFault(t, err, "result_expired")
+		_ = wantFault(t, err, "result_expired")
 	}
 
 	// An unknown reference is still not_found, not expired.
@@ -1056,7 +1044,7 @@ func TestSweepExpiryTombstoneAndRetry(t *testing.T) {
 	if _, err := e.store.Status(context.Background(), testOwner, unknown); err == nil {
 		t.Fatal("unknown ref succeeded")
 	} else {
-		wantFault(t, err, "not_found")
+		_ = wantFault(t, err, "not_found")
 	}
 }
 
@@ -1074,7 +1062,7 @@ func TestCloseRemovesFilesAndRetries(t *testing.T) {
 	if err := e.store.Close(context.Background()); err == nil {
 		t.Fatal("Close hid a cleanup failure")
 	} else {
-		wantFault(t, err, "cleanup_failed")
+		_ = wantFault(t, err, "cleanup_failed")
 	}
 	if e.disk.footprint(t) == 0 {
 		t.Fatal("Close removed files despite the injected failure")
@@ -1126,17 +1114,17 @@ func TestGenerationAndRestartRejection(t *testing.T) {
 
 	// A stale caller generation is distinguishable for the same principal.
 	_, err = newStore.Status(context.Background(), testOwner, ref)
-	wantFault(t, err, "generation_changed")
+	_ = wantFault(t, err, "generation_changed")
 
 	// A caller matching the new store cannot see the old generation's ref.
 	_, err = newStore.Status(context.Background(), contract.Owner{Principal: testPrincipal, ServerGeneration: newGeneration}, ref)
-	wantFault(t, err, "not_found")
+	_ = wantFault(t, err, "not_found")
 
 	// Prepare refuses a binding owned by another generation.
 	foreign := sshBinding()
 	foreign.Owner.ServerGeneration = testGeneration
 	_, err = newStore.Prepare(context.Background(), foreign, []contract.BlockSpec{textSpec(0, "stdout", "text/plain")})
-	wantFault(t, err, "generation_changed")
+	_ = wantFault(t, err, "generation_changed")
 
 	// A restart with the same generation still owns no live metadata and
 	// cannot validate a cursor signed by the previous process key.
@@ -1146,13 +1134,13 @@ func TestGenerationAndRestartRejection(t *testing.T) {
 	if _, err := restarted.Status(context.Background(), testOwner, ref); err == nil {
 		t.Fatal("same-generation restart found stale metadata")
 	} else {
-		wantFault(t, err, "not_found")
+		_ = wantFault(t, err, "not_found")
 	}
 	gate := &testGate{}
 	if _, err := restarted.Read(context.Background(), gate.call(), contract.PageRequest{Ref: ref, Cursor: staleCursor}); err == nil {
 		t.Fatal("same-generation restart accepted a stale cursor")
 	} else {
-		wantFault(t, err, "not_found")
+		_ = wantFault(t, err, "not_found")
 	}
 }
 
@@ -1208,7 +1196,7 @@ func TestBoundedPhysicalFootprintUnderRepeatedDrain(t *testing.T) {
 		if _, err := e.read(info.Ref, cursor, &page, nil); err == nil {
 			t.Fatalf("cycle %d reported EOF or data while the producer is live", cycle)
 		} else {
-			wantFault(t, err, "page_not_ready")
+			_ = wantFault(t, err, "page_not_ready")
 		}
 	}
 
@@ -1236,7 +1224,7 @@ func TestWriteOpenFailureIsObservableAndCharged(t *testing.T) {
 	e.publish(w)
 
 	e.disk.setFailOpen(true)
-	wantFault(t, w.Write(context.Background(), 0, []byte("abc")), "integrity_failed")
+	_ = wantFault(t, w.Write(context.Background(), 0, []byte("abc")), "integrity_failed")
 	if avail := w.Info().Streams[0].AvailableBytes; avail != 0 {
 		t.Fatalf("failed write exposed %d accepted bytes", avail)
 	}
@@ -1245,9 +1233,9 @@ func TestWriteOpenFailureIsObservableAndCharged(t *testing.T) {
 	}
 	// The block stays failed rather than silently retrying into a different
 	// file or fabricating a success path.
-	wantFault(t, w.Write(context.Background(), 0, []byte("abc")), "integrity_failed")
+	_ = wantFault(t, w.Write(context.Background(), 0, []byte("abc")), "integrity_failed")
 	completion := buildCompletion([]producedBlock{{spec: spec, data: nil}}, "completed", "verified")
-	wantFault(t, e.finish(w, completion), "integrity_failed")
+	_ = wantFault(t, e.finish(w, completion), "integrity_failed")
 	status := e.status(info.Ref)
 	if status.State != "failed" || status.Integrity != "failed" || status.ExpiresAt == nil {
 		t.Fatalf("failed storage status = %+v", status)
@@ -1335,7 +1323,7 @@ func TestCloseCleanupReportBoundedAndRetry(t *testing.T) {
 	if err := e.store.Close(context.Background()); err == nil {
 		t.Fatal("Close hid a cleanup failure")
 	} else {
-		wantFault(t, err, "cleanup_failed")
+		_ = wantFault(t, err, "cleanup_failed")
 	}
 	report := e.store.CloseReport()
 	if report.Attempts != 1 || report.TotalFailures != 1 || len(report.Failures) != 1 {
