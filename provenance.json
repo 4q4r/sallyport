@@ -2159,9 +2159,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+      ],
       "reason": "Commit, claim, direct-command, relay and atomic outcome tests for input staging.",
-      "destination_sha256": "bf918c51666cfe5806ec8bf768f28349b266c2ac9764af2cd1e0001ddf8a1658"
+      "destination_sha256": "ccd9a640acccfc98e2aecc2df414aa922ab1675a3d18d4e060c3c444dc614a76"
     },
     {
       "path": "internal/input/fuzz_test.go",
@@ -2181,9 +2183,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+      ],
       "reason": "Shared input test harness with fake clock, receipt gate, authorizer, stage/atomic dependencies and a W3 privatefs bridge.",
-      "destination_sha256": "d34163a28e50c0d904ce7373ecee97a5f46ba7d2c4813e6009d8b6377b181525"
+      "destination_sha256": "150b4996ddb3c490916f487acc4934e0faf363e2907448a4c906ba44ab9164f9"
     },
     {
       "path": "internal/input/input.go",
@@ -2192,9 +2196,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+      ],
       "reason": "Bounded private input receiver stages, command claims and the single latched destination commit for SSH commands and RDP files.",
-      "destination_sha256": "7ba2b3b1686e29c3cadbe3e2175731bec193b13eae5ed2d4fe5ebccdfa37953e"
+      "destination_sha256": "0694d5b617ff508ba080e40b6a7c24725394d6c2f8a1b39eac4e585da686dbfa"
     },
     {
       "path": "internal/input/lifecycle_test.go",
@@ -2203,9 +2209,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+      ],
       "reason": "Status, sweep, close, restart, concurrency and real W3 privatefs atomic tests for input staging.",
-      "destination_sha256": "91d9263b05b96a4554c4979b4e403439c7e7a269bfcd7fcaec361703f3af640a"
+      "destination_sha256": "6010dbf265e013632e23f1ee0819bb02471453cc97372c70958b1d377c4e0fcc"
     },
     {
       "path": "internal/input/store_test.go",
@@ -2214,9 +2222,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+      ],
       "reason": "Admission, binding, chunk, TTL, zero-file and receipt-bound tests for input staging.",
-      "destination_sha256": "cb5123b76bb7ef350d9a0f553ea3dab65759be3ff0b95a595b4cce206bd915fa"
+      "destination_sha256": "dfd14843c3545d7eb3c29fed2bd8c2686dc4f58d808e6ca48633cfb13e942750"
     },
     {
       "path": "internal/privatefs/acl_linux_test.go",
@@ -4422,7 +4432,8 @@
         "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks.",
         "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
-        "2026-12-11: merge main (README and W3) into W2 branch"
+        "2026-12-11: merge main (README and W3) into W2 branch",
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

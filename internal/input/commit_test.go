@@ -2,8 +2,10 @@ package input
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -633,6 +635,136 @@ func TestRelayRoleSealsWithoutAtomicDestination(t *testing.T) {
 		Binding: bad, Purpose: "rdp_file", Role: "relay", Path: h.deps.atomicDir + "/x", SizeBytes: 1, SHA256: sha(nil),
 	}); err == nil {
 		t.Fatal("relay accepted a target path")
+	}
+}
+
+// A failed direct-command write must surface a rollback cleanup failure while
+// remaining pre-publication: no record, no charge, no upload ID.
+func TestPrepareDirectCommandWriteFailureSurfacesCleanup(t *testing.T) {
+	t.Run("retained stage is visible", func(t *testing.T) {
+		h := newHarness(t, baseLimits())
+		binding := h.binding("ssh_command", "command", "")
+		var stageName string
+		h.deps.openOverride = func(name string) (*os.File, error) {
+			stageName = name
+			// O_RDONLY makes WriteAt fail after the dependency has created the
+			// stage path, exercising the rollback branch.
+			return os.OpenFile(filepath.Join(h.deps.dir, name), os.O_RDONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		}
+		h.deps.rmErr = errors.New("injected remove failure")
+		_, err := h.store.PrepareDirectCommand(context.Background(), binding, []byte("echo hi"))
+		if err == nil {
+			t.Fatal("failed direct write was accepted")
+		}
+		mustFault(t, err, "cleanup_failed")
+		if stageName == "" {
+			t.Fatal("direct dependency was not called")
+		}
+		if _, statErr := os.Stat(filepath.Join(h.deps.dir, stageName)); statErr != nil {
+			t.Fatalf("retained stage is not visible: %v", statErr)
+		}
+		if h.deps.removeCalls != 1 {
+			t.Fatalf("remove calls = %d, want 1", h.deps.removeCalls)
+		}
+		if len(h.store.directs) != 0 || h.store.charged != 0 {
+			t.Fatal("failed direct write published a record or charge")
+		}
+		// The failed rollback did not consume quota or a slot.
+		h.deps.rmErr = nil
+		h.deps.openOverride = nil
+		h.begin(binding, "ssh_command", "command", "", 4, sha([]byte("data")))
+	})
+
+	t.Run("successful rollback", func(t *testing.T) {
+		h := newHarness(t, baseLimits())
+		binding := h.binding("ssh_command", "command", "")
+		h.deps.openOverride = func(name string) (*os.File, error) {
+			return os.OpenFile(filepath.Join(h.deps.dir, name), os.O_RDONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		}
+		_, err := h.store.PrepareDirectCommand(context.Background(), binding, []byte("echo hi"))
+		if err == nil {
+			t.Fatal("failed direct write was accepted")
+		}
+		mustFault(t, err, "staging_full")
+		entries, err := os.ReadDir(h.deps.dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(entries) != 0 {
+			t.Fatalf("successful rollback left stages: %v", entries)
+		}
+		if h.store.charged != 0 {
+			t.Fatalf("successful rollback kept %d bytes charged", h.store.charged)
+		}
+	})
+}
+
+// A direct command is a command-role stage: it must reject a non-empty agent
+// generation exactly like Begin does.
+func TestPrepareDirectCommandRejectsAgentGenerationBinding(t *testing.T) {
+	h := newHarness(t, baseLimits())
+	binding := h.binding("ssh_command", "command", "")
+	binding.AgentGeneration = "agent-generation"
+	if _, err := h.store.PrepareDirectCommand(context.Background(), binding, []byte("echo hi")); err == nil {
+		t.Fatal("direct command accepted a non-empty agent generation")
+	} else {
+		mustFault(t, err, "invalid_argument")
+	}
+	if h.deps.openCalls != 0 {
+		t.Fatalf("rejected direct command opened %d stages", h.deps.openCalls)
+	}
+	if len(h.store.directs) != 0 || h.store.charged != 0 {
+		t.Fatal("rejected direct command created hidden state")
+	}
+	if _, err := h.store.Begin(context.Background(), h.call(binding), contract.UploadBegin{
+		Binding: binding, Purpose: "ssh_command", Role: "command", SizeBytes: 1, SHA256: sha(nil),
+	}); err == nil {
+		t.Fatal("Begin and PrepareDirectCommand disagree on the same binding")
+	} else {
+		mustFault(t, err, "invalid_argument")
+	}
+}
+
+// W3 joins a discarded-stage cleanup failure into the Commit error of a known
+// failed replacement. W5 cannot distinguish it from the replacement failure, so
+// it surfaces the bounded cleanup fault without retrying the replacement.
+func TestKnownFailedDestinationSurfacesDiscardedStageFailure(t *testing.T) {
+	h := newHarness(t, baseLimits())
+	binding, path := newDestination(h, "failed-cleanup.bin", []byte("old-bytes"))
+	payload := []byte("abcdefgh")
+	info := h.begin(binding, "rdp_file", "destination", path, int64(len(payload)), sha(payload))
+	id := uploadID(t, info)
+	h.uploadChunks(binding, id, payload, 4)
+	h.deps.atomic.outcome = "failed"
+	h.deps.atomic.commitErr = errors.New("stage removal failed after replacement failure")
+	final, err := h.commit(binding, id)
+	if err != nil {
+		t.Fatalf("terminal failed outcome returned a method error: %v", err)
+	}
+	assertState(t, final, "failed")
+	assertOutcome(t, final, "failed")
+	if final.Fault == nil || final.Fault.Code != "cleanup_failed" {
+		t.Fatalf("failed outcome fault = %+v, want cleanup_failed", final.Fault)
+	}
+	commit, _ := h.deps.atomic.calls()
+	if commit != 1 {
+		t.Fatalf("atomic commit calls = %d, want 1", commit)
+	}
+	again, err := h.commit(binding, id)
+	if err != nil {
+		t.Fatalf("repeat failed commit: %v", err)
+	}
+	assertState(t, again, "failed")
+	if again.Fault == nil || again.Fault.Code != "cleanup_failed" {
+		t.Fatalf("cached failed fault = %+v", again.Fault)
+	}
+	commit, _ = h.deps.atomic.calls()
+	if commit != 1 {
+		t.Fatalf("repeat commit retried the replacement: %d", commit)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != "old-bytes" {
+		t.Fatalf("prior destination changed: %q, %v", data, err)
 	}
 }
 

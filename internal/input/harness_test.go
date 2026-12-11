@@ -147,10 +147,13 @@ type depsHarness struct {
 	gen           string
 	mu            sync.Mutex
 	ids           int
+	idOverride    string
 	openCalls     int
+	openOverride  func(string) (*os.File, error)
 	removeCalls   int
 	rmErr         error
 	removeErr     map[string]error
+	strictRemove  bool
 	openErr       error
 	prepareCalls  int
 	prepareErr    error
@@ -174,6 +177,9 @@ func newDeps(t *testing.T) *depsHarness {
 func (d *depsHarness) nextID() (string, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.idOverride != "" {
+		return d.idOverride, nil
+	}
 	d.ids++
 	// 32 lowercase hex digits without collision with the fixed constants.
 	return fmt.Sprintf("%08x%024x", d.ids, d.ids), nil
@@ -183,9 +189,13 @@ func (d *depsHarness) openFile(name string) (*os.File, error) {
 	d.mu.Lock()
 	d.openCalls++
 	err := d.openErr
+	override := d.openOverride
 	d.mu.Unlock()
 	if err != nil {
 		return nil, err
+	}
+	if override != nil {
+		return override(name)
 	}
 	return os.OpenFile(filepath.Join(d.dir, name), os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 }
@@ -197,12 +207,13 @@ func (d *depsHarness) removeFile(name string) error {
 	if specific, ok := d.removeErr[name]; ok {
 		err = specific
 	}
+	strict := d.strictRemove
 	d.mu.Unlock()
 	if err != nil {
 		return err
 	}
 	err = os.Remove(filepath.Join(d.dir, name))
-	if errors.Is(err, os.ErrNotExist) {
+	if errors.Is(err, os.ErrNotExist) && !strict {
 		return nil
 	}
 	return err
@@ -313,10 +324,12 @@ func (a *fakeAtomic) Abort(ctx context.Context) error {
 	if a.abortErr != nil {
 		return a.abortErr
 	}
-	if err := a.file.Close(); err != nil {
-		return err
+	if a.file != nil {
+		if err := a.file.Close(); err != nil {
+			return err
+		}
 	}
-	if a.keepOnAbort {
+	if a.keepOnAbort || a.path == "" {
 		return nil
 	}
 	err := os.Remove(a.path)

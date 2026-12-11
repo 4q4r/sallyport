@@ -447,6 +447,164 @@ func TestZeroFileHasNoChunksAndCommitsEmptyDigest(t *testing.T) {
 	}
 }
 
+// Only an exact fixed-offset chunk retry is an idempotent ACK. Byte-equal
+// sub-ranges inside the accepted prefix must not be acknowledged as duplicates.
+func TestChunkDuplicateACKRequiresExactFixedShape(t *testing.T) {
+	h := newHarness(t, baseLimits())
+	binding := h.binding("ssh_command", "command", "")
+	payload := []byte("abcdef")
+	info := h.begin(binding, "ssh_command", "command", "", int64(len(payload)), sha(payload))
+	id := uploadID(t, info)
+	h.chunk(binding, id, 0, payload[0:4])
+	h.chunk(binding, id, 4, payload[4:6])
+	status, err := h.store.Status(context.Background(), binding.Owner, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	deadline := status.ExpiresAt
+	h.clock.Advance(time.Minute)
+
+	subranges := []struct {
+		name   string
+		offset int64
+		data   []byte
+	}{
+		{name: "inside first chunk", offset: 1, data: payload[1:3]},
+		{name: "misaligned span", offset: 2, data: payload[2:6]},
+		{name: "short final chunk", offset: 4, data: payload[4:5]},
+		{name: "short first chunk", offset: 0, data: payload[0:2]},
+	}
+	for _, tc := range subranges {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := h.store.Chunk(context.Background(), h.call(binding), contract.UploadChunk{ID: id, Offset: tc.offset, Data: tc.data})
+			if err == nil {
+				t.Fatalf("byte-equal sub-range at %d was acknowledged as a duplicate", tc.offset)
+			}
+			mustFault(t, err, "invalid_argument")
+		})
+	}
+
+	for _, tc := range []struct {
+		offset int64
+		data   []byte
+	}{{0, payload[0:4]}, {4, payload[4:6]}} {
+		receipt := h.chunk(binding, id, tc.offset, tc.data)
+		if !receipt.Duplicate {
+			t.Fatalf("exact retry at %d was not a duplicate", tc.offset)
+		}
+	}
+	status, err = h.store.Status(context.Background(), binding.Owner, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !status.ExpiresAt.Equal(deadline) {
+		t.Fatal("sub-range or duplicate retry renewed the idle deadline")
+	}
+	if status.AcceptedBytes != int64(len(payload)) {
+		t.Fatalf("accepted bytes = %d, want %d", status.AcceptedBytes, len(payload))
+	}
+
+	ready, err := h.commit(binding, id)
+	if err != nil {
+		t.Fatalf("commit after retries: %v", err)
+	}
+	assertState(t, ready, "ready")
+	claim, err := h.store.ClaimCommand(context.Background(), h.call(binding), id, binding)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader, err := claim.Open(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := readAll(t, reader); string(got) != string(payload) {
+		t.Fatalf("retries appended bytes: %q", got)
+	}
+	_ = reader.Close()
+	if err := claim.Release(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A broken atomic dependency that reports a nil file must surface its abort
+// failure instead of discarding it.
+func TestBeginNilAtomicFileSurfacesAbortFailure(t *testing.T) {
+	t.Run("abort failure", func(t *testing.T) {
+		h := newHarness(t, baseLimits())
+		binding, path := newDestination(h, "nil-file-fail.bin", nil)
+		target := &fakeAtomic{outcome: "committed", abortErr: errors.New("injected abort failure")}
+		h.deps.atomicFactory = func(string) *fakeAtomic { return target }
+		_, err := h.store.Begin(context.Background(), h.call(binding), contract.UploadBegin{
+			Binding: binding, Purpose: "rdp_file", Role: "destination", Path: path, SizeBytes: 1, SHA256: sha(nil),
+		})
+		if err == nil {
+			t.Fatal("nil atomic file was accepted")
+		}
+		mustFault(t, err, "cleanup_failed")
+		commit, abort := target.calls()
+		if commit != 0 || abort != 1 {
+			t.Fatalf("atomic calls = %d/%d, want 0/1", commit, abort)
+		}
+		if len(h.store.records) != 0 || h.store.charged != 0 {
+			t.Fatalf("failed preparation published a record or charge")
+		}
+	})
+
+	t.Run("abort success", func(t *testing.T) {
+		h := newHarness(t, baseLimits())
+		binding, path := newDestination(h, "nil-file-ok.bin", nil)
+		target := &fakeAtomic{outcome: "committed"}
+		h.deps.atomicFactory = func(string) *fakeAtomic { return target }
+		_, err := h.store.Begin(context.Background(), h.call(binding), contract.UploadBegin{
+			Binding: binding, Purpose: "rdp_file", Role: "destination", Path: path, SizeBytes: 1, SHA256: sha(nil),
+		})
+		if err == nil {
+			t.Fatal("nil atomic file was accepted")
+		}
+		mustFault(t, err, "invalid_argument")
+		_, abort := target.calls()
+		if abort != 1 {
+			t.Fatalf("abort calls = %d, want 1", abort)
+		}
+	})
+}
+
+// Generated IDs must not collide with hidden direct-command stages, whose
+// stage names are not published but share the same naming scheme.
+func TestNewIDDoesNotCollideWithHiddenDirectStages(t *testing.T) {
+	h := newHarness(t, baseLimits())
+	binding := h.binding("ssh_command", "command", "")
+	claim, err := h.store.PrepareDirectCommand(context.Background(), binding, []byte("x"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var directID contract.UploadID
+	for rec := range h.store.directs {
+		directID = rec.id
+	}
+	if directID == "" {
+		t.Fatal("hidden direct stage is not tracked")
+	}
+	opens := h.deps.openCalls
+	h.deps.idOverride = string(directID)
+	_, err = h.store.Begin(context.Background(), h.call(binding), contract.UploadBegin{
+		Binding: binding, Purpose: "ssh_command", Role: "command", SizeBytes: 1, SHA256: sha(nil),
+	})
+	if err == nil {
+		t.Fatal("Begin reused a hidden direct stage ID")
+	}
+	mustFault(t, err, "invalid_argument")
+	if h.deps.openCalls != opens {
+		t.Fatal("duplicate hidden ID reached OpenFile")
+	}
+	if len(h.store.records) != 0 {
+		t.Fatal("duplicate hidden ID published a record")
+	}
+	if err := claim.Release(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestChunkReceiptBoundDerivation(t *testing.T) {
 	if got := chunkCount(0, 4); got != 0 {
 		t.Fatalf("zero chunk count = %d", got)

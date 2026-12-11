@@ -261,7 +261,9 @@ func (s *Store) Begin(ctx context.Context, call contract.Call, req contract.Uplo
 		}
 		file = atomic.File()
 		if file == nil {
-			_ = atomic.Abort(ctx)
+			if abortErr := atomic.Abort(context.WithoutCancel(ctx)); abortErr != nil {
+				return contract.UploadInfo{}, fault("cleanup_failed")
+			}
 			return contract.UploadInfo{}, fault("invalid_argument")
 		}
 	} else {
@@ -294,14 +296,24 @@ func (s *Store) Begin(ctx context.Context, call contract.Call, req contract.Uplo
 	return r.info(), nil
 }
 
+func validateCommandBinding(binding contract.Binding) error {
+	if binding.AgentGeneration != "" {
+		return fault("invalid_argument")
+	}
+	if binding.Target.Protocol != contract.Protocol("ssh") {
+		return fault("invalid_argument")
+	}
+	return nil
+}
+
 func validateBegin(req contract.UploadBegin, generation contract.Generation) error {
 	switch req.Purpose {
 	case purposeSSHCommand:
-		if req.Role != roleCommand || req.Path != "" || req.Binding.AgentGeneration != "" {
+		if req.Role != roleCommand || req.Path != "" {
 			return fault("invalid_argument")
 		}
-		if req.Binding.Target.Protocol != contract.Protocol("ssh") {
-			return fault("invalid_argument")
+		if err := validateCommandBinding(req.Binding); err != nil {
+			return err
 		}
 	case purposeRDPFile:
 		if req.Binding.Target.Protocol != contract.Protocol("rdp") {
@@ -371,8 +383,7 @@ func (s *Store) Chunk(ctx context.Context, call contract.Call, req contract.Uplo
 		}
 		next = expected
 	case req.Offset < r.accepted:
-		end := req.Offset + int64(len(data))
-		if end < req.Offset || end > r.accepted {
+		if err := retryChunk(req.Offset, int64(len(data)), r.accepted, r.size, r.chunkBytes); err != nil {
 			return contract.ChunkReceipt{}, fault("invalid_argument")
 		}
 		retained := make([]byte, len(data))
@@ -441,6 +452,11 @@ func (s *Store) Commit(ctx context.Context, call contract.Call, id contract.Uplo
 		return info, nil
 	case stateReady:
 		info := r.info()
+		if !r.expires.IsZero() && !s.deps.Clock.Now().Before(r.expires) {
+			info.State = stateExpired
+			info.Fault = fault("result_expired")
+			return info, fault("result_expired")
+		}
 		if err := applyGate(call, "upload_commit", info); err != nil {
 			return info, err
 		}
@@ -452,7 +468,7 @@ func (s *Store) Commit(ctx context.Context, call contract.Call, id contract.Uplo
 
 	now := s.deps.Clock.Now()
 	if !r.expires.IsZero() && !now.Before(r.expires) {
-		return r.info(), fault("result_expired")
+		return r.expiredInfo(), fault("result_expired")
 	}
 	if r.accepted != r.size {
 		return r.info(), fault("invalid_argument")
@@ -483,8 +499,7 @@ func (s *Store) Commit(ctx context.Context, call contract.Call, id contract.Uplo
 			return r.info(), err
 		}
 		r.state = stateCommitting
-		outcome, err := r.atomic.Commit(ctx)
-		_ = err // the latched outcome is authoritative; underlying text never escapes
+		outcome, commitErr := r.atomic.Commit(ctx)
 		r.file = nil
 		switch outcome {
 		case outcomeCommitted:
@@ -497,7 +512,14 @@ func (s *Store) Commit(ctx context.Context, call contract.Call, id contract.Uplo
 		case outcomeFailed:
 			r.state = stateFailed
 			r.outcome = outcomeFailed
-			r.fault = nil
+			if commitErr != nil {
+				// W3 joins any discarded-stage cleanup failure into this error;
+				// W5 cannot distinguish it from the replacement failure, so it
+				// conservatively surfaces a bounded cleanup fault.
+				r.fault = fault("cleanup_failed")
+			} else {
+				r.fault = nil
+			}
 			r.atomicDone = true
 			r.removed = true
 			// A known failed replacement stays charged until its terminal
@@ -651,8 +673,8 @@ func (s *Store) PrepareDirectCommand(ctx context.Context, binding contract.Bindi
 	if binding.Owner.ServerGeneration != s.generation {
 		return nil, fault("not_found")
 	}
-	if binding.Target.Protocol != contract.Protocol("ssh") {
-		return nil, fault("invalid_argument")
+	if err := validateCommandBinding(binding); err != nil {
+		return nil, err
 	}
 	eff, err := s.effectiveLimits(binding)
 	if err != nil {
@@ -685,8 +707,11 @@ func (s *Store) PrepareDirectCommand(ctx context.Context, binding contract.Bindi
 		return nil, fault("staging_full")
 	}
 	if _, err := file.WriteAt(data, 0); err != nil {
-		_ = file.Close()
-		_ = s.deps.RemoveFile(stageName)
+		closeErr := closeStage(file)
+		removeErr := removeStage(s.deps.RemoveFile, stageName)
+		if closeErr != nil || removeErr != nil {
+			return nil, fault("cleanup_failed")
+		}
 		return nil, fault("staging_full")
 	}
 	r := &record{
@@ -894,6 +919,11 @@ func (s *Store) newID() (contract.UploadID, error) {
 	if _, exists := s.records[id]; exists {
 		return "", errors.New("input: duplicate id")
 	}
+	for r := range s.directs {
+		if r.id == id {
+			return "", errors.New("input: duplicate id")
+		}
+	}
 	return id, nil
 }
 
@@ -916,14 +946,17 @@ func (s *Store) cleanupRecord(ctx context.Context, r *record) error {
 	}
 	var errs []error
 	if r.file != nil {
-		if err := r.file.Close(); err != nil {
+		if err := closeStage(r.file); err != nil {
 			errs = append(errs, err)
+		} else {
+			r.file = nil
 		}
-		r.file = nil
 	}
 	if r.stageName != "" {
-		if err := s.deps.RemoveFile(r.stageName); err != nil {
+		if err := removeStage(s.deps.RemoveFile, r.stageName); err != nil {
 			errs = append(errs, err)
+		} else {
+			r.stageName = ""
 		}
 	}
 	if len(errs) == 0 {
@@ -931,6 +964,29 @@ func (s *Store) cleanupRecord(ctx context.Context, r *record) error {
 		return nil
 	}
 	return errors.Join(errs...)
+}
+
+// closeStage treats an already closed handle as a finished close so a retry
+// never wedges on a handle the process no longer owns.
+func closeStage(file *os.File) error {
+	if file == nil {
+		return nil
+	}
+	err := file.Close()
+	if errors.Is(err, os.ErrClosed) {
+		return nil
+	}
+	return err
+}
+
+// removeStage treats an already missing stage as removed so a strict removal
+// dependency cannot wedge the charge after an earlier partial cleanup.
+func removeStage(remove func(string) error, name string) error {
+	err := remove(name)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return err
 }
 
 func (s *Store) releaseCharge(r *record) {
@@ -979,6 +1035,13 @@ func (r *record) infoState(state contract.State, outcome contract.CommitOutcome,
 		clone := *f
 		info.Fault = &clone
 	}
+	return info
+}
+
+func (r *record) expiredInfo() contract.UploadInfo {
+	info := r.info()
+	info.State = stateExpired
+	info.Fault = fault("result_expired")
 	return info
 }
 
@@ -1045,6 +1108,27 @@ func chunkCount(size, chunk int64) int64 {
 		return 0
 	}
 	return 1 + (size-1)/chunk
+}
+
+// retryChunk validates an idempotent retry against the original fixed chunk
+// boundary and shape. Only a retry of the exact accepted chunk is a duplicate.
+func retryChunk(offset, length, accepted, size, chunkBytes int64) error {
+	if offset < 0 || length <= 0 || accepted < 0 || size < 0 || chunkBytes <= 0 {
+		return errors.New("input: invalid retry dimensions")
+	}
+	if offset >= accepted {
+		return errors.New("input: retry is not inside the accepted prefix")
+	}
+	if offset%chunkBytes != 0 {
+		return errors.New("input: retry is not a fixed chunk offset")
+	}
+	if _, err := acceptChunk(offset, length, offset, size, chunkBytes); err != nil {
+		return err
+	}
+	if offset > math.MaxInt64-length || offset+length > accepted {
+		return errors.New("input: retry exceeds the accepted prefix")
+	}
+	return nil
 }
 
 // acceptChunk validates one fixed-offset chunk against the accepted prefix and

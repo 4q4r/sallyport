@@ -644,6 +644,120 @@ func TestOwnerCannotUseAnotherStage(t *testing.T) {
 	}
 }
 
+// A ready stage that expired must not keep returning a cached ready proof from
+// Commit: Status, ClaimCommand and Commit agree on result_expired, and no call
+// renews the deadline.
+func TestCommitAfterExpiryFailsClosedWithExpiredProjection(t *testing.T) {
+	h := newHarness(t, baseLimits())
+	binding := h.binding("ssh_command", "command", "")
+	payload := []byte("data")
+	info := h.begin(binding, "ssh_command", "command", "", int64(len(payload)), sha(payload))
+	id := uploadID(t, info)
+	h.uploadChunks(binding, id, payload, 4)
+	ready, err := h.commit(binding, id)
+	if err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	assertState(t, ready, "ready")
+	deadline := ready.ExpiresAt
+	h.clock.Advance(11 * time.Minute)
+
+	expired, err := h.commit(binding, id)
+	if err == nil {
+		t.Fatal("expired ready stage returned a cached success from Commit")
+	}
+	mustFault(t, err, "result_expired")
+	assertState(t, expired, "expired")
+	if expired.Fault == nil || expired.Fault.Code != "result_expired" {
+		t.Fatalf("commit projection fault = %+v", expired.Fault)
+	}
+	if !expired.ExpiresAt.Equal(deadline) {
+		t.Fatal("expired commit renewed the ready stage")
+	}
+	status, err := h.store.Status(context.Background(), binding.Owner, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertState(t, status, "expired")
+	if !status.ExpiresAt.Equal(deadline) {
+		t.Fatal("status disagreed with the commit projection")
+	}
+	if _, err := h.store.ClaimCommand(context.Background(), h.call(binding), id, binding); err == nil {
+		t.Fatal("expired ready stage was claimed")
+	} else {
+		mustFault(t, err, "result_expired")
+	}
+
+	// A receiving stage uses the same projection and error.
+	second := h.binding("ssh_command", "command", "")
+	secondInfo := h.begin(second, "ssh_command", "command", "", 4, sha(payload))
+	secondID := uploadID(t, secondInfo)
+	h.clock.Advance(11 * time.Minute)
+	receivingExpired, err := h.commit(second, secondID)
+	if err == nil {
+		t.Fatal("expired receiving stage returned success from Commit")
+	}
+	mustFault(t, err, "result_expired")
+	assertState(t, receivingExpired, "expired")
+	if !receivingExpired.ExpiresAt.Equal(secondInfo.ExpiresAt) {
+		t.Fatal("expired receiving commit renewed the stage")
+	}
+}
+
+// A retry is an idempotent ACK only at the original fixed chunk boundary and
+// shape; byte-equal sub-ranges are rejected without appending.
+func TestCleanupTreatsMissingStageAsAlreadyRemoved(t *testing.T) {
+	t.Run("missing file with nil handle", func(t *testing.T) {
+		h := newHarness(t, baseLimits())
+		binding := h.binding("ssh_command", "command", "")
+		info := h.begin(binding, "ssh_command", "command", "", 4, sha([]byte("data")))
+		id := uploadID(t, info)
+		rec := h.store.records[id]
+		if err := rec.file.Close(); err != nil {
+			t.Fatal(err)
+		}
+		rec.file = nil
+		if err := os.Remove(filepath.Join(h.deps.dir, rec.stageName)); err != nil {
+			t.Fatal(err)
+		}
+
+		// A strict removal dependency reports ENOENT as an error. The store
+		// boundary must still treat the already-missing stage as removed.
+		h.deps.strictRemove = true
+		final, err := h.abort(binding, id)
+		if err != nil {
+			t.Fatalf("abort with a missing stage: %v", err)
+		}
+		assertState(t, final, "cancelled")
+		if h.store.charged != 0 {
+			t.Fatalf("missing stage kept %d bytes charged", h.store.charged)
+		}
+		h.begin(binding, "ssh_command", "command", "", 4, sha([]byte("next")))
+	})
+
+	t.Run("already closed handle", func(t *testing.T) {
+		h := newHarness(t, baseLimits())
+		binding := h.binding("ssh_command", "command", "")
+		info := h.begin(binding, "ssh_command", "command", "", 4, sha([]byte("data")))
+		id := uploadID(t, info)
+		rec := h.store.records[id]
+		if err := rec.file.Close(); err != nil {
+			t.Fatal(err)
+		}
+		// Keep the closed handle: cleanup must classify ErrClosed as a finished
+		// close and proceed to remove the stage instead of wedging on a retry.
+		h.deps.strictRemove = true
+		final, err := h.abort(binding, id)
+		if err != nil {
+			t.Fatalf("abort with an already closed handle: %v", err)
+		}
+		assertState(t, final, "cancelled")
+		if h.store.charged != 0 {
+			t.Fatalf("closed handle kept %d bytes charged", h.store.charged)
+		}
+	})
+}
+
 func TestFaultNeverLeaksUnderlyingText(t *testing.T) {
 	h := newHarness(t, baseLimits())
 	binding := h.binding("ssh_command", "command", "")
