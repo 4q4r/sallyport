@@ -244,10 +244,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
+        "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures"
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "dace944f68813dbefff86193899b781893b566a20be4c5fe78fb388ab03d346c"
+      "destination_sha256": "9bcc550d42426fac0fff3b07730876c33bc61af0f518bbfda6c1ec6e6eca4cfb"
     },
     {
       "path": "internal/config/config.go",
@@ -3957,9 +3958,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures"
+      ],
       "reason": "W2 configuration fixture exercising the unified schema.",
-      "destination_sha256": "feefe20623b9e60ae3572734f01f50051329bb701d2f52a6210ba7544c52a407"
+      "destination_sha256": "1915c7325f7e0d9d71765a2b3e6605177a5171e2d60d18f81780a55acbcd5b52"
     },
     {
       "path": "testdata/config/legacy/01-target-host.toml",
@@ -4433,7 +4436,8 @@
         "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-11: merge main (README and W3) into W2 branch",
-        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage",
+        "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
