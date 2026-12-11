@@ -1,9 +1,12 @@
 package rdp
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/json/jsontext"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -142,7 +145,9 @@ func (t *frameTap) Write(p []byte) (int, error) {
 }
 
 // dropFilter drops the first frame of one kind on the way back to the
-// controller, simulating a lost control reply or chunk acknowledgement.
+// controller, simulating a lost control reply or chunk acknowledgement. It can
+// also retain the first frame of one kind without forwarding it, so a test can
+// cancel while that acknowledgement is still in flight and release it later.
 type dropFilter struct {
 	conn net.Conn
 
@@ -150,6 +155,12 @@ type dropFilter struct {
 	kind    wireKind
 	budget  int
 	dropped int
+
+	hold     wireKind
+	heldSet  bool
+	heldData []byte
+	heldCh   chan struct{}
+	relOnce  sync.Once
 }
 
 func (d *dropFilter) Read(p []byte) (int, error) { return d.conn.Read(p) }
@@ -164,6 +175,15 @@ func (d *dropFilter) Write(p []byte) (int, error) {
 			return len(p), nil
 		}
 	}
+	if d.heldCh != nil && !d.heldSet && len(p) >= wireHeaderBytes {
+		if msg, err := decodeWireBody(p[wireHeaderBytes:]); err == nil && msg.Kind == d.hold {
+			d.heldSet = true
+			d.heldData = append([]byte(nil), p...)
+			close(d.heldCh)
+			d.mu.Unlock()
+			return len(p), nil
+		}
+	}
 	d.mu.Unlock()
 	return d.conn.Write(p)
 }
@@ -174,12 +194,35 @@ func (d *dropFilter) dropCount() int {
 	return d.dropped
 }
 
+// waitHeld blocks until the watched frame has been retained by the filter.
+func (d *dropFilter) waitHeld(t *testing.T, what string) {
+	t.Helper()
+	select {
+	case <-d.heldCh:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("the %s frame was never retained", what)
+	}
+}
+
+// releaseHeld forwards the retained frame after the test released it.
+func (d *dropFilter) releaseHeld() {
+	d.relOnce.Do(func() {
+		d.mu.Lock()
+		frame := d.heldData
+		d.mu.Unlock()
+		if len(frame) > 0 {
+			_, _ = d.conn.Write(frame)
+		}
+	})
+}
+
 // ---- service harness -------------------------------------------------------
 
 type managedConfig struct {
 	Staging int64
 	Inline  int64
 	Drop    wireKind
+	Hold    wireKind
 	Tools   []contract.ToolName
 }
 
@@ -247,7 +290,10 @@ func newManagedHarness(t *testing.T, cfg managedConfig) *managedHarness {
 		t.Fatal(err)
 	}
 	clientConn, serverConn := net.Pipe()
-	filter := &dropFilter{conn: serverConn, kind: cfg.Drop, budget: 1}
+	filter := &dropFilter{conn: serverConn, kind: cfg.Drop, budget: 1, hold: cfg.Hold}
+	if cfg.Hold != "" {
+		filter.heldCh = make(chan struct{})
+	}
 	tap := &frameTap{conn: clientConn}
 	client := newWireClient(tap, 4)
 	done := make(chan struct{})
@@ -593,6 +639,64 @@ func TestManagedLostStartedReplyPollsWithoutReplay(t *testing.T) {
 
 // ---- cancellation and shutdown --------------------------------------------
 
+// TestManagedCancelDuringStartReachesTheAgent is the deterministic form of the
+// start-phase cancellation race: the started acknowledgement is held, the
+// caller cancels while the controller still waits for it, and the frame is
+// released afterwards. The target must receive the cancellation even though
+// the controller never saw the start succeed, and its tool must stop and join.
+func TestManagedCancelDuringStartReachesTheAgent(t *testing.T) {
+	h := newManagedHarness(t, managedConfig{Hold: wireStarted})
+	counts := h.watch()
+	launched := make(chan struct{}, 1)
+	stopped := make(chan struct{}, 1)
+	stubShell(t, func(ctx context.Context, _ string, _ time.Duration) (string, error) {
+		select {
+		case launched <- struct{}{}:
+		default:
+		}
+		<-ctx.Done()
+		select {
+		case stopped <- struct{}{}:
+		default:
+		}
+		return "", ctx.Err()
+	})
+
+	reply, err := h.svc.Invoke(context.Background(), h.call(), h.shellRequest("blocked"))
+	if err != nil {
+		t.Fatalf("invoke: %v", err)
+	}
+	select {
+	case <-launched:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the tool never started")
+	}
+	h.filter.waitHeld(t, "started")
+	if _, err := h.svc.CancelOperation(context.Background(), h.call(), reply.Operation.ID); err != nil {
+		t.Fatalf("cancel: %v", err)
+	}
+	waitFor(t, "the start-phase cancellation frame", func() bool { return counts.count(wireCancel) == 1 })
+	if got := counts.count(wireStatus); got != 0 {
+		t.Fatalf("status requests = %d: the cancel did not land during the start exchange", got)
+	}
+	select {
+	case <-stopped:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the target tool never observed the cancellation")
+	}
+	h.filter.releaseHeld()
+	writer := h.outputs.last()
+	if writer == nil {
+		t.Fatal("the cancelled operation never prepared a result")
+	}
+	// The operation becomes terminal at cancel time; the result owner (the
+	// managed worker) aborts asynchronously, so the abort is the join proof.
+	waitFor(t, "the cancelled result abort", writer.abortedState)
+	if got := counts.count(wireStart); got != 1 {
+		t.Fatalf("start frames = %d, want exactly 1", got)
+	}
+}
+
 // TestManagedCancelStopsAndJoinsTheWorker cancels a live operation: the task
 // context reaches the target, the agent sends the cancellation, and the
 // operation becomes terminal without a second reply.
@@ -638,6 +742,132 @@ func TestManagedCancelStopsAndJoinsTheWorker(t *testing.T) {
 	waitFor(t, "the cancelled result abort", writer.abortedState)
 	if counts.count(wireCancel) == 0 {
 		t.Fatal("the target never received the cancellation")
+	}
+}
+
+// TestManagedSequentialOperationsOutliveTheRegistry proves finished work stops
+// consuming the target's live operation budget: the configured cap is eight,
+// and ten sequential invocations on one association must all complete. Before
+// the terminal-history bound existed, the ninth prepare was refused with
+// queue_full despite zero live operations.
+func TestManagedSequentialOperationsOutliveTheRegistry(t *testing.T) {
+	h := newManagedHarness(t, managedConfig{})
+	stubShell(t, func(context.Context, string, time.Duration) (string, error) { return "ok", nil })
+	limit := int(h.svc.opts.Limits.RDP.MaxOperations)
+	if limit <= 0 {
+		limit = defaultMaxAgentOperations
+	}
+	for i := 1; i <= limit+2; i++ {
+		reply, err := h.svc.Invoke(context.Background(), h.call(), h.shellRequest("hostname"))
+		if err != nil {
+			t.Fatalf("invocation %d: %v", i, err)
+		}
+		final := waitOperation(t, h.svc, h.call().Owner, reply.Operation.ID)
+		if final.State != "completed" {
+			t.Fatalf("invocation %d state = %q fault = %+v", i, final.State, final.Fault)
+		}
+	}
+}
+
+// trackWireCall registers a controller-side call so raw agent frames can be
+// awaited without the managed admission path.
+func trackWireCall(t *testing.T, client *wireClient, op, task, transfer string) *wireCall {
+	t.Helper()
+	call := &wireCall{
+		transferID: contract.TransferID(transfer),
+		operation:  contract.OperationID(op),
+		task:       contract.TaskID(task),
+		events:     make(chan wireMessage, wireCallQueue),
+	}
+	client.mu.Lock()
+	client.calls[call.transferID] = call
+	client.mu.Unlock()
+	t.Cleanup(func() { client.finishCall(call) })
+	return call
+}
+
+// TestAgentRegistryCapsLiveOperations proves the live cap still rejects work
+// beyond the configured concurrency: eight prepared-but-unstarted operations
+// fill the agent budget and the ninth is refused with queue_full. Finished
+// sequential work no longer fills this budget (the regression above).
+func TestAgentRegistryCapsLiveOperations(t *testing.T) {
+	pair := newWirePair(t)
+	// newWirePair configures MaxOperations: 8 on the served agent.
+	const limit = 8
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	prepare := func(i int) wireMessage {
+		call := trackWireCall(t, pair.client,
+			fmt.Sprintf("op-%d", i), fmt.Sprintf("task-%d", i), fmt.Sprintf("tr-%d", i))
+		if err := pair.client.send(wireMessage{
+			Version:     wireVersionNumber,
+			Kind:        wirePrepare,
+			OperationID: call.operation,
+			TaskID:      call.task,
+			TransferID:  call.transferID,
+			Direction:   wireResultDirection,
+			Tool:        "rdp_wait",
+			Arguments:   jsontext.Value(`{"seconds":1}`),
+		}); err != nil {
+			t.Fatalf("prepare %d: %v", i, err)
+		}
+		reply, err := pair.client.await(ctx, call, wirePrepared)
+		if err != nil {
+			t.Fatalf("prepare %d reply: %v", i, err)
+		}
+		return reply
+	}
+	for i := 0; i < limit; i++ {
+		if reply := prepare(i); reply.Fault != nil {
+			t.Fatalf("prepare %d faulted while the budget was free: %+v", i, reply.Fault)
+		}
+	}
+	reply := prepare(limit)
+	if reply.Fault == nil || reply.Fault.Code != "queue_full" {
+		t.Fatalf("the ninth live prepare = %+v, want queue_full", reply.Fault)
+	}
+}
+
+// TestAgentStatusReportsCancellation pins the lifecycle precedence: a canceled
+// operation reports cancelled even though its worker also finished.
+func TestAgentStatusReportsCancellation(t *testing.T) {
+	buf := &bytes.Buffer{}
+	session := newAgentSession(context.Background(), &wireWriter{w: buf}, "build-1", nil)
+	defer session.cancel()
+	session.ops["op-1"] = &agentOperation{
+		transferID: "tr-1",
+		operation:  "op-1",
+		task:       "task-1",
+		started:    true,
+		done:       true,
+		canceled:   true,
+	}
+	if err := session.onStatus(wireMessage{
+		Version:     wireVersionNumber,
+		Kind:        wireStatus,
+		OperationID: "op-1",
+		TaskID:      "task-1",
+		TransferID:  "tr-1",
+		Direction:   wireResultDirection,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var dec wireDecoder
+	if err := dec.push(buf.Bytes()); err != nil {
+		t.Fatalf("decoding the status reply: %v", err)
+	}
+	msg, ok := dec.next()
+	if !ok {
+		t.Fatal("the agent sent no status reply")
+	}
+	var payload struct {
+		State string `json:"state"`
+	}
+	if err := json.Unmarshal(msg.Arguments, &payload); err != nil {
+		t.Fatalf("decoding the reported state: %v", err)
+	}
+	if payload.State != "cancelled" {
+		t.Fatalf("canceled operation status = %q, want cancelled", payload.State)
 	}
 }
 

@@ -28,7 +28,11 @@ const (
 	wireReplyTimeout  = 2 * time.Second
 	wireStatusTimeout = 5 * time.Second
 	wireAckTimeout    = 2 * time.Second
-	wireCallQueue     = 128
+	// wireCancelBudget bounds the best-effort cancellation frame a caller
+	// sends after its own context ended: the frame must not inherit the dead
+	// request context, and a stalled transport must not delay the joiner.
+	wireCancelBudget = 2 * time.Second
+	wireCallQueue    = 128
 	// maxUploadReceipts bounds the controller's fixed-offset receipt ledger for
 	// any configured upload size. Stop-and-wait retries only recent offsets.
 	maxUploadReceipts = 4096
@@ -169,6 +173,30 @@ func (c *wireClient) send(msg wireMessage) error {
 	return c.out.send(msg)
 }
 
+// sendCancel tells the target to stop one operation. The caller's context may
+// already be cancelled, and the agent may have launched the tool while its
+// started acknowledgement was still in flight, so the frame is sent on a
+// fresh bounded budget: it must not inherit the dead request context, and a
+// stalled transport must not delay the caller indefinitely. The write itself
+// is bounded by the channel's own teardown.
+func (c *wireClient) sendCancel(opID contract.OperationID, taskID contract.TaskID, transferID contract.TransferID) {
+	sent := make(chan struct{})
+	go func() {
+		defer close(sent)
+		_ = c.send(wireMessage{
+			Version:     wireVersionNumber,
+			Kind:        wireCancel,
+			OperationID: opID,
+			TaskID:      taskID,
+			TransferID:  transferID,
+		})
+	}()
+	select {
+	case <-sent:
+	case <-time.After(wireCancelBudget):
+	}
+}
+
 func (c *wireClient) awaitHello(ctx context.Context) (wireMessage, error) {
 	select {
 	case <-ctx.Done():
@@ -286,8 +314,10 @@ func (c *wireClient) start(ctx context.Context, call *wireCall) error {
 			return serr
 		}
 		switch state {
-		case "running", "completed", "failed":
-			// The admission succeeded; only its acknowledgement was lost.
+		case "running", "completed", "failed", "cancelled":
+			// The admission succeeded; only its acknowledgement was lost. A
+			// cancelled state is the target's terminal answer for an
+			// operation the caller already stopped.
 			return nil
 		case "prepared":
 			// The start frame never reached the target. Sending the identical
@@ -456,6 +486,13 @@ func (c *wireClient) managedResult(ctx context.Context, opID contract.OperationI
 	defer c.finishCall(call)
 	receiver := &wireManagedReceiver{writer: writer}
 	if err := c.start(ctx, call); err != nil {
+		if ctx.Err() != nil {
+			// The agent may already run the tool: its started acknowledgement
+			// can be in flight when the caller gives up, and the start
+			// recovery may have failed on the same cancellation. The target
+			// only learns to stop from this frame.
+			c.sendCancel(opID, taskID, call.transferID)
+		}
 		return err
 	}
 	for {
@@ -465,13 +502,7 @@ func (c *wireClient) managedResult(ctx context.Context, opID contract.OperationI
 				// Tell the target to stop and join its reader; the reply path
 				// is gone, but an abandoned producer would keep burning the
 				// transfer.
-				_ = c.send(wireMessage{
-					Version:     wireVersionNumber,
-					Kind:        wireCancel,
-					OperationID: opID,
-					TaskID:      taskID,
-					TransferID:  call.transferID,
-				})
+				c.sendCancel(opID, taskID, call.transferID)
 			}
 			return err
 		}

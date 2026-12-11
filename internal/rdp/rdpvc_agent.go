@@ -34,6 +34,10 @@ const (
 	defaultInlineResultBytes  = 256 << 10
 	agentReadBuffer           = 64 << 10
 	agentStreamChunk          = 48 << 10 // multiple of three: chunks concatenate as base64
+	// defaultTerminalOperationHistory is the floor of the finished-operation
+	// history kept for lost-reply status polls. Finished work never occupies
+	// the live operation budget.
+	defaultTerminalOperationHistory = 64
 )
 
 var errWireClosed = errors.New("the rdpvc channel closed")
@@ -70,10 +74,46 @@ type agentOperation struct {
 	args       arguments
 	started    bool
 	done       bool
+	terminal   bool
 	completion *wireCompletion
 	fault      *contract.Fault
 	cancel     context.CancelFunc
 	canceled   bool
+}
+
+// terminalOperation records one finished operation in the bounded history
+// that lost-reply status polls can still observe.
+type terminalOperation struct {
+	key string
+	op  *agentOperation
+}
+
+// live reports whether the operation still owns target-side work. Finished
+// work never consumes the live operation budget.
+func (op *agentOperation) live() bool {
+	op.mu.Lock()
+	defer op.mu.Unlock()
+	return !op.terminal && !op.done && op.fault == nil
+}
+
+// state reports the public lifecycle state. Cancellation outranks completion:
+// a canceled operation must never surface as completed merely because its
+// worker also stopped.
+func (op *agentOperation) state() string {
+	op.mu.Lock()
+	defer op.mu.Unlock()
+	switch {
+	case op.fault != nil:
+		return "failed"
+	case op.canceled:
+		return "cancelled"
+	case op.done:
+		return "completed"
+	case op.started:
+		return "running"
+	default:
+		return "prepared"
+	}
 }
 
 type agentUpload struct {
@@ -110,6 +150,7 @@ type agentSession struct {
 	mu           sync.Mutex
 	enabled      map[string]bool
 	ops          map[string]*agentOperation
+	terminals    []terminalOperation
 	uploads      map[contract.TransferID]*agentUpload
 	ackWait      map[contract.TransferID]chan wireAck
 	completeWait map[contract.TransferID]chan struct{}
@@ -347,7 +388,7 @@ func (s *agentSession) onPrepare(msg wireMessage) error {
 		}
 		return s.replyPrepared(msg)
 	}
-	if len(s.ops) >= s.maxOperations() {
+	if s.liveOperationsLocked() >= s.maxOperations() {
 		s.mu.Unlock()
 		return s.fault(msg, "queue_full", "the agent operation budget is full")
 	}
@@ -478,6 +519,7 @@ func (s *agentSession) runOperation(ctx context.Context, op *agentOperation) {
 		op.mu.Lock()
 		op.done = true
 		op.mu.Unlock()
+		s.recordTerminal(op)
 		return
 	}
 	// The inline alternative is bounded. The same bytes still stream as
@@ -492,6 +534,7 @@ func (s *agentSession) failOperation(op *agentOperation, code contract.ErrorCode
 	op.done = true
 	op.fault = fault
 	op.mu.Unlock()
+	s.recordTerminal(op)
 	if err := s.out.send(wireMessage{
 		Version:     wireVersionNumber,
 		Kind:        wireInlineResult,
@@ -711,12 +754,16 @@ func (s *agentSession) finishResult(ctx context.Context, op *agentOperation, ent
 		})
 	}); err != nil {
 		logf("rdpvc: waiting for the controller's completion acknowledgement: %v", err)
+		// The worker is over even when the final acknowledgement was lost;
+		// the record is historical, not live work.
+		s.recordTerminal(op)
 		return
 	}
 	op.mu.Lock()
 	op.done = true
 	op.completion = &completion
 	op.mu.Unlock()
+	s.recordTerminal(op)
 }
 
 func (s *agentSession) cancelOperation(ctx context.Context, op *agentOperation) {
@@ -727,6 +774,7 @@ func (s *agentSession) cancelOperation(ctx context.Context, op *agentOperation) 
 	op.done = true
 	op.canceled = true
 	op.mu.Unlock()
+	s.recordTerminal(op)
 }
 
 func sum32(h hash.Hash) (out [32]byte) {
@@ -895,9 +943,15 @@ func (s *agentSession) onCancel(msg wireMessage) error {
 		op.mu.Lock()
 		cancel := op.cancel
 		op.canceled = true
+		neverStarted := !op.started
 		op.mu.Unlock()
 		if cancel != nil {
 			cancel()
+		}
+		if neverStarted {
+			// No worker will ever record this operation: a cancelled prepare
+			// is history, not live budget.
+			s.recordTerminal(op)
 		}
 	}
 	return s.out.send(wireMessage{
@@ -938,18 +992,7 @@ func (s *agentSession) onStatus(msg wireMessage) error {
 	if op == nil {
 		return s.fault(msg, "not_found", "the operation is not prepared on this agent")
 	}
-	op.mu.Lock()
-	state := "prepared"
-	if op.started {
-		state = "running"
-	}
-	if op.done {
-		state = "completed"
-	}
-	if op.fault != nil {
-		state = "failed"
-	}
-	op.mu.Unlock()
+	state := op.state()
 	payload, _ := json.Marshal(struct {
 		State string `json:"state"`
 	}{State: state})
@@ -1189,6 +1232,49 @@ func (s *agentSession) maxOperations() int {
 		limit = defaultMaxAgentOperations
 	}
 	return limit
+}
+
+// maxTerminalOperations bounds the finished-operation history kept for
+// lost-reply status polls. The bound scales with the live budget and never
+// drops below the default. It is derived from configuration, not a new knob.
+func (s *agentSession) maxTerminalOperations() int {
+	return max(4*s.maxOperations(), defaultTerminalOperationHistory)
+}
+
+// liveOperationsLocked counts operations that can still make progress. The
+// caller holds s.mu; each operation's own lock guards its lifecycle flags.
+func (s *agentSession) liveOperationsLocked() int {
+	live := 0
+	for _, op := range s.ops {
+		if op.live() {
+			live++
+		}
+	}
+	return live
+}
+
+// recordTerminal moves one finished operation into the bounded history kept
+// so a lost control reply can still be recovered by status. Live work is
+// never recorded or evicted; only the oldest finished record beyond the
+// history bound is dropped.
+func (s *agentSession) recordTerminal(op *agentOperation) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	op.mu.Lock()
+	if op.terminal {
+		op.mu.Unlock()
+		return
+	}
+	op.terminal = true
+	op.mu.Unlock()
+	s.terminals = append(s.terminals, terminalOperation{key: string(op.operation), op: op})
+	for len(s.terminals) > s.maxTerminalOperations() {
+		oldest := s.terminals[0]
+		s.terminals = s.terminals[1:]
+		if current, ok := s.ops[oldest.key]; ok && current == oldest.op {
+			delete(s.ops, oldest.key)
+		}
+	}
 }
 
 func (s *agentSession) maxUploads() int {

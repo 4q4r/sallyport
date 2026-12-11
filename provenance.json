@@ -3313,10 +3313,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W8: canonical publication fault plus its failure-path test."
+        "2026-12-12: W8: canonical publication fault plus its failure-path test.",
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "bac7e15fd3e72e1e00d2a2e186814ee800956c0b9512f249634f429e255265af"
+      "destination_sha256": "c565efa8043661f2ee672e172a2dc17b15702045a651953f8cb53ec2e6861162"
     },
     {
       "path": "internal/rdp/oauth.go",
@@ -3485,9 +3486,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
+      ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "8854f5ff04a295be28784f3588b3b67488e7dfcff4e32b6cce504c1f6c5adf47"
+      "destination_sha256": "75d6ae44880c31875cccf507cb736fae8e6c86306a249ac46c56da116f160ff2"
     },
     {
       "path": "internal/rdp/rdpvc_controller.go",
@@ -3496,9 +3499,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
+      ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "1b40ab7150265dd11f0b56ad6696c30a566a42073b4172180457f1ccee2c6bb8"
+      "destination_sha256": "ef802522c0d79a952637f46d1758691ecfcb7376a026b375b88e6f2f71d2447e"
     },
     {
       "path": "internal/rdp/rdpvc_test.go",
@@ -4873,7 +4878,8 @@
         "2026-12-11: W4: errcheck fixes in output tests",
         "2026-12-11: W4: errcheck fixes in page_test",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
-        "2026-12-12: W8: canonical publication fault plus its failure-path test."
+        "2026-12-12: W8: canonical publication fault plus its failure-path test.",
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
