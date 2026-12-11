@@ -108,10 +108,11 @@
         "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add.",
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
-        "2026-12-11: docs: rewrite README in assay style with benchmarks and token footprint"
+        "2026-12-11: docs: rewrite README in assay style with benchmarks and token footprint",
+        "2026-12-11: docs: correct README findings on logon semantics, OAuth registration, test counts, and benchmark wording"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "a0ca8fd0e3d78e7a027ab432b360e53ec4eca576121780d15a68bfdc26443e4b"
+      "destination_sha256": "4c705944ce7670c276c1c9014f756ebb8b7dd354ea79c4382be6d560d15b6465"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -3304,7 +3305,8 @@
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
         "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks.",
         "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
-        "2026-12-11: docs: rewrite README in assay style with benchmarks and token footprint"
+        "2026-12-11: docs: rewrite README in assay style with benchmarks and token footprint",
+        "2026-12-11: docs: correct README findings on logon semantics, OAuth registration, test counts, and benchmark wording"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

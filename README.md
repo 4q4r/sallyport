@@ -4,7 +4,7 @@
 
 **A tiered MCP bridge to a Windows desktop, carried inside the RDP session it controls.**
 
-Sallyport gives an MCP client a controlled door into a Windows machine: a Go controller speaks stdio MCP on your side, opens an RDP session to the target, and pushes a small in-session agent through a virtual channel, so screenshots, input, files, registry, services, and scheduled tasks arrive as 45 tiered tools. The same binary can run standalone on the target as a Streamable HTTP server, loopback by default. Read-only observation is the default surface; interactive desktop control is one tier up; the fifteen mutating tools stay off until you ask for them. Screenshots are bounded, clipboard and OCR return text instead of pixels, and redirected-drive file transfer keeps file bytes out of MCP arguments. This repository is the RDP foundation: SSH composition, one strict TOML, output spooling, and the unified adapter are later waves, not current features.
+Sallyport gives an MCP client a controlled door into a Windows machine: a Go controller speaks stdio MCP on your side, opens an RDP session to the target, and pushes a small in-session agent through a virtual channel, so screenshots, input, files, registry, services, and scheduled tasks arrive as 45 tiered tools. The same binary can run standalone on the target as a Streamable HTTP server, loopback by default. Read-only observation is the default surface; interactive desktop control is one tier up; the fifteen mutating tools stay off until you ask for them. Screenshots are bounded on request via `max_width` (the default keeps native resolution), clipboard and OCR return text instead of pixels, and redirected-drive file transfer keeps file bytes out of MCP arguments. This repository is the RDP foundation: SSH composition, one strict TOML, output spooling, and the unified adapter are later waves, not current features.
 
 [![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
 [![MCP SDK](https://img.shields.io/badge/MCP%20Go%20SDK-v1.9.0-6f42c1?style=for-the-badge)](https://github.com/modelcontextprotocol/go-sdk)
@@ -170,14 +170,14 @@ Settings can live in `win-rdp-mcp.toml` instead of flags. Discovery checks `./wi
 
 The MCP endpoint is `/mcp` (both `/mcp` and `/mcp/` are routed), and `/health` returns the status JSON. The default bind is loopback. To expose it beyond loopback, add `--auth-key` or configure OAuth, and add TLS with `--ssl-certfile` + `--ssl-keyfile`. A non-loopback bind without authentication is refused unless `--allow-insecure-remote` is given, and that flag never unlocks tier 3.
 
-### 6. Start the target-side server at boot
+### 6. Start the target-side server at logon
 
 ```powershell
 .\sallyport.exe install
 .\sallyport.exe uninstall
 ```
 
-`install` creates the `WinRdpMCP` scheduled task, which starts the server at boot under the current user with an interactive token — not as SYSTEM, because a SYSTEM session has no interactive desktop to capture. `uninstall` removes the task. The task runs the server with its default standalone HTTP settings; use the controller role when you want the in-session agent instead.
+`install` creates the `WinRdpMCP` scheduled task. It is triggered at Windows startup but registered with an interactive-token logon type, so it runs only in an existing interactive user session: the user must already be logged on, and a target sitting at the login screen does not start the server. It does not run as SYSTEM, because a SYSTEM session has no interactive desktop to capture. `uninstall` removes the task. The task runs the server with its default standalone HTTP settings; use the controller role when you want the in-session agent instead.
 
 ### 7. Point an MCP client at it
 
@@ -287,7 +287,7 @@ All runtime numbers below are from one host: AMD Ryzen 5 PRO 4650U, Linux contro
 
 ### Live end-to-end
 
-Windows 11 Pro 10.0.26200 (`dockurr/windows` KVM guest), loopback RDP, TLS certificate pin, one controller-spawned agent, one MCP session. `14/14` assertions passed in **24.80 s**:
+Windows 11 Pro 10.0.26200 (`dockurr/windows:latest` container), loopback RDP, TLS certificate pin, one controller-spawned agent, one MCP session. `14/14` assertions passed in **24.80 s**:
 
 | # | Assertion | Result |
 | --: | :-- | :-- |
@@ -355,7 +355,7 @@ R7 changes, measured before and after on the same host:
 | JPEG q75, `max_width=1280` | 168–179 ms · 48.5 MB | 23–26 ms · 3.85 MB · 17 allocs | ~7× faster end-to-end |
 | JPEG q75, native 1920×1080 | 35.9–38.9 ms | 35.6–36.5 ms | unchanged |
 
-The clipboard decoder under reviewer load measured 4.26–5.02 ms, still about 2.4–2.9× faster than the 12.21 ms baseline. The resize change uses an area-average box filter for RGBA captures and a bilinear fallback for other color models; a visual-legibility check was part of the review, and the full-frame OCR comparison it replaced was explicitly documented as non-reproducible.
+The clipboard decoder under reviewer load measured 4.26–5.02 ms, still about 2.4–2.9× faster than the 12.21 ms baseline. The resize change uses an area-average box filter for RGBA captures and a bilinear fallback for other color models; the review assessed the documented visual-legibility record (log 193 and its erratum), and the full-frame OCR comparison it replaced was explicitly documented as non-reproducible.
 
 ## 🧮 Context and token footprint
 
@@ -393,13 +393,13 @@ Base64 figures exclude MCP/JSON framing, and image tokenization is provider-spec
 
 - **Tiers are the first boundary.** Read-only tools are the default surface; interactive tools are one tier up; the fifteen mutating tools require `--enable-tier3` or `--enable-all`. An explicit `--tools` list wins over the tier toggles, and `--exclude-tools` is subtracted last, so a typo in either list is rejected rather than silently shrinking the surface.
 - **The controller has no network listener.** It is stdio-only MCP. The agent binary is pushed inside the authenticated RDP session and speaks over an RDPVC virtual channel; there is no HTTP MCP endpoint in the controller role.
-- **The agent lives in the user's desktop session.** The controller launches it with a build ID inside the authenticated session; it is not a SYSTEM service. The installed scheduled task belongs to the standalone server and runs at boot under the current user with an interactive token, because SYSTEM has no desktop to capture.
+- **The agent lives in the user's desktop session.** The controller launches it with a build ID inside the authenticated session; it is not a SYSTEM service. The installed scheduled task belongs to the standalone server; it is triggered at startup but uses an interactive-token logon type, so it runs only when the user is already logged on and not while the target sits at the login screen. SYSTEM has no desktop to capture.
 - **RDP transport trust is explicit.** TLS/NLA is negotiated with the target. `--tls-cert-sha256` pins the server certificate fingerprint; `--tls-skip-verify` accepts any certificate and is documented as insecure because it exposes the credential to a man in the middle. Passwords come from `--pass-file`, the `WIN_RDP_TARGET_PASS` environment variable, or `[target].password` / `pass_file` in the config; a plaintext `password` in a non-Windows config file is refused if other users can read the file.
 - **The standalone server is loopback-first.** The default `127.0.0.1:8090` bind needs no authentication. A non-loopback bind needs a bearer key or a pre-provisioned OAuth client; without either it is refused unless `--allow-insecure-remote` is given, and that flag never permits tier 3.
-- **Tier 3 cannot be published unauthenticated.** A non-loopback, unauthenticated bind with tier 3 enabled is rejected at startup, before the listener opens. The error names the offending tools and the ways out: auth key, OAuth, loopback, or drop the tier.
+- **Tier 3 cannot be published unauthenticated.** A non-loopback, unauthenticated bind with tier 3 enabled is rejected at startup, before the listener opens. The error lists up to five of the enabled tier-3 tool names and the ways out: auth key, OAuth, loopback, or drop the tier.
 - **TLS, OAuth, and the allowlist are additive.** HTTPS requires both `--ssl-certfile` and `--ssl-keyfile`. Bearer auth uses a constant-time comparison. OAuth is an authorization-code flow with PKCE S256, a pre-provisioned client, and loopback redirect URIs.
 - **The IP allowlist matches the socket, not headers.** `--ip-allowlist` / `[security].ip_allowlist` tests `RemoteAddr`; forwarded headers are never consulted. An empty list adds no IP restriction.
-- **`/health` is the only allowlist bypass.** It returns `{"status":"ok","version":…}` and stays reachable for probes. The OAuth discovery, registration, authorization, and token endpoints are bearer-exempt because a client needs them before it holds a token, but they remain inside the IP allowlist.
+- **`/health` is the only allowlist bypass.** It returns `{"status":"ok","version":…}` and stays reachable for probes. The OAuth discovery, registration, authorization, and token endpoints are bearer-exempt because a client needs them before it holds a token, but they remain inside the IP allowlist. Dynamic client registration is deliberately disabled: `POST /oauth/register` returns 403, and only a pre-provisioned client is supported.
 - **No implicit replay after reconnect.** A reconnect re-establishes transport; it does not replay a tool call whose execution outcome is uncertain. The caller must re-issue the call deliberately.
 - **File bytes can stay out of the MCP channel.** With `local_path`, uploads and downloads are redirected-drive copies; the base64 path is explicit and visible in the request, and uploads are capped at 100 MiB of encoded input. Scraped web content and OCR text are data returned to the model, not instructions the server executes.
 
@@ -425,7 +425,7 @@ go run ./cmd/provenance verify \
 Maintainer workflow:
 
 1. New tracked file: `git add` it, then `go run ./cmd/provenance add --path <file> --classification <class> --reason <text>`.
-2. Changed file: `go run ./cmd/provenance refresh --date YYYY-MM-DD --note <text>`. Refresh is append-only and idempotent, validates the prospective manifest before writing, and reports `saved:false` with exit 1 rather than writing a manifest that `verify` would reject.
+2. Changed file: `go run ./cmd/provenance refresh --date YYYY-MM-DD --note <text>`. Refresh is append-only and idempotent and validates the prospective manifest before writing. On failure it refuses to save with exit 1 — the human output says the prospective manifest fails verification and `provenance.json` is unchanged (`--json` reports `saved:false`) — rather than writing a manifest that `verify` would reject.
 3. Re-run `verify`. Exit codes are `0` (pass), `1` (verification or operation failure), and `2` (usage).
 
 ## 🧪 Testing and gates
@@ -444,7 +444,7 @@ R7 HEAD gate results:
 | :-- | :-- |
 | `gofmt -l cmd internal` | clean, no output |
 | `go vet ./...` | pass |
-| `go test -count=1 ./...` | pass — 435 top-level tests, 1,735 including subtests, 0 failures |
+| `go test -count=1 ./...` | pass — 435 top-level tests pass (3 skipped), 1,735 including subtests, 0 failures |
 | `go test -race -count=1 ./...` | pass |
 | `go build ./...` | pass |
 | Windows amd64/386 build + vet + test-compile | pass |
