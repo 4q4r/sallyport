@@ -129,6 +129,11 @@ func (p *Policy) validateTarget(target contract.Target) error {
 		if !credentialKindMatchesProtocol(credential.Kind, target.Protocol) {
 			return fmtErrorf("access policy: target %q credential %q does not authenticate %q", target.ID, credential.Ref, target.Protocol)
 		}
+		if target.Protocol == contract.Protocol("ssh") {
+			if err := p.validateNamedSSHTarget(target); err != nil {
+				return err
+			}
+		}
 	case contract.TargetMode("local"):
 		if target.Protocol != contract.Protocol("rdp") {
 			return fmtErrorf("access policy: local target %q requires the RDP protocol", target.ID)
@@ -141,6 +146,35 @@ func (p *Policy) validateTarget(target contract.Target) error {
 		}
 	default:
 		return fmtErrorf("access policy: target %q has unknown mode %q", target.ID, target.Mode)
+	}
+	return nil
+}
+
+// validateNamedSSHTarget rechecks the operator SSH host and resolved-IP
+// policy for a configured profile. Configuration already validates this, but
+// a directly constructed AccessPolicy must not be able to register a named
+// SSH target that the raw-endpoint policy would reject.
+func (p *Policy) validateNamedSSHTarget(target contract.Target) error {
+	host, err := canonicalHost(target.Host)
+	if err != nil {
+		return fmtErrorf("access policy: target %q has an invalid host", target.ID)
+	}
+	if len(p.opts.AllowedSSHHosts) == 0 || len(p.opts.AllowedSSHResolvedIPs) == 0 {
+		return fmtErrorf("access policy: target %q requires SSH host and resolved-IP policy", target.ID)
+	}
+	if !matchesAnyPattern(p.opts.AllowedSSHHosts, host) {
+		return fmtErrorf("access policy: target %q host %q does not match the SSH host policy", target.ID, target.Host)
+	}
+	if addr, err := netip.ParseAddr(host); err == nil && !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
+		return fmtErrorf("access policy: target %q IP host %s is not in the SSH resolved-IP policy", target.ID, addr)
+	}
+	if len(target.AllowedResolvedIPs) == 0 {
+		return fmtErrorf("access policy: target %q requires a nonempty resolved-IP subset", target.ID)
+	}
+	for _, addr := range target.AllowedResolvedIPs {
+		if !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
+			return fmtErrorf("access policy: target %q resolved IP %s widens the SSH resolved-IP policy", target.ID, addr)
+		}
 	}
 	return nil
 }
@@ -293,7 +327,12 @@ func (p *Policy) Check(ctx context.Context, owner contract.Owner, binding contra
 		Username:      binding.Target.Username,
 		CredentialRef: binding.Target.CredentialRef,
 	}
-	if _, err := p.resolveRaw(owner, raw, tool); err != nil {
+	// Canonical re-resolution is the authorization decision. The binding must
+	// match the canonical target field-for-field, so a forged protocol, mode,
+	// resolved-IP set, path list or tool list cannot ride a valid raw endpoint
+	// past Check and reach a backend.
+	canonical, err := p.resolveRaw(owner, raw, tool)
+	if err != nil || !targetsEquivalent(canonical, binding.Target) {
 		return notFound()
 	}
 	return nil

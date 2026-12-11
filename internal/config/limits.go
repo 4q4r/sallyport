@@ -9,6 +9,11 @@ import (
 	"github.com/4q4r/sallyport/internal/contract"
 )
 
+// maxListItemsMax mirrors access.maxPageLimit. The access layer clamps every
+// list page to a fixed 1000-item ceiling, so configuration must not accept a
+// larger value that would silently disagree with the effective page limit.
+const maxListItemsMax = int32(1000)
+
 func buildLimits(raw *rawConfig) (contract.Limits, error) {
 	var limits contract.Limits
 	var err error
@@ -198,6 +203,9 @@ func buildLimits(raw *rawConfig) (contract.Limits, error) {
 	if err != nil {
 		return limits, err
 	}
+	if limits.ListItemsMax > maxListItemsMax {
+		return limits, fmt.Errorf("server.limits.list_items_max: %d exceeds the fixed access page ceiling %d", limits.ListItemsMax, maxListItemsMax)
+	}
 	if raw.Server.Stdio.MaxRequestBytes <= 0 {
 		return limits, errors.New("server.stdio.max_request_bytes: must be positive")
 	}
@@ -232,6 +240,14 @@ func validateLimits(l contract.Limits, httpBodyBytes int64) error {
 			return fmt.Errorf("%s: must be positive", item.name)
 		}
 	}
+	return validateLimitRelations(l)
+}
+
+// validateLimitRelations enforces every cross-field invariant that must hold
+// for one complete limit set. Global validation and profile narrowing both
+// call this function, so a profile can never pass a per-field narrow check
+// while breaking a derived cap such as max_jobs_per_connection <= max_jobs.
+func validateLimitRelations(l contract.Limits) error {
 	if l.Output.PageBytesDefault > l.Output.PageBytesMax {
 		return errors.New("output.page_bytes_default must not exceed output.page_bytes_max")
 	}
@@ -266,18 +282,18 @@ func validateLimits(l contract.Limits, httpBodyBytes int64) error {
 	if err != nil {
 		return fmt.Errorf("output.page_bytes_max: %w", err)
 	}
-	if encodedPage+envelopeReserveBytes > l.Output.MaxResponseBytes {
-		return fmt.Errorf("output.page_bytes_max: worst-case encoded page (%d bytes) plus envelope reserve exceeds output.max_response_bytes (%d)", encodedPage+envelopeReserveBytes, l.Output.MaxResponseBytes)
+	if !fitsEnvelope(encodedPage, l.Output.MaxResponseBytes) {
+		return fmt.Errorf("output.page_bytes_max: worst-case encoded page (%d bytes) plus envelope reserve exceeds output.max_response_bytes (%d)", encodedPage, l.Output.MaxResponseBytes)
 	}
-	if l.RDP.InlineResultBytes+envelopeReserveBytes > l.Output.MaxResponseBytes {
+	if !fitsEnvelope(l.RDP.InlineResultBytes, l.Output.MaxResponseBytes) {
 		return fmt.Errorf("rdp.inline_result_bytes: %d plus envelope reserve exceeds output.max_response_bytes (%d)", l.RDP.InlineResultBytes, l.Output.MaxResponseBytes)
 	}
 	encodedChunk, err := base64Len(l.Input.ChunkBytes)
 	if err != nil {
 		return fmt.Errorf("input.chunk_bytes: %w", err)
 	}
-	if encodedChunk+envelopeReserveBytes > l.MaxArgumentBytes {
-		return fmt.Errorf("input.chunk_bytes: encoded chunk (%d bytes) plus envelope reserve exceeds the direct argument ceiling (%d)", encodedChunk+envelopeReserveBytes, l.MaxArgumentBytes)
+	if !fitsEnvelope(encodedChunk, l.MaxArgumentBytes) {
+		return fmt.Errorf("input.chunk_bytes: encoded chunk (%d bytes) plus envelope reserve exceeds the direct argument ceiling (%d)", encodedChunk, l.MaxArgumentBytes)
 	}
 	if l.SSH.CommandTimeout > l.SSH.CommandTimeoutMax {
 		return errors.New("ssh.command_timeout_seconds must not exceed ssh.command_timeout_max_seconds")
@@ -290,11 +306,47 @@ func validateLimits(l contract.Limits, httpBodyBytes int64) error {
 	}
 	// Synchronous RDP acceptance must fit the advertised worst-case run.
 	run := maxDuration(l.RDP.ShellTimeoutMax, l.RDP.ToolTimeoutMax)
-	required := l.Timeouts.QueueWait + l.RDP.ConnectTimeout + run + l.Timeouts.ShutdownGrace
+	required, ok := addDurations(l.Timeouts.QueueWait, l.RDP.ConnectTimeout, run, l.Timeouts.ShutdownGrace)
+	if !ok {
+		return errors.New("server.timeouts: queue wait, RDP establishment, maximum run and shutdown grace exceed the representable duration range")
+	}
 	if l.Timeouts.Request < required {
 		return fmt.Errorf("server.timeouts.request_seconds (%s) cannot accommodate queue wait (%s), RDP establishment (%s), maximum run (%s) and shutdown grace (%s); at least %s is required", l.Timeouts.Request, l.Timeouts.QueueWait, l.RDP.ConnectTimeout, run, l.Timeouts.ShutdownGrace, required)
 	}
 	return nil
+}
+
+// fitsEnvelope reports whether value plus the envelope reserve is
+// representable and stays within limit. A wrap-around sum must never pass.
+func fitsEnvelope(value, limit int64) bool {
+	sum, ok := checkedAdd(value, envelopeReserveBytes)
+	return ok && sum <= limit
+}
+
+// checkedAdd returns a+b only when the sum fits in int64. Every caller adds
+// non-negative limit values, so overflow proves the configuration is
+// infeasible rather than merely large.
+func checkedAdd(a, b int64) (int64, bool) {
+	if b > 0 && a > math.MaxInt64-b {
+		return 0, false
+	}
+	if b < 0 && a < math.MinInt64-b {
+		return 0, false
+	}
+	return a + b, true
+}
+
+// addDurations sums non-negative durations with overflow detection.
+func addDurations(values ...time.Duration) (time.Duration, bool) {
+	var total time.Duration
+	for _, value := range values {
+		sum, ok := checkedAdd(int64(total), int64(value))
+		if !ok {
+			return 0, false
+		}
+		total = time.Duration(sum)
+	}
+	return total, true
 }
 
 func buildRetry(name string, raw rawReconnect) (contract.RetryPolicy, error) {

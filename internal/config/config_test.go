@@ -2,6 +2,8 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"math"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -555,6 +557,104 @@ password_file = "secrets/win.pass"
 		if _, err := loadBody(t, body); err == nil {
 			t.Fatalf("widening or inapplicable profile accepted:\n%s", body)
 		}
+	}
+}
+
+func TestProfileDerivedInvariants(t *testing.T) {
+	sshBody := func(limits string) string {
+		return "[targets.host]\nprotocol = \"ssh\"\nmode = \"remote\"\nhost = \"host.example.test\"\nusername = \"u\"\ncredential_ref = \"c\"\n[targets.host.limits]\n" + limits + "\n[credentials.c]\nkind = \"ssh_password\"\npassword_file = \"p\"\n[ssh]\nallowed_hosts = [\"host.example.test\"]\nallowed_resolved_ips = [\"192.0.2.30\"]\n"
+	}
+	rdpBody := func(limits string) string {
+		return "[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"a\"\ncredential_ref = \"c\"\n[targets.win.limits]\n" + limits + "\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n"
+	}
+	invalids := []struct {
+		name string
+		body string
+	}{
+		{"profile max_jobs below inherited max_jobs_per_connection", sshBody("max_jobs = 10\n")},
+		{"profile max_jobs_per_connection below inherited max_queued_per_connection", sshBody("max_jobs_per_connection = 10\n")},
+		{"profile max_task_records below inherited max_pending_tasks", rdpBody("max_task_records = 10\nmax_task_history = 10\n")},
+		{"profile max_task_records below inherited max_task_history", rdpBody("max_task_records = 10\nmax_pending_tasks = 10\n")},
+	}
+	for _, tc := range invalids {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := loadBody(t, tc.body); err == nil {
+				t.Fatalf("profile widened a derived cross-field cap:\n%s", tc.body)
+			}
+		})
+	}
+
+	// Narrowing that preserves every derived ordering remains valid.
+	mustLoad(t, sshBody("max_jobs = 100\n"))
+	mustLoad(t, rdpBody("max_task_records = 200\n"))
+}
+
+func TestOverflowSafeFeasibility(t *testing.T) {
+	maxInt64 := int64(math.MaxInt64)
+	maxSeconds := int64(math.MaxInt64 / int64(time.Second))
+	invalids := []struct {
+		name string
+		body string
+	}{
+		{"inline_result_bytes MaxInt64", fmt.Sprintf("[rdp]\ninline_result_bytes = %d\n", maxInt64)},
+		{"inline envelope overflow by one", fmt.Sprintf("[rdp]\ninline_result_bytes = %d\n", maxInt64-4095)},
+		{"inline envelope exactly MaxInt64", fmt.Sprintf("[rdp]\ninline_result_bytes = %d\n", maxInt64-4096)},
+		{"request budget wraps negative", "[server.timeouts]\nrequest_seconds = 1\nqueue_wait_seconds = 9223371726\nshutdown_grace_seconds = 9223371727\n"},
+		{"request budget overflows at maximum seconds", fmt.Sprintf("[server.timeouts]\nrequest_seconds = %d\nqueue_wait_seconds = %d\nshutdown_grace_seconds = %d\n", maxSeconds, maxSeconds, maxSeconds)},
+	}
+	for _, tc := range invalids {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := loadBody(t, tc.body); err == nil {
+				t.Fatalf("overflowing feasibility input accepted:\n%s", tc.body)
+			}
+		})
+	}
+
+	// A large but feasible request envelope must remain accepted.
+	mustLoad(t, fmt.Sprintf("[server.timeouts]\nrequest_seconds = %d\nqueue_wait_seconds = 1\nshutdown_grace_seconds = 1\n", maxSeconds))
+}
+
+func TestListItemsMaxCeiling(t *testing.T) {
+	mustLoad(t, "[server.limits]\nlist_items_max = 1\n")
+	mustLoad(t, "[server.limits]\nlist_items_max = 1000\n")
+	for _, value := range []int64{1001, 5000, math.MaxInt32} {
+		body := fmt.Sprintf("[server.limits]\nlist_items_max = %d\n", value)
+		if _, err := loadBody(t, body); err == nil {
+			t.Fatalf("list_items_max = %d exceeds the fixed access page ceiling but was accepted", value)
+		}
+	}
+}
+
+func TestProfileResolvedIPsOmittedVersusExplicitEmpty(t *testing.T) {
+	sshBody := func(targetExtra string) string {
+		return "[targets.host]\nprotocol = \"ssh\"\nmode = \"remote\"\nhost = \"host.example.test\"\nusername = \"u\"\ncredential_ref = \"c\"\n" + targetExtra + "[credentials.c]\nkind = \"ssh_password\"\npassword_file = \"p\"\n[ssh]\nallowed_hosts = [\"*.example.test\"]\nallowed_resolved_ips = [\"192.0.2.30\", \"2001:db8:2::1\"]\n"
+	}
+	targetResolved := func(t *testing.T, snap *Snapshot) []netip.Addr {
+		t.Helper()
+		for _, target := range snap.Policy().Targets {
+			if target.ID == "host" {
+				return target.AllowedResolvedIPs
+			}
+		}
+		t.Fatal("target host missing")
+		return nil
+	}
+
+	omitted := mustLoad(t, sshBody(""))
+	if got := targetResolved(t, omitted); len(got) != 2 {
+		t.Fatalf("omitted allowed_resolved_ips = %#v, want the global set", got)
+	}
+	explicit := mustLoad(t, sshBody("allowed_resolved_ips = [\"192.0.2.30\"]\n"))
+	if got := targetResolved(t, explicit); len(got) != 1 || got[0].String() != "192.0.2.30" {
+		t.Fatalf("explicit subset allowed_resolved_ips = %#v", got)
+	}
+
+	if _, err := loadBody(t, sshBody("allowed_resolved_ips = []\n")); err == nil {
+		t.Fatal("explicitly empty allowed_resolved_ips inherited the global set")
+	}
+	rdpEmpty := "[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"a\"\ncredential_ref = \"c\"\nallowed_resolved_ips = []\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n"
+	if _, err := loadBody(t, rdpEmpty); err == nil {
+		t.Fatal("explicitly empty SSH-only allowed_resolved_ips accepted for an RDP profile")
 	}
 }
 

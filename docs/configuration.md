@@ -88,7 +88,7 @@ not the removed standalone-agent OAuth *client* configuration (client ID/secret/
 | `timeouts.request_seconds` | `660` | Positive; whole decoded request lifetime. |
 | `timeouts.queue_wait_seconds` | `30` | Positive; eligible queue budget. |
 | `timeouts.shutdown_grace_seconds` | `10` | Positive; stop admission, join work, clean private files. |
-| `limits.list_items_max` | `1000` | Positive int32; list page bound. |
+| `limits.list_items_max` | `1000` | Positive int32, at most `1000` (the fixed access-layer page ceiling); larger values are rejected rather than silently clamped. It bounds tool argument list sizes; the access target listing keeps its own fixed 100/1000 page limits and is not configured by this key. |
 
 `request_seconds` must accommodate queue wait + RDP establishment + the largest advertised RDP run
 + shutdown grace. With defaults that is `30 + 20 + 600 + 10 = 660` seconds. A shorter request
@@ -142,7 +142,9 @@ SSH is enabled by `allow_raw_targets`, any SSH profile, or any SSH host/resolved
 enabled, both `allowed_hosts` and `allowed_resolved_ips` are mandatory. A hostname profile must
 match a host glob; an IP-literal profile must be listed in `allowed_resolved_ips`. A profile's
 `allowed_resolved_ips` must be a nonempty subset of the global set and is the only set the dialer
-may use. This outbound policy is separate from the incoming HTTP client-IP policy.
+may use. A profile that sets the key must list at least one address; an explicitly empty list is
+rejected, while omitting the key inherits the global set. This outbound policy is separate from
+the incoming HTTP client-IP policy.
 
 ### `[rdp]`
 
@@ -235,6 +237,9 @@ Rules:
   `allowed_resolved_ips`.
 - Profile limits may only narrow global values. A profile default may not exceed the global
   default even when it remains under the global maximum. Protocol-inapplicable limit keys reject.
+  After narrowing, the complete cross-field feasibility suite is revalidated, so a profile cannot
+  lower `max_jobs` below the inherited `max_jobs_per_connection`, or `max_task_records` below the
+  inherited `max_pending_tasks` or `max_task_history`.
 - A local profile requires `protocol = "rdp"`, `mode = "local"` and rejects host, port, username,
   domain, credential, outbound resolved IPs, session bootstrap, agent and trust settings. It never
   dials and never reads a remote credential. `serve` rejects it; `agent` accepts it.
@@ -332,7 +337,10 @@ every protected effect, and the error never echoes arbitrary peer/header text.
 
 ## Aggregate feasibility
 
-Startup rejects a configuration whose bounds cannot be honored together:
+Startup rejects a configuration whose bounds cannot be honored together. The same suite runs
+again after every profile narrows its limits, so a derived ordering can never be widened through a
+combination of narrowed fields. Arithmetic that would overflow an `int64` byte or duration sum is
+rejected as infeasible rather than wrapping:
 
 - `page_bytes_default ≤ page_bytes_max`; encoded `page_bytes_max` + 4096 ≤ `max_response_bytes`.
 - `max_unread_bytes_per_result ≤ max_unread_bytes`; `initial_bytes_per_stream ≤` per-result quota.

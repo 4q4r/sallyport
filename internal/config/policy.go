@@ -287,7 +287,7 @@ func buildTarget(id string, raw rawTarget, dir string, limits contract.Limits, c
 		if protocol != protocolRDP {
 			return target, fmt.Errorf("targets.%s: local profiles require protocol = \"rdp\"", id)
 		}
-		if raw.Host != "" || raw.Port != nil || raw.Username != "" || raw.Domain != "" || raw.CredentialRef != "" || len(raw.AllowedResolvedIPs) > 0 {
+		if raw.Host != "" || raw.Port != nil || raw.Username != "" || raw.Domain != "" || raw.CredentialRef != "" || raw.AllowedResolvedIPs != nil {
 			return target, fmt.Errorf("targets.%s: a local profile must not set host, port, username, domain, credential_ref or allowed_resolved_ips", id)
 		}
 		if raw.Session.Width != 0 || raw.Session.Height != 0 {
@@ -335,7 +335,7 @@ func buildTarget(id string, raw rawTarget, dir string, limits contract.Limits, c
 
 		switch protocol {
 		case protocolRDP:
-			if len(raw.AllowedResolvedIPs) > 0 {
+			if raw.AllowedResolvedIPs != nil {
 				return target, fmt.Errorf("targets.%s.allowed_resolved_ips: outbound exact-IP policy applies only to SSH profiles", id)
 			}
 			if raw.Trust.KnownHostsFile != "" || raw.Trust.PendingTrustFile != "" {
@@ -385,7 +385,10 @@ func buildTarget(id string, raw rawTarget, dir string, limits contract.Limits, c
 				}
 			}
 			resolved := sshPol.resolved
-			if len(raw.AllowedResolvedIPs) > 0 {
+			if raw.AllowedResolvedIPs != nil {
+				if len(raw.AllowedResolvedIPs) == 0 {
+					return target, fmt.Errorf("targets.%s.allowed_resolved_ips: must not be empty when specified; omit it to inherit ssh.allowed_resolved_ips", id)
+				}
 				resolved, err = parseExactIPs("targets."+id+".allowed_resolved_ips", raw.AllowedResolvedIPs)
 				if err != nil {
 					return target, err
@@ -745,9 +748,6 @@ func narrowLimits(prefix string, base contract.Limits, raw rawTargetLimits, prot
 		if err = setSeconds("command_timeout_max_seconds", raw.CommandTimeoutMax, &out.SSH.CommandTimeoutMax, &out.SSH.CommandTimeoutMax); err != nil {
 			return out, err
 		}
-		if out.SSH.CommandTimeout > out.SSH.CommandTimeoutMax {
-			return out, fmt.Errorf("%s.command_timeout_seconds must not exceed the narrowed command_timeout_max_seconds", prefix)
-		}
 	case protocolRDP:
 		if err := anySSH(); err != nil {
 			return out, err
@@ -794,30 +794,16 @@ func narrowLimits(prefix string, base contract.Limits, raw rawTargetLimits, prot
 		if err = setSeconds("tool_timeout_max_seconds", raw.ToolTimeoutMax, &out.RDP.ToolTimeoutMax, &out.RDP.ToolTimeoutMax); err != nil {
 			return out, err
 		}
-		if out.RDP.ShellTimeout > out.RDP.ShellTimeoutMax {
-			return out, fmt.Errorf("%s.shell_timeout_seconds must not exceed the narrowed shell_timeout_max_seconds", prefix)
-		}
-		if out.RDP.ToolTimeout > out.RDP.ToolTimeoutMax {
-			return out, fmt.Errorf("%s.tool_timeout_seconds must not exceed the narrowed tool_timeout_max_seconds", prefix)
-		}
 	default:
 		return out, fmt.Errorf("%s: unsupported protocol", prefix)
 	}
 
-	if out.Output.PageBytesDefault > out.Output.PageBytesMax {
-		return out, fmt.Errorf("%s.page_bytes_default must not exceed page_bytes_max", prefix)
-	}
-	if out.Output.InitialBytesPerStream > out.Output.MaxUnreadBytesPerResult {
-		return out, fmt.Errorf("%s.max_unread_bytes_per_result must accommodate the global initial_bytes_per_stream", prefix)
-	}
-	if out.Input.ChunkBytes > out.Input.MaxUploadBytes {
-		return out, fmt.Errorf("%s.max_upload_bytes must accommodate the global input.chunk_bytes", prefix)
-	}
-	if out.Input.MaxUploadBytes > out.Input.MaxStagingBytes {
-		return out, fmt.Errorf("%s.max_upload_bytes must not exceed max_staging_bytes", prefix)
-	}
-	if out.RDP.InlineResultBytes+envelopeReserveBytes > out.Output.MaxResponseBytes {
-		return out, fmt.Errorf("%s.inline_result_bytes plus envelope reserve exceeds output.max_response_bytes", prefix)
+	// Re-run the complete cross-field invariant suite after narrowing. Scalar
+	// lowering alone can break derived caps (for example a profile lowering
+	// max_jobs below the inherited max_jobs_per_connection), so the same
+	// relation validator used for global limits is the only correct gate.
+	if err := validateLimitRelations(out); err != nil {
+		return out, fmt.Errorf("%s: %w", prefix, err)
 	}
 	return out, nil
 }

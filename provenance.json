@@ -141,9 +141,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "6ac0e391f8c95b7abc233a6f1362cac8af2389f41429c598b2203b549265020e"
+      "destination_sha256": "e6e3af59dc5b1c664347401884e68f12f0ee9d1393aa3765b7aa85669a4de1f9"
     },
     {
       "path": "docs/migration.md",
@@ -227,9 +229,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "21b9c0cffaeabfcc1cd4b07b0eeefa15b81049f6816fed510609b429c6158cc7"
+      "destination_sha256": "0fa1b696deaea048b75b0af11431a11a1cf8cd0bd9ad6a34393f6e89ca3b59a2"
     },
     {
       "path": "internal/access/policy_test.go",
@@ -238,9 +242,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "8893a2927950d9e1adf81ac6a1a23fef32d95b958342aee8a071cfb644acc3c6"
+      "destination_sha256": "dace944f68813dbefff86193899b781893b566a20be4c5fe78fb388ab03d346c"
     },
     {
       "path": "internal/config/config.go",
@@ -260,9 +266,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "f42b9ec8b270ba495c60fe6996a6de900d7e91ee29c2d8ce192d7c32b60905ac"
+      "destination_sha256": "c84569440982b13791e46f5fe5386094d247f8da2e7772be8c7c0648358a530b"
     },
     {
       "path": "internal/config/http.go",
@@ -304,9 +312,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "b4355cf8316f0c09e382fde60a02c6213b8ab8ed8b81f9c11845e94ae980f150"
+      "destination_sha256": "74a9774ba661c06d58ffd370005ee65fa0ac4c83f9b841dc58367a69a825c2b5"
     },
     {
       "path": "internal/config/logging.go",
@@ -337,9 +347,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "f296a108fea7f38839aa1e976240ff96420891ccdc0b4a58214a30bb4c3e6224"
+      "destination_sha256": "a108a94d8883a932230d16be463a73e93df60e37d3411d7abe3d3104c5358437"
     },
     {
       "path": "internal/config/schema.go",
@@ -3830,7 +3842,8 @@
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
         "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks.",
-        "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording."
+        "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

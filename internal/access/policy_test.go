@@ -186,6 +186,93 @@ func TestSSHResolveDialBound(t *testing.T) {
 	requireAccessError(t, err, codeNotFound)
 }
 
+// TestRawBindingForgeryRejected proves Check re-resolves the raw endpoint and
+// compares the complete canonical target. A forged protocol, mode, IP set,
+// path list, tool list or port cannot ride a valid endpoint binding.
+func TestRawBindingForgeryRejected(t *testing.T) {
+	policy := fixturePolicy(t, "integrated.toml")
+	ctx := context.Background()
+	alice := owner("alice")
+
+	target, err := policy.Resolve(ctx, alice, contract.TargetSelection{Raw: &contract.RawSSH{
+		Host: "shell.example.test", Username: "deploy", CredentialRef: "ssh-key",
+	}}, "ssh_execute")
+	if err != nil {
+		t.Fatalf("Resolve raw: %v", err)
+	}
+	binding := contract.Binding{Owner: alice, Target: target}
+	if err := policy.Check(ctx, alice, binding, "ssh_execute"); err != nil {
+		t.Fatalf("Check(canonical raw binding): %v", err)
+	}
+
+	forgeries := []struct {
+		name   string
+		mutate func(*contract.Target)
+	}{
+		{"protocol", func(t *contract.Target) { t.Protocol = "rdp" }},
+		{"mode", func(t *contract.Target) { t.Mode = "local" }},
+		{"resolved IPs", func(t *contract.Target) { t.AllowedResolvedIPs = mustAddrs("203.0.113.99") }},
+		{"paths", func(t *contract.Target) { t.AllowedPaths = []string{"/"} }},
+		{"tools", func(t *contract.Target) { t.Tools = []contract.ToolName{"ssh_execute", "rdp_snapshot"} }},
+		{"combined review probe", func(t *contract.Target) {
+			t.Protocol = "rdp"
+			t.Mode = "local"
+			t.AllowedResolvedIPs = mustAddrs("203.0.113.99")
+			t.AllowedPaths = []string{"/"}
+			t.Tools = []contract.ToolName{"ssh_execute", "rdp_snapshot"}
+		}},
+	}
+	for _, tc := range forgeries {
+		t.Run(tc.name, func(t *testing.T) {
+			forged := binding
+			forged.Target = cloneTarget(target)
+			tc.mutate(&forged.Target)
+			err := policy.Check(ctx, alice, forged, "ssh_execute")
+			requireAccessError(t, err, codeNotFound)
+		})
+	}
+}
+
+// TestNewPolicyRevalidatesNamedSSHPolicy proves a directly constructed policy
+// cannot register a named SSH target that the operator SSH host or resolved-IP
+// policy would reject.
+func TestNewPolicyRevalidatesNamedSSHPolicy(t *testing.T) {
+	policy := func(host string, resolved []netip.Addr) contract.AccessPolicy {
+		return contract.AccessPolicy{
+			LocalPrincipal:        "local",
+			AllowedSSHHosts:       []string{"*.example.test"},
+			AllowedSSHResolvedIPs: mustAddrs("192.0.2.30"),
+			Credentials: []contract.CredentialSource{{
+				Ref: "c", Kind: "ssh_key", KeyFile: "/tmp/opencode/key",
+			}},
+			Targets: []contract.Target{{
+				ID: "t", Protocol: "ssh", Mode: "remote",
+				Host: host, Port: 22, Username: "u", CredentialRef: "c",
+				AllowedResolvedIPs: resolved, Tools: []contract.ToolName{"ssh_execute"},
+			}},
+		}
+	}
+	if _, err := NewPolicy(policy("shell.example.test", mustAddrs("192.0.2.30"))); err != nil {
+		t.Fatalf("NewPolicy(valid named SSH target): %v", err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		opts contract.AccessPolicy
+	}{
+		{"host outside the pattern policy", policy("evil.test", mustAddrs("192.0.2.30"))},
+		{"IP host outside the resolved-IP policy", policy("203.0.113.99", mustAddrs("192.0.2.30"))},
+		{"empty resolved-IP subset", policy("shell.example.test", nil)},
+		{"resolved IP widening", policy("shell.example.test", mustAddrs("203.0.113.99"))},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := NewPolicy(tc.opts); err == nil {
+				t.Fatal("NewPolicy accepted a named SSH target outside the SSH policy")
+			}
+		})
+	}
+}
+
 func TestCredentialAuthorizationBeforeRead(t *testing.T) {
 	policy := fixturePolicy(t, "integrated.toml")
 	ctx := context.Background()
