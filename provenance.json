@@ -2197,15 +2197,28 @@
       "destination_sha256": "05faf8f52dbc00276900ea563a6a4be0df25f7460daf5dad5d6d3c12d06faf96"
     },
     {
-      "path": "internal/output/output.go",
+      "path": "internal/output/ledger_internal_test.go",
       "classification": "new",
       "source_repository": null,
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
+      "reason": "White-box ledger regressions for stale-sweep commit inertness and concurrent Abort plus Sweep charge invariants",
+      "destination_sha256": "76784729696404948bce03b6533247fec69580ba26541aaedd781f5c7622a3a0"
+    },
+    {
+      "path": "internal/output/output.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport."
+      ],
       "reason": "Store lifecycle, two-layer quotas, status, sweep, close and cleanup accounting for the shared output spool",
-      "destination_sha256": "e423d7d79c1c3e212f42a3369a4d59e39128c862813af34ec09861b34caa5c49"
+      "destination_sha256": "fce65016591ceaa7a56c58faf2fa147e95b3af98e16edc9dfba9be15cdd8c234"
     },
     {
       "path": "internal/output/output_test.go",
@@ -2215,10 +2228,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage."
+        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage.",
+        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport."
       ],
       "reason": "Behavioral tests for output lifecycle, quotas, backpressure, concurrency, fault injection and bounded footprint",
-      "destination_sha256": "59c58c8021daa513ebe2e8d73e3b9d325b7977ef0215261e995ea392efcd46d3"
+      "destination_sha256": "008587b53d8d458c8555703a4bf51c8e63b2f29d716c7eb6d49c724001a9844e"
     },
     {
       "path": "internal/output/page.go",
@@ -2250,10 +2264,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage."
+        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage.",
+        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport."
       ],
       "reason": "Writer publish, write, finish and abort paths with reserved-credit backpressure and manifest verification",
-      "destination_sha256": "34483c9b4950e5645d2cff976c70e6186c7459fb929c6e05bef7266e5ee1be87"
+      "destination_sha256": "67b6a2199e231f650fe3e762d9e52b8282b739394430dcc733a64b5459c56ba4"
     },
     {
       "path": "internal/privatefs/acl_linux_test.go",
@@ -4460,7 +4475,8 @@
         "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-11: merge main (README and W3) into W2 branch",
-        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage."
+        "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage.",
+        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

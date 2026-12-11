@@ -36,6 +36,10 @@ const (
 	maxMIMEBytes         = 4096
 	minTombstones        = 64
 	maxTombstones        = 4096
+	// The close report is bounded: these caps keep a fault storm from growing
+	// the retained report without limit. Omitted entries stay counted.
+	closeReportMaxResults  = 4
+	closeReportMaxSegments = 2
 )
 
 // Authorizer is the consumer port used to recheck the current principal,
@@ -78,6 +82,7 @@ type Store struct {
 	tombCap     int
 	closed      bool
 	ops         sync.WaitGroup
+	report      closeReportState
 
 	closeMu sync.Mutex
 }
@@ -117,7 +122,12 @@ type result struct {
 	terminal  atomic.Bool
 	aborting  atomic.Bool
 	expiring  atomic.Bool
-	pins      int
+
+	// pins and cleanupSettled are guarded by Store.mu. A pin keeps Sweep from
+	// deleting a result it is working on; cleanupSettled records that a
+	// successful cleanup still awaits deletion because another pin was held.
+	pins           int
+	cleanupSettled bool
 }
 
 // block is one ordered stream or RDP block.
@@ -558,6 +568,10 @@ func authorizerFault(ctx context.Context, err error) error {
 
 // Sweep retries eligible segment removal for every unpinned result, expires
 // terminal results and retries pending cleanup without refreshing any TTL.
+//
+// The block slice of every pinned result is snapshotted under the registry
+// lock before any block lock or file I/O is taken, so a concurrent BeginBlock
+// append can never race with the sweeper's iteration.
 func (s *Store) Sweep(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return contextFault(ctx)
@@ -567,46 +581,66 @@ func (s *Store) Sweep(ctx context.Context) error {
 	}
 	defer s.leave()
 
+	type sweepWork struct {
+		r      *result
+		blocks []*block
+	}
 	now := s.deps.Clock.Now()
 	s.mu.Lock()
-	var work []*result
+	var work []sweepWork
 	for _, r := range s.results {
 		if r.pins != 0 {
 			continue
 		}
 		r.pins++
-		work = append(work, r)
+		work = append(work, sweepWork{r: r, blocks: append([]*block(nil), r.blocks...)})
 	}
 	s.mu.Unlock()
 
 	failed := false
-	for _, r := range work {
+	for _, item := range work {
+		r, blocks := item.r, item.blocks
 		action := 0
 		s.mu.Lock()
-		if r.aborting.Load() && r.cleanupErr != nil {
+		switch {
+		case r.aborting.Load() && r.cleanupErr != nil:
 			action = 2 // abort retry
-		} else if !r.aborting.Load() && r.terminal.Load() && r.expiresAt != nil && !now.Before(*r.expiresAt) {
+		case r.aborting.Load() && r.cleanupSettled:
+			action = 3 // deferred abort deletion
+		case !r.aborting.Load() && r.terminal.Load() && r.expiresAt != nil && !now.Before(*r.expiresAt):
 			r.expiring.Store(true)
 			r.state = "expired"
 			action = 1 // expire
-		} else if r.cleanupErr != nil {
+		case r.cleanupErr != nil:
 			action = 2
 		}
 		s.mu.Unlock()
 
 		if action == 0 {
-			s.retrySegments(r)
+			s.retrySegments(r, blocks)
+			s.releasePin(r)
+			continue
+		}
+		if action == 3 {
 			s.mu.Lock()
+			if r.cleanupSettled && s.results[r.ref] == r {
+				s.deleteResultLocked(r, false)
+			}
 			r.pins--
 			s.mu.Unlock()
 			continue
 		}
-		remaining, failures := s.removeAllFiles(r)
+		out := s.removeAllFiles(blocks)
+		if out.failures == 0 {
+			s.settleRemovedCharge(r, blocks)
+		}
 		s.mu.Lock()
 		switch {
-		case failures == 0 && action == 1:
+		case out.failures == 0 && action == 1:
+			r.cleanupSettled = true
 			s.deleteResultLocked(r, true)
-		case failures == 0:
+		case out.failures == 0:
+			r.cleanupSettled = true
 			s.deleteResultLocked(r, false)
 		default:
 			r.cleanupErr = fault("cleanup_failed")
@@ -614,8 +648,8 @@ func (s *Store) Sweep(ctx context.Context) error {
 		}
 		r.pins--
 		s.mu.Unlock()
-		if failures != 0 {
-			s.rechargeFromFiles(r, remaining)
+		if out.failures != 0 {
+			s.rechargeFromFiles(r, blocks)
 		}
 	}
 	if failed {
@@ -624,10 +658,18 @@ func (s *Store) Sweep(ctx context.Context) error {
 	return nil
 }
 
+// releasePin drops one sweep pin.
+func (s *Store) releasePin(r *result) {
+	s.mu.Lock()
+	r.pins--
+	s.mu.Unlock()
+}
+
 // retrySegments removes only segments that are already consumed or failed.
-// It never advances acked and never extends terminal TTL.
-func (s *Store) retrySegments(r *result) {
-	for _, b := range r.blocks {
+// It never advances acked and never extends terminal TTL. blocks is the
+// caller's snapshot taken under Store.mu.
+func (s *Store) retrySegments(r *result, blocks []*block) {
+	for _, b := range blocks {
 		b.mu.Lock()
 		upto := b.acked
 		if b.pageSet {
@@ -640,7 +682,10 @@ func (s *Store) retrySegments(r *result) {
 	}
 }
 
-// Close joins active operations and removes every owned file.
+// Close joins active operations and removes every owned file. A failed
+// cleanup leaves the affected result charged, records a bounded immutable
+// per-result report that stays readable after closure, and is retried by a
+// second Close.
 func (s *Store) Close(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return contextFault(ctx)
@@ -651,32 +696,45 @@ func (s *Store) Close(ctx context.Context) error {
 	s.mu.Lock()
 	s.closed = true
 	s.signalCreditLocked()
+	report := closeReportState{attempts: s.report.attempts + 1}
 	s.mu.Unlock()
 	s.ops.Wait()
 
+	type closeWork struct {
+		r      *result
+		blocks []*block
+	}
 	s.mu.Lock()
-	var all []*result
+	var all []closeWork
 	for _, r := range s.results {
-		all = append(all, r)
+		all = append(all, closeWork{r: r, blocks: append([]*block(nil), r.blocks...)})
 	}
 	s.mu.Unlock()
 
-	failed := false
-	for _, r := range all {
-		remaining, failures := s.removeAllFiles(r)
+	for _, item := range all {
+		r, blocks := item.r, item.blocks
+		out := s.removeAllFiles(blocks)
+		if out.failures == 0 {
+			s.settleRemovedCharge(r, blocks)
+		}
 		s.mu.Lock()
-		if failures == 0 {
+		if out.failures == 0 {
+			r.cleanupSettled = true
 			s.deleteResultLocked(r, false)
 		} else {
 			r.cleanupErr = fault("cleanup_failed")
-			failed = true
+			report.addFailure(r.ref, out)
 		}
 		s.mu.Unlock()
-		if failures != 0 {
-			s.rechargeFromFiles(r, remaining)
+		if out.failures != 0 {
+			s.rechargeFromFiles(r, blocks)
 		}
 	}
-	if failed {
+
+	s.mu.Lock()
+	s.report = report
+	s.mu.Unlock()
+	if report.totalFailures != 0 {
 		return fault("cleanup_failed")
 	}
 	return nil
@@ -699,11 +757,24 @@ func (s *Store) signalCreditLocked() {
 	s.credit = make(chan struct{})
 }
 
-// commitBlockCharge publishes a block charge. The caller holds b.mu.
+// commitBlockCharge publishes a block charge. The caller holds b.mu. A stale
+// pin may commit after the result was removed from the ledger; that commit is
+// inert so a dead result can never underflow the shared total.
 func (s *Store) commitBlockCharge(r *result, b *block) {
 	charge := chargeFor(b.reserved, b.accepted, b.acked, b.unremoved)
 	s.mu.Lock()
+	if s.results[r.ref] != r || r.cleanupSettled {
+		// A stale pin may commit after cleanup detached every segment or after
+		// the result left the ledger. The result owns no physical bytes any
+		// more, so the commit is inert and can never underflow the total.
+		b.charge = 0
+		s.mu.Unlock()
+		return
+	}
 	delta := charge - b.charge
+	if delta < 0 && r.charge+delta < 0 {
+		delta = -r.charge
+	}
 	b.charge = charge
 	r.charge += delta
 	s.totalCharge += delta
@@ -755,11 +826,36 @@ func (s *Store) reclaim(r *result, b *block, upto int64) {
 	s.commitBlockCharge(r, b)
 }
 
-func (s *Store) deleteResultLocked(r *result, tombstone bool) {
-	if s.results[r.ref] == r {
-		delete(s.results, r.ref)
+// settleRemovedCharge zeroes the charge owned by blocks whose segments were
+// all removed. The caller must not hold s.mu or b.mu.
+func (s *Store) settleRemovedCharge(r *result, blocks []*block) {
+	for _, b := range blocks {
+		b.mu.Lock()
+		b.unremoved = 0
+		b.charge = 0
+		b.mu.Unlock()
 	}
-	s.totalCharge -= r.charge
+	s.mu.Lock()
+	if s.results[r.ref] == r && r.charge != 0 {
+		delta := -r.charge
+		r.charge = 0
+		s.totalCharge += delta
+		if s.totalCharge < 0 {
+			s.totalCharge = 0
+		}
+		s.signalCreditLocked()
+	}
+	s.mu.Unlock()
+}
+
+func (s *Store) deleteResultLocked(r *result, tombstone bool) bool {
+	if s.results[r.ref] != r {
+		return false
+	}
+	delete(s.results, r.ref)
+	if r.charge > 0 {
+		s.totalCharge -= r.charge
+	}
 	r.charge = 0
 	if s.totalCharge < 0 {
 		s.totalCharge = 0
@@ -768,6 +864,7 @@ func (s *Store) deleteResultLocked(r *result, tombstone bool) {
 		s.addTombstoneLocked(r)
 	}
 	s.signalCreditLocked()
+	return true
 }
 
 func (s *Store) addTombstoneLocked(r *result) {
@@ -798,11 +895,20 @@ func (s *Store) tombstoneStateLocked(ref contract.ResultRef, owner contract.Owne
 	return true, false
 }
 
-// removeAllFiles removes every remaining segment. It performs no I/O while
-// holding the global accounting lock: each block is detached under its own
-// lock, then the injected removal runs unlocked.
-func (s *Store) removeAllFiles(r *result) (remaining int64, failures int) {
-	for _, b := range r.blocks {
+// cleanupOutcome records one removeAllFiles pass. failures is exact; segments
+// holds at most closeReportMaxSegments names so the close report stays
+// bounded.
+type cleanupOutcome struct {
+	failures int
+	segments []CleanupSegment
+}
+
+// removeAllFiles removes every segment in the caller's block snapshot. It
+// performs no I/O while holding the global accounting lock: each block is
+// detached under its own lock, then the injected removal runs unlocked.
+func (s *Store) removeAllFiles(blocks []*block) cleanupOutcome {
+	var out cleanupOutcome
+	for _, b := range blocks {
 		b.mu.Lock()
 		segs := b.segs
 		b.segs = nil
@@ -823,40 +929,119 @@ func (s *Store) removeAllFiles(r *result) (remaining int64, failures int) {
 				}
 			}
 			if failed {
-				failures++
-				remaining += seg.end - seg.start
+				seg.removalFailed = true
+				out.failures++
 				b.mu.Lock()
 				b.segs = append(b.segs, seg)
 				b.mu.Unlock()
+				if len(out.segments) < closeReportMaxSegments {
+					out.segments = append(out.segments, CleanupSegment{Name: seg.name, Bytes: seg.end - seg.start})
+				}
 			}
 		}
 	}
-	return remaining, failures
+	return out
 }
 
 // rechargeFromFiles makes the retained file bytes the charged amount after a
-// cleanup failure. It is called without s.mu.
-func (s *Store) rechargeFromFiles(r *result, remaining int64) {
-	s.mu.Lock()
-	delta := remaining - r.charge
-	r.charge = remaining
-	s.totalCharge += delta
-	if s.totalCharge < 0 {
-		s.totalCharge = 0
-	}
-	if delta < 0 {
-		s.signalCreditLocked()
-	}
-	s.mu.Unlock()
-
-	for _, b := range r.blocks {
+// cleanup failure. It is called without s.mu and resets each block's retained
+// bytes and failed-acknowledged bytes coherently with the new charge.
+func (s *Store) rechargeFromFiles(r *result, blocks []*block) {
+	var charged int64
+	for _, b := range blocks {
 		b.mu.Lock()
-		var size int64
+		var unremoved int64
 		for _, seg := range b.segs {
-			size += seg.end - seg.start
+			if seg.removalFailed && seg.end <= b.acked {
+				unremoved += seg.end - seg.start
+			}
 		}
-		b.charge = size
-		b.unremoved = 0
+		b.unremoved = unremoved
+		b.charge = chargeFor(b.reserved, b.accepted, b.acked, unremoved)
+		charged += b.charge
 		b.mu.Unlock()
 	}
+	s.mu.Lock()
+	if s.results[r.ref] == r {
+		delta := charged - r.charge
+		r.charge = charged
+		s.totalCharge += delta
+		if s.totalCharge < 0 {
+			s.totalCharge = 0
+		}
+		if delta < 0 {
+			s.signalCreditLocked()
+		}
+	}
+	s.mu.Unlock()
+}
+
+// CleanupSegment names one private segment file that survived cleanup. Name is
+// the opaque name passed to Dependencies.RemoveFile, never a host path.
+type CleanupSegment struct {
+	Name  string
+	Bytes int64
+}
+
+// CleanupFailure reports one result whose private files remained after Close.
+type CleanupFailure struct {
+	Ref           contract.ResultRef
+	Segments      []CleanupSegment
+	TotalSegments int
+}
+
+// CloseReport is an immutable bounded snapshot of the most recent Close
+// cleanup attempt. Failures beyond the fixed caps stay counted in
+// TotalFailures/TotalSegments but are omitted from the slices.
+type CloseReport struct {
+	Attempts      uint64
+	Failures      []CleanupFailure
+	TotalFailures int
+	Truncated     bool
+}
+
+// closeReportState is the store-owned mutable form; it is guarded by Store.mu.
+type closeReportState struct {
+	attempts      uint64
+	failures      []CleanupFailure
+	totalFailures int
+	truncated     bool
+}
+
+func (st *closeReportState) addFailure(ref contract.ResultRef, out cleanupOutcome) {
+	st.totalFailures++
+	if len(st.failures) >= closeReportMaxResults {
+		st.truncated = true
+		return
+	}
+	segments := append([]CleanupSegment(nil), out.segments...)
+	if len(segments) < out.failures {
+		st.truncated = true
+	}
+	st.failures = append(st.failures, CleanupFailure{
+		Ref:           ref,
+		Segments:      segments,
+		TotalSegments: out.failures,
+	})
+}
+
+// CloseReport returns a deep copy of the last Close cleanup report. It stays
+// readable after the store is closed and never exposes store-owned slices.
+func (s *Store) CloseReport() CloseReport {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := CloseReport{
+		Attempts:      s.report.attempts,
+		TotalFailures: s.report.totalFailures,
+		Truncated:     s.report.truncated,
+	}
+	if len(s.report.failures) == 0 {
+		return out
+	}
+	out.Failures = make([]CleanupFailure, len(s.report.failures))
+	for i, f := range s.report.failures {
+		out.Failures[i] = f
+		out.Failures[i].Segments = append([]CleanupSegment(nil), f.Segments...)
+	}
+	return out
 }

@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -714,13 +715,15 @@ func TestAggregateBackpressureAndACKRelease(t *testing.T) {
 	e.publish(a)
 	e.publish(b)
 	e.write(a, 0, make([]byte, 64)) // charge 64
-	e.write(b, 0, make([]byte, 17)) // charge 17; total 81 > 80 -> blocks
+	e.write(b, 0, make([]byte, 16)) // charge 16; total 80 == the hard cap
 
+	// One byte more would charge 81 > 80, so the append must block rather than
+	// overshoot the aggregate cap by one write.
 	blocked := make(chan error, 1)
 	go func() { blocked <- b.Write(context.Background(), 0, []byte("z")) }()
 	select {
 	case err := <-blocked:
-		t.Fatalf("aggregate quota write did not block: %v", err)
+		t.Fatalf("write past the aggregate cap did not block: %v", err)
 	case <-time.After(40 * time.Millisecond):
 	}
 
@@ -1252,5 +1255,128 @@ func TestWriteOpenFailureIsObservableAndCharged(t *testing.T) {
 	e.disk.setFailOpen(false)
 	if err := e.store.Close(context.Background()); err != nil {
 		t.Fatalf("Close after storage failure: %v", err)
+	}
+}
+
+// TestConcurrentSweepAndBeginBlock exercises the sweeper's block iteration
+// while a producer appends blocks. Iterating the live r.blocks slice without a
+// snapshot is a data race with BeginBlock's append and fails under -race.
+func TestConcurrentSweepAndBeginBlock(t *testing.T) {
+	limits := largeLimits()
+	limits.MaxBlocks = 64
+	limits.InitialBytesPerStream = 4
+	e := newTestEnv(t, limits)
+	w := e.prepare(rdpBinding())
+	e.publish(w)
+	if err := w.BeginBlock(context.Background(), resultSpec(0, "text", "text/plain")); err != nil {
+		t.Fatalf("BeginBlock 0: %v", err)
+	}
+
+	var wg sync.WaitGroup
+	stop := make(chan struct{})
+	ready := make(chan struct{})
+	var readyOnce sync.Once
+	sweepErr := make(chan error, 1)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+			}
+			if err := e.store.Sweep(context.Background()); err != nil {
+				select {
+				case sweepErr <- err:
+				default:
+				}
+				return
+			}
+			readyOnce.Do(func() { close(ready) })
+		}
+	}()
+	<-ready
+
+	for i := uint32(1); i < limits.MaxBlocks; i++ {
+		if err := w.BeginBlock(context.Background(), resultSpec(i, "text", "text/plain")); err != nil {
+			close(stop)
+			wg.Wait()
+			t.Fatalf("BeginBlock %d: %v", i, err)
+		}
+		runtime.Gosched()
+	}
+	close(stop)
+	wg.Wait()
+	select {
+	case err := <-sweepErr:
+		t.Fatalf("Sweep: %v", err)
+	default:
+	}
+	if got := len(w.Info().Streams); got != int(limits.MaxBlocks) {
+		t.Fatalf("published blocks = %d want %d", got, limits.MaxBlocks)
+	}
+}
+
+// TestCloseCleanupReportBoundedAndRetry proves a failed Close leaves a
+// bounded, immutable per-result report naming the surviving result and
+// segments, and that a second Close removes them and clears the report.
+func TestCloseCleanupReportBoundedAndRetry(t *testing.T) {
+	limits := baseLimits()
+	limits.MaxUnreadBytesPerResult = 128
+	e := newTestEnv(t, limits)
+	spec := textSpec(0, "stdout", "text/plain")
+	w := e.prepare(sshBinding(), spec)
+	info := w.Info()
+	e.publish(w)
+	e.write(w, 0, make([]byte, 48)) // three 16-byte segments
+
+	e.disk.setFailRemoveAll(true)
+	if err := e.store.Close(context.Background()); err == nil {
+		t.Fatal("Close hid a cleanup failure")
+	} else {
+		wantFault(t, err, "cleanup_failed")
+	}
+	report := e.store.CloseReport()
+	if report.Attempts != 1 || report.TotalFailures != 1 || len(report.Failures) != 1 {
+		t.Fatalf("close report = %+v", report)
+	}
+	failure := report.Failures[0]
+	if failure.Ref != info.Ref {
+		t.Fatalf("reported ref = %q want %q", failure.Ref, info.Ref)
+	}
+	if failure.TotalSegments != 3 || len(failure.Segments) != 2 || !report.Truncated {
+		t.Fatalf("bounded segments = %d of %d truncated=%v", len(failure.Segments), failure.TotalSegments, report.Truncated)
+	}
+	remaining := e.disk.names(t)
+	if len(remaining) != 3 {
+		t.Fatalf("remaining files = %v", remaining)
+	}
+	for _, seg := range failure.Segments {
+		found := false
+		for _, name := range remaining {
+			if name == seg.Name {
+				found = true
+			}
+		}
+		if seg.Bytes != 16 || !found {
+			t.Fatalf("reported segment = %+v remaining=%v", seg, remaining)
+		}
+	}
+	failure.Segments[0].Name = "mutated"
+	if again := e.store.CloseReport(); again.Failures[0].Segments[0].Name == "mutated" {
+		t.Fatal("close report aliases store-owned slices")
+	}
+
+	e.disk.setFailRemoveAll(false)
+	if err := e.store.Close(context.Background()); err != nil {
+		t.Fatalf("Close retry: %v", err)
+	}
+	report = e.store.CloseReport()
+	if report.Attempts != 2 || report.TotalFailures != 0 || len(report.Failures) != 0 || report.Truncated {
+		t.Fatalf("successful retry report = %+v", report)
+	}
+	if e.disk.fileCount(t) != 0 {
+		t.Fatalf("Close retry left %d files", e.disk.fileCount(t))
 	}
 }

@@ -196,13 +196,12 @@ func (w *Writer) Write(ctx context.Context, block uint32, data []byte) error {
 		}
 		oldCharge := b.charge
 		newCharge := chargeFor(b.reserved, b.accepted+amount, b.acked, b.unremoved)
-		// The aggregate gate observes the pre-append charge: the append that
-		// reaches the aggregate ceiling is admitted so a short-page boundary
-		// cannot deadlock, and the next append blocks. Each individual append
-		// is still bounded by the per-result quota above.
-		if newCharge <= s.opts.Limits.MaxUnreadBytesPerResult &&
-			s.totalCharge <= s.opts.Limits.MaxUnreadBytes {
-			delta := newCharge - oldCharge
+		delta := newCharge - oldCharge
+		// Both quota layers are hard caps: an append is admitted only when the
+		// post-append aggregate charge still fits. Anything else waits for a
+		// forward ACK to release credit; no append may overshoot MaxUnreadBytes.
+		aggregateFits := delta <= 0 || delta <= s.opts.Limits.MaxUnreadBytes-s.totalCharge
+		if newCharge <= s.opts.Limits.MaxUnreadBytesPerResult && aggregateFits {
 			b.accepted += amount
 			b.charge = newCharge
 			r.charge += delta
@@ -432,6 +431,12 @@ func (w *Writer) markTerminal(r *result, state contract.State, integrity contrac
 
 // Abort cancels prepared or active owned state. Cleanup failure stays
 // observable and charged, and keeps the count slot until a later retry.
+//
+// Abort participates in the pin protocol: it pins the result before touching
+// any block and deletes the result only while it is the sole holder. If a
+// concurrent Sweep still holds a pin, cleanup is marked settled and the
+// sweeper finishes the deletion, so no stale sweeper can commit a charge for a
+// result that is already out of the ledger.
 func (w *Writer) Abort(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return contextFault(ctx)
@@ -449,7 +454,7 @@ func (w *Writer) Abort(ctx context.Context) error {
 	}
 	if w.aborted {
 		w.mu.Unlock()
-		return nil
+		return w.finishDeferredAbort()
 	}
 	if w.finishing {
 		w.mu.Unlock()
@@ -471,19 +476,40 @@ func (w *Writer) Abort(ctx context.Context) error {
 	r.aborting.Store(true)
 	r.terminal.Store(true)
 	r.state = "cancelled"
+	r.pins++
+	blocks := append([]*block(nil), r.blocks...)
 	s.mu.Unlock()
 
-	remaining, failures := s.removeAllFiles(r)
-	if failures != 0 {
-		s.rechargeFromFiles(r, remaining)
+	out := s.removeAllFiles(blocks)
+	if out.failures != 0 {
+		s.rechargeFromFiles(r, blocks)
 		s.mu.Lock()
 		r.cleanupErr = fault("cleanup_failed")
+		r.pins--
 		s.mu.Unlock()
 		return fault("cleanup_failed")
 	}
+	s.settleRemovedCharge(r, blocks)
 	s.mu.Lock()
-	s.deleteResultLocked(r, false)
+	r.cleanupSettled = true
+	if s.results[r.ref] == r && r.pins == 1 {
+		s.deleteResultLocked(r, false)
+	}
+	r.pins--
 	s.mu.Unlock()
+	return nil
+}
+
+// finishDeferredAbort completes a deletion that a previous Abort deferred
+// while another pin was held. It performs no file I/O.
+func (w *Writer) finishDeferredAbort() error {
+	s := w.store
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := w.result
+	if s.results[r.ref] == r && r.cleanupSettled && r.pins == 0 {
+		s.deleteResultLocked(r, false)
+	}
 	return nil
 }
 
