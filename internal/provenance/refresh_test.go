@@ -92,6 +92,52 @@ func TestRefreshRefusesInvalidProspectiveManifest(t *testing.T) {
 	}
 }
 
+func TestRefreshReportsFailuresWhenNothingChanged(t *testing.T) {
+	for _, dryRun := range []bool{false, true} {
+		name := "apply"
+		if dryRun {
+			name = "dry-run"
+		}
+		t.Run(name, func(t *testing.T) {
+			root, _ := newTestRepo(t)
+			before, err := os.ReadFile(filepath.Join(root, ManifestFilename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Keep NOTICE on disk but stop tracking it: every destination hash
+			// still matches, while the tracked path set and the required-notice
+			// check fail. Refresh must report that instead of claiming the
+			// manifest is in sync.
+			runGit(t, root, "rm", "--cached", "-q", "NOTICE")
+
+			result, err := Refresh(context.Background(), ExecGit{}, RefreshOptions{
+				Root:   root,
+				Date:   "2026-12-10",
+				Note:   "no-op with an invalid manifest",
+				DryRun: dryRun,
+			})
+			if err != nil {
+				t.Fatalf("refresh returned an error instead of a failure report: %v", err)
+			}
+			if len(result.Changed) != 0 || result.Saved || result.SelfNoteAppended {
+				t.Fatalf("changed=%d saved=%v selfNoteAppended=%v, want a no-op report", len(result.Changed), result.Saved, result.SelfNoteAppended)
+			}
+			for _, code := range []string{"record_missing_tracked_file", "notice_missing"} {
+				if !hasFailure(result.Failures, code) {
+					t.Fatalf("failures = %v, want %s", failureCodes(result.Failures), code)
+				}
+			}
+			after, err := os.ReadFile(filepath.Join(root, ManifestFilename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(before, after) {
+				t.Fatal("refresh wrote the manifest for a zero-change invalid repository")
+			}
+		})
+	}
+}
+
 func TestRefreshWritesModifiedAndNewRecords(t *testing.T) {
 	root, sourceDir := newRefreshRepoWithRecord(t, ClassImportedModified, "package x // local\n")
 	writeTestFile(t, root, "x.go", "package x // local changed\n")
@@ -309,6 +355,9 @@ func TestRefreshNoChangesIsANoOp(t *testing.T) {
 	}
 	if len(result.Changed) != 0 || result.Saved || result.SelfNoteAppended {
 		t.Fatalf("refresh with no changes = %+v", result)
+	}
+	if len(result.Failures) != 0 {
+		t.Fatalf("valid no-op reported failures: %v", failureCodes(result.Failures))
 	}
 	after, err := os.ReadFile(root + "/" + ManifestFilename)
 	if err != nil {

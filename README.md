@@ -186,10 +186,11 @@ Maintainer workflow:
    Before writing (and before reporting a dry run as successful), `refresh`
    validates the prospective manifest in memory with the same structure,
    path-set, notice and destination/class checks as `verify`; source checkouts
-   are not consulted. A refresh that would produce an invalid manifest writes
-   nothing, reports the same failure codes with `saved:false` and exits 1, so it
-   cannot leave behind a manifest that `verify` rejects and `add` refuses to
-   extend.
+   are not consulted. The same checks run when no destination hash moved, so an
+   already-invalid repository is reported as failing instead of "in sync". A
+   refresh that would produce an invalid manifest writes nothing, reports the
+   same failure codes with `saved:false` and exits 1, so it cannot leave behind
+   a manifest that `verify` rejects and `add` refuses to extend.
 3. Re-run the `verify` invocation above.
 
 The full gate is `gofmt -l cmd internal`, `go vet ./...`, `go test ./...`,

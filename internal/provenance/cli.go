@@ -283,6 +283,12 @@ func runRefresh(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	} else if len(result.Failures) > 0 {
 		if result.Saved {
 			fmt.Fprintf(stdout, "refreshed %d record(s); appended the note to the self record; saved provenance.json\n", len(result.Changed))
+		} else if len(result.Changed) == 0 {
+			if result.DryRun {
+				fmt.Fprintln(stderr, "dry-run: the manifest fails verification; no changes are pending and no files were written")
+			} else {
+				fmt.Fprintln(stderr, "refresh: the manifest fails verification; no changes were pending and provenance.json is unchanged")
+			}
 		} else if result.DryRun {
 			fmt.Fprintln(stderr, "dry-run: the prospective manifest fails verification; no files written")
 		} else {

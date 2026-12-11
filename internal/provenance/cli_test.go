@@ -208,6 +208,52 @@ func TestCLIRefreshRefusesInvalidProspectiveManifest(t *testing.T) {
 	}
 }
 
+func TestCLIRefreshReportsInvalidManifestWhenNothingChanged(t *testing.T) {
+	root, _ := newTestRepo(t)
+	before, err := os.ReadFile(root + "/" + ManifestFilename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// NOTICE stays on disk and its hash matches, but it is no longer tracked,
+	// so the path set and notice checks fail without any destination change.
+	runGit(t, root, "rm", "--cached", "-q", "NOTICE")
+
+	code, stdout, stderr := runCLI("refresh", "--root", root, "--date", "2026-12-10", "--note", "no-op", "--dry-run", "--json")
+	if code != ExitFailure {
+		t.Fatalf("dry-run exit code = %d, want %d (stderr %q)", code, ExitFailure, stderr)
+	}
+	var result RefreshResult
+	if err := json.Unmarshal([]byte(stdout), &result); err != nil {
+		t.Fatalf("refresh --json emitted invalid JSON: %v\n%s", err, stdout)
+	}
+	if result.Saved || !result.DryRun || len(result.Changed) != 0 {
+		t.Fatalf("result = %+v, want saved=false dryRun=true with no changes", result)
+	}
+	for _, code := range []string{"record_missing_tracked_file", "notice_missing"} {
+		if !hasFailure(result.Failures, code) {
+			t.Fatalf("failures = %v, want %s", failureCodes(result.Failures), code)
+		}
+	}
+
+	code, stdout, stderr = runCLI("refresh", "--root", root, "--date", "2026-12-10", "--note", "no-op")
+	if code != ExitFailure {
+		t.Fatalf("refresh exit code = %d, want %d", code, ExitFailure)
+	}
+	if strings.Contains(stdout, "manifest is in sync") {
+		t.Fatalf("stdout claims the manifest is in sync: %q", stdout)
+	}
+	if strings.Count(stderr, "manifest fails verification") != 1 || !strings.Contains(stderr, "notice_missing") {
+		t.Fatalf("stderr = %q", stderr)
+	}
+	after, err := os.ReadFile(root + "/" + ManifestFilename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Fatal("CLI refresh wrote the manifest for a zero-change invalid repository")
+	}
+}
+
 func TestCLIAdd(t *testing.T) {
 	root, _ := newTestRepo(t)
 	writeTestFile(t, root, "c.txt", "gamma\n")

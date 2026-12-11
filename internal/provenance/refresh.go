@@ -112,6 +112,11 @@ func Refresh(ctx context.Context, git Git, opts RefreshOptions) (*RefreshResult,
 		result.Changed = append(result.Changed, Change{Path: record.Path, OldSHA256: previous, NewSHA256: actual})
 	}
 	if len(result.Changed) == 0 {
+		// Nothing to write, but refresh still owes the caller the same honest
+		// repository-only verdict as a write attempt: a manifest that `verify`
+		// rejects must not be reported as in sync just because no destination
+		// hash moved. No bytes are written on either outcome.
+		_, _, result.Failures = verifyRepository(ctx, git, opts.Root, m)
 		return result, nil
 	}
 
