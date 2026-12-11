@@ -1,0 +1,617 @@
+package rdp
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/4q4r/sallyport/internal/contract"
+	"github.com/4q4r/sallyport/internal/toolargs"
+)
+
+type fakeAuthorizer struct {
+	mu      sync.Mutex
+	targets map[contract.TargetID]contract.Target
+	grants  map[contract.PrincipalID]map[contract.ToolName]bool
+	creds   map[contract.TargetID]contract.CredentialSource
+	checks  int
+}
+
+func (a *fakeAuthorizer) Resolve(_ context.Context, owner contract.Owner, sel contract.TargetSelection, tool contract.ToolName) (contract.Target, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	target, ok := a.targets[sel.TargetID]
+	if !ok || !a.grants[owner.Principal][tool] {
+		return contract.Target{}, fmt.Errorf("target %q not found for %s", sel.TargetID, tool)
+	}
+	return target, nil
+}
+
+func (a *fakeAuthorizer) Check(_ context.Context, owner contract.Owner, binding contract.Binding, tool contract.ToolName) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.checks++
+	if !a.grants[owner.Principal][tool] {
+		return fmt.Errorf("%s is not granted to %s", tool, owner.Principal)
+	}
+	if binding.Owner.Principal != owner.Principal {
+		return errors.New("binding owner mismatch")
+	}
+	return nil
+}
+
+func (a *fakeAuthorizer) Credential(_ context.Context, owner contract.Owner, target contract.Target) (contract.CredentialSource, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	source, ok := a.creds[target.ID]
+	if !ok {
+		return contract.CredentialSource{}, errors.New("no credential for target")
+	}
+	if !a.grants[owner.Principal][contract.ToolName("rdp_shell")] &&
+		!a.grants[owner.Principal][contract.ToolName("rdp_wait")] {
+		return contract.CredentialSource{}, errors.New("credentials are not granted")
+	}
+	return source, nil
+}
+
+func (a *fakeAuthorizer) checkCount() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.checks
+}
+
+type fakeCredentials struct {
+	mu       sync.Mutex
+	acquires int
+	material contract.SecretMaterial
+}
+
+type fakeLease struct {
+	parent *fakeCredentials
+	closed bool
+}
+
+func (l *fakeLease) Material() contract.SecretMaterial { return l.parent.material }
+func (l *fakeLease) Close() error {
+	l.parent.mu.Lock()
+	defer l.parent.mu.Unlock()
+	if l.closed {
+		return errors.New("lease closed twice")
+	}
+	l.closed = true
+	return nil
+}
+
+func (c *fakeCredentials) Acquire(context.Context, contract.CredentialSource) (SecretLease, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.acquires++
+	return &fakeLease{parent: c}, nil
+}
+
+func (c *fakeCredentials) acquireCount() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.acquires
+}
+
+func ownerOf(principal string) contract.Owner {
+	return contract.Owner{Principal: contract.PrincipalID(principal), ServerGeneration: "gen-1"}
+}
+
+func remoteTestTarget(id contract.TargetID, tools ...contract.ToolName) contract.Target {
+	return contract.Target{
+		ID:            id,
+		Ref:           contract.TargetRef("ref-" + string(id)),
+		Protocol:      contract.Protocol("rdp"),
+		Mode:          contract.TargetMode("remote"),
+		Host:          "127.0.0.1",
+		Port:          3389,
+		Username:      "operator",
+		CredentialRef: "cred-1",
+		Tools:         tools,
+		Agent:         contract.AgentOptions{Disabled: true},
+	}
+}
+
+func localTestTarget(id contract.TargetID, tools ...contract.ToolName) contract.Target {
+	target := remoteTestTarget(id, tools...)
+	target.Mode = contract.TargetMode("local")
+	return target
+}
+
+func newFacade(t *testing.T, targets []contract.Target, grants map[contract.PrincipalID]map[contract.ToolName]bool) (*Service, *fakeAuthorizer, *fakeCredentials) {
+	return newFacadeWithLimits(t, targets, grants, contract.RDPLimits{
+		MaxPendingTasks: 8,
+		MaxTaskHistory:  16,
+		ConnectTimeout:  100 * time.Millisecond,
+		ToolTimeout:     time.Second,
+		ToolTimeoutMax:  5 * time.Second,
+		ShellTimeout:    2 * time.Second,
+		ShellTimeoutMax: 5 * time.Second,
+	})
+}
+
+func newFacadeWithLimits(t *testing.T, targets []contract.Target, grants map[contract.PrincipalID]map[contract.ToolName]bool, rdplimits contract.RDPLimits) (*Service, *fakeAuthorizer, *fakeCredentials) {
+	t.Helper()
+	authorizer := &fakeAuthorizer{
+		targets: map[contract.TargetID]contract.Target{},
+		grants:  grants,
+		creds:   map[contract.TargetID]contract.CredentialSource{},
+	}
+	for _, target := range targets {
+		authorizer.targets[target.ID] = target
+		authorizer.creds[target.ID] = contract.CredentialSource{Ref: target.CredentialRef, Kind: "rdp_password"}
+	}
+	credentials := &fakeCredentials{material: contract.SecretMaterial{Kind: "rdp_password", Password: []byte("secret")}}
+	svc, err := NewService(context.Background(), Options{
+		Mode:       contract.ProcessMode("serve"),
+		Generation: "gen-1",
+		Limits: contract.Limits{
+			MaxArgumentBytes: 1 << 20,
+			RDP:              rdplimits,
+		},
+	}, Dependencies{Authorizer: authorizer, Credentials: credentials})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := svc.Close(context.Background()); err != nil {
+			t.Errorf("closing the service: %v", err)
+		}
+	})
+	return svc, authorizer, credentials
+}
+
+func waitArgs(seconds float64) toolargs.WaitArgs {
+	return toolargs.WaitArgs{Seconds: toolargs.Optional[float64]{Present: true, Value: seconds}}
+}
+
+func TestOpenLocalTargetCarriesNoRemoteIdentity(t *testing.T) {
+	svc, authorizer, credentials := newFacade(t,
+		[]contract.Target{localTestTarget("local-1", "rdp_wait", "rdp_get_system_info")},
+		map[contract.PrincipalID]map[contract.ToolName]bool{
+			"alice": {"rdp_wait": true, "rdp_get_system_info": true},
+		})
+	call := contract.Call{Owner: ownerOf("alice")}
+
+	info, err := svc.OpenLocalTarget(context.Background(), call, "local-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !validOpaqueID(string(info.Ref)) {
+		t.Fatalf("local target ref %q is not a public handle", info.Ref)
+	}
+	if info.Binding.ConnectionID != "" || info.Binding.LocalTargetRef != info.Ref {
+		t.Fatalf("local binding = %+v", info.Binding)
+	}
+	if credentials.acquireCount() != 0 {
+		t.Fatalf("opening a local target acquired %d credential(s)", credentials.acquireCount())
+	}
+	if authorizer.checkCount() != 0 {
+		t.Fatal("opening a local target performed a tool check")
+	}
+
+	reply, err := svc.Invoke(context.Background(), call, toolargs.RDPRequest{
+		Name:      "rdp_wait",
+		Endpoint:  contract.Endpoint{LocalTargetRef: info.Ref},
+		Arguments: waitArgs(0.001),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply.Task == nil || reply.Task.Binding.LocalTargetRef != info.Ref {
+		t.Fatalf("reply task = %+v, want the local target binding", reply.Task)
+	}
+	if len(reply.Inline) != 1 || reply.Inline[0].Kind != contract.BlockKind("text") {
+		t.Fatalf("reply inline = %+v", reply.Inline)
+	}
+	if reply.Task.Binding.ConnectionID != "" {
+		t.Fatalf("a local task carries a fake remote connection: %+v", reply.Task.Binding)
+	}
+
+	if page, err := svc.Connections(context.Background(), call.Owner, contract.ListQuery{}); err != nil || len(page.Items) != 0 {
+		t.Fatalf("local targets appeared in Connections: %+v, %v", page, err)
+	}
+	tasks, err := svc.TaskStatus(context.Background(), call.Owner, contract.TaskQuery{
+		Endpoint: contract.Endpoint{LocalTargetRef: info.Ref},
+	})
+	if err != nil || len(tasks.Items) != 1 {
+		t.Fatalf("local task history = %+v, %v", tasks, err)
+	}
+	if credentials.acquireCount() != 0 {
+		t.Fatal("invoking a local wait dialed or acquired a remote credential")
+	}
+
+	if _, err := svc.Connect(context.Background(), call, "local-1"); err == nil || !strings.Contains(err.Error(), "not a remote RDP profile") {
+		t.Fatalf("Connect(local) = %v, want a profile error", err)
+	}
+	if _, err := svc.OpenLocalTarget(context.Background(), call, "missing"); err == nil {
+		t.Fatal("a missing target was accepted")
+	}
+}
+
+func TestConnectSelectsTheRemoteProfileAndRoutesCapabilities(t *testing.T) {
+	svc, authorizer, credentials := newFacade(t,
+		[]contract.Target{remoteTestTarget("remote-1", "rdp_wait", "rdp_shell")},
+		map[contract.PrincipalID]map[contract.ToolName]bool{
+			"alice": {"rdp_wait": true, "rdp_shell": true},
+			"bob":   {"rdp_wait": true},
+		})
+	call := contract.Call{Owner: ownerOf("alice")}
+
+	info, err := svc.Connect(context.Background(), call, "remote-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !validOpaqueID(string(info.ID)) {
+		t.Fatalf("connection id %q is not a public handle", info.ID)
+	}
+	if info.Binding.ConnectionID != info.ID || info.Binding.TargetID != "remote-1" {
+		t.Fatalf("connection binding = %+v", info.Binding)
+	}
+	if credentials.acquireCount() != 1 {
+		t.Fatalf("credential acquisitions = %d, want 1", credentials.acquireCount())
+	}
+
+	page, err := svc.Connections(context.Background(), call.Owner, contract.ListQuery{})
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != info.ID {
+		t.Fatalf("owner connections = %+v, %v", page, err)
+	}
+	if other, err := svc.Connections(context.Background(), ownerOf("bob"), contract.ListQuery{}); err != nil || len(other.Items) != 0 {
+		t.Fatalf("another principal saw connections: %+v, %v", other, err)
+	}
+	if _, err := svc.CloseConnection(context.Background(), contract.Call{Owner: ownerOf("bob")}, info.ID); err == nil {
+		t.Fatal("a foreign principal closed the connection")
+	}
+
+	reply, err := svc.Invoke(context.Background(), call, toolargs.RDPRequest{
+		Name:      "rdp_wait",
+		Endpoint:  contract.Endpoint{ConnectionID: info.ID},
+		Arguments: waitArgs(0.001),
+	})
+	if err != nil || reply.Task == nil || reply.Task.Binding.ConnectionID != info.ID {
+		t.Fatalf("wait reply = %+v, %v", reply, err)
+	}
+	if authorizer.checkCount() == 0 {
+		t.Fatal("the facade never asked the authorizer about the invocation")
+	}
+
+	_, err = svc.Invoke(context.Background(), call, toolargs.RDPRequest{
+		Name:      "rdp_shell",
+		Endpoint:  contract.Endpoint{ConnectionID: info.ID},
+		Arguments: toolargs.ShellArgs{Command: "whoami"},
+	})
+	if err == nil || !strings.Contains(err.Error(), "needs the in-session agent") {
+		t.Fatalf("agent capability without an agent = %v", err)
+	}
+
+	closed, err := svc.CloseConnection(context.Background(), call, info.ID)
+	if err != nil || closed.State != contract.State("closed") {
+		t.Fatalf("close = %+v, %v", closed, err)
+	}
+	if page, err := svc.Connections(context.Background(), call.Owner, contract.ListQuery{}); err != nil || len(page.Items) != 0 {
+		t.Fatalf("closed connection remained listed: %+v, %v", page, err)
+	}
+}
+
+func TestTwoPrincipalsSeeOnlyTheirOwnTasks(t *testing.T) {
+	target := remoteTestTarget("remote-1", "rdp_wait")
+	svc, _, _ := newFacade(t, []contract.Target{target},
+		map[contract.PrincipalID]map[contract.ToolName]bool{
+			"alice": {"rdp_wait": true},
+			"bob":   {"rdp_wait": true},
+		})
+	alice := contract.Call{Owner: ownerOf("alice")}
+	bob := contract.Call{Owner: ownerOf("bob")}
+
+	aliceInfo, err := svc.Connect(context.Background(), alice, "remote-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobInfo, err := svc.Connect(context.Background(), bob, "remote-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if aliceInfo.ID == bobInfo.ID {
+		t.Fatal("two principals shared one connection identity")
+	}
+
+	aliceReply, err := svc.Invoke(context.Background(), alice, toolargs.RDPRequest{
+		Name: "rdp_wait", Endpoint: contract.Endpoint{ConnectionID: aliceInfo.ID}, Arguments: waitArgs(0.001),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobReply, err := svc.Invoke(context.Background(), bob, toolargs.RDPRequest{
+		Name: "rdp_wait", Endpoint: contract.Endpoint{ConnectionID: bobInfo.ID}, Arguments: waitArgs(0.001),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if aliceReply.Task.ID == bobReply.Task.ID {
+		t.Fatal("two principals shared one task id")
+	}
+
+	alicePage, err := svc.TaskStatus(context.Background(), alice.Owner, contract.TaskQuery{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(alicePage.Items) != 1 || alicePage.Items[0].ID != aliceReply.Task.ID {
+		t.Fatalf("alice history = %+v", alicePage)
+	}
+	bobPage, err := svc.TaskStatus(context.Background(), bob.Owner, contract.TaskQuery{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bobPage.Items) != 1 || bobPage.Items[0].ID != bobReply.Task.ID {
+		t.Fatalf("bob history = %+v", bobPage)
+	}
+
+	if _, err := svc.TaskStatus(context.Background(), alice.Owner, contract.TaskQuery{TaskID: bobReply.Task.ID}); err == nil {
+		t.Fatal("alice read bob's task by id")
+	}
+	if _, err := svc.CancelTask(context.Background(), alice, bobReply.Task.ID); err == nil {
+		t.Fatal("alice cancelled bob's task")
+	}
+	if _, err := svc.CancelTask(context.Background(), alice, "raw-agent-id"); err == nil {
+		t.Fatal("a raw task id was forwarded")
+	}
+	if _, err := svc.TaskStatus(context.Background(), alice.Owner, contract.TaskQuery{TaskID: "raw-agent-id"}); err == nil {
+		t.Fatal("a raw task id was looked up")
+	}
+	if _, err := svc.TaskStatus(context.Background(), alice.Owner, contract.TaskQuery{
+		Endpoint: contract.Endpoint{ConnectionID: "raw"},
+	}); err == nil {
+		t.Fatal("a raw endpoint handle was accepted")
+	}
+	if _, err := svc.TaskStatus(context.Background(), alice.Owner, contract.TaskQuery{
+		TaskID:   aliceReply.Task.ID,
+		Endpoint: contract.Endpoint{ConnectionID: aliceInfo.ID},
+	}); err == nil {
+		t.Fatal("a specific task id accepted a redundant endpoint selector")
+	}
+
+	running, err := svc.RunningTasks(context.Background(), alice.Owner, contract.Endpoint{}, contract.ListQuery{})
+	if err != nil || len(running.Items) != 0 {
+		t.Fatalf("running tasks = %+v, %v", running, err)
+	}
+}
+
+func TestInvokeValidatesBeforeAnyEndpointOrSecret(t *testing.T) {
+	svc, _, credentials := newFacade(t, nil, nil)
+	call := contract.Call{Owner: ownerOf("alice")}
+
+	for name, req := range map[string]toolargs.RDPRequest{
+		"unknown name":     {Name: "rdp_nope", Arguments: toolargs.EmptyArgs{}},
+		"wrong type":       {Name: "rdp_wait", Arguments: toolargs.EmptyArgs{}, Endpoint: contract.Endpoint{ConnectionID: contract.ConnectionID(strings.Repeat("a", 32))}},
+		"missing selector": {Name: "rdp_wait", Arguments: waitArgs(0.001)},
+		"raw selector":     {Name: "rdp_wait", Arguments: waitArgs(0.001), Endpoint: contract.Endpoint{ConnectionID: "raw"}},
+		"both selectors":   {Name: "rdp_wait", Arguments: waitArgs(0.001), Endpoint: contract.Endpoint{ConnectionID: contract.ConnectionID(strings.Repeat("a", 32)), LocalTargetRef: contract.LocalTargetRef(strings.Repeat("b", 32))}},
+	} {
+		if _, err := svc.Invoke(context.Background(), call, req); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+	if credentials.acquireCount() != 0 {
+		t.Fatal("validation touched credentials")
+	}
+	svc.mu.Lock()
+	endpoints := len(svc.endpoints)
+	svc.mu.Unlock()
+	if endpoints != 0 {
+		t.Fatalf("validation created %d endpoint(s)", endpoints)
+	}
+}
+
+func TestServiceCloseCancelsAnActiveTask(t *testing.T) {
+	svc, _, _ := newFacade(t,
+		[]contract.Target{remoteTestTarget("remote-1", "rdp_wait")},
+		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_wait": true}})
+	call := contract.Call{Owner: ownerOf("alice")}
+	info, err := svc.Connect(context.Background(), call, "remote-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := svc.Invoke(context.Background(), call, toolargs.RDPRequest{
+			Name: "rdp_wait", Endpoint: contract.Endpoint{ConnectionID: info.ID}, Arguments: waitArgs(30),
+		})
+		done <- err
+	}()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		running, err := svc.RunningTasks(context.Background(), call.Owner, contract.Endpoint{}, contract.ListQuery{})
+		if err == nil && len(running.Items) == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the task never started: %+v, %v", running, err)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if err := svc.Close(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		// Close cancels the call; the exact wrap is not important, but a
+		// successful completion after Close would mean cancellation was lost.
+		if err == nil {
+			t.Fatal("the active task completed cleanly after Service.Close")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Service.Close did not cancel the active task")
+	}
+}
+
+func TestServiceCloseStopsAServedAgentChannel(t *testing.T) {
+	svc := agentService(t, contract.ProcessMode("agent"), 0)
+	stream := newFakeStream()
+	stream.blockRead = true
+	stream.readEntered = make(chan struct{})
+	done := make(chan error, 1)
+	go func() { done <- svc.ServeAgentChannel(context.Background(), stream, testBuild) }()
+	select {
+	case <-stream.readEntered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the agent never started")
+	}
+	closed := make(chan error, 1)
+	go func() { closed <- svc.Close(context.Background()) }()
+	select {
+	case err := <-closed:
+		if err != nil {
+			t.Fatalf("close = %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Service.Close did not join the served channel")
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("serve after Service.Close = %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("the serve call survived Service.Close")
+	}
+	if stream.closeCount() != 1 {
+		t.Fatalf("closes = %d, want exactly 1", stream.closeCount())
+	}
+}
+
+func TestAgentEndpointBindsStateToItsChannel(t *testing.T) {
+	svc := agentService(t, contract.ProcessMode("agent"), 0)
+	ep, err := svc.newAgentEndpoint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, task, err := ep.invoke(context.Background(), "rdp_wait", "Wait", arguments{"seconds": 0.001}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !validOpaqueID(string(ep.binding.ConnectionID)) {
+		t.Fatalf("agent connection id %q is not a public handle", ep.binding.ConnectionID)
+	}
+	if task.Binding.ConnectionID != ep.binding.ConnectionID {
+		t.Fatalf("agent task binding = %+v", task.Binding)
+	}
+	if task.Binding.AgentGeneration != svc.opts.Generation {
+		t.Fatalf("agent task generation = %q, want %q", task.Binding.AgentGeneration, svc.opts.Generation)
+	}
+	if task.Binding.ServerGeneration != svc.opts.Generation {
+		t.Fatalf("agent task server generation = %q", task.Binding.ServerGeneration)
+	}
+}
+
+// A task waiting on the shared desktop lock must be cancellable: the cancel
+// hook is installed in the same critical section that publishes the task, so a
+// queued task cannot be stranded for the whole acquire timeout.
+func TestCancelTaskUnblocksAQueuedDesktopTask(t *testing.T) {
+	target := remoteTestTarget("remote-1", "rdp_wait")
+	svc, _, _ := newFacade(t, []contract.Target{target},
+		map[contract.PrincipalID]map[contract.ToolName]bool{
+			"alice": {"rdp_wait": true},
+			"bob":   {"rdp_wait": true},
+		})
+	alice := contract.Call{Owner: ownerOf("alice")}
+	bob := contract.Call{Owner: ownerOf("bob")}
+	aliceInfo, err := svc.Connect(context.Background(), alice, "remote-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobInfo, err := svc.Connect(context.Background(), bob, "remote-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	aliceDone := make(chan struct{})
+	go func() {
+		defer close(aliceDone)
+		_, _ = svc.Invoke(context.Background(), alice, toolargs.RDPRequest{
+			Name: "rdp_wait", Endpoint: contract.Endpoint{ConnectionID: aliceInfo.ID}, Arguments: waitArgs(30),
+		})
+	}()
+	waitForRunning(t, svc, alice.Owner, aliceInfo.ID)
+
+	bobDone := make(chan error, 1)
+	go func() {
+		_, err := svc.Invoke(context.Background(), bob, toolargs.RDPRequest{
+			Name: "rdp_wait", Endpoint: contract.Endpoint{ConnectionID: bobInfo.ID}, Arguments: waitArgs(30),
+		})
+		bobDone <- err
+	}()
+	var bobTask contract.TaskID
+	deadline := time.Now().Add(2 * time.Second)
+	for bobTask == "" {
+		page, err := svc.RunningTasks(context.Background(), bob.Owner, contract.Endpoint{ConnectionID: bobInfo.ID}, contract.ListQuery{})
+		if err == nil && len(page.Items) == 1 {
+			bobTask = page.Items[0].ID
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("bob's task never appeared: %+v, %v", page, err)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if _, err := svc.CancelTask(context.Background(), bob, bobTask); err != nil {
+		t.Fatalf("cancel queued task = %v", err)
+	}
+	select {
+	case err := <-bobDone:
+		if err != nil {
+			t.Fatalf("queued task after cancel = %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("cancelling a queued desktop task did not unblock it")
+	}
+}
+
+func waitForRunning(t *testing.T, svc *Service, owner contract.Owner, id contract.ConnectionID) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		page, err := svc.RunningTasks(context.Background(), owner, contract.Endpoint{ConnectionID: id}, contract.ListQuery{})
+		if err == nil && len(page.Items) == 1 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the task never started: %+v, %v", page, err)
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestConnectionAdmissionIsBounded(t *testing.T) {
+	target := remoteTestTarget("remote-1", "rdp_wait")
+	svc, _, _ := newFacadeWithLimits(t, []contract.Target{target},
+		map[contract.PrincipalID]map[contract.ToolName]bool{
+			"alice": {"rdp_wait": true},
+			"bob":   {"rdp_wait": true},
+		}, contract.RDPLimits{MaxConnections: 1, MaxPendingTasks: 8, MaxTaskHistory: 16, ToolTimeoutMax: time.Second})
+	alice := contract.Call{Owner: ownerOf("alice")}
+	bob := contract.Call{Owner: ownerOf("bob")}
+
+	first, err := svc.Connect(context.Background(), alice, "remote-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The same owner's second Connect is the same endpoint, not a new slot.
+	if again, err := svc.Connect(context.Background(), alice, "remote-1"); err != nil || again.ID != first.ID {
+		t.Fatalf("repeated connect = %+v, %v", again, err)
+	}
+	if _, err := svc.Connect(context.Background(), bob, "remote-1"); err == nil || !strings.Contains(err.Error(), "connection limit") {
+		t.Fatalf("second connection = %v, want a bounded admission error", err)
+	}
+	if _, err := svc.CloseConnection(context.Background(), alice, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Connect(context.Background(), bob, "remote-1"); err != nil {
+		t.Fatalf("connect after release = %v", err)
+	}
+}

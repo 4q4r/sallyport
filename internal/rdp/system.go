@@ -3,7 +3,6 @@ package rdp
 import (
 	"context"
 	"encoding/base64"
-	json "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -564,72 +563,6 @@ func fileUploadTool(_ context.Context, args arguments) (toolResult, error) {
 	return textResult("Wrote %d bytes to %s", len(data), path), nil
 }
 
-// ── Task introspection ───────────────────────────────────────────────────────
-
-func cancelTaskTool(_ context.Context, args arguments) (toolResult, error) {
-	task, err := tasks.cancelTask(args.stringOr("task_id", ""))
-	if err != nil {
-		return toolResult{}, err
-	}
-	return textResult("Cancelled task %s (%s)", task.ID, task.Tool), nil
-}
-
-func getTaskStatusTool(_ context.Context, args arguments) (toolResult, error) {
-	if id := args.stringOr("task_id", ""); id != "" {
-		task, ok := tasks.get(id)
-		if !ok {
-			return toolResult{}, fmt.Errorf("task %s not found", id)
-		}
-		encoded, err := json.Marshal(task, json.FormatNilSliceAsNull(false))
-		if err != nil {
-			return toolResult{}, err
-		}
-		return textResult("%s", encoded), nil
-	}
-
-	listed := tasks.list("")
-	if len(listed) == 0 {
-		return textResult("No tasks in history."), nil
-	}
-	var b strings.Builder
-	b.WriteString("Recent tasks:\n")
-	for _, t := range listed[:min(len(listed), 20)] {
-		fmt.Fprintf(&b, "  [%s] %s → %s%s%s\n", t.ID, t.Tool, t.Status, formatDuration(t.Duration), formatErr(t.Error))
-	}
-	return textResult("%s", strings.TrimRight(b.String(), "\n")), nil
-}
-
-func getRunningTasksTool(_ context.Context, _ arguments) (toolResult, error) {
-	active := append(tasks.list(statusRunning), tasks.list(statusPending)...)
-	if len(active) == 0 {
-		return textResult("No active tasks."), nil
-	}
-	var b strings.Builder
-	fmt.Fprintf(&b, "Active tasks (%d):\n", len(active))
-	for _, t := range active {
-		fmt.Fprintf(&b, "  [%s] %s [%s] %s%s\n", t.ID, t.Tool, t.Category, t.Status, formatDuration(t.Duration))
-	}
-	return textResult("%s", strings.TrimRight(b.String(), "\n")), nil
-}
-
-func formatDuration(d *float64) string {
-	if d == nil {
-		return ""
-	}
-	return fmt.Sprintf(" (%.2fs)", *d)
-}
-
-func formatErr(msg string) string {
-	if msg == "" {
-		return ""
-	}
-	return " — " + msg
-}
-
-// ── Table rendering ──────────────────────────────────────────────────────────
-
-// table renders aligned columns. Rows arrive as an iterator so a caller can
-// stream them without first materialising a slice of slices.
 func table(headers []string, rows func(func([]string) bool)) string {
 	var b strings.Builder
 	w := tabwriter.NewWriter(&b, 0, 0, 2, ' ', 0)

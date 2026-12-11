@@ -59,17 +59,6 @@ func sortedNames(s map[string]bool) []string {
 	return out
 }
 
-// parseToolCSV splits a comma-separated tool list, dropping empty entries.
-func parseToolCSV(raw string) []string {
-	var out []string
-	for _, part := range strings.Split(raw, ",") {
-		if p := strings.TrimSpace(part); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
 // normalizeToolNames maps names onto their canonical spelling and rejects the
 // whole list if any entry is unknown — a typo in --tools must not silently
 // enable a smaller surface than the operator asked for.
@@ -132,20 +121,6 @@ func resolveEnabledTools(sel toolSelection) (map[string]bool, error) {
 		}
 	}
 	return enabled, nil
-}
-
-// tierNames lists which tiers the enabled set touches, for the startup banner.
-func tierNames(enabled map[string]bool) []string {
-	var out []string
-	for i, group := range [][]string{tier1, tier2, tier3} {
-		for _, name := range group {
-			if enabled[name] {
-				out = append(out, fmt.Sprint(i+1))
-				break
-			}
-		}
-	}
-	return out
 }
 
 // exposedTier3 returns the enabled tier-3 tools, sorted.

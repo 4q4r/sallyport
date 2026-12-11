@@ -232,7 +232,7 @@ func boxAverage(sum uint64, area int, reciprocal uint64) byte {
 		return byte(sum)
 	}
 	hi, lo := bits.Mul64(sum, reciprocal)
-	lo, carry := bits.Add64(lo, 1<<63, 0)
+	_, carry := bits.Add64(lo, 1<<63, 0)
 	hi += carry
 	return byte(hi)
 }

@@ -22,7 +22,7 @@ const maxListedElements = 50
 // window's controls. A capture failure is retried once behind a session
 // reconnect, because the usual cause is an RDP client having disconnected and
 // left the session with no console to draw to.
-func snapshotTool(ctx context.Context, args arguments) (toolResult, error) {
+func snapshotTool(ctx context.Context, store *elementStore, args arguments) (toolResult, error) {
 	useVision := args.boolOr("use_vision", true)
 	quality := args.intOr("quality", 75)
 	maxWidth := args.intOr("max_width", 0)
@@ -66,7 +66,7 @@ func snapshotTool(ctx context.Context, args arguments) (toolResult, error) {
 		fmt.Fprintf(&b, "\n(interactive elements unavailable: %v)\n", err)
 	case len(elements) > 0:
 		elements = elements[:min(len(elements), maxListedElements)]
-		rememberElements(elements)
+		store.remember(elements)
 		b.WriteString("\n**Interactive elements (foreground window; Click takes element=N):**\n")
 		for _, el := range elements {
 			cx, cy := el.center()
@@ -80,7 +80,7 @@ func snapshotTool(ctx context.Context, args arguments) (toolResult, error) {
 
 // annotatedSnapshotTool is Snapshot with the controls boxed and numbered on the
 // image itself.
-func annotatedSnapshotTool(ctx context.Context, args arguments) (toolResult, error) {
+func annotatedSnapshotTool(ctx context.Context, store *elementStore, args arguments) (toolResult, error) {
 	maxElements := args.intOr("max_elements", 30)
 	quality := args.intOr("quality", 75)
 	maxWidth := args.intOr("max_width", 0)
@@ -101,8 +101,11 @@ func annotatedSnapshotTool(ctx context.Context, args arguments) (toolResult, err
 		}
 		return imageResult(data, "image/jpeg", "No interactive elements found."), nil
 	}
-	elements = elements[:min(len(elements), maxElements)]
-	rememberElements(elements)
+	elements, err = limitElements(elements, maxElements)
+	if err != nil {
+		return toolResult{}, err
+	}
+	store.remember(elements)
 
 	// Boxes are drawn after scaling, so they stay aligned when max_width shrinks
 	// the image.
@@ -159,8 +162,8 @@ func captureWithReconnect(ctx context.Context, monitor int) (*image.RGBA, image.
 
 // ── Input ────────────────────────────────────────────────────────────────────
 
-func clickTool(_ context.Context, args arguments) (toolResult, error) {
-	at, err := clickTarget(args, elementCenter)
+func clickTool(_ context.Context, store *elementStore, args arguments) (toolResult, error) {
+	at, err := clickTarget(args, store.center)
 	if err != nil {
 		return toolResult{}, err
 	}

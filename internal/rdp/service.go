@@ -1,0 +1,1100 @@
+package rdp
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/netip"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/4q4r/sallyport/internal/contract"
+	"github.com/4q4r/sallyport/internal/toolargs"
+)
+
+// Options is the immutable process policy handed to one Service.
+type Options struct {
+	Mode       contract.ProcessMode
+	Generation contract.Generation
+	Limits     contract.Limits
+}
+
+// Authorizer is the access policy port. It is never optional for a service
+// that accepts remote callers.
+type Authorizer interface {
+	Resolve(context.Context, contract.Owner, contract.TargetSelection, contract.ToolName) (contract.Target, error)
+	Check(context.Context, contract.Owner, contract.Binding, contract.ToolName) error
+	Credential(context.Context, contract.Owner, contract.Target) (contract.CredentialSource, error)
+}
+
+// SecretLease is one acquired credential material lease.
+type SecretLease interface {
+	Material() contract.SecretMaterial
+	Close() error
+}
+
+// Credentials acquires one explicitly selected credential source.
+type Credentials interface {
+	Acquire(context.Context, contract.CredentialSource) (SecretLease, error)
+}
+
+// OutputWriter publishes one prepared bounded result (W8 result pipeline).
+type OutputWriter interface {
+	Info() contract.ResultInfo
+	Publish() error
+	BeginBlock(context.Context, contract.BlockSpec) error
+	Write(context.Context, uint32, []byte) error
+	Finish(context.Context, contract.Completion) error
+	Abort(context.Context) error
+}
+
+// Outputs prepares a result writer for one binding.
+type Outputs interface {
+	Prepare(context.Context, contract.Binding, []contract.BlockSpec) (OutputWriter, error)
+}
+
+// UploadReceiver receives one staged upload (W8 managed transfers).
+type UploadReceiver interface {
+	Begin(context.Context, contract.Call, contract.UploadBegin) (contract.UploadInfo, error)
+	Chunk(context.Context, contract.Call, contract.UploadChunk) (contract.ChunkReceipt, error)
+	Commit(context.Context, contract.Call, contract.UploadID) (contract.UploadInfo, error)
+	Abort(context.Context, contract.Call, contract.UploadID) (contract.UploadInfo, error)
+	Status(context.Context, contract.Owner, contract.UploadID) (contract.UploadInfo, error)
+}
+
+// Resolver is the DNS port used by the server-side fetch guard.
+type Resolver interface {
+	LookupNetIP(context.Context, string, string) ([]netip.Addr, error)
+}
+
+// Dialer is the TCP port used by the server-side fetch guard.
+type Dialer interface {
+	DialContext(context.Context, string, string) (net.Conn, error)
+}
+
+// Dependencies are the process-owned collaborators of one Service.
+type Dependencies struct {
+	Authorizer  Authorizer
+	Credentials Credentials
+	Outputs     Outputs
+	Uploads     UploadReceiver
+	Resolver    Resolver
+	Dialer      Dialer
+	Clock       contract.Clock
+	NewID       contract.NewID
+	Jitter      func(time.Duration) time.Duration
+}
+
+type endpointMode int
+
+const (
+	modeLocal endpointMode = iota
+	modeRemote
+	modeAgent
+)
+
+// endpoint owns every mutable piece of state for one owner+target+connection.
+// Nothing here is shared through a package global.
+type endpoint struct {
+	svc      *Service
+	binding  contract.Binding
+	public   contract.PublicBinding
+	mode     endpointMode
+	manager  *taskManager
+	elements *elementStore
+	session  *rdpSession
+	proxy    *agentProxy
+	tools    map[contract.ToolName]bool
+	created  time.Time
+
+	mu              sync.Mutex
+	closed          bool
+	agentGeneration contract.Generation
+}
+
+// Service is the IF-1 RDP application facade. One per process.
+type Service struct {
+	life context.Context
+	opts Options
+	deps Dependencies
+
+	mu           sync.Mutex
+	endpoints    map[contract.Endpoint]*endpoint
+	byConnection map[contract.ConnectionID]*endpoint
+	byLocal      map[contract.LocalTargetRef]*endpoint
+	desktop      chan struct{}
+	closed       bool
+	cancel       context.CancelFunc
+	closeOnce    sync.Once
+	closeErr     error
+	agentWG      sync.WaitGroup
+
+	// openAgent is the private per-instance native opener. Production wires the
+	// existing Windows WTS adapter; tests may replace it in-package only.
+	openAgent func(string) (io.ReadWriteCloser, error)
+}
+
+// NewService constructs one process-owned service. It does not dial, install a
+// scheduled task or open a WTS channel.
+func NewService(life context.Context, opts Options, deps Dependencies) (*Service, error) {
+	if life == nil {
+		life = context.Background()
+	}
+	life, cancel := context.WithCancel(life)
+	if deps.Clock == nil {
+		deps.Clock = wallClock{}
+	}
+	if deps.NewID == nil {
+		deps.NewID = newTaskID
+	}
+	if deps.Jitter == nil {
+		deps.Jitter = func(time.Duration) time.Duration { return 0 }
+	}
+	s := &Service{
+		life:         life,
+		opts:         opts,
+		deps:         deps,
+		endpoints:    map[contract.Endpoint]*endpoint{},
+		byConnection: map[contract.ConnectionID]*endpoint{},
+		byLocal:      map[contract.LocalTargetRef]*endpoint{},
+		desktop:      make(chan struct{}, 1),
+		cancel:       cancel,
+		openAgent:    openNativeAgentChannel,
+	}
+	return s, nil
+}
+
+// bindLife links one call to the process lifecycle, so Service.Close reaches
+// the same cancellation path as a caller cancel.
+func (s *Service) bindLife(ctx context.Context) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancel(ctx)
+	stop := context.AfterFunc(s.life, cancel)
+	return ctx, func() {
+		stop()
+		cancel()
+	}
+}
+
+// wallClock is the production clock.
+type wallClock struct{}
+
+func (wallClock) Now() time.Time                          { return time.Now() }
+func (wallClock) NewTimer(d time.Duration) contract.Timer { return wallTimer{t: time.NewTimer(d)} }
+
+type wallTimer struct{ t *time.Timer }
+
+func (w wallTimer) C() <-chan time.Time { return w.t.C }
+func (w wallTimer) Stop() bool          { return w.t.Stop() }
+
+func (s *Service) ready() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return errors.New("rdp: service is closed")
+	}
+	return nil
+}
+
+func (s *Service) newPublicID() (string, error) {
+	id, err := s.deps.NewID()
+	if err != nil {
+		return "", fmt.Errorf("generating an id: %w", err)
+	}
+	if id == "" {
+		return "", errors.New("generating an id: empty id")
+	}
+	return id, nil
+}
+
+func publicBinding(b contract.Binding) contract.PublicBinding {
+	return contract.PublicBinding{
+		TargetID:         b.TargetID,
+		TargetRef:        b.TargetRef,
+		ConnectionID:     b.ConnectionID,
+		LocalTargetRef:   b.LocalTargetRef,
+		ServerGeneration: b.Owner.ServerGeneration,
+		AgentGeneration:  b.AgentGeneration,
+	}
+}
+
+func (s *Service) requireAuthorizer() error {
+	if s.deps.Authorizer == nil {
+		return errors.New("rdp: authorization is not configured")
+	}
+	return nil
+}
+
+// resolveTarget resolves one configured target through the authorizer. The
+// authorizer's Resolve signature needs a tool; target opening is not a tool
+// invocation, so a canonical read-only capability is tried first and the real
+// capability is checked on every Invoke.
+func (s *Service) resolveTarget(ctx context.Context, owner contract.Owner, targetID contract.TargetID) (contract.Target, error) {
+	if err := s.requireAuthorizer(); err != nil {
+		return contract.Target{}, err
+	}
+	// Opening a connection grants nothing, so resolve through every capability
+	// the target supports; the per-call Check still authorizes the actual tool.
+	candidates := make([]contract.ToolName, 0, len(contractToSource))
+	for name := range contractToSource {
+		candidates = append(candidates, name)
+	}
+	slices.Sort(candidates)
+	var last error
+	for _, tool := range candidates {
+		target, err := s.deps.Authorizer.Resolve(ctx, owner, contract.TargetSelection{TargetID: targetID}, tool)
+		if err == nil {
+			return target, nil
+		}
+		last = err
+	}
+	if last == nil {
+		last = errors.New("rdp: target not found")
+	}
+	return contract.Target{}, last
+}
+
+// Connect creates one owned remote endpoint. The endpoint is configured but the
+// RDP channel is established lazily on the first call, exactly as the retained
+// engine always did; the existing per-call timeout and reconnect policy bound
+// establishment. No packet is sent here.
+func (s *Service) Connect(ctx context.Context, call contract.Call, target contract.TargetID) (contract.ConnectionInfo, error) {
+	if err := s.ready(); err != nil {
+		return contract.ConnectionInfo{}, err
+	}
+	if target == "" {
+		return contract.ConnectionInfo{}, errors.New("rdp: target is required")
+	}
+	cfg, err := s.resolveTarget(ctx, call.Owner, target)
+	if err != nil {
+		return contract.ConnectionInfo{}, err
+	}
+	if cfg.Protocol != contract.Protocol("rdp") || cfg.Mode != contract.TargetMode("remote") {
+		return contract.ConnectionInfo{}, fmt.Errorf("rdp: target %q is not a remote RDP profile", target)
+	}
+
+	s.mu.Lock()
+	for _, ep := range s.endpoints {
+		if ep.mode == modeRemote && ep.binding.TargetID == target && ep.binding.Owner.Principal == call.Owner.Principal {
+			info := connectionInfo(ep)
+			s.mu.Unlock()
+			return info, nil
+		}
+	}
+	s.mu.Unlock()
+
+	secret, err := s.acquirePassword(ctx, call.Owner, cfg)
+	if err != nil {
+		return contract.ConnectionInfo{}, err
+	}
+	size, err := sessionSizeFor(cfg.Session)
+	if err != nil {
+		_ = secret.Close()
+		return contract.ConnectionInfo{}, err
+	}
+	trust, err := resolveServerTrust(cfg.Trust.CertificateSHA256, false)
+	if err != nil {
+		_ = secret.Close()
+		return contract.ConnectionInfo{}, err
+	}
+
+	port := cfg.Port
+	if port == 0 {
+		port = 3389
+	}
+	sess := &rdpSession{
+		host:   net.JoinHostPort(cfg.Host, fmt.Sprint(port)),
+		user:   cfg.Username,
+		domain: cfg.Domain,
+		pass:   string(secret.Material().Password),
+		trust:  trust,
+		size:   size,
+		life:   s.life,
+	}
+	if err := secret.Close(); err != nil {
+		return contract.ConnectionInfo{}, fmt.Errorf("closing the credential lease: %w", err)
+	}
+
+	enabled := enabledSourceTools(cfg.Tools)
+	var proxy *agentProxy
+	if !cfg.Agent.Disabled && cfg.Agent.Binary != "" && len(enabled) > 0 {
+		proxy, err = newAgentProxy(sess, cfg.Agent.Binary, enabled)
+		if err != nil {
+			return contract.ConnectionInfo{}, err
+		}
+		sess.agentChannel = proxy.link
+	}
+	connID, err := s.newPublicID()
+	if err != nil {
+		return contract.ConnectionInfo{}, err
+	}
+	binding := contract.Binding{
+		Owner:        call.Owner,
+		TargetID:     cfg.ID,
+		TargetRef:    cfg.Ref,
+		ConnectionID: contract.ConnectionID(connID),
+		Target:       cfg,
+	}
+	ep := &endpoint{
+		svc:      s,
+		binding:  binding,
+		public:   publicBinding(binding),
+		mode:     modeRemote,
+		elements: &elementStore{},
+		session:  sess,
+		proxy:    proxy,
+		tools:    toolSetFromContract(cfg.Tools),
+		created:  s.deps.Clock.Now(),
+	}
+	ep.manager = s.newManager(binding, nil)
+	if proxy != nil {
+		prevDisconnect := func() {}
+		sess.onDisconnect = func() {
+			prevDisconnect()
+			ep.elements.reset()
+			proxy.link.dropAll()
+		}
+		sess.onFirstConnect = func(ctx context.Context) {
+			if _, err := proxy.connection(ctx); err != nil {
+				logf("agent start failed (desktop tools still work): %v", err)
+				return
+			}
+			ep.markAgentConnected(proxy.link.build)
+		}
+	} else {
+		sess.onDisconnect = ep.elements.reset
+	}
+
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		sess.stop()
+		return contract.ConnectionInfo{}, errors.New("rdp: service is closed")
+	}
+	if limit := int(s.opts.Limits.RDP.MaxConnections); limit > 0 && s.remoteCountLocked() >= limit {
+		s.mu.Unlock()
+		sess.stop()
+		return contract.ConnectionInfo{}, fmt.Errorf("rdp: connection limit reached (%d)", limit)
+	}
+	if old := s.byConnection[binding.ConnectionID]; old != nil {
+		s.mu.Unlock()
+		sess.stop()
+		return connectionInfo(old), nil
+	}
+	s.endpoints[contract.Endpoint{ConnectionID: binding.ConnectionID}] = ep
+	s.byConnection[binding.ConnectionID] = ep
+	s.mu.Unlock()
+	return connectionInfo(ep), nil
+}
+
+func (s *Service) acquirePassword(ctx context.Context, owner contract.Owner, target contract.Target) (SecretLease, error) {
+	if s.deps.Credentials == nil {
+		return nil, errors.New("rdp: credentials are not configured")
+	}
+	source, err := s.deps.Authorizer.Credential(ctx, owner, target)
+	if err != nil {
+		return nil, err
+	}
+	lease, err := s.deps.Credentials.Acquire(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+	if lease == nil {
+		return nil, errors.New("rdp: credential lease is nil")
+	}
+	if len(lease.Material().Password) == 0 && source.Kind == "rdp_password" {
+		_ = lease.Close()
+		return nil, errors.New("rdp: credential lease carries no password")
+	}
+	return lease, nil
+}
+
+func sessionSizeFor(opts contract.SessionOptions) (sessionSize, error) {
+	width, height := int(opts.Width), int(opts.Height)
+	if width == 0 {
+		width = 1280
+	}
+	if height == 0 {
+		height = 800
+	}
+	return newSessionSize(width, height)
+}
+
+func enabledSourceTools(tools []contract.ToolName) map[string]bool {
+	out := map[string]bool{}
+	for _, tool := range tools {
+		if source, ok := contractToSource[tool]; ok {
+			out[source] = true
+		}
+	}
+	return out
+}
+
+func toolSetFromContract(tools []contract.ToolName) map[contract.ToolName]bool {
+	out := make(map[contract.ToolName]bool, len(tools))
+	for _, tool := range tools {
+		out[tool] = true
+	}
+	return out
+}
+
+// remoteCountLocked counts live remote connections. Local target handles are
+// not connections: they hold no remote credential and never dial.
+func (s *Service) remoteCountLocked() int {
+	n := 0
+	for _, ep := range s.endpoints {
+		if ep.mode == modeRemote {
+			n++
+		}
+	}
+	return n
+}
+
+// validateEndpointSelector rejects malformed public handles uniformly.
+func validateEndpointSelector(sel contract.Endpoint) error {
+	if sel.ConnectionID != "" && sel.LocalTargetRef != "" {
+		return errors.New("rdp: connection_id and local_target_ref are mutually exclusive")
+	}
+	if sel.ConnectionID != "" && !validOpaqueID(string(sel.ConnectionID)) {
+		return fmt.Errorf("rdp: connection id %q is not a public connection handle", sel.ConnectionID)
+	}
+	if sel.LocalTargetRef != "" && !validOpaqueID(string(sel.LocalTargetRef)) {
+		return fmt.Errorf("rdp: local target ref %q is not a public target handle", sel.LocalTargetRef)
+	}
+	return nil
+}
+
+// publicSnapshot returns the public binding with the attached agent build
+// overlaid. binding and public are immutable after construction; only the
+// agent generation changes, and it is guarded here.
+func (ep *endpoint) publicSnapshot() contract.PublicBinding {
+	ep.mu.Lock()
+	defer ep.mu.Unlock()
+	out := ep.public
+	if ep.agentGeneration != "" {
+		out.AgentGeneration = ep.agentGeneration
+	}
+	return out
+}
+
+func connectionInfo(ep *endpoint) contract.ConnectionInfo {
+	state := contract.State("configured")
+	ep.mu.Lock()
+	if ep.closed {
+		state = contract.State("closed")
+	}
+	ep.mu.Unlock()
+	return contract.ConnectionInfo{
+		ID:        ep.binding.ConnectionID,
+		Binding:   ep.publicSnapshot(),
+		State:     state,
+		CreatedAt: ep.created,
+	}
+}
+
+// Reconnect forces a fresh RDP session for one owned connection.
+func (s *Service) Reconnect(ctx context.Context, call contract.Call, id contract.ConnectionID) (contract.ConnectionInfo, error) {
+	ep, err := s.endpointByConnection(call.Owner, id)
+	if err != nil {
+		return contract.ConnectionInfo{}, err
+	}
+	if ep.session == nil {
+		return contract.ConnectionInfo{}, errors.New("rdp: local targets have no remote session to reconnect")
+	}
+	if _, err := ep.session.reconnect(ctx, true); err != nil {
+		return contract.ConnectionInfo{}, err
+	}
+	ep.elements.reset()
+	return connectionInfo(ep), nil
+}
+
+// CloseConnection stops one owned endpoint and all of its workers.
+func (s *Service) CloseConnection(ctx context.Context, call contract.Call, id contract.ConnectionID) (contract.ConnectionInfo, error) {
+	if err := s.ready(); err != nil {
+		return contract.ConnectionInfo{}, err
+	}
+	s.mu.Lock()
+	ep := s.byConnection[id]
+	if ep == nil || ep.binding.Owner.Principal != call.Owner.Principal {
+		s.mu.Unlock()
+		return contract.ConnectionInfo{}, fmt.Errorf("rdp: connection %q not found", id)
+	}
+	delete(s.byConnection, id)
+	delete(s.endpoints, contract.Endpoint{ConnectionID: id})
+	s.mu.Unlock()
+
+	info := connectionInfo(ep)
+	ep.manager.cancelAll()
+	if ep.session != nil {
+		ep.session.stop()
+	}
+	ep.mu.Lock()
+	ep.closed = true
+	ep.mu.Unlock()
+	info.State = contract.State("closed")
+	return info, nil
+}
+
+// Connections lists the owner's remote endpoints, newest page semantics applied
+// after owner filtering.
+func (s *Service) Connections(ctx context.Context, owner contract.Owner, q contract.ListQuery) (contract.ConnectionPage, error) {
+	if err := ctx.Err(); err != nil {
+		return contract.ConnectionPage{}, err
+	}
+	if q.Limit < 0 {
+		return contract.ConnectionPage{}, errors.New("rdp: limit must not be negative")
+	}
+	s.mu.Lock()
+	var items []contract.ConnectionInfo
+	for _, ep := range s.endpoints {
+		if ep.mode != modeRemote || ep.binding.Owner.Principal != owner.Principal {
+			continue
+		}
+		items = append(items, connectionInfo(ep))
+	}
+	s.mu.Unlock()
+	slices.SortFunc(items, func(a, b contract.ConnectionInfo) int {
+		if a.CreatedAt.Equal(b.CreatedAt) {
+			return strings.Compare(string(b.ID), string(a.ID))
+		}
+		return b.CreatedAt.Compare(a.CreatedAt)
+	})
+	limit := q.Limit
+	if limit == 0 {
+		limit = 100
+	}
+	start := 0
+	if q.Cursor != "" {
+		for i, item := range items {
+			if contract.Cursor(item.ID) == q.Cursor {
+				start = i + 1
+				break
+			}
+		}
+	}
+	if start > len(items) {
+		start = len(items)
+	}
+	end := min(start+int(limit), len(items))
+	page := contract.ConnectionPage{Items: append([]contract.ConnectionInfo(nil), items[start:end]...), Limit: limit}
+	if end < len(items) && end > start {
+		page.NextCursor = contract.Cursor(items[end-1].ID)
+	}
+	return page, nil
+}
+
+// OpenLocalTarget acquires an explicit handle to this machine's desktop. It
+// carries no remote identity, credential or dial.
+func (s *Service) OpenLocalTarget(ctx context.Context, call contract.Call, target contract.TargetID) (contract.LocalTargetInfo, error) {
+	if err := s.ready(); err != nil {
+		return contract.LocalTargetInfo{}, err
+	}
+	cfg, err := s.resolveTarget(ctx, call.Owner, target)
+	if err != nil {
+		return contract.LocalTargetInfo{}, err
+	}
+	if cfg.Mode != contract.TargetMode("local") || cfg.Protocol != contract.Protocol("rdp") {
+		return contract.LocalTargetInfo{}, fmt.Errorf("rdp: target %q is not a local target", target)
+	}
+	ref, err := s.newPublicID()
+	if err != nil {
+		return contract.LocalTargetInfo{}, err
+	}
+	binding := contract.Binding{
+		Owner:          call.Owner,
+		TargetID:       cfg.ID,
+		TargetRef:      cfg.Ref,
+		LocalTargetRef: contract.LocalTargetRef(ref),
+		Target:         cfg,
+	}
+	ep := &endpoint{
+		svc:      s,
+		binding:  binding,
+		public:   publicBinding(binding),
+		mode:     modeLocal,
+		elements: &elementStore{},
+		tools:    toolSetFromContract(cfg.Tools),
+		created:  s.deps.Clock.Now(),
+	}
+	ep.manager = s.newManager(binding, s.desktop)
+
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return contract.LocalTargetInfo{}, errors.New("rdp: service is closed")
+	}
+	s.endpoints[contract.Endpoint{LocalTargetRef: binding.LocalTargetRef}] = ep
+	s.byLocal[binding.LocalTargetRef] = ep
+	s.mu.Unlock()
+
+	return contract.LocalTargetInfo{
+		Ref:          binding.LocalTargetRef,
+		Binding:      ep.publicSnapshot(),
+		Capabilities: cfg.Tools,
+	}, nil
+}
+
+func (s *Service) newManager(binding contract.Binding, sharedDesktop chan struct{}) *taskManager {
+	return newTaskManager(s.opts.Limits, binding, sharedDesktop, s.deps.NewID, s.deps.Clock.Now)
+}
+
+func (s *Service) endpointFor(owner contract.Owner, sel contract.Endpoint) (*endpoint, error) {
+	if err := s.ready(); err != nil {
+		return nil, err
+	}
+	if err := validateEndpointSelector(sel); err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var ep *endpoint
+	switch {
+	case sel.ConnectionID != "":
+		ep = s.byConnection[sel.ConnectionID]
+	case sel.LocalTargetRef != "":
+		ep = s.byLocal[sel.LocalTargetRef]
+	default:
+		var matches []*endpoint
+		for _, candidate := range s.endpoints {
+			if candidate.binding.Owner.Principal == owner.Principal {
+				matches = append(matches, candidate)
+			}
+		}
+		if len(matches) != 1 {
+			return nil, errors.New("rdp: an endpoint is required when more than one target is open")
+		}
+		ep = matches[0]
+	}
+	if ep == nil || ep.binding.Owner.Principal != owner.Principal {
+		return nil, errors.New("rdp: endpoint not found")
+	}
+	return ep, nil
+}
+
+func (s *Service) endpointByConnection(owner contract.Owner, id contract.ConnectionID) (*endpoint, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ep := s.byConnection[id]
+	if ep == nil || ep.binding.Owner.Principal != owner.Principal {
+		return nil, fmt.Errorf("rdp: connection %q not found", id)
+	}
+	return ep, nil
+}
+
+// Invoke validates one strict typed request and runs it on exactly one owned
+// endpoint. Validation precedes any endpoint access, credential use or dial.
+func (s *Service) Invoke(ctx context.Context, call contract.Call, req toolargs.RDPRequest) (contract.RDPReply, error) {
+	if err := s.ready(); err != nil {
+		return contract.RDPReply{}, err
+	}
+	ctx, release := s.bindLife(ctx)
+	defer release()
+	if err := toolargs.ValidateRDP(req, s.opts.Limits); err != nil {
+		return contract.RDPReply{}, fmt.Errorf("invalid arguments: %w", err)
+	}
+	source, ok := contractToSource[req.Name]
+	if !ok {
+		return contract.RDPReply{}, fmt.Errorf("unknown rdp capability %q", req.Name)
+	}
+	switch req.Name {
+	case "rdp_get_task_status", "rdp_get_running_tasks", "rdp_cancel_task":
+		return s.invokeTaskCapability(ctx, call, req)
+	}
+
+	ep, err := s.endpointFor(call.Owner, req.Endpoint)
+	if err != nil {
+		return contract.RDPReply{}, err
+	}
+	if err := s.requireAuthorizer(); err != nil {
+		return contract.RDPReply{}, err
+	}
+	if err := s.deps.Authorizer.Check(ctx, call.Owner, ep.binding, req.Name); err != nil {
+		return contract.RDPReply{}, err
+	}
+	args, err := typedArguments(req)
+	if err != nil {
+		return contract.RDPReply{}, err
+	}
+	timeout := toolTimeout(s.opts.Limits, source)
+	if req.TimeoutSeconds != nil {
+		timeout = time.Duration(*req.TimeoutSeconds) * time.Second
+	}
+	result, task, err := ep.invoke(ctx, req.Name, source, args, timeout)
+	if err != nil {
+		return contract.RDPReply{}, err
+	}
+	return replyFor(result, task), nil
+}
+
+func replyFor(result toolResult, task contract.TaskInfo) contract.RDPReply {
+	reply := contract.RDPReply{Task: &task}
+	for _, block := range result.Content {
+		kind := contract.BlockKind("text")
+		if block.Type == "image" {
+			kind = contract.BlockKind("image")
+		}
+		reply.Inline = append(reply.Inline, contract.InlineBlock{
+			Kind: kind,
+			Text: block.Text,
+			Data: block.Data,
+			MIME: block.MIME,
+		})
+	}
+	return reply
+}
+
+func (ep *endpoint) invoke(ctx context.Context, tool contract.ToolName, source string, args arguments, timeout time.Duration) (toolResult, contract.TaskInfo, error) {
+	var sharedLock chan struct{}
+	if ep.mode == modeRemote && desktopTools[source] {
+		sharedLock = ep.svc.desktop
+	}
+	return ep.manager.run(ctx, tool, source, timeout, sharedLock, func(ctx context.Context) (toolResult, error) {
+		switch ep.mode {
+		case modeLocal, modeAgent:
+			return ep.invokeLocal(ctx, source, args)
+		case modeRemote:
+			return ep.invokeRemote(ctx, source, args)
+		default:
+			return toolResult{}, errors.New("rdp: unknown endpoint mode")
+		}
+	})
+}
+
+func (ep *endpoint) invokeLocal(ctx context.Context, source string, args arguments) (toolResult, error) {
+	if _, ok := envHandlers[source]; ok {
+		return invokeEnvHandler(ctx, ep.elements, source, args)
+	}
+	result, err := invokeHandler(ctx, source, args)
+	if err != nil {
+		return toolResult{}, err
+	}
+	if source == "ReconnectSession" {
+		ep.elements.reset()
+	}
+	return result, nil
+}
+
+func (ep *endpoint) invokeRemote(ctx context.Context, source string, args arguments) (toolResult, error) {
+	if desktopTools[source] {
+		return ep.localDesktop(ctx, source, args)
+	}
+	if ep.proxy == nil {
+		return toolResult{}, fmt.Errorf("%s needs the in-session agent, which is disabled or has no binary", source)
+	}
+	if (source == "FileUpload" || source == "FileDownload") && args.has("local_path") {
+		return ep.proxy.transfer(ctx, source, args)
+	}
+	return ep.proxy.call(ctx, source, map[string]any(args))
+}
+
+// markAgentConnected records the attached agent build on the endpoint and its
+// task registry, so tasks created from now on are exposed with both
+// generations bound.
+func (ep *endpoint) markAgentConnected(build string) {
+	if build == "" {
+		return
+	}
+	generation := contract.Generation(build)
+	ep.mu.Lock()
+	ep.agentGeneration = generation
+	ep.mu.Unlock()
+	ep.manager.setAgentGeneration(generation)
+}
+
+// CancelTask cancels one task in the caller's own endpoint set.
+func (s *Service) CancelTask(ctx context.Context, call contract.Call, id contract.TaskID) (contract.CancelReceipt, error) {
+	if err := s.ready(); err != nil {
+		return contract.CancelReceipt{}, err
+	}
+	if id == "" {
+		return contract.CancelReceipt{}, errors.New("rdp: task id is required")
+	}
+	if !validOpaqueID(string(id)) {
+		return contract.CancelReceipt{}, fmt.Errorf("rdp: task id %q is not a public task handle", id)
+	}
+	for _, ep := range s.snapshotEndpoints() {
+		if ep.binding.Owner.Principal != call.Owner.Principal {
+			continue
+		}
+		info, err := ep.manager.cancelTask(call.Owner.Principal, id)
+		if err == nil {
+			return contract.CancelReceipt{Reference: string(id), State: contract.State(info.State)}, nil
+		}
+	}
+	return contract.CancelReceipt{}, fmt.Errorf("rdp: task %q not found", id)
+}
+
+// TaskStatus returns one task for a specific ID and a scoped, bounded history
+// page otherwise. Foreign IDs are an error, never an empty success page.
+func (s *Service) TaskStatus(ctx context.Context, owner contract.Owner, q contract.TaskQuery) (contract.TaskPage, error) {
+	if err := ctx.Err(); err != nil {
+		return contract.TaskPage{}, err
+	}
+	if err := s.ready(); err != nil {
+		return contract.TaskPage{}, err
+	}
+	if err := validateEndpointSelector(q.Endpoint); err != nil {
+		return contract.TaskPage{}, err
+	}
+	if q.TaskID != "" {
+		if !validOpaqueID(string(q.TaskID)) {
+			return contract.TaskPage{}, fmt.Errorf("rdp: task id %q is not a public task handle", q.TaskID)
+		}
+		if q.Endpoint != (contract.Endpoint{}) || q.List.Cursor != "" || q.List.Limit != 0 {
+			return contract.TaskPage{}, errors.New("rdp: a specific task id does not accept an endpoint selector or list options")
+		}
+		for _, ep := range s.scopedEndpoints(owner, q.Endpoint) {
+			if info, ok := ep.manager.get(owner.Principal, q.TaskID); ok {
+				return contract.TaskPage{Items: []contract.TaskInfo{info}, Limit: 1}, nil
+			}
+		}
+		return contract.TaskPage{}, fmt.Errorf("rdp: task %q not found", q.TaskID)
+	}
+	return paginateTasks(s.collectTasks(owner, q.Endpoint), q.List)
+}
+
+// RunningTasks lists only pending/running tasks for the owner and endpoint,
+// filtered before count/sort/page.
+func (s *Service) RunningTasks(ctx context.Context, owner contract.Owner, endpoint contract.Endpoint, q contract.ListQuery) (contract.TaskPage, error) {
+	if err := ctx.Err(); err != nil {
+		return contract.TaskPage{}, err
+	}
+	if err := s.ready(); err != nil {
+		return contract.TaskPage{}, err
+	}
+	if err := validateEndpointSelector(endpoint); err != nil {
+		return contract.TaskPage{}, err
+	}
+	var items []contract.TaskInfo
+	for _, ep := range s.scopedEndpoints(owner, endpoint) {
+		items = append(items, ep.manager.list(owner.Principal, statusPending, statusRunning)...)
+	}
+	sortTasksNewestFirst(items)
+	return paginateTasks(items, q)
+}
+
+func (s *Service) collectTasks(owner contract.Owner, endpoint contract.Endpoint) []contract.TaskInfo {
+	var items []contract.TaskInfo
+	for _, ep := range s.scopedEndpoints(owner, endpoint) {
+		items = append(items, ep.manager.list(owner.Principal)...)
+	}
+	sortTasksNewestFirst(items)
+	return items
+}
+
+func (s *Service) scopedEndpoints(owner contract.Owner, sel contract.Endpoint) []*endpoint {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []*endpoint
+	for key, ep := range s.endpoints {
+		if ep.binding.Owner.Principal != owner.Principal {
+			continue
+		}
+		if sel.ConnectionID != "" && key.ConnectionID != sel.ConnectionID {
+			continue
+		}
+		if sel.LocalTargetRef != "" && key.LocalTargetRef != sel.LocalTargetRef {
+			continue
+		}
+		out = append(out, ep)
+	}
+	return out
+}
+
+func (s *Service) snapshotEndpoints() []*endpoint {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]*endpoint, 0, len(s.endpoints))
+	for _, ep := range s.endpoints {
+		out = append(out, ep)
+	}
+	return out
+}
+
+func paginateTasks(items []contract.TaskInfo, q contract.ListQuery) (contract.TaskPage, error) {
+	if q.Limit < 0 {
+		return contract.TaskPage{}, errors.New("rdp: limit must not be negative")
+	}
+	limit := q.Limit
+	if limit == 0 {
+		limit = 50
+	}
+	start := 0
+	if q.Cursor != "" {
+		for i, item := range items {
+			if contract.Cursor(item.ID) == q.Cursor {
+				start = i + 1
+				break
+			}
+		}
+	}
+	if start > len(items) {
+		start = len(items)
+	}
+	end := min(start+int(limit), len(items))
+	page := contract.TaskPage{Items: append([]contract.TaskInfo(nil), items[start:end]...), Limit: limit}
+	if end < len(items) && end > start {
+		page.NextCursor = contract.Cursor(items[end-1].ID)
+	}
+	return page, nil
+}
+
+func sortTasksNewestFirst(items []contract.TaskInfo) {
+	slices.SortFunc(items, func(a, b contract.TaskInfo) int {
+		if a.CreatedAt.Equal(b.CreatedAt) {
+			return strings.Compare(string(b.ID), string(a.ID))
+		}
+		return b.CreatedAt.Compare(a.CreatedAt)
+	})
+}
+
+// OperationStatus is a W8 seam until managed operations exist.
+func (s *Service) OperationStatus(context.Context, contract.Owner, contract.OperationID) (contract.OperationInfo, error) {
+	return contract.OperationInfo{}, errors.New("rdp: managed operations are not implemented until the W8 transfer layer")
+}
+
+// Operations is a W8 seam until managed operations exist.
+func (s *Service) Operations(context.Context, contract.Owner, contract.ListQuery) (contract.OperationPage, error) {
+	return contract.OperationPage{}, errors.New("rdp: managed operations are not implemented until the W8 transfer layer")
+}
+
+// CancelOperation is a W8 seam until managed operations exist.
+func (s *Service) CancelOperation(context.Context, contract.Call, contract.OperationID) (contract.CancelReceipt, error) {
+	return contract.CancelReceipt{}, errors.New("rdp: managed operations are not implemented until the W8 transfer layer")
+}
+
+// BeginUpload delegates to the W8 upload receiver when one is wired.
+func (s *Service) BeginUpload(ctx context.Context, call contract.Call, endpoint contract.Endpoint, path string, size int64, digest [32]byte) (contract.UploadInfo, error) {
+	if s.deps.Uploads == nil {
+		return contract.UploadInfo{}, errors.New("rdp: managed uploads are not implemented until the W8 transfer layer")
+	}
+	ep, err := s.endpointFor(call.Owner, endpoint)
+	if err != nil {
+		return contract.UploadInfo{}, err
+	}
+	return s.deps.Uploads.Begin(ctx, call, contract.UploadBegin{Binding: ep.binding, Path: path, SizeBytes: size, SHA256: digest})
+}
+
+func (s *Service) UploadChunk(ctx context.Context, call contract.Call, chunk contract.UploadChunk) (contract.ChunkReceipt, error) {
+	if s.deps.Uploads == nil {
+		return contract.ChunkReceipt{}, errors.New("rdp: managed uploads are not implemented until the W8 transfer layer")
+	}
+	return s.deps.Uploads.Chunk(ctx, call, chunk)
+}
+
+func (s *Service) CommitUpload(ctx context.Context, call contract.Call, id contract.UploadID) (contract.UploadInfo, error) {
+	if s.deps.Uploads == nil {
+		return contract.UploadInfo{}, errors.New("rdp: managed uploads are not implemented until the W8 transfer layer")
+	}
+	return s.deps.Uploads.Commit(ctx, call, id)
+}
+
+func (s *Service) AbortUpload(ctx context.Context, call contract.Call, id contract.UploadID) (contract.UploadInfo, error) {
+	if s.deps.Uploads == nil {
+		return contract.UploadInfo{}, errors.New("rdp: managed uploads are not implemented until the W8 transfer layer")
+	}
+	return s.deps.Uploads.Abort(ctx, call, id)
+}
+
+func (s *Service) UploadStatus(ctx context.Context, owner contract.Owner, id contract.UploadID) (contract.UploadInfo, error) {
+	if s.deps.Uploads == nil {
+		return contract.UploadInfo{}, errors.New("rdp: managed uploads are not implemented until the W8 transfer layer")
+	}
+	return s.deps.Uploads.Status(ctx, owner, id)
+}
+
+// Revoke cancels the principal's endpoints and asks the authorizer to revoke.
+func (s *Service) Revoke(ctx context.Context, principal contract.PrincipalID) error {
+	if principal == "" {
+		return errors.New("rdp: principal is required")
+	}
+	if revoker, ok := s.deps.Authorizer.(interface {
+		Revoke(context.Context, contract.PrincipalID) error
+	}); ok {
+		if err := revoker.Revoke(ctx, principal); err != nil {
+			return err
+		}
+	}
+	s.mu.Lock()
+	var victims []*endpoint
+	for key, ep := range s.endpoints {
+		if ep.binding.Owner.Principal == principal {
+			victims = append(victims, ep)
+			delete(s.endpoints, key)
+			if key.ConnectionID != "" {
+				delete(s.byConnection, key.ConnectionID)
+			}
+			if key.LocalTargetRef != "" {
+				delete(s.byLocal, key.LocalTargetRef)
+			}
+		}
+	}
+	s.mu.Unlock()
+	for _, ep := range victims {
+		ep.manager.cancelAll()
+		if ep.session != nil {
+			ep.session.stop()
+		}
+	}
+	return nil
+}
+
+// Close stops every owned endpoint, session and worker.
+func (s *Service) Close(ctx context.Context) error {
+	s.closeOnce.Do(func() {
+		s.mu.Lock()
+		s.closed = true
+		if s.cancel != nil {
+			s.cancel()
+		}
+		victims := make([]*endpoint, 0, len(s.endpoints))
+		for _, ep := range s.endpoints {
+			victims = append(victims, ep)
+		}
+		s.endpoints = map[contract.Endpoint]*endpoint{}
+		s.byConnection = map[contract.ConnectionID]*endpoint{}
+		s.byLocal = map[contract.LocalTargetRef]*endpoint{}
+		s.mu.Unlock()
+		for _, ep := range victims {
+			ep.manager.cancelAll()
+			if ep.session != nil {
+				ep.session.stop()
+			}
+		}
+		s.agentWG.Wait()
+	})
+	if err := ctx.Err(); err != nil && s.closeErr == nil {
+		return err
+	}
+	return s.closeErr
+}
+
+// HealthInfo describes observed local state only.
+type HealthInfo struct {
+	Version    string
+	Platform   string
+	Generation contract.Generation
+	State      contract.State
+}
+
+func (s *Service) Health(ctx context.Context) (HealthInfo, error) {
+	if err := ctx.Err(); err != nil {
+		return HealthInfo{}, err
+	}
+	state := contract.State("ready")
+	s.mu.Lock()
+	if s.closed {
+		state = contract.State("closed")
+	}
+	s.mu.Unlock()
+	return HealthInfo{
+		Version:    Version,
+		Platform:   runtime.GOOS + "/" + runtime.GOARCH,
+		Generation: s.opts.Generation,
+		State:      state,
+	}, nil
+}
