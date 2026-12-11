@@ -155,6 +155,25 @@ func Add(ctx context.Context, git Git, opts AddOptions) (*AddResult, error) {
 			return nil, fmt.Errorf("refusing to register %s: %w", opts.Path, err)
 		}
 		sourceSHA := SHA256Hex(content)
+		// The class is a claim about the bytes, so refuse a class that the
+		// source and destination digests contradict instead of writing a
+		// record that verify will later reject.
+		switch opts.Classification {
+		case ClassImportedVerbatim:
+			if sourceSHA != destination {
+				return nil, fmt.Errorf(
+					"refusing to register %s: classification imported-verbatim requires identical source and destination content, but source_sha256 %s differs from destination_sha256 %s; use --classification imported-modified if the file changed",
+					opts.Path, sourceSHA, destination,
+				)
+			}
+		case ClassImportedModified:
+			if sourceSHA == destination {
+				return nil, fmt.Errorf(
+					"refusing to register %s: classification imported-modified requires changed content, but source and destination both hash to %s; use --classification imported-verbatim for an unchanged copy",
+					opts.Path, sourceSHA,
+				)
+			}
+		}
 		blob, err := BlobID(ctx, git, opts.SourceDir, pin, opts.SourcePath)
 		if err != nil {
 			return nil, fmt.Errorf("refusing to register %s: %w", opts.Path, err)

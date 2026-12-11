@@ -214,6 +214,26 @@ func TestValidateStructureFailureClasses(t *testing.T) {
 				m.Files = []FileRecord{record, m.Files[2]}
 			},
 		},
+		{
+			name: "verbatim record with differing hashes",
+			code: "verbatim_hashes_differ",
+			mutate: func(m *Manifest) {
+				record := sourceRecord()
+				record.Classification = ClassImportedVerbatim
+				m.Snapshots = Snapshots{"win-rdp-mcp": commitA}
+				m.Files = []FileRecord{record, m.Files[2]}
+			},
+		},
+		{
+			name: "modified record with identical hashes",
+			code: "modified_hashes_equal",
+			mutate: func(m *Manifest) {
+				record := sourceRecord()
+				record.DestinationSHA256 = record.SourceSHA256
+				m.Snapshots = Snapshots{"win-rdp-mcp": commitA}
+				m.Files = []FileRecord{record, m.Files[2]}
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -223,6 +243,45 @@ func TestValidateStructureFailureClasses(t *testing.T) {
 			failures := ValidateStructure(m)
 			if !hasFailure(failures, tt.code) {
 				t.Fatalf("expected failure %q, got %v", tt.code, failureCodes(failures))
+			}
+		})
+	}
+}
+
+func TestValidateSelfRecordShapeIndependentOfClass(t *testing.T) {
+	commit := strings.Repeat("a", 40)
+	fabricated := strings.Repeat("e", 64)
+	tests := []struct {
+		name  string
+		class Classification
+	}{
+		{name: "imported-modified self with source fields and fabricated hash", class: ClassImportedModified},
+		{name: "imported-verbatim self with source fields and fabricated hash", class: ClassImportedVerbatim},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := minimalManifest()
+			m.Snapshots = Snapshots{"win-rdp-mcp": commit}
+			m.Files[2] = FileRecord{
+				Path:              SelfRecordPath,
+				Classification:    tt.class,
+				SourceRepository:  stringPointer("win-rdp-mcp"),
+				SourceCommit:      stringPointer(commit),
+				SourcePath:        stringPointer("go.mod"),
+				SourceSHA256:      stringPointer(strings.Repeat("c", 64)),
+				SourceURL:         stringPointer("https://example.invalid/win-rdp-mcp"),
+				SourceGitBlob:     stringPointer(strings.Repeat("d", 40)),
+				LicenseBasis:      stringPointer("MIT"),
+				Modifications:     []string{},
+				Reason:            "self",
+				DestinationSHA256: stringPointer(fabricated),
+			}
+
+			failures := ValidateStructure(m)
+			for _, code := range []string{"self_class_not_new", "self_hash_non_null", "self_source_fields"} {
+				if !hasFailure(failures, code) {
+					t.Fatalf("expected failure %q, got %v", code, failureCodes(failures))
+				}
 			}
 		})
 	}
@@ -327,7 +386,7 @@ func TestCheckSourcesAgainstRealGitRepository(t *testing.T) {
 		t.Fatalf("blob id: %v", err)
 	}
 	sourceSHA := SHA256Hex([]byte("package x\n"))
-	destinationSHA := strings.Repeat("a", 64)
+	destinationSHA := sourceSHA
 
 	m := &Manifest{
 		SchemaVersion: SchemaVersion,

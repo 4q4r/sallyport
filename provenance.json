@@ -104,10 +104,11 @@
         "2026-12-10: Document raw Windows cross-vet with default analyzers on amd64 and 386; remove the unsafeptr exception.",
         "2026-12-10: Rename the document title to Sallyport; content unchanged.",
         "2026-12-10 R4a: document the sallyport command build, health output and retained subcommands; record the adapted e2e path and the current golangci-lint baseline.",
-        "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate."
+        "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate.",
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "3ae7b387265453efc1e7594e0260dfaa45903d7b35552c07e117d0f6bfefc444"
+      "destination_sha256": "672e3279a05ed97524a6263d3c2d74af804c23f59f9ed7ba62a9160104ed64e3"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -1709,9 +1710,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
+      ],
       "reason": "Registration of one tracked file; imported records derive commit, digest and blob from the pinned snapshot.",
-      "destination_sha256": "77a64a5e4a6050ee6f2ec3d1150375734f63795a778365b37a05605fd4323bb5"
+      "destination_sha256": "8a58dc0c7d0baa6e68ab8ef573eaa0de827d6395331711791c2ffa545dea9ae3"
     },
     {
       "path": "internal/provenance/add_test.go",
@@ -1720,9 +1723,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
+      ],
       "reason": "Add new and imported records, derived source facts, refusals and sorted insertion tests.",
-      "destination_sha256": "7ffdf3948f9b2903f1d5b2af652c0aa33b224e02dcd875f18b5ed6e496dc62d8"
+      "destination_sha256": "1bb4e62911a3e04e3c05d5be72b0f304e4a3123678935b5ab9dca9a39f907cbf"
     },
     {
       "path": "internal/provenance/cli.go",
@@ -1786,9 +1791,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
+      ],
       "reason": "Typed provenance manifest model with key-order-preserving JSON for byte-identical round trips.",
-      "destination_sha256": "efdf729bbe2a516686d1b229e45bc1887dbee10544af4b121888b9a82ce69e1d"
+      "destination_sha256": "55ad1778ae7fa92fe48821daf5c6318d1712f0a81de5693ac2ce2f6983ab6088"
     },
     {
       "path": "internal/provenance/manifest_test.go",
@@ -1841,9 +1848,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
+      ],
       "reason": "Structural verification: schema, record order, self record, classifications, snapshot pins, W1 paths and notices.",
-      "destination_sha256": "ed3f2faf546d020efcf83f280e67cb1942c059f074e585194ede094214b3606e"
+      "destination_sha256": "bd939b34237af10bca61ae650d795848beba934621ab3dc683c521fa9272ace4"
     },
     {
       "path": "internal/provenance/validate_test.go",
@@ -1852,9 +1861,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
+      ],
       "reason": "Table-driven verification failure classes plus real-git source and destination hash tests.",
-      "destination_sha256": "1d2d4196582f69a613d92a543ba9e011ed025db6f1c99ee0b2b9e1d3f6944463"
+      "destination_sha256": "b26326d483902f1dba9bea25b0377ef87b3e19a3945e2366f1ba4cbfa4dd66ef"
     },
     {
       "path": "internal/provenance/verify.go",
@@ -3250,7 +3261,8 @@
         "2026-12-10: Record the module rename to github.com/4q4r/sallyport: append per-file rename notes and refresh destination hashes; record set and classifications unchanged.",
         "2026-12-10 R4a: add entrypoint, command and command-smoke records; append the e2e build-path adaptation and refresh modified destination hashes.",
         "2026-12-10 R4b: add GCC conference-response, clipboard-decode benchmark, live load and JPEG benchmark records; append the two wire fixes and E2E instrumentation notes; refresh modified destination hashes.",
-        "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate."
+        "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate.",
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

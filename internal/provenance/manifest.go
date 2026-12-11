@@ -27,9 +27,11 @@ type Classification string
 const (
 	// ClassNew marks a file authored for this repository.
 	ClassNew Classification = "new"
-	// ClassImportedVerbatim marks a file copied without content changes.
+	// ClassImportedVerbatim marks a file copied without content changes. Verify
+	// requires source_sha256 and destination_sha256 to be equal.
 	ClassImportedVerbatim Classification = "imported-verbatim"
-	// ClassImportedModified marks a file imported with local modifications.
+	// ClassImportedModified marks a file imported with changed content. Verify
+	// requires source_sha256 and destination_sha256 to differ.
 	ClassImportedModified Classification = "imported-modified"
 )
 

@@ -145,10 +145,10 @@ are unchanged. The SSH reference at
 retained in `LICENSES/ssh-mcp-MIT.txt` before a later SSH import.
 
 `provenance.json` records source paths/commits/SHA-256, destination SHA-256 and
-every mechanical modification, plus classifications for new files. The manifest
-classifies itself with an explicit self-hash exclusion; the external review
-package records its content hash. Preserve inline upstream attribution comments
-and dependency license notices as described in `NOTICE`.
+every mechanical modification, plus a classification for every file. The
+manifest classifies itself with an explicit self-hash exclusion; the external
+review package records its content hash. Preserve inline upstream attribution
+comments and dependency license notices as described in `NOTICE`.
 
 The in-repo gate is `cmd/provenance`. Both source checkouts must be at the pinned
 snapshot commits above; `verify` reads those pins from `provenance.json` and
@@ -161,9 +161,12 @@ go run ./cmd/provenance verify \
 ```
 
 `verify` checks the schema, duplicate and sorted records, the self record last
-with a null hash, tracked-file coverage in both directions, destination digests,
-required notices (`LICENSE`, `NOTICE`, `internal/grdp/LICENSE`), W1
-classifications and every pinned source digest and git blob. A source repository
+and always classified `new` with a null hash and no source fields, tracked-file
+coverage in both directions, destination digests, required notices (`LICENSE`,
+`NOTICE`, `internal/grdp/LICENSE`), W1 classifications and every pinned source
+digest and git blob. It also enforces the imported classes as stated: an
+`imported-verbatim` record must have equal source and destination SHA-256, and
+an `imported-modified` record must have different ones. A source repository
 without a `--source` mapping fails instead of being skipped. Exit codes are `0`
 (pass), `1` (verification or operation failure) and `2` (usage); `--json` emits
 machine-readable counts and failures.
@@ -174,7 +177,9 @@ Maintainer workflow:
    `go run ./cmd/provenance add --path <file> --classification <class> --reason <text>`.
    Imported classes additionally require `--source <repo>=<dir>`, `--source-path`,
    `--source-url` and `--license-basis`; the tool derives the commit, SHA-256 and
-   git blob from the pinned snapshot.
+   git blob from the pinned snapshot. The classification must match the bytes:
+   `add` refuses `imported-verbatim` when the source and destination digests
+   differ, and `imported-modified` when they are equal.
 2. `go run ./cmd/provenance refresh --date YYYY-MM-DD --note <text>` appends that
    dated note to every changed record and to the self record, then refreshes the
    destination hashes. It is append-only and idempotent; `--dry-run` previews it.

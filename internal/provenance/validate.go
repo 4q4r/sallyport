@@ -164,17 +164,30 @@ func validateRecord(record FileRecord, isSelf bool, m *Manifest) []Failure {
 		failures = append(failures, recordFail("invalid_destination_hash", record, "destination_sha256 is not a lowercase SHA-256 digest"))
 	}
 
+	// The self record's shape is enforced independently of the classification
+	// switch. A manifest can never claim that it was imported, carry source
+	// fields, or need a destination digest of itself.
+	if isSelf {
+		if record.Classification != ClassNew {
+			failures = append(failures, recordFail("self_class_not_new", record, "self record must be classified new, got %q", record.Classification))
+		}
+		if record.DestinationSHA256 != nil {
+			failures = append(failures, recordFail("self_hash_non_null", record, "self record must have a null destination_sha256"))
+		}
+		if fields := recordSourceFields(record); len(fields) > 0 {
+			failures = append(failures, recordFail("self_source_fields", record, "self record carries source fields: %s", strings.Join(fields, ", ")))
+		}
+	}
+
 	switch record.Classification {
 	case ClassNew:
-		if fields := recordSourceFields(record); len(fields) > 0 {
-			failures = append(failures, recordFail("new_record_source_fields", record, "new record carries source fields: %s", strings.Join(fields, ", ")))
-		}
-		if isSelf {
-			if record.DestinationSHA256 != nil {
-				failures = append(failures, recordFail("self_hash_non_null", record, "self record must have a null destination_sha256"))
+		if !isSelf {
+			if fields := recordSourceFields(record); len(fields) > 0 {
+				failures = append(failures, recordFail("new_record_source_fields", record, "new record carries source fields: %s", strings.Join(fields, ", ")))
 			}
-		} else if record.DestinationSHA256 == nil {
-			failures = append(failures, recordFail("missing_destination_hash", record, "non-self record must have a destination_sha256"))
+			if record.DestinationSHA256 == nil {
+				failures = append(failures, recordFail("missing_destination_hash", record, "non-self record must have a destination_sha256"))
+			}
 		}
 	case ClassImportedVerbatim, ClassImportedModified:
 		missing := missingSourceFields(record)
@@ -203,6 +216,21 @@ func validateRecord(record FileRecord, isSelf bool, m *Manifest) []Failure {
 				failures = append(failures, recordFail("source_repository_unknown", record, "source_repository %q has no snapshot pin", *record.SourceRepository))
 			} else if record.SourceCommit != nil && *record.SourceCommit != pin {
 				failures = append(failures, recordFail("source_pin_mismatch", record, "source_commit %s does not match snapshot pin %s for %s", *record.SourceCommit, pin, *record.SourceRepository))
+			}
+		}
+		// The classification names are a verified invariant, not a label: a
+		// verbatim copy has identical source and destination bytes, while a
+		// modified copy differs. Missing hashes are reported above.
+		if record.SourceSHA256 != nil && record.DestinationSHA256 != nil {
+			switch record.Classification {
+			case ClassImportedVerbatim:
+				if *record.SourceSHA256 != *record.DestinationSHA256 {
+					failures = append(failures, recordFail("verbatim_hashes_differ", record, "imported-verbatim record has source_sha256 %s and destination_sha256 %s; verbatim content requires equality", *record.SourceSHA256, *record.DestinationSHA256))
+				}
+			case ClassImportedModified:
+				if *record.SourceSHA256 == *record.DestinationSHA256 {
+					failures = append(failures, recordFail("modified_hashes_equal", record, "imported-modified record has identical source_sha256 and destination_sha256; use imported-verbatim for an unchanged copy"))
+				}
 			}
 		}
 	case "":

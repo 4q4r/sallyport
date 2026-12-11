@@ -74,7 +74,7 @@ func TestAddImportedRecordDerivesSourceFacts(t *testing.T) {
 	if err := SaveRoot(root, m); err != nil {
 		t.Fatal(err)
 	}
-	writeTestFile(t, root, "x.go", "package x // local copy\n")
+	writeTestFile(t, root, "x.go", "package x\n")
 	runGit(t, root, "add", "x.go")
 
 	result, err := Add(context.Background(), ExecGit{}, AddOptions{
@@ -115,6 +115,99 @@ func TestAddImportedRecordDerivesSourceFacts(t *testing.T) {
 
 	if failures := ValidateStructure(mustLoad(t, root)); len(failures) != 0 {
 		t.Fatalf("added imported record is structurally invalid: %v", failureCodes(failures))
+	}
+}
+
+func TestAddImportedModifiedRecordDerivesSourceFacts(t *testing.T) {
+	sourceDir, commit := newSourceRepo(t, "internal/x.go", "package x\n")
+	root, m := newTestRepo(t)
+	m.Snapshots = Snapshots{"win-rdp-mcp": commit}
+	if err := SaveRoot(root, m); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, root, "x.go", "package x // local copy\n")
+	runGit(t, root, "add", "x.go")
+
+	result, err := Add(context.Background(), ExecGit{}, AddOptions{
+		Root:             root,
+		Path:             "x.go",
+		Classification:   ClassImportedModified,
+		Reason:           "Imported fixture with a documented local change.",
+		SourceRepository: "win-rdp-mcp",
+		SourceDir:        sourceDir,
+		SourcePath:       "internal/x.go",
+		SourceURL:        "https://example.invalid/win-rdp-mcp",
+		LicenseBasis:     "MIT",
+	})
+	if err != nil {
+		t.Fatalf("add imported-modified: %v", err)
+	}
+	record := result.Record
+	wantSource := SHA256Hex([]byte("package x\n"))
+	wantDestination := SHA256Hex([]byte("package x // local copy\n"))
+	if record.SourceSHA256 == nil || *record.SourceSHA256 != wantSource {
+		t.Fatalf("source_sha256 = %v, want %s", record.SourceSHA256, wantSource)
+	}
+	if record.DestinationSHA256 == nil || *record.DestinationSHA256 != wantDestination {
+		t.Fatalf("destination_sha256 = %v, want %s", record.DestinationSHA256, wantDestination)
+	}
+	if *record.SourceSHA256 == *record.DestinationSHA256 {
+		t.Fatal("imported-modified record stored equal digests")
+	}
+	if failures := ValidateStructure(mustLoad(t, root)); len(failures) != 0 {
+		t.Fatalf("added imported-modified record is structurally invalid: %v", failureCodes(failures))
+	}
+}
+
+func TestAddRefusesClassificationContradictingBytes(t *testing.T) {
+	sourceDir, commit := newSourceRepo(t, "internal/x.go", "package x\n")
+	tests := []struct {
+		name    string
+		content string
+		class   Classification
+		want    string
+	}{
+		{
+			name:    "verbatim with changed bytes",
+			content: "package x // local copy\n",
+			class:   ClassImportedVerbatim,
+			want:    "imported-verbatim requires identical",
+		},
+		{
+			name:    "modified with identical bytes",
+			content: "package x\n",
+			class:   ClassImportedModified,
+			want:    "imported-modified requires changed",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, m := newTestRepo(t)
+			m.Snapshots = Snapshots{"win-rdp-mcp": commit}
+			if err := SaveRoot(root, m); err != nil {
+				t.Fatal(err)
+			}
+			writeTestFile(t, root, "x.go", tt.content)
+			runGit(t, root, "add", "x.go")
+
+			_, err := Add(context.Background(), ExecGit{}, AddOptions{
+				Root:             root,
+				Path:             "x.go",
+				Classification:   tt.class,
+				Reason:           "contradictory classification fixture",
+				SourceRepository: "win-rdp-mcp",
+				SourceDir:        sourceDir,
+				SourcePath:       "internal/x.go",
+				SourceURL:        "https://example.invalid/win-rdp-mcp",
+				LicenseBasis:     "MIT",
+			})
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("Add error = %v, want substring %q", err, tt.want)
+			}
+			if reloaded := mustLoad(t, root); len(reloaded.Files) != len(m.Files) {
+				t.Fatalf("refused add wrote a record: %d -> %d", len(m.Files), len(reloaded.Files))
+			}
+		})
 	}
 }
 
