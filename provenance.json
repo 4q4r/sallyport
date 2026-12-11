@@ -108,8 +108,7 @@
         "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add.",
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
-        "2026-12-11: docs: rewrite README in assay style with benchmarks and token footprint",
-        "2026-12-11: docs: correct README findings on logon semantics, OAuth registration, test counts, and benchmark wording"
+        "2026-12-11: merge main README update into W3 branch"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
       "destination_sha256": "4c705944ce7670c276c1c9014f756ebb8b7dd354ea79c4382be6d560d15b6465"
@@ -232,6 +231,253 @@
       "modifications": [],
       "reason": "New IF-1 shared contract DTO, receipt, serialization and conformance-test material authored for this repository; not copied as an upstream implementation file.",
       "destination_sha256": "4f786b9f4be0827ce4b8bfda7cb0ceddee7f16059f0d4f63d40e10e268a8fca8"
+    },
+    {
+      "path": "internal/credential/acl_linux.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
+      "destination_sha256": "fffc6536a95033724baffdf1ae7fc4aee9c0abb4f6fd1d279e641f15b31c0c2b"
+    },
+    {
+      "path": "internal/credential/acl_linux_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
+      "destination_sha256": "223a61f9433a94ea787d35658a1d94409657c4509c494af9fb373218a929c357"
+    },
+    {
+      "path": "internal/credential/acl_other_unix.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
+      "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
+      "destination_sha256": "bf52aec85da8d067bc79dfdf7373ff0f0e26066305733582780d8339ab1bec63"
+    },
+    {
+      "path": "internal/credential/acl_windows_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Windows-executable credential DACL policy table test using production principal and mask semantics; native run is W14.",
+      "destination_sha256": "26be96186698daba8a6fd70eb35e465bcc1881c950aead85d3ac9f2feb6e8aec"
+    },
+    {
+      "path": "internal/credential/agent_unix_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
+      "destination_sha256": "6931516a307083a79e15eaf872f444b775c44ba4e12e605de8af68ae01133731"
+    },
+    {
+      "path": "internal/credential/credential.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
+      "destination_sha256": "6843e59eb34534a5036c1b91e455cd71e987476fd8a6dab5c9b815a2390f16c9"
+    },
+    {
+      "path": "internal/credential/credential_platform_unix.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
+      "destination_sha256": "b23e1fc7a9bf0c39a11c08e9339fe18eb98bfc728eb946c05f835cbc7e5c5b7c"
+    },
+    {
+      "path": "internal/credential/credential_platform_windows.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
+        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence."
+      ],
+      "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
+      "destination_sha256": "62bf95f5f5863c7ad650d38f38ba11d02ef4f3070775431f9e3e4fcbca10a1d8"
+    },
+    {
+      "path": "internal/credential/credential_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
+      "destination_sha256": "d688b7365399d5c84a1933a96c7e6b1437452c376f22be22c97b315500af8046"
+    },
+    {
+      "path": "internal/credential/dacl_principals.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Platform-neutral credential DACL principal accounting so a SYSTEM token user satisfies both required principals.",
+      "destination_sha256": "44c7db62a1f52d266b82dd8b46eb27a8655ca83ce9c17378cd4b98d011ce7e8d"
+    },
+    {
+      "path": "internal/credential/dacl_principals_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux-executable table test for the credential SYSTEM-token principal accounting edge.",
+      "destination_sha256": "e29b018be7c7537115f7371cfc1151011be4761d0e890fe92c4b0298a8e2ffdb"
+    },
+    {
+      "path": "internal/diagnostics/acl_linux.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
+      "destination_sha256": "85e30ce4ba7e9cb6729795f6f6f00b1ded80101f33b4d55706bd36b54249e8ff"
+    },
+    {
+      "path": "internal/diagnostics/acl_other_unix.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
+      "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
+      "destination_sha256": "410cfa46a3ec17be1b01cfc8a4ea60bbaa8b004151ea07a71e42ee2dfc1eb112"
+    },
+    {
+      "path": "internal/diagnostics/acl_windows_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Windows-executable diagnostics DACL policy table test using production principal and mask semantics; native run is W14.",
+      "destination_sha256": "133222cff115c84dc2fbf92dc2dfddd5b40637befedd07c659518b19d6de8c78"
+    },
+    {
+      "path": "internal/diagnostics/dacl_principals.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Platform-neutral diagnostics DACL principal accounting so a SYSTEM token user satisfies both required principals.",
+      "destination_sha256": "9f3518b9461bd2b276eb23419933e14293a7aee6a82f2fa4672d0529f8d622bc"
+    },
+    {
+      "path": "internal/diagnostics/dacl_principals_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux-executable table test for the diagnostics SYSTEM-token principal accounting edge.",
+      "destination_sha256": "9baf4bc6884c66dfbe0ed2c8e9e891496ccb5592aaf9bb845482480d574b44be"
+    },
+    {
+      "path": "internal/diagnostics/diagnostics.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
+      "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
+      "destination_sha256": "6affd20e95f7a96de279f57c745b58dc25536d7799efdf362be0508f4d9c4ee5"
+    },
+    {
+      "path": "internal/diagnostics/diagnostics_cleanup_linux_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux test for rejecting a log file that inherits a POSIX default ACL.",
+      "destination_sha256": "67440cc5f9918f9b9ee472ff8da900b1d4536073dfd916dbb32e28859fe31fd4"
+    },
+    {
+      "path": "internal/diagnostics/diagnostics_platform_unix.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
+      "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
+      "destination_sha256": "2ad8610e3ecec8e703f567e2e7d895f614f29f48bb22492fac236bde159e41df"
+    },
+    {
+      "path": "internal/diagnostics/diagnostics_platform_windows.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
+        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence."
+      ],
+      "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
+      "destination_sha256": "731b4715fdefe4375c345d13d34366ad140126fcccd296884a7fdc7d71c35efc"
+    },
+    {
+      "path": "internal/diagnostics/diagnostics_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
+      "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
+      "destination_sha256": "23410a8abd2aa5beaa7e4d87aa23853ecbca76de7252d4d0dc0ebb0d7f8381fa"
     },
     {
       "path": "internal/grdp/LICENSE",
@@ -1706,6 +1952,259 @@
       "source_git_blob": "b3ee65e705a70077ae17a1f36ef2ec7828309eb4",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
       "reviewed_base_destination_sha256": "642fdfa8b6bddb74046189b539239177490d33eae0f9568f9b5ccf59c359e28a"
+    },
+    {
+      "path": "internal/privatefs/acl_linux_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "156740e78349ecc941c15416bc717bbcea6989e1984fca4a60638e2a97999e54"
+    },
+    {
+      "path": "internal/privatefs/acl_windows_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
+        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence."
+      ],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "3da90e14567b70185ca43032060c46dddbb46c757bbc75e3f60d135490d869e6"
+    },
+    {
+      "path": "internal/privatefs/atomic.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "e03fffcdbef6f9600c2be7d887eddc29ad63977e598d5a93fd8a66235a3f6081"
+    },
+    {
+      "path": "internal/privatefs/atomic_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
+        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence."
+      ],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "288b51cb3313e822e3f15d88b1fb525f59632f9283b36acfd1f2ce8954913e7d"
+    },
+    {
+      "path": "internal/privatefs/dacl_principals.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Platform-neutral DACL principal accounting so a SYSTEM token user satisfies both the user and SYSTEM requirements.",
+      "destination_sha256": "4f4990f606b1e4e7c11fcf62bbf2502f77dc18d18607396ec1882249382f7c73"
+    },
+    {
+      "path": "internal/privatefs/dacl_principals_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux-executable table test for the SYSTEM-token principal accounting edge.",
+      "destination_sha256": "f0c4d8bdf1062d9284297a17013917899d209dcf6331eb8d8d4dca22b8f9af26"
+    },
+    {
+      "path": "internal/privatefs/platform_linux.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
+        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence."
+      ],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "a3d133d773a229d59fb5b72b78f6c25be01bbaa5fbcb7b0d600c734b03fada89"
+    },
+    {
+      "path": "internal/privatefs/platform_linux_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence."
+      ],
+      "reason": "Linux tests for fail-closed RENAME_NOREPLACE and the capability probe that runs before stage creation.",
+      "destination_sha256": "e8b4087be1b670625247929b3adcf5052ccfc55bd3e38698de5c26a6f7fa0c7d"
+    },
+    {
+      "path": "internal/privatefs/platform_other_unix.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "735091da34878308e74d19d3c555de43df376cfa389d2cb9df2bd7bbca635420"
+    },
+    {
+      "path": "internal/privatefs/platform_test_helpers_unix_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "88437efbb42ed2407889c32e60584eb384b7d359ba4d7d21d7fd98f0e8714ca8"
+    },
+    {
+      "path": "internal/privatefs/platform_test_helpers_windows_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "d53ad90f034ab19aec8e006bc3b5c486d7f6eca8c5a2007b20d0ba42c926637b"
+    },
+    {
+      "path": "internal/privatefs/platform_unix.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "523b99161c399deaee90b8ab15d3aa4ce8ac9c25d9440595e216cc6caebae6d5"
+    },
+    {
+      "path": "internal/privatefs/platform_windows.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
+        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence."
+      ],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "9057b57742ffb05d092c0294b7e15b79fb0446be67461fe47a6a6f1ccaaf1e8e"
+    },
+    {
+      "path": "internal/privatefs/privatefs.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "76ea7dca92b865c185e96ddf6f54c58a37910b40f167f1e6f71b26b71d305841"
+    },
+    {
+      "path": "internal/privatefs/privatefs_acl_linux_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux tests for default-ACL rejection, post-create handle checks and tracked creation-cleanup failures.",
+      "destination_sha256": "394e15e2930a37627b855c371758c176d3b8aad52818ebf83f8123793a62e836"
+    },
+    {
+      "path": "internal/privatefs/privatefs_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
+      "destination_sha256": "4d230ca1d70b4363375b586315fa640246eae56d859ddf6cc66e373334a28c86"
+    },
+    {
+      "path": "internal/privatefs/replace_error.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Platform-neutral classifier for ReplaceFileW failures so 1176/1177 retain the stage as unknown.",
+      "destination_sha256": "84c0df0c46932ee0ba7def65e19984486672f8c35c2255d6b33e0a77d4512b07"
+    },
+    {
+      "path": "internal/privatefs/replace_error_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux-executable table test for the Windows replacement failure classifier and 1175/1176/1177 outcomes.",
+      "destination_sha256": "fefdb4fb3bfcf10f7127d4d5ac4c2cdd29c72f16a519954e3614995f5f84504e"
+    },
+    {
+      "path": "internal/privatefs/volume_policy.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Platform-neutral Windows volume policy rejecting remote and non-NTFS/ReFS/CSVFS filesystems at the resolved mount point.",
+      "destination_sha256": "2e28eaa1bf9c90846b8fbf77c76c731311cf00347d169cc2435de85aeee406ef"
+    },
+    {
+      "path": "internal/privatefs/volume_policy_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux-executable table test for the platform-neutral Windows volume policy.",
+      "destination_sha256": "50082b0d496e39de0de504ad61cb9a49512b1634ad14970e5bc45ae97bcafec6"
+    },
+    {
+      "path": "internal/privatefs/volume_windows_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Windows-executable fixture for the resolved mount-point volume capability check; native run is W14.",
+      "destination_sha256": "2b2a0fde4a391d1938670c6e5e6f5ee76547f69e2052b2f86288dcd065fa41d6"
     },
     {
       "path": "internal/provenance/add.go",
@@ -3305,8 +3804,9 @@
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
         "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks.",
         "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
-        "2026-12-11: docs: rewrite README in assay style with benchmarks and token footprint",
-        "2026-12-11: docs: correct README findings on logon semantics, OAuth registration, test counts, and benchmark wording"
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
+        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence.",
+        "2026-12-11: merge main README update into W3 branch"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
