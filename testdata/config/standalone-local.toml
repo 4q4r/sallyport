@@ -1,0 +1,18 @@
+# Standalone agent configuration with one explicit local target. No remote
+# identity, credential, DNS or outbound dial is configured.
+
+[server.http]
+address = "127.0.0.1:8090"
+allowed_hosts = ["127.0.0.1:8090", "localhost:8090"]
+allowed_origins = ["http://127.0.0.1:8090"]
+
+[targets.localdesk]
+protocol = "rdp"
+mode = "local"
+label = "Local desktop"
+tools = ["rdp_snapshot"]
+allowed_paths = ["/tmp/opencode"]
+
+[targets.localdesk.limits]
+max_image_width = 1920
+page_bytes_default = 32768

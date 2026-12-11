@@ -1,0 +1,2 @@
+[security]
+oauth_redirect_uris = ["http://127.0.0.1/callback"]

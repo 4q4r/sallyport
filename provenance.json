@@ -108,7 +108,7 @@
         "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add.",
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
-        "2026-12-11: merge main README update into W3 branch"
+        "2026-12-11: merge main (README and W3) into W2 branch"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
       "destination_sha256": "4c705944ce7670c276c1c9014f756ebb8b7dd354ea79c4382be6d560d15b6465"
@@ -134,6 +134,30 @@
       "modifications": [],
       "reason": "New executable entrypoint package for the retained RDP implementation; it calls the exported rdp.Main wrapper and exits with its status without changing runtime semantics.",
       "destination_sha256": "6ad5311c47748edf15540f19a43c01729f512de76c4343293771b41e80102df5"
+    },
+    {
+      "path": "docs/configuration.md",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
+      "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
+      "destination_sha256": "e6e3af59dc5b1c664347401884e68f12f0ee9d1393aa3765b7aa85669a4de1f9"
+    },
+    {
+      "path": "docs/migration.md",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 operator migration guide covering the 25 removed legacy TOML leaves and removed flags/environment.",
+      "destination_sha256": "b5d5834a537b0133b44bb99c89042fe435cf7b227662233ff523021cd94a2034"
     },
     {
       "path": "go.mod",
@@ -165,6 +189,181 @@
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f2732e49a672df23156d098f7c66d656573443cb",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/access/errors.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
+      "destination_sha256": "e3302ebfd24ee0fea9020bc6c45581f4f870fd652dd3f8e9b8b8539d412a1dde"
+    },
+    {
+      "path": "internal/access/host.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
+      "destination_sha256": "868b7ee4fbea8d64b31596ba13123ee5d5b35b8d56a23762bd5cf52b99f9940a"
+    },
+    {
+      "path": "internal/access/imports_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
+      "destination_sha256": "40949abf2a40b7e3664e294da455b3e36081f39ae6860078cd25e284de382aca"
+    },
+    {
+      "path": "internal/access/policy.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
+      "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
+      "destination_sha256": "0fa1b696deaea048b75b0af11431a11a1cf8cd0bd9ad6a34393f6e89ca3b59a2"
+    },
+    {
+      "path": "internal/access/policy_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
+      "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
+      "destination_sha256": "dace944f68813dbefff86193899b781893b566a20be4c5fe78fb388ab03d346c"
+    },
+    {
+      "path": "internal/config/config.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
+      "destination_sha256": "d1e753396f9f0423b02a0968b5cf836cb3baa3d2ba886b1939b4b53a9a4fb21a"
+    },
+    {
+      "path": "internal/config/config_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
+      "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
+      "destination_sha256": "c84569440982b13791e46f5fe5386094d247f8da2e7772be8c7c0648358a530b"
+    },
+    {
+      "path": "internal/config/http.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
+      "destination_sha256": "fec503e57bd187ff2d2bc4c16a888bc39da310815f9e3fa7f455c46ee4979cd3"
+    },
+    {
+      "path": "internal/config/imports_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
+      "destination_sha256": "d4707c088629dbd1403b4f0d445345ecb4c412b0b9a6e23682a9ff9b92403b28"
+    },
+    {
+      "path": "internal/config/legacy.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
+      "destination_sha256": "9f0b5efea5bae6327e2464dc318002e1df9c866bd3068ff91ad59c010ccb9667"
+    },
+    {
+      "path": "internal/config/limits.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
+      "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
+      "destination_sha256": "74a9774ba661c06d58ffd370005ee65fa0ac4c83f9b841dc58367a69a825c2b5"
+    },
+    {
+      "path": "internal/config/logging.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
+      "destination_sha256": "9cf36a72fc0be18b12f5513e3987086e123c0bb71b961560559be803b1f87465"
+    },
+    {
+      "path": "internal/config/migration_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
+      "destination_sha256": "afdcce0a7740d3a565520ba7f254d4c609b110a3aa201db8b5522ee9de9347b8"
+    },
+    {
+      "path": "internal/config/policy.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+      ],
+      "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
+      "destination_sha256": "a108a94d8883a932230d16be463a73e93df60e37d3411d7abe3d3104c5358437"
+    },
+    {
+      "path": "internal/config/schema.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
+      "destination_sha256": "7921ad25b2d39908e8101e88e370e1e794dd858373490d737b9298f7133beb63"
     },
     {
       "path": "internal/contract/receipts.go",
@@ -3676,6 +3875,347 @@
       "destination_sha256": "dbe0cf836cddada0b2f464e1e04bd68120ad12d63efb1763c872d72dcead42e1"
     },
     {
+      "path": "testdata/config/integrated.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 configuration fixture exercising the unified schema.",
+      "destination_sha256": "feefe20623b9e60ae3572734f01f50051329bb701d2f52a6210ba7544c52a407"
+    },
+    {
+      "path": "testdata/config/legacy/01-target-host.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "4c65883e3a6a71dea89126e542afab37a0381597b32ed82bccd7137576ca9fce"
+    },
+    {
+      "path": "testdata/config/legacy/02-target-user.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "68e044d4fe04cc42599f7b93cc5a7bc8afac0b6652bd8879b610800aa02dc5b6"
+    },
+    {
+      "path": "testdata/config/legacy/03-target-domain.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "f05b44c7d24e0dbda58382fe02af05b5db445599147e42e425f394ebfef640ed"
+    },
+    {
+      "path": "testdata/config/legacy/04-target-password.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "24cbe23434ab09612ab76f481da8858b11d38014c3bb962dd68bcd833a71a88f"
+    },
+    {
+      "path": "testdata/config/legacy/05-target-pass-file.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "c9c83e2f8dbc9354e9c1ab245d9512f74215b16f81488937b983f9712a8c6b94"
+    },
+    {
+      "path": "testdata/config/legacy/06-target-width.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "9d605213a5cef0cd747196af20a57690d5f4764fb36f692a19463c0618eb7678"
+    },
+    {
+      "path": "testdata/config/legacy/07-target-height.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "3c9a895d2ada84ad272458cb0a03dd48bd6b75268e45a78cb9ecd9cc295edcdf"
+    },
+    {
+      "path": "testdata/config/legacy/08-target-agent-exe.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "e3aaf01e2052f52f70237db2adecfd6bf7f1cbba679707008cac3133eafc7c8c"
+    },
+    {
+      "path": "testdata/config/legacy/09-target-no-agent.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "6b4c2bdb04447bf923c6682b1bbb2f720a63154f956a1f9cc068b1aad0705e55"
+    },
+    {
+      "path": "testdata/config/legacy/10-target-tls-cert-sha256.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "a31aefb40e8d4b871dd29a1a24140278c94eb28d8df759718c87201aa6a1b465"
+    },
+    {
+      "path": "testdata/config/legacy/11a-target-tls-skip-verify-true.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "6b87871460c63342733f2620b65116927f6323a9a6b44db95de460973aa1173b"
+    },
+    {
+      "path": "testdata/config/legacy/11b-target-tls-skip-verify-false.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "c5c7de8fcaabdcb2f03e5318ea9c018f829bdc3866385e9ed94317c62aab973a"
+    },
+    {
+      "path": "testdata/config/legacy/12-server-host.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "04622d5c06a0ef0065b6220ba072e2fbf1982bb6e6d036858b57313b3fb61095"
+    },
+    {
+      "path": "testdata/config/legacy/13-server-port.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "365ac0206af348720b4d143d1c14af5439311c9bb7fc69073d0f720facaa6466"
+    },
+    {
+      "path": "testdata/config/legacy/14a-server-allow-insecure-remote-true.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "d236e2a6563f8e69d6e053bebd90cc7d761d7822e6e2c1aae9c7dd88cf380e5d"
+    },
+    {
+      "path": "testdata/config/legacy/14b-server-allow-insecure-remote-false.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "6bb34f06580a9a6410b803c29ccddf588ec5500c780c67f06adacc827123b1c1"
+    },
+    {
+      "path": "testdata/config/legacy/15-server-auth-key.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "9f82965f9052f85f0d513efa239b73851bfd796b4a4e2c2e0d5a4bbba4f1081e"
+    },
+    {
+      "path": "testdata/config/legacy/16-server-ssl-certfile.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "2edd48b940517b92836f8608d15b1f9dc996e7e8c054ebe9ca1cca3cf8998bf0"
+    },
+    {
+      "path": "testdata/config/legacy/17-server-ssl-keyfile.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "2037fcc889346e6abfe82d111162b63e649092413f17b2b5d8e12921c0e1e68f"
+    },
+    {
+      "path": "testdata/config/legacy/18-security-ip-allowlist.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "da33c192a1fa62c2e2bb472ec236eee7d54d9ac9574cf5e0d78a12f77193225e"
+    },
+    {
+      "path": "testdata/config/legacy/19-security-enable-tier3.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "fbe3ee8f41dd8396b08f0594cf6b6dacbd2582b8446aac34474cd40eb31beb82"
+    },
+    {
+      "path": "testdata/config/legacy/20a-security-disable-tier2-false.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "738bc2a3e4c5d904e8223df6b4a01a9c4cb329eb42029be4394cc4b82a9d4ef5"
+    },
+    {
+      "path": "testdata/config/legacy/20b-security-disable-tier2-true.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "fd23991744aa4f7d1e2315b732d7640464f3f1f5d3aacd7244679ad51c7a635d"
+    },
+    {
+      "path": "testdata/config/legacy/21-security-oauth-client-id.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "da5947ce1a281d47728fe717cfbaccfd1c4d2c1f608f004b94cd52567bec4386"
+    },
+    {
+      "path": "testdata/config/legacy/22-security-oauth-client-secret.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "0987b23ffbd90d096398b5b0b059bb8a3b52d4cd80bf5ebf61a3aa3844549c4b"
+    },
+    {
+      "path": "testdata/config/legacy/23-security-oauth-redirect-uris.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "4602f908d6948918edb10ae8ea12c6f9d1dcd21344e7f07013c8ba264111e325"
+    },
+    {
+      "path": "testdata/config/legacy/24-tools-enable.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "25286a68a60686c033043383efcdb6640fab135e78523c5e6d748b1d612df64b"
+    },
+    {
+      "path": "testdata/config/legacy/25-tools-exclude.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
+      "destination_sha256": "289854abdbd8b1c20b7c24a976632ee7c76806f53f79cc1a74337d83541003bb"
+    },
+    {
+      "path": "testdata/config/minimal.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 configuration fixture exercising the unified schema.",
+      "destination_sha256": "7d4e512fbca1f9bff78c197f0faac44dc359587363a1eeb7c8f2559c766c2b22"
+    },
+    {
+      "path": "testdata/config/standalone-local.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2 configuration fixture exercising the unified schema.",
+      "destination_sha256": "227b142552280451c2db350aa12240abf9abc8ca4c9355e7c2a5eeb9d91f34d0"
+    },
+    {
       "path": "testdata/contracts/README.md",
       "classification": "new",
       "source_repository": null,
@@ -3804,9 +4344,8 @@
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
         "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks.",
         "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
-        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
-        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence.",
-        "2026-12-11: merge main README update into W3 branch"
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
+        "2026-12-11: merge main (README and W3) into W2 branch"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

@@ -1,0 +1,2 @@
+[server]
+allow_insecure_remote = false

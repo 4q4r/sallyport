@@ -1,0 +1,2 @@
+[server]
+ssl_keyfile = "C:/certs/key.pem"
