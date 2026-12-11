@@ -4219,6 +4219,232 @@
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
     },
     {
+      "path": "internal/ssh/auth.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "9a1b977f3eb0e2ce599ba499542878f4c445fef3f62935e340ac1dfff7d1038b"
+    },
+    {
+      "path": "internal/ssh/auth_trust_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
+      "destination_sha256": "8eaee3a468c39537a2517fcad3ff5676c06c2a1b2bec035385a1f029cab4d770"
+    },
+    {
+      "path": "internal/ssh/dial.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "bbad9dc051d4e8f1238c9b81b71fdcc215c7116f02e55ad9c7a0b90f2288b0f8"
+    },
+    {
+      "path": "internal/ssh/doc.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "8568badbba567974132eaf60ee7572101df224982286377aa478a8e99078f2ee"
+    },
+    {
+      "path": "internal/ssh/errors.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "18846ead6cc3c4b4624b2ec78a2d4151fccfd745651abe1aeaf7c139cfe7fbe1"
+    },
+    {
+      "path": "internal/ssh/execute.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "6eb07e2392da0a67b6f544670564604d352e0293fcb177151c84e89fd343179b"
+    },
+    {
+      "path": "internal/ssh/execute_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
+      "destination_sha256": "17692d85dc3d00f89eb467fa2f8d9692ee6c0646c198f22296e106fc8dde3d3d"
+    },
+    {
+      "path": "internal/ssh/harness_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+      ],
+      "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
+      "destination_sha256": "fca2faee8a31b14815734c67ae149c810749f0dae2bfbd2745bce8f5167cac81"
+    },
+    {
+      "path": "internal/ssh/ids.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "0a3d8b67c680e42763c9ac08b2874d02d818330da7e6b9c40efdb6004f8b6489"
+    },
+    {
+      "path": "internal/ssh/lifecycle_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
+      "destination_sha256": "8dfcf9e31bcff44bfb1a7b12ba7d4162e0c48c949622e952850a5c936f4b5d79"
+    },
+    {
+      "path": "internal/ssh/manager.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "9f80aa32befca8d2999283d4838d0f38bc852b4de2f56020c08a46e3e4de3645"
+    },
+    {
+      "path": "internal/ssh/manager_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
+      "destination_sha256": "818fa8d9230cf119b67617242d08cb9567a3c35d4f675f838d7a826d833be28e"
+    },
+    {
+      "path": "internal/ssh/repeat_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
+      "destination_sha256": "f42ceb1b35eb877d0458f71f908ba31d2a5591b0b9b5dcf3fb6bc56c8e542955"
+    },
+    {
+      "path": "internal/ssh/server_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
+      "destination_sha256": "484c9a2f30a2d2150fdb2e023be55411927231e0e474952a9dfb270454a9f7fc"
+    },
+    {
+      "path": "internal/ssh/shell.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "ab75b26b1c1592a79735bec509c044f1b53cb8330a741c5affec7e6588354f1d"
+    },
+    {
+      "path": "internal/ssh/shell_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+      ],
+      "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
+      "destination_sha256": "794d71166e171b47ff6c2b631ece270e2e4da3b27581dfc6717e1a14ad4a7326"
+    },
+    {
+      "path": "internal/ssh/surface_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+      ],
+      "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
+      "destination_sha256": "6493993a759ca3ac25905ce41a4fe1dd5fcb6bd35de3b429836956f12fef2bf7"
+    },
+    {
+      "path": "internal/ssh/trust.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "a3589effd612eda5c34f8621b90ff10422fcf5179226674429ec6271271e5a92"
+    },
+    {
+      "path": "internal/ssh/types.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "227fb0bc1d75cbfd99225dc8897f14ec728f69d3a8c9778692fd1ae62e6623c6"
+    },
+    {
+      "path": "internal/ssh/upload.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
+      "destination_sha256": "79869609e0c6028b266064e18b6cceb534bc291459b949f11640f3d25cbdbafd"
+    },
+    {
       "path": "internal/toolargs/imports_test.go",
       "classification": "new",
       "source_repository": null,
@@ -4879,7 +5105,8 @@
         "2026-12-11: W4: errcheck fixes in page_test",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
-        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
