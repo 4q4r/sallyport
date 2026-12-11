@@ -88,9 +88,9 @@ allowed_resolved_ips = ["192.0.2.30", "2001:db8:2::1"]
 
 [credentials.win-password]
 kind = "rdp_password"
-password_file = "secrets/win.pass"
+password_file = "secrets/win.pass" # ggignore
 
 [credentials.ssh-key]
 kind = "ssh_key"
 key_file = "secrets/id_ed25519"
-passphrase_file = "secrets/id_ed25519.pass"
+passphrase_file = "secrets/id_ed25519.pass" # ggignore
