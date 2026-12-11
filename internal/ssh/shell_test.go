@@ -42,7 +42,7 @@ func TestMarkerScannerSeparatesExactPayloadAndMarkers(t *testing.T) {
 }
 
 func TestMarkerScannerHandlesTokenSplitAcrossReads(t *testing.T) {
-	token := markerToken("00112233445566778899aabbccddeeff")
+	token := markerToken("00112233445566778899aabbccddeeff") // ggignore
 	stream := []byte("prefix-" + token + ":0\nsuffix")
 	cut := len(stream) / 2
 	payload, codes := collectScanner(t, token, stream[:cut], stream[cut:])
@@ -55,7 +55,7 @@ func TestMarkerScannerHandlesTokenSplitAcrossReads(t *testing.T) {
 }
 
 func TestMarkerScannerRejectsForgedMarkers(t *testing.T) {
-	token := markerToken("ffeeddccbbaa99887766554433221100")
+	token := markerToken("ffeeddccbbaa99887766554433221100") // ggignore
 	cases := []struct {
 		name   string
 		stream string
@@ -174,7 +174,7 @@ func FuzzMarkerScanner(f *testing.F) {
 	f.Add([]byte("alpha" + markerPrefix + ":0\nomega"))
 	f.Add([]byte(markerPrefix + "deadbeef__:12\n"))
 	f.Add([]byte("\x00\xff\n\n"))
-	token := markerToken("f0e1d2c3b4a5968778695a4b3c2d1e0f")
+	token := markerToken("f0e1d2c3b4a5968778695a4b3c2d1e0f") // ggignore
 	f.Fuzz(func(t *testing.T, data []byte) {
 		var emitted bytes.Buffer
 		var codes []int

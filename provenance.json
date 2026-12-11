@@ -4179,9 +4179,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+      ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "ab0680b24b62ea9f2724a7c409d46eb621713e299e79f305e0538a38fc07b38b"
+      "destination_sha256": "fca2faee8a31b14815734c67ae149c810749f0dae2bfbd2745bce8f5167cac81"
     },
     {
       "path": "internal/ssh/ids.go",
@@ -4267,9 +4269,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+      ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "fff399f22f0b0ee5a47ce58be5d4251f8fbfd8f584d62d192e507993999f67fc"
+      "destination_sha256": "794d71166e171b47ff6c2b631ece270e2e4da3b27581dfc6717e1a14ad4a7326"
     },
     {
       "path": "internal/ssh/surface_test.go",
@@ -4278,9 +4282,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+      ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "7f98c4473cb495d9f4f99940db1f50e074cd35d85f5483584807d66943379166"
+      "destination_sha256": "6493993a759ca3ac25905ce41a4fe1dd5fcb6bd35de3b429836956f12fef2bf7"
     },
     {
       "path": "internal/ssh/trust.go",
@@ -4947,61 +4953,6 @@
       "destination_sha256": "62b0e1cc3a2c875e0fb7fd27d01bdc11f050b7eedf5efaea3c8d4cb3cc805020"
     },
     {
-      "path": "testdata/ssh/client_ed25519",
-      "classification": "new",
-      "source_repository": null,
-      "source_commit": null,
-      "source_path": null,
-      "source_sha256": null,
-      "modifications": [],
-      "reason": "W6: deterministic throwaway ed25519 fixture keys for the in-process SSH test server.",
-      "destination_sha256": "cbf29714c522cc12b7a2bc55bd4c60f85602f905a5d3d8f77410b28c8cbd6a93"
-    },
-    {
-      "path": "testdata/ssh/client_ed25519_alt",
-      "classification": "new",
-      "source_repository": null,
-      "source_commit": null,
-      "source_path": null,
-      "source_sha256": null,
-      "modifications": [],
-      "reason": "W6: deterministic throwaway ed25519 fixture keys for the in-process SSH test server.",
-      "destination_sha256": "29af5e07116a692446df42ccb0764c4ab36e56dab2c3d0d07cb06fffe9790910"
-    },
-    {
-      "path": "testdata/ssh/client_ed25519_passphrase",
-      "classification": "new",
-      "source_repository": null,
-      "source_commit": null,
-      "source_path": null,
-      "source_sha256": null,
-      "modifications": [],
-      "reason": "W6: deterministic throwaway ed25519 fixture keys for the in-process SSH test server.",
-      "destination_sha256": "4742308b7e28fb05f836d953682701c666ad4aaa522e66f3aa738620b140ff53"
-    },
-    {
-      "path": "testdata/ssh/host_ed25519",
-      "classification": "new",
-      "source_repository": null,
-      "source_commit": null,
-      "source_path": null,
-      "source_sha256": null,
-      "modifications": [],
-      "reason": "W6: deterministic throwaway ed25519 fixture keys for the in-process SSH test server.",
-      "destination_sha256": "445e48332a1261932503520847ea89e653018fabfc62de4041f78451807ae8dd"
-    },
-    {
-      "path": "testdata/ssh/host_ed25519_alt",
-      "classification": "new",
-      "source_repository": null,
-      "source_commit": null,
-      "source_path": null,
-      "source_sha256": null,
-      "modifications": [],
-      "reason": "W6: deterministic throwaway ed25519 fixture keys for the in-process SSH test server.",
-      "destination_sha256": "510b044b2d17222218ad436ad3bb2cca88413506458fbaca4a82465887a43b32"
-    },
-    {
       "path": "provenance.json",
       "classification": "new",
       "source_repository": null,
@@ -5028,7 +4979,8 @@
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
         "2026-12-11: W4: errcheck fixes in output tests",
-        "2026-12-11: W4: errcheck fixes in page_test"
+        "2026-12-11: W4: errcheck fixes in page_test",
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

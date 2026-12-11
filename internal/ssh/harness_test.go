@@ -3,7 +3,10 @@ package ssh
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/pem"
 	"fmt"
 	"io"
 	"net"
@@ -26,6 +29,23 @@ const (
 	fixturePassword   = "fixture-password"
 	fixturePassphrase = "fixture-passphrase"
 )
+
+// TestMain generates the SSH fixtures outside the repository once per test
+// binary and removes the generated directory when the run finishes.
+func TestMain(m *testing.M) {
+	if err := ensureFixtureKeys(); err != nil {
+		fmt.Fprintf(os.Stderr, "ssh test fixtures: %v\n", err)
+		os.Exit(1)
+	}
+	code := m.Run()
+	if err := os.RemoveAll(fixtureKeyDir); err != nil {
+		fmt.Fprintf(os.Stderr, "ssh test fixtures: cleanup %s: %v\n", fixtureKeyDir, err)
+		if code == 0 {
+			code = 1
+		}
+	}
+	os.Exit(code)
+}
 
 // realClock is the production-shaped wall clock for fixtures that only need
 // monotonic scheduling, not a controllable calendar.
@@ -652,8 +672,84 @@ type fixture struct {
 	conn       contract.ConnectionInfo
 }
 
+// fixtureKeyNames are the five SSH test keys. They are generated at test
+// runtime from public labels, so the repository never stores private-key
+// material; the labels are deliberately non-secret and the resulting keys are
+// valid only for this package's in-process fixtures.
+var fixtureKeyNames = []string{
+	"client_ed25519",
+	"client_ed25519_alt",
+	"client_ed25519_passphrase",
+	"host_ed25519",
+	"host_ed25519_alt",
+}
+
+var (
+	fixtureKeyOnce sync.Once
+	fixtureKeyDir  string
+	fixtureKeyErr  error
+)
+
+// ensureFixtureKeys creates the process-wide fixture directory exactly once.
+func ensureFixtureKeys() error {
+	fixtureKeyOnce.Do(func() {
+		dir, err := os.MkdirTemp("", "sallyport-ssh-fixtures-")
+		if err != nil {
+			fixtureKeyErr = fmt.Errorf("create fixture directory: %w", err)
+			return
+		}
+		if err := writeFixtureKeys(dir); err != nil {
+			_ = os.RemoveAll(dir)
+			fixtureKeyErr = err
+			return
+		}
+		fixtureKeyDir = dir
+	})
+	return fixtureKeyErr
+}
+
+// writeFixtureKeys derives each key from a SHA-256 of its stable name and
+// marshals it in OpenSSH format. The passphrase fixture is the only encrypted
+// key; every other key is unencrypted like the fixtures it replaces.
+func writeFixtureKeys(dir string) error {
+	for _, name := range fixtureKeyNames {
+		seed := sha256.Sum256([]byte(name))
+		key := ed25519.NewKeyFromSeed(seed[:])
+		var (
+			block *pem.Block
+			err   error
+		)
+		if name == "client_ed25519_passphrase" {
+			block, err = xssh.MarshalPrivateKeyWithPassphrase(key, "sallyport test fixture "+name, []byte(fixturePassphrase))
+		} else {
+			block, err = xssh.MarshalPrivateKey(key, "sallyport test fixture "+name)
+		}
+		if err != nil {
+			return fmt.Errorf("marshal fixture key %s: %w", name, err)
+		}
+		path := filepath.Join(dir, name)
+		file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			return fmt.Errorf("create fixture key %s: %w", name, err)
+		}
+		if err := pem.Encode(file, block); err != nil {
+			_ = file.Close()
+			return fmt.Errorf("write fixture key %s: %w", name, err)
+		}
+		if err := file.Close(); err != nil {
+			return fmt.Errorf("close fixture key %s: %w", name, err)
+		}
+	}
+	return nil
+}
+
+// fixtureKeyPath returns the process-wide generated fixture with the given
+// name, or the generated directory itself when name is empty.
 func fixtureKeyPath(name string) string {
-	return filepath.Join("..", "..", "testdata", "ssh", name)
+	if err := ensureFixtureKeys(); err != nil {
+		panic("ssh test fixtures: " + err.Error())
+	}
+	return filepath.Join(fixtureKeyDir, name)
 }
 
 func loadFixtureSigner(t *testing.T, name string, passphrase []byte) xssh.Signer {

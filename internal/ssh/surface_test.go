@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	xssh "golang.org/x/crypto/ssh"
 )
 
 // TestExportedSurfaceIsFrozen proves the package exposes exactly the IF-1
@@ -107,26 +109,67 @@ func sortedKeys(values map[string]bool) []string {
 	return out
 }
 
-// TestFixtureKeysAreTestOnly proves the committed fixtures are private-key
-// material usable only by tests, not by production code paths.
+// TestFixtureKeysAreTestOnly proves the SSH fixtures are process-wide runtime
+// artifacts: they live outside the repository under the process temp
+// directory, hold exactly the five expected private keys, and exist only for
+// the in-process tests.
 func TestFixtureKeysAreTestOnly(t *testing.T) {
-	entries, err := os.ReadDir(fixtureKeyPath(""))
+	dir := fixtureKeyPath("")
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatalf("read fixture directory: %v", err)
 	}
-	if len(entries) == 0 {
-		t.Fatal("no SSH fixtures committed")
+	if len(entries) != len(fixtureKeyNames) {
+		t.Fatalf("fixture directory has %d entries, want %d", len(entries), len(fixtureKeyNames))
+	}
+	expected := make(map[string]bool, len(fixtureKeyNames))
+	for _, name := range fixtureKeyNames {
+		expected[name] = true
 	}
 	for _, entry := range entries {
 		if entry.IsDir() {
 			t.Fatalf("unexpected directory %s in fixtures", entry.Name())
 		}
-		data, readErr := os.ReadFile(fixtureKeyPath(entry.Name()))
-		if readErr != nil {
-			t.Fatalf("read %s: %v", entry.Name(), readErr)
+		if !expected[entry.Name()] {
+			t.Fatalf("unexpected fixture %s", entry.Name())
 		}
-		if !strings.Contains(string(data), "BEGIN OPENSSH PRIVATE KEY") {
-			t.Fatalf("fixture %s is not an OpenSSH private key", entry.Name())
+	}
+	for _, name := range fixtureKeyNames {
+		path := fixtureKeyPath(name)
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatalf("stat fixture %s: %v", name, err)
 		}
+		if info.Mode().Perm() != 0o600 {
+			t.Fatalf("fixture %s mode = %o, want 600", name, info.Mode().Perm())
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read fixture %s: %v", name, err)
+		}
+		if name == "client_ed25519_passphrase" {
+			if _, err := xssh.ParsePrivateKeyWithPassphrase(data, []byte(fixturePassphrase)); err != nil {
+				t.Fatalf("fixture %s does not parse with its passphrase: %v", name, err)
+			}
+			if _, err := xssh.ParsePrivateKey(data); err == nil {
+				t.Fatalf("fixture %s parsed without its passphrase", name)
+			}
+			continue
+		}
+		signer, err := xssh.ParsePrivateKey(data)
+		if err != nil {
+			t.Fatalf("fixture %s does not parse as a private key: %v", name, err)
+		}
+		if signer.PublicKey().Type() != xssh.KeyAlgoED25519 {
+			t.Fatalf("fixture %s type = %s, want %s", name, signer.PublicKey().Type(), xssh.KeyAlgoED25519)
+		}
+	}
+	tmp := filepath.Clean(os.TempDir())
+	rel, err := filepath.Rel(tmp, dir)
+	if err != nil || rel == "." || strings.HasPrefix(rel, "..") {
+		t.Fatalf("fixture directory %q is not under the process temp directory %q", dir, tmp)
+	}
+	if _, err := os.Stat(filepath.Join("..", "..", "testdata", "ssh")); err == nil {
+		t.Fatal("legacy committed fixture directory testdata/ssh still exists")
 	}
 }
