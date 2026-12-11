@@ -215,6 +215,13 @@ func TestValidateStructureFailureClasses(t *testing.T) {
 			},
 		},
 		{
+			name: "new self record with source path",
+			code: "self_source_fields",
+			mutate: func(m *Manifest) {
+				m.Files[2].SourcePath = stringPointer("go.mod")
+			},
+		},
+		{
 			name: "verbatim record with differing hashes",
 			code: "verbatim_hashes_differ",
 			mutate: func(m *Manifest) {

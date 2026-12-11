@@ -4,9 +4,124 @@ import (
 	"bytes"
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
+
+// newRefreshRepoWithRecord creates a valid repository containing one imported
+// record for x.go with the given class and destination content. The snapshot
+// source contains "package x\n".
+func newRefreshRepoWithRecord(t *testing.T, class Classification, content string) (root, sourceDir string) {
+	t.Helper()
+	sourceDir, commit := newSourceRepo(t, "internal/x.go", "package x\n")
+	root, m := newTestRepo(t)
+	m.Snapshots = Snapshots{"win-rdp-mcp": commit}
+	if err := SaveRoot(root, m); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, root, "x.go", content)
+	runGit(t, root, "add", "x.go")
+	if _, err := Add(context.Background(), ExecGit{}, AddOptions{
+		Root:             root,
+		Path:             "x.go",
+		Classification:   class,
+		Reason:           "refresh fixture imported record",
+		SourceRepository: "win-rdp-mcp",
+		SourceDir:        sourceDir,
+		SourcePath:       "internal/x.go",
+		SourceURL:        "https://example.invalid/win-rdp-mcp",
+		LicenseBasis:     "MIT",
+	}); err != nil {
+		t.Fatalf("seed imported %s record: %v", class, err)
+	}
+	return root, sourceDir
+}
+
+func TestRefreshRefusesInvalidProspectiveManifest(t *testing.T) {
+	for _, dryRun := range []bool{false, true} {
+		name := "apply"
+		if dryRun {
+			name = "dry-run"
+		}
+		t.Run(name, func(t *testing.T) {
+			root, _ := newRefreshRepoWithRecord(t, ClassImportedVerbatim, "package x\n")
+			before, err := os.ReadFile(filepath.Join(root, ManifestFilename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Drift the bytes of a record classified imported-verbatim. A
+			// refresh would have to make the destination hash differ from the
+			// source hash, which its own structure validation rejects.
+			writeTestFile(t, root, "x.go", "package x // drifted\n")
+
+			result, err := Refresh(context.Background(), ExecGit{}, RefreshOptions{
+				Root:   root,
+				Date:   "2026-12-10",
+				Note:   "drifted verbatim file",
+				DryRun: dryRun,
+			})
+			if err != nil {
+				t.Fatalf("refresh returned an error instead of a failure report: %v", err)
+			}
+			if result.Saved || result.SelfNoteAppended {
+				t.Fatalf("saved=%v selfNoteAppended=%v, want both false", result.Saved, result.SelfNoteAppended)
+			}
+			if !hasFailure(result.Failures, "verbatim_hashes_differ") {
+				t.Fatalf("failures = %v, want verbatim_hashes_differ", failureCodes(result.Failures))
+			}
+			after, err := os.ReadFile(filepath.Join(root, ManifestFilename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(before, after) {
+				t.Fatal("refresh wrote the manifest despite a failing prospective validation")
+			}
+
+			// The manifest on disk is unchanged, so it still fails only because
+			// the file drifted - not because refresh replaced it with the
+			// invalid prospective manifest that would block add and refresh.
+			report := Verify(context.Background(), ExecGit{}, VerifyOptions{Root: root})
+			if !hasFailure(report.Failures, "destination_hash_mismatch") {
+				t.Fatalf("failures = %v, want destination_hash_mismatch", failureCodes(report.Failures))
+			}
+			if hasFailure(report.Failures, "verbatim_hashes_differ") {
+				t.Fatal("refresh left the invalid prospective manifest on disk")
+			}
+		})
+	}
+}
+
+func TestRefreshWritesModifiedAndNewRecords(t *testing.T) {
+	root, sourceDir := newRefreshRepoWithRecord(t, ClassImportedModified, "package x // local\n")
+	writeTestFile(t, root, "x.go", "package x // local changed\n")
+	writeTestFile(t, root, "a.txt", "alpha changed\n")
+
+	result, err := Refresh(context.Background(), ExecGit{}, RefreshOptions{
+		Root: root,
+		Date: "2026-12-10",
+		Note: "normal refresh after local changes",
+	})
+	if err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if !result.Saved || !result.SelfNoteAppended {
+		t.Fatalf("saved=%v selfNoteAppended=%v, want both true", result.Saved, result.SelfNoteAppended)
+	}
+	if len(result.Failures) != 0 {
+		t.Fatalf("failures = %v", failureCodes(result.Failures))
+	}
+	if len(result.Changed) != 2 {
+		t.Fatalf("changed = %+v, want a.txt and x.go", result.Changed)
+	}
+	report := Verify(context.Background(), ExecGit{}, VerifyOptions{
+		Root:    root,
+		Sources: map[string]string{"win-rdp-mcp": sourceDir},
+	})
+	if !report.Pass {
+		t.Fatalf("refreshed repository failed verification: %v", failureCodes(report.Failures))
+	}
+}
 
 func TestRefreshAppendsNoteAndRefreshesHash(t *testing.T) {
 	root, _ := newTestRepo(t)

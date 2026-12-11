@@ -280,6 +280,18 @@ func runRefresh(ctx context.Context, args []string, stdout, stderr io.Writer) in
 			fmt.Fprintf(stderr, "provenance refresh: write JSON: %v\n", err)
 			return ExitFailure
 		}
+	} else if len(result.Failures) > 0 {
+		if result.Saved {
+			fmt.Fprintf(stdout, "refreshed %d record(s); appended the note to the self record; saved provenance.json\n", len(result.Changed))
+		} else if result.DryRun {
+			fmt.Fprintln(stderr, "dry-run: the prospective manifest fails verification; no files written")
+		} else {
+			fmt.Fprintln(stderr, "refresh: refusing to save: the prospective manifest fails verification; provenance.json is unchanged")
+		}
+		printChanged(stdout, result.Changed)
+		for _, failure := range result.Failures {
+			fmt.Fprintf(stderr, "FAIL %s\n", failure)
+		}
 	} else {
 		switch {
 		case len(result.Changed) == 0:
@@ -291,11 +303,8 @@ func runRefresh(ctx context.Context, args []string, stdout, stderr io.Writer) in
 			fmt.Fprintf(stdout, "refreshed %d record(s); appended the note to the self record; saved provenance.json\n", len(result.Changed))
 			printChanged(stdout, result.Changed)
 		}
-		if result.Saved && len(result.Failures) == 0 {
+		if result.Saved {
 			fmt.Fprintln(stdout, "re-verified: PASS (structure, path set, destination hashes; source pins unchanged)")
-		}
-		for _, failure := range result.Failures {
-			fmt.Fprintf(stderr, "FAIL %s\n", failure)
 		}
 	}
 	if len(result.Failures) > 0 {

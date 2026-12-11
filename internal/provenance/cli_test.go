@@ -166,6 +166,48 @@ func TestCLIRefresh(t *testing.T) {
 	}
 }
 
+func TestCLIRefreshRefusesInvalidProspectiveManifest(t *testing.T) {
+	root, _ := newRefreshRepoWithRecord(t, ClassImportedVerbatim, "package x\n")
+	before, err := os.ReadFile(root + "/" + ManifestFilename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, root, "x.go", "package x // drifted\n")
+
+	code, stdout, stderr := runCLI("refresh", "--root", root, "--date", "2026-12-10", "--note", "drifted verbatim file", "--dry-run", "--json")
+	if code != ExitFailure {
+		t.Fatalf("dry-run exit code = %d, want %d (stderr %q)", code, ExitFailure, stderr)
+	}
+	var result RefreshResult
+	if err := json.Unmarshal([]byte(stdout), &result); err != nil {
+		t.Fatalf("refresh --json emitted invalid JSON: %v\n%s", err, stdout)
+	}
+	if result.Saved || !result.DryRun {
+		t.Fatalf("saved=%v dryRun=%v, want saved=false dryRun=true", result.Saved, result.DryRun)
+	}
+	if !hasFailure(result.Failures, "verbatim_hashes_differ") {
+		t.Fatalf("failures = %v, want verbatim_hashes_differ", failureCodes(result.Failures))
+	}
+
+	code, stdout, stderr = runCLI("refresh", "--root", root, "--date", "2026-12-10", "--note", "drifted verbatim file")
+	if code != ExitFailure {
+		t.Fatalf("refresh exit code = %d, want %d", code, ExitFailure)
+	}
+	if !strings.Contains(stderr, "refusing to save") || !strings.Contains(stderr, "verbatim_hashes_differ") {
+		t.Fatalf("stderr = %q", stderr)
+	}
+	if strings.Contains(stdout, "saved provenance.json") {
+		t.Fatalf("stdout claims a save: %q", stdout)
+	}
+	after, err := os.ReadFile(root + "/" + ManifestFilename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Fatal("CLI refresh wrote the manifest despite a failing prospective validation")
+	}
+}
+
 func TestCLIAdd(t *testing.T) {
 	root, _ := newTestRepo(t)
 	writeTestFile(t, root, "c.txt", "gamma\n")

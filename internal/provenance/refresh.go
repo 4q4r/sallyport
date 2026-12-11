@@ -111,14 +111,28 @@ func Refresh(ctx context.Context, git Git, opts RefreshOptions) (*RefreshResult,
 		record.DestinationSHA256 = stringPointer(actual)
 		result.Changed = append(result.Changed, Change{Path: record.Path, OldSHA256: previous, NewSHA256: actual})
 	}
-	if opts.DryRun || len(result.Changed) == 0 {
+	if len(result.Changed) == 0 {
 		return result, nil
 	}
 
+	// Refresh must never save bytes that its own post-write verification would
+	// reject: an invalid saved manifest fails `verify` and blocks `add` and the
+	// next refresh until it is repaired by hand. Build the prospective manifest
+	// in memory, including the self note, and run the same repository-only
+	// checks `verifyRepository` performs before writing anything or describing
+	// a dry run as successful. Source checkouts are not consulted here; they
+	// stay outside the refresh contract.
 	self := &m.Files[len(m.Files)-1]
 	self.Modifications = append(self.Modifications, entry)
-	result.SelfNoteAppended = true
+	_, _, result.Failures = verifyRepository(ctx, git, opts.Root, m)
+	if len(result.Failures) > 0 {
+		return result, nil
+	}
+	if opts.DryRun {
+		return result, nil
+	}
 
+	result.SelfNoteAppended = true
 	if err := SaveRoot(opts.Root, m); err != nil {
 		return nil, err
 	}

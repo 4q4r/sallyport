@@ -183,6 +183,13 @@ Maintainer workflow:
 2. `go run ./cmd/provenance refresh --date YYYY-MM-DD --note <text>` appends that
    dated note to every changed record and to the self record, then refreshes the
    destination hashes. It is append-only and idempotent; `--dry-run` previews it.
+   Before writing (and before reporting a dry run as successful), `refresh`
+   validates the prospective manifest in memory with the same structure,
+   path-set, notice and destination/class checks as `verify`; source checkouts
+   are not consulted. A refresh that would produce an invalid manifest writes
+   nothing, reports the same failure codes with `saved:false` and exits 1, so it
+   cannot leave behind a manifest that `verify` rejects and `add` refuses to
+   extend.
 3. Re-run the `verify` invocation above.
 
 The full gate is `gofmt -l cmd internal`, `go vet ./...`, `go test ./...`,
