@@ -44,10 +44,11 @@
       "modifications": [
         "2026-12-10: Require raw Windows cross-vet on amd64 and 386; document the process-memory clipboard copy and removal of the unsafeptr exception.",
         "2026-12-10: Rename the title and module reference to Sallyport / github.com/4q4r/sallyport; instructions unchanged.",
-        "2026-12-10 R4a: document the cmd/sallyport executable wrapper and the adapted e2e agent build path; restate push/review and release boundaries."
+        "2026-12-10 R4a: document the cmd/sallyport executable wrapper and the adapted e2e agent build path; restate push/review and release boundaries.",
+        "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate."
       ],
       "reason": "New local instructions defining characterization scope and provenance/verification boundaries.",
-      "destination_sha256": "d1d23f1e2452ef0943138d199ee7b5d47d750714eb1c49a136cdeda4adee7672"
+      "destination_sha256": "508f6ebabf219508541a72426f850cc2ab455f797c411b62ca802d447f76246d"
     },
     {
       "path": "LICENSE",
@@ -102,10 +103,25 @@
       "modifications": [
         "2026-12-10: Document raw Windows cross-vet with default analyzers on amd64 and 386; remove the unsafeptr exception.",
         "2026-12-10: Rename the document title to Sallyport; content unchanged.",
-        "2026-12-10 R4a: document the sallyport command build, health output and retained subcommands; record the adapted e2e path and the current golangci-lint baseline."
+        "2026-12-10 R4a: document the sallyport command build, health output and retained subcommands; record the adapted e2e path and the current golangci-lint baseline.",
+        "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate.",
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add.",
+        "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
+        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write."
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "6a7bdc39dbb44241a6028b97761313d886f711bd9a9074e85fa6250f42fcc1ee"
+      "destination_sha256": "11f0af700e76522c67cc0966c3cdc6af375ec335c0b7d0b6cca56c3aa5516940"
+    },
+    {
+      "path": "cmd/provenance/main.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Provenance command entrypoint; calls internal/provenance.Main and changes no RDP or SSH runtime behavior.",
+      "destination_sha256": "7bffa814029c385ae8e33c7ffd39acfc2af334b4fd109cc81000852483dc548c"
     },
     {
       "path": "cmd/sallyport/main.go",
@@ -1690,6 +1706,194 @@
       "reviewed_base_destination_sha256": "642fdfa8b6bddb74046189b539239177490d33eae0f9568f9b5ccf59c359e28a"
     },
     {
+      "path": "internal/provenance/add.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
+      ],
+      "reason": "Registration of one tracked file; imported records derive commit, digest and blob from the pinned snapshot.",
+      "destination_sha256": "8a58dc0c7d0baa6e68ab8ef573eaa0de827d6395331711791c2ffa545dea9ae3"
+    },
+    {
+      "path": "internal/provenance/add_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
+      ],
+      "reason": "Add new and imported records, derived source facts, refusals and sorted insertion tests.",
+      "destination_sha256": "1bb4e62911a3e04e3c05d5be72b0f304e4a3123678935b5ab9dca9a39f907cbf"
+    },
+    {
+      "path": "internal/provenance/cli.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
+        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write."
+      ],
+      "reason": "verify, refresh and add command surface with consistent flags, JSON output and 0/1/2 exit codes.",
+      "destination_sha256": "0d09ef6a452ac5e9aa41f877946f87b9bafd125270cc9b97436f13313edc8b04"
+    },
+    {
+      "path": "internal/provenance/cli_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
+        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write."
+      ],
+      "reason": "Command exit-code, help, JSON output, verify, refresh and add end-to-end tests.",
+      "destination_sha256": "3bb0eda2587136e25b50e37a26cdc6b686e5b5b9b23a469efb2966747688c92b"
+    },
+    {
+      "path": "internal/provenance/format.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Canonical manifest load and atomic save: UTF-8, two-space indent, no HTML escaping and one trailing newline.",
+      "destination_sha256": "4a6db5a205cab9988b3e256ac782208fb40c261ee298d057e1f01a62119f665a"
+    },
+    {
+      "path": "internal/provenance/git.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Git subprocess interface with tracked files, show, rev-parse and commit verification helpers.",
+      "destination_sha256": "13a291876cf04110be7e452cd957394023c82e6bcac8014d2c1064d11a38edb7"
+    },
+    {
+      "path": "internal/provenance/hash.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Relative-path safety and SHA-256 helpers; root-confined file hashing prevents symlink escapes.",
+      "destination_sha256": "acc03cf477e89fa5d5b70fd66b8841b07ed63b97c306c69834200da847c79183"
+    },
+    {
+      "path": "internal/provenance/manifest.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
+      ],
+      "reason": "Typed provenance manifest model with key-order-preserving JSON for byte-identical round trips.",
+      "destination_sha256": "55ad1778ae7fa92fe48821daf5c6318d1712f0a81de5693ac2ce2f6983ab6088"
+    },
+    {
+      "path": "internal/provenance/manifest_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Byte-identical real-manifest round-trip, canonical escaping, unknown-field retention and path-safety tests.",
+      "destination_sha256": "c0b4a3f758afe9470b16e017837b847ffa19c2a4834bc8cee4926fa7531bf281"
+    },
+    {
+      "path": "internal/provenance/refresh.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
+        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write."
+      ],
+      "reason": "Append-only dated refresh of changed records and the self record; preserves history and is idempotent.",
+      "destination_sha256": "be588fcf7d4f00aefc46c504f6d3ef3904dd15c3f8715dbbcd324ae7d819b6b5"
+    },
+    {
+      "path": "internal/provenance/refresh_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
+        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write."
+      ],
+      "reason": "Refresh append-only, idempotency, dry-run, refusal and historical-note preservation tests.",
+      "destination_sha256": "c70c0ed910fad8bf149df98292ba3c47bd689f3fc64f3809811282c8bf437787"
+    },
+    {
+      "path": "internal/provenance/testhelpers_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Shared test fixtures: synthetic git repository, source snapshot repository and manifest helpers.",
+      "destination_sha256": "8c792e704ebf9b4627e28505f17b8120b106da2a68d1f37b8f0edf7ec5c25b11"
+    },
+    {
+      "path": "internal/provenance/validate.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
+      ],
+      "reason": "Structural verification: schema, record order, self record, classifications, snapshot pins, W1 paths and notices.",
+      "destination_sha256": "bd939b34237af10bca61ae650d795848beba934621ab3dc683c521fa9272ace4"
+    },
+    {
+      "path": "internal/provenance/validate_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add.",
+        "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it."
+      ],
+      "reason": "Table-driven verification failure classes plus real-git source and destination hash tests.",
+      "destination_sha256": "1b81ef66420e9ff3b7326697bcf1fe8dda66b747413f24e974f8a8ed7f91c108"
+    },
+    {
+      "path": "internal/provenance/verify.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Full verification report: tracked set, destination hashes, source digests and blobs, plus machine-readable counts.",
+      "destination_sha256": "2babb88d46e19e2b2f1a3d81d03ee65570f247c7ac1418e7700fcc8336da9ecc"
+    },
+    {
       "path": "internal/rdp/agent_channel.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -3071,7 +3275,11 @@
       "modifications": [
         "2026-12-10: Record the module rename to github.com/4q4r/sallyport: append per-file rename notes and refresh destination hashes; record set and classifications unchanged.",
         "2026-12-10 R4a: add entrypoint, command and command-smoke records; append the e2e build-path adaptation and refresh modified destination hashes.",
-        "2026-12-10 R4b: add GCC conference-response, clipboard-decode benchmark, live load and JPEG benchmark records; append the two wire fixes and E2E instrumentation notes; refresh modified destination hashes."
+        "2026-12-10 R4b: add GCC conference-response, clipboard-decode benchmark, live load and JPEG benchmark records; append the two wire fixes and E2E instrumentation notes; refresh modified destination hashes.",
+        "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate.",
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add.",
+        "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
+        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

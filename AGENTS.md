@@ -16,7 +16,10 @@ the architecture owner in the sibling workspace `../docs/`.
 
 - Keep the sibling `../ssh-mcp` and `../win-rdp-mcp` checkouts immutable.
 - `provenance.json` maps every imported file to its exact source snapshot and
-  hashes, and classifies new files. Update it when changing imported material.
+  hashes, and classifies new files. `go run ./cmd/provenance verify --source
+  win-rdp-mcp=<dir> --source ssh-mcp=<dir>` is the provenance gate; use `add`
+  for new tracked files and `refresh --date/--note` for changed ones, never hand
+  edits that rewrite or reorder history.
 - Preserve LICENSE, LICENSES, inline attributions, nested license files, build
   tags and platform-specific assembly.
 - Retained `internal/rdp/main.go`, configuration, tool schemas and package.json
