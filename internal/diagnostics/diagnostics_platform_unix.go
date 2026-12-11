@@ -57,7 +57,7 @@ func applyPrivateLogFile(f *os.File) error {
 func openPrivateLog(path string, create bool) (*os.File, error) {
 	flags := unix.O_WRONLY | unix.O_APPEND | unix.O_CLOEXEC | unix.O_NOFOLLOW
 	if create {
-		flags |= unix.O_CREAT
+		flags |= unix.O_CREAT | unix.O_EXCL
 	}
 	fd, err := unix.Open(path, flags, 0o600)
 	if err != nil {

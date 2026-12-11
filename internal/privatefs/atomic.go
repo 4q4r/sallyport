@@ -18,12 +18,16 @@ const (
 	outcomeUnknown      = contract.CommitOutcome("unknown")
 )
 
+// probeRenameNoReplace is injectable so a platform-neutral test can simulate a
+// kernel or filesystem without RENAME_NOREPLACE support.
+var probeRenameNoReplace = platformProbeRenameNoReplace
+
 // AtomicTarget is one instructed same-volume replacement. It owns a private
 // stage file and the validated destination capability recorded at prepare time.
 type AtomicTarget struct {
 	root        *Root
 	stageName   string
-	stagePath   string
+	stageInfo   os.FileInfo
 	destination string
 	destInfo    os.FileInfo
 	destMode    os.FileMode
@@ -121,15 +125,22 @@ func PrepareAtomic(ctx context.Context, root *Root, destination string, allowedR
 	if err := atomicFilesystemOK(parent); err != nil {
 		return nil, fail("prepare", err)
 	}
+	if err := probeRenameNoReplace(root.dir); err != nil {
+		return nil, err
+	}
 
 	file, stageName, err := root.createStage()
 	if err != nil {
 		return nil, err
 	}
+	stageInfo, err := file.Stat()
+	if err != nil {
+		return nil, errors.Join(wrap("prepare", err), file.Close(), root.removeOwned(stageName))
+	}
 	return &AtomicTarget{
 		root:        root,
 		stageName:   stageName,
-		stagePath:   filepath.Join(root.dir, stageName),
+		stageInfo:   stageInfo,
 		destination: dest,
 		destInfo:    destInfo,
 		destMode:    destMode,
@@ -159,22 +170,20 @@ func (t *AtomicTarget) Commit(ctx context.Context) (contract.CommitOutcome, erro
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if t.attempted || t.aborted {
+	if t.attempted {
 		return t.outcome, fail("commit", errAlreadyTried)
+	}
+	if t.aborted {
+		return outcomeNotAttempted, fail("commit", errAlreadyTried)
 	}
 
 	if err := t.closeStageLocked(); err != nil {
 		cleanupErr := t.discardStageLocked()
 		return outcomeFailed, errors.Join(err, cleanupErr)
 	}
-	info, err := os.Lstat(t.stagePath)
-	if err != nil {
+	if err := t.verifyStageLocked(); err != nil {
 		cleanupErr := t.discardStageLocked()
-		return outcomeFailed, errors.Join(wrap("commit", err), cleanupErr)
-	}
-	if !info.Mode().IsRegular() || info.Size() != t.size {
-		cleanupErr := t.discardStageLocked()
-		return outcomeFailed, errors.Join(fail("commit", errors.New("staged size does not match the declared size")), cleanupErr)
+		return outcomeFailed, errors.Join(err, cleanupErr)
 	}
 
 	if err := t.verifyDestinationLocked(); err != nil {
@@ -186,20 +195,40 @@ func (t *AtomicTarget) Commit(ctx context.Context) (contract.CommitOutcome, erro
 	}
 
 	if t.destExists {
-		if err := chmodStage(t.stagePath, t.destMode); err != nil {
+		if err := t.verifyStageLocked(); err != nil {
+			cleanupErr := t.discardStageLocked()
+			return outcomeFailed, errors.Join(err, cleanupErr)
+		}
+		if err := chmodStage(t.root.root, t.stageName, t.destMode); err != nil {
+			cleanupErr := t.discardStageLocked()
+			return outcomeFailed, errors.Join(err, cleanupErr)
+		}
+		if err := t.verifyStageLocked(); err != nil {
 			cleanupErr := t.discardStageLocked()
 			return outcomeFailed, errors.Join(err, cleanupErr)
 		}
 	}
 
+	// The final rename resolves the root through its path, so re-establish both
+	// that the root path still names the retained directory and that the stage
+	// name still names the verified inode immediately before the effect.
+	if err := t.verifyRootLocked(); err != nil {
+		cleanupErr := t.discardStageLocked()
+		return outcomeFailed, errors.Join(err, cleanupErr)
+	}
+	if err := t.verifyStageLocked(); err != nil {
+		cleanupErr := t.discardStageLocked()
+		return outcomeFailed, errors.Join(err, cleanupErr)
+	}
+
 	t.attempted = true
-	outcome, replaceErr := commitReplace(t.stagePath, t.destination, t.destExists)
+	outcome, replaceErr := commitReplace(filepath.Join(t.root.dir, t.stageName), t.destination, t.destExists)
 	t.outcome = outcome
 	switch outcome {
 	case outcomeCommitted:
 		t.root.forgetOwned(t.stageName)
 		t.stageName = ""
-		t.stagePath = ""
+		t.stageInfo = nil
 		if replaceErr == nil {
 			return outcomeCommitted, nil
 		}
@@ -286,6 +315,37 @@ func (t *AtomicTarget) verifyDestinationLocked() error {
 	return nil
 }
 
+func (t *AtomicTarget) verifyStageLocked() error {
+	info, err := t.root.root.Lstat(t.stageName)
+	if err != nil {
+		return wrap("commit", err)
+	}
+	if !info.Mode().IsRegular() {
+		return fail("commit", errNotRegular)
+	}
+	if info.Size() != t.size {
+		return fail("commit", errors.New("staged size does not match the declared size"))
+	}
+	if t.stageInfo == nil || !os.SameFile(t.stageInfo, info) {
+		return fail("commit", errIdentity)
+	}
+	return nil
+}
+
+// verifyRootLocked confirms the root path still resolves to the directory whose
+// descriptor Root retains. Commit's final rename is path-based because os.Root
+// exposes no directory descriptor and the destination lives outside the root.
+func (t *AtomicTarget) verifyRootLocked() error {
+	info, err := os.Lstat(t.root.dir)
+	if err != nil {
+		return wrap("commit", err)
+	}
+	if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() || !os.SameFile(t.root.info, info) {
+		return fail("commit", errIdentity)
+	}
+	return nil
+}
+
 func (t *AtomicTarget) discardStageLocked() error {
 	if t.stageName == "" {
 		return nil
@@ -294,5 +354,6 @@ func (t *AtomicTarget) discardStageLocked() error {
 		return err
 	}
 	// Keep the stage name as a stable diagnostic identity; ownership is gone.
+	t.stageInfo = nil
 	return nil
 }

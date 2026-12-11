@@ -47,6 +47,13 @@ var (
 var (
 	atomicFilesystemOK = defaultAtomicFilesystemOK
 	commitReplace      = defaultCommitReplace
+
+	// Creation is verified again after the ACL/mode is applied. The removal
+	// hooks are injectable so a fault test can prove that a cleanup failure is
+	// surfaced and that ownership is retained for Cleanup to retry.
+	checkNewPrivateFile   = checkPrivateFileHandle
+	removePrivateArtifact = func(root *os.Root, name string) error { return root.Remove(name) }
+	removePrivateDir      = os.Remove
 )
 
 // pathError keeps operator paths and file names out of error strings while
@@ -108,7 +115,7 @@ type Root struct {
 
 // OpenRoot creates or adopts a private root. An existing directory must
 // already satisfy the platform privacy policy; it is never silently repaired.
-func OpenRoot(opts Options) (*Root, error) {
+func OpenRoot(opts Options) (result *Root, err error) {
 	if opts.Generation == "" || opts.Purpose == "" {
 		return nil, fail("open_root", errInvalidOptions)
 	}
@@ -121,6 +128,15 @@ func OpenRoot(opts Options) (*Root, error) {
 	}
 
 	created := false
+	var createdInfo os.FileInfo
+	defer func() {
+		if err == nil || !created {
+			return
+		}
+		if cleanupErr := removeCreatedDir(dir, createdInfo); cleanupErr != nil {
+			err = errors.Join(err, cleanupErr)
+		}
+	}()
 	fi, err := os.Lstat(dir)
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
@@ -130,6 +146,10 @@ func OpenRoot(opts Options) (*Root, error) {
 			return nil, wrap("open_root", err)
 		}
 		created = true
+		createdInfo, err = os.Lstat(dir)
+		if err != nil {
+			return nil, wrap("open_root", err)
+		}
 		if err := applyPrivatePermissions(dir, true); err != nil {
 			return nil, err
 		}
@@ -153,12 +173,10 @@ func OpenRoot(opts Options) (*Root, error) {
 	}
 	opened, err := handle.Stat(".")
 	if err != nil {
-		_ = handle.Close()
-		return nil, wrap("open_root", err)
+		return nil, errors.Join(wrap("open_root", err), wrap("open_root", handle.Close()))
 	}
 	if !os.SameFile(fi, opened) {
-		_ = handle.Close()
-		return nil, fail("open_root", errIdentity)
+		return nil, errors.Join(fail("open_root", errIdentity), wrap("open_root", handle.Close()))
 	}
 	return &Root{
 		dir:     dir,
@@ -220,12 +238,29 @@ func (r *Root) Open(name string) (*os.File, error) {
 		return nil, wrap("open", err)
 	}
 	if err := applyPrivateFile(f); err != nil {
-		_ = f.Close()
-		_ = r.root.Remove(name)
-		return nil, err
+		return nil, r.discardNewLocked(name, f, err)
+	}
+	if err := checkNewPrivateFile(f); err != nil {
+		return nil, r.discardNewLocked(name, f, err)
 	}
 	r.owned[name] = struct{}{}
 	return f, nil
+}
+
+// discardNewLocked closes and removes a file this call just created. If the
+// removal fails, ownership is retained so Cleanup retries and the failure is
+// returned rather than leaving an untracked artifact.
+func (r *Root) discardNewLocked(name string, f *os.File, cause error) error {
+	closeErr := f.Close()
+	cleanupErr := removePrivateArtifact(r.root, name)
+	switch {
+	case cleanupErr == nil:
+	case errors.Is(cleanupErr, fs.ErrNotExist):
+		cleanupErr = nil
+	default:
+		r.owned[name] = struct{}{}
+	}
+	return errors.Join(cause, closeErr, cleanupErr)
 }
 
 // Remove removes a file created by this root. Operator files that were never
@@ -357,14 +392,38 @@ func (r *Root) createStage() (*os.File, string, error) {
 			return nil, "", wrap("prepare", err)
 		}
 		if err := applyPrivateFile(f); err != nil {
-			_ = f.Close()
-			_ = r.root.Remove(name)
-			return nil, "", err
+			return nil, "", r.discardNewLocked(name, f, err)
+		}
+		if err := checkNewPrivateFile(f); err != nil {
+			return nil, "", r.discardNewLocked(name, f, err)
 		}
 		r.owned[name] = struct{}{}
 		return f, name, nil
 	}
 	return nil, "", fail("prepare", errors.New("could not allocate a unique stage"))
+}
+
+// removeCreatedDir removes a directory this OpenRoot call created. It refuses
+// to remove a path whose identity no longer matches the just-created inode and
+// reports that refusal so the caller knows cleanup could not be completed.
+func removeCreatedDir(dir string, created os.FileInfo) error {
+	current, err := os.Lstat(dir)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		return wrap("open_root", err)
+	}
+	if created == nil {
+		return fail("open_root", errors.New("created directory identity was not captured"))
+	}
+	if !current.IsDir() || !os.SameFile(created, current) {
+		return fail("open_root", errIdentity)
+	}
+	if err := removePrivateDir(dir); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return wrap("open_root", err)
+	}
+	return nil
 }
 
 func (r *Root) forgetOwned(name string) {

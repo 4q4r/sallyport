@@ -341,4 +341,111 @@ func TestRecordContextCancellation(t *testing.T) {
 	}
 }
 
+func TestNewLoggerCreationFailureRemovesNewFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "diagnostics.log")
+	checkErr := errors.New("post-create check failed")
+	old := checkNewLogFile
+	t.Cleanup(func() { checkNewLogFile = old })
+	checkNewLogFile = func(*os.File) error { return checkErr }
+
+	if _, err := NewLogger(Options{Destination: "file", FilePath: path}); err == nil {
+		t.Fatal("NewLogger succeeded despite a post-create failure")
+	} else if !errors.Is(err, checkErr) {
+		t.Fatalf("NewLogger error = %v, want post-create failure", err)
+	}
+	if _, err := os.Lstat(path); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("rejected log file survived: %v", err)
+	}
+}
+
+func TestNewLoggerCleanupFailureIsSurfaced(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "diagnostics.log")
+	checkErr := errors.New("post-create check failed")
+	removeErr := errors.New("log removal failed")
+	oldCheck := checkNewLogFile
+	oldRemove := removeLogFile
+	t.Cleanup(func() {
+		checkNewLogFile = oldCheck
+		removeLogFile = oldRemove
+		_ = os.Remove(path)
+	})
+	checkNewLogFile = func(*os.File) error { return checkErr }
+	removeLogFile = func(string) error { return removeErr }
+
+	if _, err := NewLogger(Options{Destination: "file", FilePath: path}); err == nil {
+		t.Fatal("NewLogger succeeded despite a post-create failure")
+	} else {
+		if !errors.Is(err, checkErr) {
+			t.Fatalf("NewLogger error = %v, want post-create failure", err)
+		}
+		if !errors.Is(err, removeErr) {
+			t.Fatalf("NewLogger error = %v, want joined cleanup failure", err)
+		}
+	}
+	if _, err := os.Lstat(path); err != nil {
+		t.Fatalf("log file was removed despite the injected failure: %v", err)
+	}
+}
+
+func TestRotationCreationFailureRemovesNewFileAndSurfacesCleanup(t *testing.T) {
+	captureFailures(t)
+	path := filepath.Join(t.TempDir(), "rotation.log")
+	checkErr := errors.New("post-create check failed")
+	removeErr := errors.New("log removal failed")
+	oldCheck := checkNewLogFile
+	oldRemove := removeLogFile
+	t.Cleanup(func() {
+		checkNewLogFile = oldCheck
+		removeLogFile = oldRemove
+		_ = os.Remove(path)
+	})
+	checks := 0
+	checkNewLogFile = func(*os.File) error {
+		checks++
+		if checks == 1 {
+			return nil
+		}
+		return checkErr
+	}
+	removeLogFile = func(name string) error {
+		if name == path {
+			return removeErr
+		}
+		return os.Remove(name)
+	}
+
+	logger, err := NewLogger(Options{
+		Destination:  "file",
+		FilePath:     path,
+		MaxFileBytes: 420,
+		MaxFiles:     2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer logger.Close()
+	var recordErr error
+	for i := 0; i < 20; i++ {
+		recordErr = logger.Record(context.Background(), Event{
+			Code:      "info.progress",
+			Reference: strings.Repeat("r", 80),
+		})
+		if recordErr != nil {
+			break
+		}
+	}
+	if recordErr == nil {
+		t.Fatal("rotation creation failure was not reported")
+	}
+	if !errors.Is(recordErr, checkErr) {
+		t.Fatalf("Record error = %v, want post-create failure", recordErr)
+	}
+	if !errors.Is(recordErr, removeErr) {
+		t.Fatalf("Record error = %v, want joined cleanup failure", recordErr)
+	}
+	if _, err := os.Lstat(path); err != nil {
+		t.Fatalf("rotation file was removed despite the injected failure: %v", err)
+	}
+}
+
 var _ = fs.ErrNotExist

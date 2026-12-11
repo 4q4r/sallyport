@@ -5,8 +5,6 @@ package privatefs
 import (
 	"errors"
 	"os"
-	"path/filepath"
-	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -15,6 +13,10 @@ import (
 )
 
 var replaceFileWProc = windows.NewLazySystemDLL("kernel32.dll").NewProc("ReplaceFileW")
+
+// fileAllAccess is FILE_ALL_ACCESS (0x1F01FF): the private custody policy
+// grants full control, not merely read or write access.
+const fileAllAccess windows.ACCESS_MASK = windows.STANDARD_RIGHTS_REQUIRED | windows.SYNCHRONIZE | 0x1FF
 
 func currentUserSID() (*windows.SID, error) {
 	token := windows.GetCurrentProcessToken()
@@ -63,6 +65,18 @@ func checkPrivateSecurityDescriptor(sd *windows.SECURITY_DESCRIPTOR) error {
 	if err != nil || dacl == nil {
 		return fail("private", errNotPrivate)
 	}
+	return checkPrivateDACL(user, dacl)
+}
+
+// checkPrivateDACL enforces the full-control custody policy: a non-empty
+// protected DACL containing only non-inherited allow ACEs with FILE_ALL_ACCESS
+// for the current user, SYSTEM and Administrators. An empty DACL denies even
+// the owner and is rejected; so is a deny-only or narrower DACL.
+func checkPrivateDACL(user *windows.SID, dacl *windows.ACL) error {
+	if user == nil || dacl == nil || dacl.AceCount == 0 {
+		return fail("private", errNotPrivate)
+	}
+	var haveUser, haveSystem, haveAdmins bool
 	for i := uint16(0); i < dacl.AceCount; i++ {
 		var ace *windows.ACCESS_ALLOWED_ACE
 		if err := windows.GetAce(dacl, uint32(i), &ace); err != nil {
@@ -74,10 +88,24 @@ func checkPrivateSecurityDescriptor(sd *windows.SECURITY_DESCRIPTOR) error {
 		if ace.Header.AceFlags&windows.INHERITED_ACE != 0 {
 			return fail("private", errNotPrivate)
 		}
+		if ace.Mask != fileAllAccess {
+			return fail("private", errNotPrivate)
+		}
 		sid := (*windows.SID)(unsafe.Pointer(&ace.SidStart))
 		if !allowedSID(sid, user) {
 			return fail("private", errNotPrivate)
 		}
+		switch sid.String() {
+		case user.String():
+			haveUser = true
+		case "S-1-5-18":
+			haveSystem = true
+		case "S-1-5-32-544":
+			haveAdmins = true
+		}
+	}
+	if !haveUser || !haveSystem || !haveAdmins {
+		return fail("private", errNotPrivate)
 	}
 	return nil
 }
@@ -189,7 +217,7 @@ func applyPrivateFile(f *os.File) error {
 	return applyPrivateACLHandle(windows.Handle(f.Fd()))
 }
 
-func chmodStage(string, os.FileMode) error { return nil }
+func chmodStage(*os.Root, string, os.FileMode) error { return nil }
 
 func osStatForVolume(path string) (uint32, error) {
 	p, err := windows.UTF16PtrFromString(path)
@@ -227,29 +255,37 @@ func sameVolume(stageDir, destinationDir string) error {
 }
 
 func defaultAtomicFilesystemOK(destinationDir string) error {
-	volume := filepath.VolumeName(destinationDir)
-	if volume == "" {
-		return errUnsupportedFS
-	}
-	root := volume + `\`
-	p, err := windows.UTF16PtrFromString(root)
+	// Resolve the volume that actually contains the destination. A drive letter
+	// alone describes the volume root, not a mounted share or nested mount, so
+	// C:\mnt\share\dest must be judged by the volume mounted at C:\mnt\share.
+	name, err := windows.UTF16PtrFromString(destinationDir)
 	if err != nil {
 		return err
 	}
-	if windows.GetDriveType(p) == windows.DRIVE_REMOTE {
-		return errUnsupportedFS
-	}
-	var fsName [windows.MAX_PATH + 1]uint16
-	if err := windows.GetVolumeInformation(p, nil, 0, nil, nil, nil, &fsName[0], uint32(len(fsName))); err != nil {
+	var volumePath [windows.MAX_PATH + 1]uint16
+	if err := windows.GetVolumePathName(name, &volumePath[0], uint32(len(volumePath))); err != nil {
 		return err
 	}
-	switch strings.ToUpper(windows.UTF16ToString(fsName[:])) {
-	case "NTFS", "REFS", "CSVFS":
-		return nil
-	default:
+	mountPoint := windows.UTF16ToString(volumePath[:])
+	if mountPoint == "" {
 		return errUnsupportedFS
 	}
+	mountPtr, err := windows.UTF16PtrFromString(mountPoint)
+	if err != nil {
+		return err
+	}
+	remote := windows.GetDriveType(mountPtr) == windows.DRIVE_REMOTE
+	var fsName [windows.MAX_PATH + 1]uint16
+	if err := windows.GetVolumeInformation(mountPtr, nil, 0, nil, nil, nil, &fsName[0], uint32(len(fsName))); err != nil {
+		return err
+	}
+	return volumePolicy(remote, windows.UTF16ToString(fsName[:]))
 }
+
+// platformProbeRenameNoReplace is unnecessary on Windows: ReplaceFileW and
+// MoveFileEx (without MOVEFILE_REPLACE_EXISTING) provide the replacement
+// semantics, and the capability check inspects the resolved volume.
+func platformProbeRenameNoReplace(string) error { return nil }
 
 func replaceFileW(replaced, replacement string) error {
 	replacedPtr, err := windows.UTF16PtrFromString(replaced)
@@ -280,10 +316,9 @@ func replaceFileW(replaced, replacement string) error {
 func defaultCommitReplace(stage, destination string, destExists bool) (contract.CommitOutcome, error) {
 	if destExists {
 		if err := replaceFileW(destination, stage); err != nil {
-			if errors.Is(err, windows.ERROR_UNABLE_TO_MOVE_REPLACEMENT_2) {
-				return outcomeUnknown, wrap("commit", err)
-			}
-			return outcomeFailed, wrap("commit", err)
+			// 1176 and 1177 are ambiguous (1176 deletes the replaced file when
+			// no backup name is supplied); the caller retains the stage.
+			return classifyReplaceFailure(err), wrap("commit", err)
 		}
 		return outcomeCommitted, nil
 	}

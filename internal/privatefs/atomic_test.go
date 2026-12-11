@@ -516,6 +516,125 @@ func TestPrepareAtomicRejectsNilRoot(t *testing.T) {
 	}
 }
 
+func TestCommitAfterAbortReturnsNotAttempted(t *testing.T) {
+	root, _ := openTestRoot(t)
+	base, dest := prepareDestination(t, "old", 0o600)
+	target, err := PrepareAtomic(context.Background(), root, dest, []string{base}, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := target.Abort(context.Background()); err != nil {
+		t.Fatalf("Abort: %v", err)
+	}
+	outcome, err := target.Commit(context.Background())
+	if err == nil || !errors.Is(err, errAlreadyTried) {
+		t.Fatalf("Commit after Abort error = %v, want errAlreadyTried", err)
+	}
+	if outcome != contract.CommitOutcome("not_attempted") {
+		t.Fatalf("outcome = %q, want not_attempted", outcome)
+	}
+	if data, readErr := os.ReadFile(dest); readErr != nil || string(data) != "old" {
+		t.Fatalf("destination changed: %q %v", data, readErr)
+	}
+}
+
+func TestCommitRejectsReplacedStageIdentity(t *testing.T) {
+	root, rootDir := openTestRoot(t)
+	base, dest := prepareDestination(t, "old-bytes", 0o600)
+	target, err := PrepareAtomic(context.Background(), root, dest, []string{base}, int64(len("new-bytes")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := target.File().Write([]byte("new-bytes")); err != nil {
+		t.Fatal(err)
+	}
+	stagePath := filepath.Join(rootDir, target.stageName)
+	planted := filepath.Join(rootDir, "planted")
+	if err := os.WriteFile(planted, []byte("BAD-BYTES"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(planted, stagePath); err != nil {
+		t.Fatal(err)
+	}
+	outcome, err := target.Commit(context.Background())
+	if err == nil || !errors.Is(err, errIdentity) {
+		t.Fatalf("Commit error = %v, want identity failure", err)
+	}
+	if outcome != contract.CommitOutcome("failed") {
+		t.Fatalf("outcome = %q, want failed", outcome)
+	}
+	if data, readErr := os.ReadFile(dest); readErr != nil || string(data) != "old-bytes" {
+		t.Fatalf("destination changed: %q %v", data, readErr)
+	}
+	if _, statErr := os.Lstat(stagePath); !errors.Is(statErr, fs.ErrNotExist) {
+		t.Fatalf("rejected stage survived: %v", statErr)
+	}
+}
+
+func TestCommitRejectsRootPathSwap(t *testing.T) {
+	root, rootDir := openTestRoot(t)
+	base, dest := prepareDestination(t, "old-bytes", 0o600)
+	target, err := PrepareAtomic(context.Background(), root, dest, []string{base}, int64(len("new-bytes")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := target.File().Write([]byte("new-bytes")); err != nil {
+		t.Fatal(err)
+	}
+	moved := rootDir + ".moved"
+	if err := os.Rename(rootDir, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(rootDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := applyPrivatePermissions(rootDir, true); err != nil {
+		t.Fatal(err)
+	}
+	planted := filepath.Join(rootDir, target.stageName)
+	if err := os.WriteFile(planted, []byte("BAD-BYTES"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	outcome, err := target.Commit(context.Background())
+	if err == nil || !errors.Is(err, errIdentity) {
+		t.Fatalf("Commit error = %v, want root identity failure", err)
+	}
+	if outcome != contract.CommitOutcome("failed") {
+		t.Fatalf("outcome = %q, want failed", outcome)
+	}
+	if data, readErr := os.ReadFile(dest); readErr != nil || string(data) != "old-bytes" {
+		t.Fatalf("destination changed: %q %v", data, readErr)
+	}
+	if data, readErr := os.ReadFile(planted); readErr != nil || string(data) != "BAD-BYTES" {
+		t.Fatalf("planted file was moved into the destination: %q %v", data, readErr)
+	}
+	if _, statErr := os.Lstat(filepath.Join(moved, target.stageName)); !errors.Is(statErr, fs.ErrNotExist) {
+		t.Fatalf("stage in the moved root survived: %v", statErr)
+	}
+}
+
+func TestPrepareAtomicRejectsRenameNoReplaceProbeFailure(t *testing.T) {
+	root, rootDir := openTestRoot(t)
+	base := t.TempDir()
+	dest := filepath.Join(base, "target.txt")
+	old := probeRenameNoReplace
+	probeRenameNoReplace = func(string) error { return fail("prepare", errUnsupportedFS) }
+	defer func() { probeRenameNoReplace = old }()
+	if _, err := PrepareAtomic(context.Background(), root, dest, []string{base}, 1); err == nil {
+		t.Fatal("PrepareAtomic accepted a filesystem without RENAME_NOREPLACE")
+	}
+	if _, err := os.Lstat(dest); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("destination touched after probe failure: %v", err)
+	}
+	entries, err := os.ReadDir(rootDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("stage was created after probe failure: %v", entries)
+	}
+}
+
 func TestAtomicErrorsDoNotExposePayloadSentinels(t *testing.T) {
 	const sentinel = "SENTINEL_PAYLOAD_93ac"
 	root, _ := openTestRoot(t)

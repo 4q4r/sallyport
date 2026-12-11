@@ -77,8 +77,12 @@ func applyPrivateFile(f *os.File) error {
 	return nil
 }
 
-func chmodStage(path string, mode os.FileMode) error {
-	if err := os.Chmod(path, mode); err != nil {
+// chmodStage changes the stage mode through the retained root descriptor so a
+// renamed or swapped root path cannot redirect the effect. os.Root.Chmod has a
+// documented symlink-swap race on Unix; the caller re-verifies the stage
+// identity immediately before and after this call.
+func chmodStage(root *os.Root, name string, mode os.FileMode) error {
+	if err := root.Chmod(name, mode); err != nil {
 		return wrap("commit", err)
 	}
 	return nil
@@ -107,6 +111,12 @@ func sameVolume(stageDir, destinationDir string) error {
 	return nil
 }
 
+// defaultCommitReplace performs the single replacement attempt. An existing
+// destination is replaced with os.Rename after the caller's identity check; a
+// writer with access to the destination directory can still race that
+// check-to-rename window, so this is an identity-checked replacement rather
+// than a no-clobber guarantee. A new destination uses RENAME_NOREPLACE only,
+// with no fallback to a replacing rename.
 func defaultCommitReplace(stage, destination string, destExists bool) (contract.CommitOutcome, error) {
 	if destExists {
 		if err := os.Rename(stage, destination); err != nil {

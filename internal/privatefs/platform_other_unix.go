@@ -2,9 +2,18 @@
 
 package privatefs
 
-import "os"
+import "errors"
 
-func checkNoExtendedACL(string) error                 { return nil }
-func checkNoExtendedACLHandle(uintptr) error          { return nil }
-func renameNoReplace(stage, destination string) error { return os.Rename(stage, destination) }
-func defaultAtomicFilesystemOK(string) error          { return nil }
+// errUnsupportedPlatform is returned instead of silently skipping ACL,
+// capability or rename checks on POSIX platforms whose ACL model has not been
+// implemented (macOS, the BSDs). Failing closed keeps an unverified platform
+// from looking private when it is not.
+var errUnsupportedPlatform = errors.New("platform does not support private filesystem verification")
+
+func checkNoExtendedACL(string) error        { return fail("private", errUnsupportedPlatform) }
+func checkNoExtendedACLHandle(uintptr) error { return fail("private", errUnsupportedPlatform) }
+func renameNoReplace(string, string) error   { return fail("commit", errUnsupportedPlatform) }
+func platformProbeRenameNoReplace(string) error {
+	return fail("prepare", errUnsupportedPlatform)
+}
+func defaultAtomicFilesystemOK(string) error { return fail("prepare", errUnsupportedPlatform) }

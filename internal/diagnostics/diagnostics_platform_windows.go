@@ -9,6 +9,10 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// fileAllAccess is FILE_ALL_ACCESS (0x1F01FF): the log custody policy grants
+// full control, not merely append access.
+const fileAllAccess windows.ACCESS_MASK = windows.STANDARD_RIGHTS_REQUIRED | windows.SYNCHRONIZE | 0x1FF
+
 func currentUserSID() (*windows.SID, error) {
 	token := windows.GetCurrentProcessToken()
 	defer token.Close()
@@ -56,6 +60,17 @@ func checkPrivateDescriptor(sd *windows.SECURITY_DESCRIPTOR) error {
 	if err != nil || dacl == nil {
 		return fail("new_logger", errInvalidOptions)
 	}
+	return checkPrivateDACL(user, dacl)
+}
+
+// checkPrivateDACL requires a non-empty protected DACL with only non-inherited
+// FILE_ALL_ACCESS allow ACEs for the current user, SYSTEM and Administrators.
+// An empty DACL is deny-everyone, not private custody, and is rejected.
+func checkPrivateDACL(user *windows.SID, dacl *windows.ACL) error {
+	if user == nil || dacl == nil || dacl.AceCount == 0 {
+		return fail("new_logger", errInvalidOptions)
+	}
+	var haveUser, haveSystem, haveAdmins bool
 	for i := uint16(0); i < dacl.AceCount; i++ {
 		var ace *windows.ACCESS_ALLOWED_ACE
 		if err := windows.GetAce(dacl, uint32(i), &ace); err != nil {
@@ -64,9 +79,24 @@ func checkPrivateDescriptor(sd *windows.SECURITY_DESCRIPTOR) error {
 		if ace.Header.AceType != windows.ACCESS_ALLOWED_ACE_TYPE || ace.Header.AceFlags&windows.INHERITED_ACE != 0 {
 			return fail("new_logger", errInvalidOptions)
 		}
-		if !allowedSID((*windows.SID)(unsafe.Pointer(&ace.SidStart)), user) {
+		if ace.Mask != fileAllAccess {
 			return fail("new_logger", errInvalidOptions)
 		}
+		sid := (*windows.SID)(unsafe.Pointer(&ace.SidStart))
+		if !allowedSID(sid, user) {
+			return fail("new_logger", errInvalidOptions)
+		}
+		switch sid.String() {
+		case user.String():
+			haveUser = true
+		case "S-1-5-18":
+			haveSystem = true
+		case "S-1-5-32-544":
+			haveAdmins = true
+		}
+	}
+	if !haveUser || !haveSystem || !haveAdmins {
+		return fail("new_logger", errInvalidOptions)
 	}
 	return nil
 }
@@ -153,7 +183,7 @@ func applyPrivateLogFile(f *os.File) error {
 func openPrivateLog(path string, create bool) (*os.File, error) {
 	flags := os.O_WRONLY | os.O_APPEND
 	if create {
-		flags |= os.O_CREATE
+		flags |= os.O_CREATE | os.O_EXCL
 	}
 	return os.OpenFile(path, flags, 0o600)
 }

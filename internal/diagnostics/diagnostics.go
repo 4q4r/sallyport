@@ -31,6 +31,12 @@ var (
 	failureSink   io.Writer = os.Stderr
 	renameLogFile           = os.Rename
 	removeLogFile           = os.Remove
+
+	// Creation is verified again after the private ACL/chmod is applied. The
+	// hooks are injectable so fault tests can prove that a newly created file
+	// is removed and a removal failure is surfaced.
+	applyNewLogFile = applyPrivateLogFile
+	checkNewLogFile = checkPrivateLogHandle
 )
 
 var (
@@ -194,27 +200,45 @@ func NewLogger(opts Options) (*Logger, error) {
 	}
 	opened, err := file.Stat()
 	if err != nil {
-		_ = file.Close()
-		return nil, wrap("new_logger", err)
+		if create {
+			return nil, discardNewLog("new_logger", path, file, wrap("new_logger", err))
+		}
+		return nil, errors.Join(wrap("new_logger", err), wrap("new_logger", file.Close()))
 	}
 	if statErr == nil {
 		if !os.SameFile(existing, opened) {
-			_ = file.Close()
-			return nil, fail("new_logger", errors.New("log identity changed"))
+			return nil, errors.Join(fail("new_logger", errors.New("log identity changed")), wrap("new_logger", file.Close()))
 		}
 	} else {
-		if err := applyPrivateLogFile(file); err != nil {
-			_ = file.Close()
-			return nil, err
+		if err := applyNewLogFile(file); err != nil {
+			return nil, discardNewLog("new_logger", path, file, err)
 		}
 	}
-	if err := checkPrivateLogHandle(file); err != nil {
-		_ = file.Close()
-		return nil, err
+	if err := checkNewLogFile(file); err != nil {
+		if create {
+			return nil, discardNewLog("new_logger", path, file, err)
+		}
+		return nil, errors.Join(err, wrap("new_logger", file.Close()))
 	}
 	logger.file = file
 	logger.written = opened.Size()
 	return logger, nil
+}
+
+// discardNewLog closes and removes a log file this call just created. A removal
+// failure is joined into the returned error so the caller knows the artifact
+// may remain; only a file created with O_EXCL reaches this path.
+func discardNewLog(op, path string, file *os.File, cause error) error {
+	closeErr := wrap(op, file.Close())
+	removeErr := removeLogFile(path)
+	switch {
+	case removeErr == nil:
+	case errors.Is(removeErr, fs.ErrNotExist):
+		removeErr = nil
+	default:
+		removeErr = wrap(op, removeErr)
+	}
+	return errors.Join(cause, closeErr, removeErr)
 }
 
 // Record writes one JSON line at the severity inferred from the code prefix.
@@ -328,13 +352,11 @@ func (l *Logger) rotateLocked() error {
 	if err != nil {
 		return wrap("rotation", err)
 	}
-	if err := applyPrivateLogFile(file); err != nil {
-		_ = file.Close()
-		return err
+	if err := applyNewLogFile(file); err != nil {
+		return discardNewLog("rotation", l.path, file, err)
 	}
-	if err := checkPrivateLogHandle(file); err != nil {
-		_ = file.Close()
-		return err
+	if err := checkNewLogFile(file); err != nil {
+		return discardNewLog("rotation", l.path, file, err)
 	}
 	l.file = file
 	l.written = 0

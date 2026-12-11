@@ -260,9 +260,22 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "b64b3537e0633140637279fd21ea5beb7cdac528ee2e57dbd533f8d799b70f73"
+      "destination_sha256": "bf52aec85da8d067bc79dfdf7373ff0f0e26066305733582780d8339ab1bec63"
+    },
+    {
+      "path": "internal/credential/acl_windows_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Windows-executable credential DACL policy table test using production principal and mask semantics; native run is W14.",
+      "destination_sha256": "26be96186698daba8a6fd70eb35e465bcc1881c950aead85d3ac9f2feb6e8aec"
     },
     {
       "path": "internal/credential/agent_unix_test.go",
@@ -304,9 +317,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "20a291a1a3c1ca1f9eb6d62545375567e67bf869f772e501858e12a024c924d6"
+      "destination_sha256": "53fa963f2340a60eb8067e5361c4933acc23749cf65e2632db6c3318b79d9395"
     },
     {
       "path": "internal/credential/credential_test.go",
@@ -337,9 +352,22 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
-      "destination_sha256": "9a6b69c4ef0026f33ca6b432f6577a28ec7afd54c0750bc204b47369e0234703"
+      "destination_sha256": "410cfa46a3ec17be1b01cfc8a4ea60bbaa8b004151ea07a71e42ee2dfc1eb112"
+    },
+    {
+      "path": "internal/diagnostics/acl_windows_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Windows-executable diagnostics DACL policy table test using production principal and mask semantics; native run is W14.",
+      "destination_sha256": "133222cff115c84dc2fbf92dc2dfddd5b40637befedd07c659518b19d6de8c78"
     },
     {
       "path": "internal/diagnostics/diagnostics.go",
@@ -348,9 +376,22 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
-      "destination_sha256": "16e2a7fed5de0020176e91d96d7b2bd54a1aea1c2a65e1587011793fc44e205c"
+      "destination_sha256": "6affd20e95f7a96de279f57c745b58dc25536d7799efdf362be0508f4d9c4ee5"
+    },
+    {
+      "path": "internal/diagnostics/diagnostics_cleanup_linux_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux test for rejecting a log file that inherits a POSIX default ACL.",
+      "destination_sha256": "67440cc5f9918f9b9ee472ff8da900b1d4536073dfd916dbb32e28859fe31fd4"
     },
     {
       "path": "internal/diagnostics/diagnostics_platform_unix.go",
@@ -359,9 +400,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
-      "destination_sha256": "ca291fcd1860f02e6b8092df1afc0bc15c010153fa71319e5e3b030755bd94c6"
+      "destination_sha256": "2ad8610e3ecec8e703f567e2e7d895f614f29f48bb22492fac236bde159e41df"
     },
     {
       "path": "internal/diagnostics/diagnostics_platform_windows.go",
@@ -370,9 +413,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
-      "destination_sha256": "63db58d840e032a2d26ac005365a7d3e0e80835c218d858e8a3463eeacf4e48f"
+      "destination_sha256": "258550eda5200645ef26984a2bd37b389cd8a50431fdd847775b74508b97deb2"
     },
     {
       "path": "internal/diagnostics/diagnostics_test.go",
@@ -381,9 +426,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
-      "destination_sha256": "c26aada5fbd7bf45e836595bbfe90797222f13e1f920e0ae35bea0e3123e5cee"
+      "destination_sha256": "23410a8abd2aa5beaa7e4d87aa23853ecbca76de7252d4d0dc0ebb0d7f8381fa"
     },
     {
       "path": "internal/grdp/LICENSE",
@@ -1877,9 +1924,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "4241289d2b34d2b6ced75920f253db7fdd0269f1a30ecad6aa0cf166a8cedf9c"
+      "destination_sha256": "1fbf2ca8c38047a4786a772c24642a714d2fc675a8740ce8975f3b62e8077511"
     },
     {
       "path": "internal/privatefs/atomic.go",
@@ -1888,9 +1937,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "f323efa17518f2507c203ba98c1a7e588355b35931f4649225197db15f81cce0"
+      "destination_sha256": "e03fffcdbef6f9600c2be7d887eddc29ad63977e598d5a93fd8a66235a3f6081"
     },
     {
       "path": "internal/privatefs/atomic_test.go",
@@ -1899,9 +1950,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "9d1ae32aaeaddfa35a6abfc25e73db15b34d348c3a059625c8dfc7493cf9aaca"
+      "destination_sha256": "abb8d811d49725e86f46c2a2b7443ef595b6a0bf7a3f854c3641ca5f0ba0db22"
     },
     {
       "path": "internal/privatefs/platform_linux.go",
@@ -1910,9 +1963,22 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "55b46c8351214d07a5c5e4742b1f794a5e21c636bd5b195a83adb73c23f2ff91"
+      "destination_sha256": "b3eebec3e61b07ac70449d5ba8f7646b17b2426d12b594a60ec07d2bb7ff1964"
+    },
+    {
+      "path": "internal/privatefs/platform_linux_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux tests for fail-closed RENAME_NOREPLACE and the capability probe that runs before stage creation.",
+      "destination_sha256": "333c1dd5d0d5fb235107688181a8c1e2c9c7a5ac65e2a20d8191b89dcb3ec71d"
     },
     {
       "path": "internal/privatefs/platform_other_unix.go",
@@ -1921,9 +1987,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "e4ddaf79d9fdbf12d17ba88dc894621802f5a3eedd0cb0b86aef6f06d1e12914"
+      "destination_sha256": "735091da34878308e74d19d3c555de43df376cfa389d2cb9df2bd7bbca635420"
     },
     {
       "path": "internal/privatefs/platform_test_helpers_unix_test.go",
@@ -1954,9 +2022,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "f7c1e9e5f13e303d32179f4cce09b71394e1358cdce0e6e91d3d0c6f8f301ad6"
+      "destination_sha256": "523b99161c399deaee90b8ab15d3aa4ce8ac9c25d9440595e216cc6caebae6d5"
     },
     {
       "path": "internal/privatefs/platform_windows.go",
@@ -1965,9 +2035,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "faf3abe3fbec8e641bae167bca076fa5ebd5da3145c9e545dd46b702ee4baa1b"
+      "destination_sha256": "45a6d0396cc489cfd7c4ce36d4e7eceb1deeda969717e49b9a529a2cf44fa0e0"
     },
     {
       "path": "internal/privatefs/privatefs.go",
@@ -1976,9 +2048,22 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "0a9bfb9c64f1ff66dd9835c5f71c0c85977d0a473bb3545a6f7bd08be76a0cca"
+      "destination_sha256": "76ea7dca92b865c185e96ddf6f54c58a37910b40f167f1e6f71b26b71d305841"
+    },
+    {
+      "path": "internal/privatefs/privatefs_acl_linux_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux tests for default-ACL rejection, post-create handle checks and tracked creation-cleanup failures.",
+      "destination_sha256": "394e15e2930a37627b855c371758c176d3b8aad52818ebf83f8123793a62e836"
     },
     {
       "path": "internal/privatefs/privatefs_test.go",
@@ -1990,6 +2075,61 @@
       "modifications": [],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
       "destination_sha256": "4d230ca1d70b4363375b586315fa640246eae56d859ddf6cc66e373334a28c86"
+    },
+    {
+      "path": "internal/privatefs/replace_error.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Platform-neutral classifier for ReplaceFileW failures so 1176/1177 retain the stage as unknown.",
+      "destination_sha256": "84c0df0c46932ee0ba7def65e19984486672f8c35c2255d6b33e0a77d4512b07"
+    },
+    {
+      "path": "internal/privatefs/replace_error_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux-executable table test for the Windows replacement failure classifier and 1175/1176/1177 outcomes.",
+      "destination_sha256": "fefdb4fb3bfcf10f7127d4d5ac4c2cdd29c72f16a519954e3614995f5f84504e"
+    },
+    {
+      "path": "internal/privatefs/volume_policy.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Platform-neutral Windows volume policy rejecting remote and non-NTFS/ReFS/CSVFS filesystems at the resolved mount point.",
+      "destination_sha256": "2e28eaa1bf9c90846b8fbf77c76c731311cf00347d169cc2435de85aeee406ef"
+    },
+    {
+      "path": "internal/privatefs/volume_policy_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Linux-executable table test for the platform-neutral Windows volume policy.",
+      "destination_sha256": "50082b0d496e39de0de504ad61cb9a49512b1634ad14970e5bc45ae97bcafec6"
+    },
+    {
+      "path": "internal/privatefs/volume_windows_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Windows-executable fixture for the resolved mount-point volume capability check; native run is W14.",
+      "destination_sha256": "2b2a0fde4a391d1938670c6e5e6f5ee76547f69e2052b2f86288dcd065fa41d6"
     },
     {
       "path": "internal/provenance/add.go",
@@ -3588,7 +3728,8 @@
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
         "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks.",
-        "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording."
+        "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording.",
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
