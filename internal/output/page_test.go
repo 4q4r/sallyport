@@ -33,7 +33,7 @@ func TestPageBudgetFrozen(t *testing.T) {
 	if _, err := e.read(info.Ref, cursor, int64Ptr(64), nil); err == nil {
 		t.Fatal("different budget on a retained cursor succeeded")
 	} else {
-		wantFault(t, err, "page_size_conflict")
+		_ = wantFault(t, err, "page_size_conflict")
 	}
 	// The conflict changed nothing.
 	again := e.mustRead(info.Ref, cursor, nil)
@@ -54,14 +54,14 @@ func TestPageBudgetFrozen(t *testing.T) {
 	if _, err := e.read(info.Ref, first.NextCursor, int64Ptr(32), nil); err == nil {
 		t.Fatal("different budget on retained successor succeeded")
 	} else {
-		wantFault(t, err, "page_size_conflict")
+		_ = wantFault(t, err, "page_size_conflict")
 	}
 
 	for _, bad := range []int64{0, -1, 129} {
 		if _, err := e.read(info.Ref, cursor, &bad, nil); err == nil {
 			t.Fatalf("budget %d was accepted", bad)
 		} else {
-			wantFault(t, err, "invalid_argument")
+			_ = wantFault(t, err, "invalid_argument")
 		}
 	}
 }
@@ -97,7 +97,7 @@ func TestConcurrentFirstReadsSerialize(t *testing.T) {
 	conflicts := 0
 	for r := range results {
 		if r.err != nil {
-			wantFault(t, r.err, "page_size_conflict")
+			_ = wantFault(t, r.err, "page_size_conflict")
 			conflicts++
 			continue
 		}
@@ -123,7 +123,7 @@ func TestConcurrentFirstReadsSerialize(t *testing.T) {
 	if _, err := e.read(info.Ref, cursor, &loser, nil); err == nil {
 		t.Fatal("loser budget later materialized")
 	} else {
-		wantFault(t, err, "page_size_conflict")
+		_ = wantFault(t, err, "page_size_conflict")
 	}
 }
 
@@ -173,7 +173,7 @@ func TestShortPageImmutableAndLivePending(t *testing.T) {
 	if _, err := e.read(emptyInfo.Ref, emptyInfo.Streams[0].InitialCursor, int64Ptr(16), nil); err == nil {
 		t.Fatal("different budget on a pending cursor succeeded")
 	} else {
-		wantFault(t, err, "page_size_conflict")
+		_ = wantFault(t, err, "page_size_conflict")
 	}
 	e.write(empty, 0, []byte("xyz"))
 	pendingPage := e.mustRead(emptyInfo.Ref, emptyInfo.Streams[0].InitialCursor, nil)
@@ -275,7 +275,7 @@ func TestFIFOReaderOwnership(t *testing.T) {
 	if _, err := e.read(info.Ref, initial, nil, nil); err == nil {
 		t.Fatal("reclaimed initial cursor was served again")
 	} else {
-		wantFault(t, err, "cursor_reclaimed")
+		_ = wantFault(t, err, "cursor_reclaimed")
 	}
 
 	// A forged opaque token is not found.
@@ -283,7 +283,7 @@ func TestFIFOReaderOwnership(t *testing.T) {
 	if _, err := e.read(info.Ref, forged, nil, nil); err == nil {
 		t.Fatal("forged cursor was accepted")
 	} else {
-		wantFault(t, err, "not_found")
+		_ = wantFault(t, err, "not_found")
 	}
 	// A cursor issued for another result cannot be replayed against this one.
 	other := e.prepare(sshBinding(), textSpec(0, "stdout", "text/plain"))
@@ -294,7 +294,7 @@ func TestFIFOReaderOwnership(t *testing.T) {
 	if _, err := e.read(info.Ref, otherPage.Cursor, nil, nil); err == nil {
 		t.Fatal("foreign cursor was accepted")
 	} else {
-		wantFault(t, err, "not_found")
+		_ = wantFault(t, err, "not_found")
 	}
 	// The stderr cursor cannot consume stdout data and vice versa.
 	if _, err := e.read(info.Ref, info.Streams[1].InitialCursor, nil, nil); err != nil {
@@ -307,7 +307,7 @@ func TestFIFOReaderOwnership(t *testing.T) {
 	if _, err := e.read(info.Ref, "", nil, nil); err == nil {
 		t.Fatal("empty cursor was accepted")
 	} else {
-		wantFault(t, err, "invalid_argument")
+		_ = wantFault(t, err, "invalid_argument")
 	}
 }
 
@@ -321,7 +321,7 @@ func TestEmptyTerminalPage(t *testing.T) {
 	if _, err := e.read(liveInfo.Ref, liveInfo.Streams[0].InitialCursor, nil, nil); err == nil {
 		t.Fatal("live empty stream produced a page")
 	} else {
-		wantFault(t, err, "page_not_ready")
+		_ = wantFault(t, err, "page_not_ready")
 	}
 
 	done := e.prepare(sshBinding(), spec)
@@ -422,7 +422,7 @@ func TestMutatingReadGate(t *testing.T) {
 	if _, err := e.read(info.Ref, info.Streams[0].InitialCursor, nil, failing); err == nil {
 		t.Fatal("rejected page read succeeded")
 	} else {
-		wantFault(t, err, "response_budget")
+		_ = wantFault(t, err, "response_budget")
 	}
 	calls, candidates := failing.recorded()
 	if len(calls) != 1 || calls[0] != "output_page" {
@@ -444,7 +444,7 @@ func TestMutatingReadGate(t *testing.T) {
 	if _, err := e.store.Read(context.Background(), nilGate, contract.PageRequest{Ref: info.Ref, Cursor: page.NextCursor}); err == nil {
 		t.Fatal("nil gate authorized a mutating read")
 	} else {
-		wantFault(t, err, "response_budget")
+		_ = wantFault(t, err, "response_budget")
 	}
 	if _, err := e.store.Read(context.Background(), nilGate, contract.PageRequest{Ref: info.Ref, Cursor: info.Streams[0].InitialCursor}); err != nil {
 		t.Fatalf("nil gate rejected a pure same-cursor replay: %v", err)
@@ -460,7 +460,7 @@ func TestMutatingReadGate(t *testing.T) {
 	if _, err := e.read(pendingInfo.Ref, first.NextCursor, nil, ackGate); err == nil {
 		t.Fatal("rejected pending ACK succeeded")
 	} else {
-		wantFault(t, err, "response_budget")
+		_ = wantFault(t, err, "response_budget")
 	}
 	ackCalls, ackCandidates := ackGate.recorded()
 	if len(ackCalls) != 1 || ackCalls[0] != "page_pending_ack" {
@@ -497,7 +497,7 @@ func TestFinalIntegrityFailureAfterConsumedPages(t *testing.T) {
 
 	completion := buildCompletion([]producedBlock{{spec: spec, data: data}}, "completed", "verified")
 	completion.Blocks[0].SHA256[0] ^= 0x01
-	wantFault(t, e.finish(w, completion), "integrity_failed")
+	_ = wantFault(t, e.finish(w, completion), "integrity_failed")
 	status := e.status(info.Ref)
 	if status.State != "failed" || status.Integrity != "failed" {
 		t.Fatalf("final integrity status = %q/%q", status.State, status.Integrity)

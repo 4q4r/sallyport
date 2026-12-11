@@ -2332,9 +2332,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W4: errcheck fixes in page_test"
+      ],
       "reason": "Page budget, pending/ACK, FIFO cursor ownership, TTL and mutating-read gate regression tests",
-      "destination_sha256": "d877f7721e98fc027051d365319b173eb7f27930d3debd508c2487a0bdb10370"
+      "destination_sha256": "2755a75f0221df4d5fc521578080f57f999adb6ffc6a21813258460a1f41180e"
     },
     {
       "path": "internal/output/writer.go",
@@ -4750,7 +4752,8 @@
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
-        "2026-12-11: W4: errcheck fixes in output tests"
+        "2026-12-11: W4: errcheck fixes in output tests",
+        "2026-12-11: W4: errcheck fixes in page_test"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
