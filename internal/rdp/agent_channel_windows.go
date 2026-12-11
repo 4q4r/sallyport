@@ -5,11 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"strings"
-	"syscall"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -128,86 +123,4 @@ func (c *virtualChannel) Close() error {
 		}
 	}
 	return errors.Join(errs...)
-}
-
-func agentHome() (string, error) {
-	base, err := os.UserCacheDir()
-	if err != nil {
-		return "", fmt.Errorf("locating the local app data directory: %w", err)
-	}
-	return filepath.Join(base, "win-rdp-mcp"), nil
-}
-
-func relocateAgent(args []string) (bool, error) {
-	self, err := os.Executable()
-	if err != nil {
-		return false, fmt.Errorf("locating this binary: %w", err)
-	}
-	if !strings.HasPrefix(strings.ToLower(self), `\\tsclient\`) {
-		return false, nil
-	}
-	home, err := agentHome()
-	if err != nil {
-		return false, err
-	}
-	if err := os.MkdirAll(home, 0o755); err != nil {
-		return false, fmt.Errorf("creating %s: %w", home, err)
-	}
-	build := flagValue(args, "--build")
-	dst := filepath.Join(home, "agent-"+build+".exe")
-	if fi, err := os.Stat(dst); err != nil || fi.Size() == 0 {
-		if err := copyFile(self, dst); err != nil {
-			return false, fmt.Errorf("copying the agent to %s: %w", dst, err)
-		}
-	}
-	logPath := filepath.Join(home, "agent-"+build+".log")
-	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
-	if err != nil {
-		return false, fmt.Errorf("opening %s: %w", logPath, err)
-	}
-	defer func() {
-		if err := logFile.Close(); err != nil {
-			logf("closing agent log: %v", err)
-		}
-	}()
-	cmd := exec.Command(dst, args...)
-	cmd.Stdout, cmd.Stderr = logFile, logFile
-	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW | windows.CREATE_NEW_PROCESS_GROUP}
-	if err := cmd.Start(); err != nil {
-		return false, fmt.Errorf("starting the relocated agent %s: %w", dst, err)
-	}
-	if err := cmd.Process.Release(); err != nil {
-		return false, err
-	}
-	removeStaleAgents(home, dst)
-	return true, nil
-}
-
-func removeStaleAgents(home, keep string) {
-	matches, err := filepath.Glob(filepath.Join(home, "agent-*.exe"))
-	if err != nil {
-		return
-	}
-	for _, m := range matches {
-		if strings.EqualFold(m, keep) {
-			continue
-		}
-		if err := os.Remove(m); err == nil {
-			if err := os.Remove(strings.TrimSuffix(m, ".exe") + ".log"); err != nil && !errors.Is(err, os.ErrNotExist) {
-				logf("removing stale agent log: %v", err)
-			}
-		}
-	}
-}
-
-func flagValue(args []string, name string) string {
-	for i, a := range args {
-		if v, ok := strings.CutPrefix(a, name+"="); ok {
-			return v
-		}
-		if a == name && i+1 < len(args) {
-			return args[i+1]
-		}
-	}
-	return ""
 }

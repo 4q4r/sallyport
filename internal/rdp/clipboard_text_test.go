@@ -20,6 +20,8 @@ func TestDecodeClipboardText(t *testing.T) {
 		{name: "BMP", buf: utf16LETerminated("Ω"), want: "Ω"},
 		{name: "surrogate pair", buf: utf16LETerminated("😀"), want: "😀"},
 		{name: "unterminated buffer", buf: utf16LEBytes(utf16.Encode([]rune("open"))...), wantErr: true},
+		{name: "terminator is final code unit", buf: utf16LEBytes('h', 'i', 0), want: "hi"},
+		{name: "truncated surrogate without terminator", buf: utf16LEBytes(0xD83D), wantErr: true},
 		{name: "interior NUL with trailing garbage", buf: utf16LEBytes('a', 'b', 'c', 0, 'x', 'y'), want: "abc"},
 		{name: "lone surrogate", buf: utf16LEBytes(0xD83D, 0), want: "\uFFFD"},
 		{name: "odd byte length", buf: []byte{0x41}, wantErr: true},

@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/4q4r/sallyport/internal/contract"
 )
 
 type pipeEnd struct {
@@ -74,12 +76,26 @@ type agentHarness struct {
 	readerDone chan struct{}
 }
 
+// newTestAgentEndpoint builds the private per-channel endpoint the production
+// service would create for one served agent stream.
+func newTestAgentEndpoint() *endpoint {
+	svc := &Service{opts: Options{Limits: contract.Limits{
+		MaxArgumentBytes: 1 << 20,
+		RDP:              contract.RDPLimits{MaxPendingTasks: 16, MaxTaskHistory: 8},
+	}}}
+	binding := contract.Binding{
+		Owner:           contract.Owner{Principal: "agent", ServerGeneration: "gen-1"},
+		ConnectionID:    "0123456789abcdef0123456789abcdef",
+		AgentGeneration: "gen-1",
+	}
+	ep := &endpoint{svc: svc, binding: binding, public: publicBinding(binding), mode: modeAgent, elements: &elementStore{}}
+	ep.manager = newTaskManager(svc.opts.Limits, binding, nil, nil, nil)
+	return ep
+}
+
 func startAgent(t *testing.T, linkBuild, agentBuild string, enabled map[string]bool) *agentHarness {
 	t.Helper()
-	resolved, err := resolveSchemas()
-	if err != nil {
-		t.Fatal(err)
-	}
+	ep := newTestAgentEndpoint()
 	h := &agentHarness{
 		link: newAgentLink(linkBuild, toolNames(enabled)), toAgent: newPipeEnd(), toCtl: newPipeEnd(),
 		agentDone: make(chan error, 1), readerDone: make(chan struct{}),
@@ -91,7 +107,7 @@ func startAgent(t *testing.T, linkBuild, agentBuild string, enabled map[string]b
 		}
 	})
 	go func() {
-		h.agentDone <- serveRPC(context.Background(), duplex{r: h.toAgent, w: h.toCtl}, agentBuild, resolved)
+		h.agentDone <- serveRPC(context.Background(), duplex{r: h.toAgent, w: h.toCtl}, agentBuild, ep)
 		h.toCtl.Close()
 	}()
 	go func() {
@@ -135,6 +151,21 @@ func TestFrameReaderRejectsOversizedFrames(t *testing.T) {
 	var fr frameReader
 	if _, err := fr.push([]byte{0xFF, 0xFF, 0xFF, 0x7F}); err == nil {
 		t.Fatal("an oversized frame header was accepted")
+	}
+}
+
+// A 0x80000000 frame length turns negative in a 32-bit int, so the cap must be
+// compared before any conversion. The same bytes are also over the cap on a
+// 64-bit build, and this test runs under GOARCH=386 as well.
+func TestFrameReaderRejectsHighBitFrameLength(t *testing.T) {
+	for _, header := range [][]byte{
+		{0x00, 0x00, 0x00, 0x80}, // 2^31
+		{0xFF, 0xFF, 0xFF, 0xFF}, // ^uint32(0)
+	} {
+		var fr frameReader
+		if _, err := fr.push(header); err == nil || !strings.Contains(err.Error(), "exceeds") {
+			t.Fatalf("frame header %v = %v, want the size error", header, err)
+		}
 	}
 }
 
@@ -266,14 +297,10 @@ func TestDropAllFailsPendingCalls(t *testing.T) {
 }
 
 func TestAgentServesNothingUntilConfigured(t *testing.T) {
-	resolved, err := resolveSchemas()
-	if err != nil {
-		t.Fatal(err)
-	}
 	toAgent, toCtl := newPipeEnd(), newPipeEnd()
 	done := make(chan error, 1)
 	go func() {
-		done <- serveRPC(context.Background(), duplex{r: toAgent, w: toCtl}, "aaaaaaaaaaaaaaaa", resolved)
+		done <- serveRPC(context.Background(), duplex{r: toAgent, w: toCtl}, "aaaaaaaaaaaaaaaa", newTestAgentEndpoint())
 	}()
 	t.Cleanup(func() {
 		toAgent.Close()

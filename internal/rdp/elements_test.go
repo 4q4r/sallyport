@@ -34,18 +34,37 @@ func TestClickTarget(t *testing.T) {
 }
 
 func TestElementCenterUsesTheLatestListing(t *testing.T) {
-	rememberElements(nil)
-	if _, err := elementCenter(1); err == nil || !strings.Contains(err.Error(), "Snapshot first") {
+	store := &elementStore{}
+	if _, err := store.center(1); err == nil || !strings.Contains(err.Error(), "Snapshot first") {
 		t.Fatalf("lookup before any listing gave %v", err)
 	}
-	rememberElements([]uiElement{
+	store.remember([]uiElement{
 		{Index: 1, Class: "Button", Text: "OK", Rect: image.Rect(10, 10, 30, 20)},
 		{Index: 2, Class: "Edit", Rect: image.Rect(0, 100, 200, 120)},
 	})
-	if at, err := elementCenter(2); err != nil || at != image.Pt(100, 110) {
+	if at, err := store.center(2); err != nil || at != image.Pt(100, 110) {
 		t.Fatalf("element 2 = %v, %v", at, err)
 	}
-	if _, err := elementCenter(9); err == nil || !strings.Contains(err.Error(), "listed 2") {
+	if _, err := store.center(9); err == nil || !strings.Contains(err.Error(), "listed 2") {
 		t.Fatalf("missing element gave %v", err)
+	}
+}
+
+// A negative max_elements is a caller error, not a slice-bounds panic. The
+// regression this pins: the check must run against a non-empty element list
+// before the slice expression, so the panic is reachable only before the fix.
+func TestLimitElementsRejectsNegativeBudget(t *testing.T) {
+	elements := []uiElement{{Index: 1}, {Index: 2}}
+	if _, err := limitElements(elements, -1); err == nil || !strings.Contains(err.Error(), "negative") {
+		t.Fatalf("negative max_elements gave %v, want a clear caller error", err)
+	}
+	if got, err := limitElements(elements, 1); err != nil || len(got) != 1 || got[0].Index != 1 {
+		t.Fatalf("limitElements(2, 1) = %v, %v", got, err)
+	}
+	if got, err := limitElements(elements, 0); err != nil || len(got) != 0 {
+		t.Fatalf("limitElements(2, 0) = %v, %v", got, err)
+	}
+	if got, err := limitElements(elements, 5); err != nil || len(got) != 2 {
+		t.Fatalf("limitElements(2, 5) = %v, %v", got, err)
 	}
 }
