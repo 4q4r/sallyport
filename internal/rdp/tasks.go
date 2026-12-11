@@ -231,8 +231,7 @@ func (m *taskManager) run(ctx context.Context, tool contract.ToolName, source st
 	}
 	task := &taskInfo{
 		ID: contract.TaskID(rawID), Tool: tool, Source: source, Category: cat,
-		Status: statusPending, Binding: m.binding, Public: m.public,
-		createdAt: m.now(),
+		Status: statusPending, createdAt: m.now(),
 	}
 
 	runCtx, cancel := context.WithCancel(ctx)
@@ -246,6 +245,12 @@ func (m *taskManager) run(ctx context.Context, tool contract.ToolName, source st
 		m.mu.Unlock()
 		return toolResult{}, contract.TaskInfo{}, fmt.Errorf("too many pending RDP tasks (limit %d)", m.maxPending)
 	}
+	// Copy the endpoint identity in the same critical section that publishes the
+	// task. setAgentGeneration replaces both fields under m.mu, so reading them
+	// before the lock would publish a task whose private binding and public
+	// projection can disagree.
+	task.Binding = m.binding
+	task.Public = m.public
 	// Install the cancel hook in the same critical section that publishes the
 	// task, so a cancel that races the insert can never miss it.
 	task.cancel = cancel

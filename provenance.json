@@ -3595,11 +3595,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "tasks.go",
       "source_sha256": "85be789a8af45f534bafb3f32e56fcc3abe8500a419ecb29925a01f3a1f1aff4",
-      "destination_sha256": "9e11468cefb966bdc2d88561ba2ed4ab478d8825b4eba1bd71077790083e583b",
+      "destination_sha256": "d9abccbd2637fa3ab733000ebaa2d70c08027d81f53c7ae9f9a512d0f8a52ff0",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
-        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
+        "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "613ff85a80e4b5ed65debf5f92ca174724c14ea3",
@@ -3612,9 +3613,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test."
+      ],
       "reason": "regression coverage for task agent-generation backfill while running and after a late attach",
-      "destination_sha256": "d7241613f8a25c77ceb03ac495861bd9ab5876d67128038a6e9fd04134875176"
+      "destination_sha256": "d1f190add210aa8b725c6404817c0d952a62d46c2c31a46b6a6d8e19e7757b7c"
     },
     {
       "path": "internal/rdp/tasks_windows.go",
@@ -4521,7 +4524,8 @@
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-11: merge main (README and W3) into W2 branch",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
-        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
+        "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
