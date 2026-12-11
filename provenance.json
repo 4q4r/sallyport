@@ -244,10 +244,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
+        "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures"
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "dace944f68813dbefff86193899b781893b566a20be4c5fe78fb388ab03d346c"
+      "destination_sha256": "9bcc550d42426fac0fff3b07730876c33bc61af0f518bbfda6c1ec6e6eca4cfb"
     },
     {
       "path": "internal/config/config.go",
@@ -2153,6 +2154,82 @@
       "reviewed_base_destination_sha256": "642fdfa8b6bddb74046189b539239177490d33eae0f9568f9b5ccf59c359e28a"
     },
     {
+      "path": "internal/input/commit_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+      ],
+      "reason": "Commit, claim, direct-command, relay and atomic outcome tests for input staging.",
+      "destination_sha256": "ccd9a640acccfc98e2aecc2df414aa922ab1675a3d18d4e060c3c444dc614a76"
+    },
+    {
+      "path": "internal/input/fuzz_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Chunk-shape property tests and fuzz target for input staging.",
+      "destination_sha256": "e583e71a8eb0925aac84fe35726561653d995a1f608be329c6d1643e2439393e"
+    },
+    {
+      "path": "internal/input/harness_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+      ],
+      "reason": "Shared input test harness with fake clock, receipt gate, authorizer, stage/atomic dependencies and a W3 privatefs bridge.",
+      "destination_sha256": "150b4996ddb3c490916f487acc4934e0faf363e2907448a4c906ba44ab9164f9"
+    },
+    {
+      "path": "internal/input/input.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+      ],
+      "reason": "Bounded private input receiver stages, command claims and the single latched destination commit for SSH commands and RDP files.",
+      "destination_sha256": "0694d5b617ff508ba080e40b6a7c24725394d6c2f8a1b39eac4e585da686dbfa"
+    },
+    {
+      "path": "internal/input/lifecycle_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+      ],
+      "reason": "Status, sweep, close, restart, concurrency and real W3 privatefs atomic tests for input staging.",
+      "destination_sha256": "6010dbf265e013632e23f1ee0819bb02471453cc97372c70958b1d377c4e0fcc"
+    },
+    {
+      "path": "internal/input/store_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+      ],
+      "reason": "Admission, binding, chunk, TTL, zero-file and receipt-bound tests for input staging.",
+      "destination_sha256": "dfd14843c3545d7eb3c29fed2bd8c2686dc4f58d808e6ca48633cfb13e942750"
+    },
+    {
       "path": "internal/output/cursor.go",
       "classification": "new",
       "source_repository": null,
@@ -3999,9 +4076,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures"
+      ],
       "reason": "W2 configuration fixture exercising the unified schema.",
-      "destination_sha256": "feefe20623b9e60ae3572734f01f50051329bb701d2f52a6210ba7544c52a407"
+      "destination_sha256": "1915c7325f7e0d9d71765a2b3e6605177a5171e2d60d18f81780a55acbcd5b52"
     },
     {
       "path": "testdata/config/legacy/01-target-host.toml",
@@ -4446,6 +4525,17 @@
       "destination_sha256": "615c377c2e1d3b5fa0082b626c8e6dcafbcf257e5a94bb6d345b0cb5a30d7b69"
     },
     {
+      "path": "testdata/input/base64-chunks.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Strict base64 valid/invalid chunk fixtures proving malformed encoding never reaches Store.Chunk.",
+      "destination_sha256": "b7796c96681a1e88fdd89b8ae38fff4e1b8d3be58da4721abc8c34216843af43"
+    },
+    {
       "path": "testdata/output/arbitrary.bin",
       "classification": "new",
       "source_repository": null,
@@ -4476,7 +4566,9 @@
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-11: merge main (README and W3) into W2 branch",
         "2026-12-11: W4: finish output spool implementation; synchronize block lookup with BeginBlock and add same-generation restart rejection coverage.",
-        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport."
+        "2026-12-11: W4 fix round: close review findings P2-1 block-slice race and Abort snapshot, P2-2 pin-protected abort cleanup and non-negative ledger, P2-3 exact aggregate cap, P3-1 concurrent regressions and fuzz, P3-2 bounded CloseReport.",
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage",
+        "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

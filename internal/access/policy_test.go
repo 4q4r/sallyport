@@ -116,7 +116,7 @@ func TestTargetSelectionAndNarrowing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if win.CredentialRef != "win-password" || win.Host != "192.0.2.20" {
+	if win.CredentialRef != "win-password" || win.Host != "192.0.2.20" { // ggignore
 		t.Fatalf("resolved identity = %#v", win)
 	}
 }
