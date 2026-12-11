@@ -1,0 +1,409 @@
+package ssh
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"strconv"
+	"sync"
+	"time"
+
+	xssh "golang.org/x/crypto/ssh"
+)
+
+const (
+	// markerPrefix begins every completion marker line. Commands containing
+	// this prefix are rejected so user output can never forge a marker.
+	markerPrefix = "__SALLYPORT_SSH_END_"
+	// markerMaxCode bounds the printed exit-status digits.
+	markerMaxCode = 16
+	// shellReadyTimeout bounds the first marker round trip of a new shell.
+	shellReadyTimeout = 15 * time.Second
+	// stderrGracePeriod bounds the wait for a stderr marker after stdout has
+	// already reported the exit status.
+	stderrGracePeriod = 500 * time.Millisecond
+	// shellTerm is the PTY terminal type.
+	shellTerm = "xterm-256color"
+)
+
+// markerToken returns the unique completion token of one command.
+func markerToken(id string) string {
+	return markerPrefix + id + "__"
+}
+
+// markerPrintf renders one marker print. The token is passed to printf in
+// two halves so an echoed command line never contains the full token.
+func markerPrintf(token, codeExpr, redirect string) string {
+	part := token[len(markerPrefix):]
+	return fmt.Sprintf("printf '%%s%%s:%%s\\n' '%s' '%s' \"%s\"%s", markerPrefix, part, codeExpr, redirect)
+}
+
+// commandPrologue opens a command group whose stdin is detached in the
+// epilogue, so the command can never consume the shell's command stream.
+func commandPrologue(loginShell bool) string {
+	if loginShell {
+		return "{\nbash -l -c '"
+	}
+	return "{\n"
+}
+
+// commandEpilogue closes the group, captures its status and prints the stderr
+// and stdout completion markers with no injected newline before them, so
+// payload bytes remain exact even without a trailing newline.
+func commandEpilogue(token string, loginShell bool) string {
+	closeGroup := "\n} </dev/null\n"
+	if loginShell {
+		closeGroup = "'\n} </dev/null\n"
+	}
+	return closeGroup +
+		"__sallyport_ec=$?\n" +
+		markerPrintf(token, "$__sallyport_ec", " >&2") + "\n" +
+		markerPrintf(token, "$__sallyport_ec", "") + "\n"
+}
+
+// shellSession is one persistent remote shell and its two lifetime pumps.
+type shellSession struct {
+	session *xssh.Session
+	stdin   io.WriteCloser
+	pty     bool
+	cols    int
+	rows    int
+
+	readyToken string
+	ready      chan struct{}
+	readyOnce  sync.Once
+
+	mu     sync.Mutex
+	active *jobRecord
+
+	dead     chan struct{}
+	deadOnce sync.Once
+	errMu    sync.Mutex
+	err      error
+
+	closeOnce sync.Once
+	pumps     sync.WaitGroup
+}
+
+// startShell opens one session, optionally requests a PTY before the shell
+// starts, launches exactly one pump per stream and waits for the ready
+// marker. Initialization output and banners are discarded.
+func startShell(ctx context.Context, client *xssh.Client, pty bool, cols, rows int, readyToken string) (*shellSession, error) {
+	if client == nil {
+		return nil, fault("connection_lost")
+	}
+	session, err := client.NewSession()
+	if err != nil {
+		return nil, fault("connection_lost")
+	}
+	_ = session.Setenv("TERM", "dumb")
+	stdin, err := session.StdinPipe()
+	if err != nil {
+		_ = session.Close()
+		return nil, fault("connection_lost")
+	}
+	stdoutPipe, err := session.StdoutPipe()
+	if err != nil {
+		_ = session.Close()
+		return nil, fault("connection_lost")
+	}
+	stderrPipe, err := session.StderrPipe()
+	if err != nil {
+		_ = session.Close()
+		return nil, fault("connection_lost")
+	}
+	if pty {
+		modes := xssh.TerminalModes{
+			xssh.TTY_OP_ISPEED: 115200,
+			xssh.TTY_OP_OSPEED: 115200,
+		}
+		if err := session.RequestPty(shellTerm, rows, cols, modes); err != nil {
+			_ = session.Close()
+			return nil, fault("invalid_argument")
+		}
+	}
+	if err := session.Shell(); err != nil {
+		_ = session.Close()
+		return nil, fault("connection_lost")
+	}
+	shell := &shellSession{
+		session:    session,
+		stdin:      stdin,
+		pty:        pty,
+		cols:       cols,
+		rows:       rows,
+		readyToken: readyToken,
+		ready:      make(chan struct{}),
+		dead:       make(chan struct{}),
+	}
+	shell.pumps.Add(2)
+	go shell.pump(1, stdoutPipe, 0)
+	go shell.pump(2, stderrPipe, 1)
+	init := "stty -echo >/dev/null 2>&1 || true\n" +
+		"export PS1='' 2>/dev/null || true\n" +
+		"unset PROMPT_COMMAND 2>/dev/null || true\n" +
+		"set +o vi 2>/dev/null || true\n" +
+		markerPrintf(readyToken, "0", "") + "\n"
+	if _, err := io.WriteString(shell.stdin, init); err != nil {
+		shell.close()
+		return nil, fault("connection_lost")
+	}
+	timer := time.NewTimer(shellReadyTimeout)
+	defer timer.Stop()
+	select {
+	case <-shell.ready:
+		return shell, nil
+	case <-shell.dead:
+		shell.close()
+		return nil, shell.failure()
+	case <-timer.C:
+		shell.close()
+		return nil, fault("deadline_exceeded")
+	case <-ctx.Done():
+		shell.close()
+		return nil, contextFault(ctx)
+	}
+}
+
+// requestPTY attaches a PTY to a shell that has not carried a command yet.
+// An existing PTY is never resized or recreated by later parameters; the
+// dimensions of the first PTY command own the session.
+func (s *shellSession) requestPTY(cols, rows int) error {
+	if s.pty {
+		return nil
+	}
+	modes := xssh.TerminalModes{
+		xssh.TTY_OP_ISPEED: 115200,
+		xssh.TTY_OP_OSPEED: 115200,
+	}
+	if err := s.session.RequestPty(shellTerm, rows, cols, modes); err != nil {
+		return err
+	}
+	s.pty = true
+	s.cols = cols
+	s.rows = rows
+	return nil
+}
+
+// isDead reports whether both lifetime pumps observed stream termination.
+func (s *shellSession) isDead() bool {
+	select {
+	case <-s.dead:
+		return true
+	default:
+		return false
+	}
+}
+
+// currentToken returns the token the pumps should recognize right now.
+func (s *shellSession) currentToken() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.active != nil {
+		return s.active.marker
+	}
+	return s.readyToken
+}
+
+// activate routes subsequent payload bytes to job. The caller serializes
+// commands, so no other job can be active.
+func (s *shellSession) activate(job *jobRecord) {
+	s.mu.Lock()
+	s.active = job
+	s.mu.Unlock()
+}
+
+// deactivate stops routing payload to job.
+func (s *shellSession) deactivate(job *jobRecord) {
+	s.mu.Lock()
+	if s.active == job {
+		s.active = nil
+	}
+	s.mu.Unlock()
+}
+
+func (s *shellSession) pump(stream int, source io.Reader, block uint32) {
+	defer s.pumps.Done()
+	scanner := &markerScanner{}
+	buffer := make([]byte, 32*1024)
+	for {
+		n, readErr := source.Read(buffer)
+		if n > 0 {
+			token := s.currentToken()
+			emit := func(payload []byte) error {
+				return s.emitPayload(block, payload)
+			}
+			marker := func(code int) {
+				s.handleMarker(stream, token, code)
+			}
+			if err := scanner.feed(buffer[:n], token, emit, marker); err != nil {
+				s.fail(err)
+				return
+			}
+		}
+		if readErr != nil {
+			s.fail(readErr)
+			return
+		}
+	}
+}
+
+// emitPayload writes directly to the active consumer writer. No buffering,
+// trimming or line limits are applied here.
+func (s *shellSession) emitPayload(block uint32, payload []byte) error {
+	s.mu.Lock()
+	job := s.active
+	s.mu.Unlock()
+	if job == nil || len(payload) == 0 {
+		return nil
+	}
+	if err := job.writeOutput(job.ctx, block, payload); err != nil {
+		job.noteWriteError(err)
+		return err
+	}
+	return nil
+}
+
+// handleMarker completes the ready handshake or forwards a command completion.
+func (s *shellSession) handleMarker(stream int, token string, code int) {
+	if token == s.readyToken {
+		var active *jobRecord
+		s.mu.Lock()
+		active = s.active
+		s.mu.Unlock()
+		if active == nil {
+			s.readyOnce.Do(func() { close(s.ready) })
+			return
+		}
+	}
+	s.mu.Lock()
+	job := s.active
+	s.mu.Unlock()
+	if job == nil || job.marker != token {
+		return
+	}
+	target := job.stderrOK
+	if stream == 1 {
+		target = job.stdoutOK
+	}
+	select {
+	case target <- code:
+	default:
+	}
+}
+
+// fail records the first terminal shell error and wakes the command waiter.
+func (s *shellSession) fail(err error) {
+	s.deadOnce.Do(func() {
+		s.errMu.Lock()
+		s.err = err
+		s.errMu.Unlock()
+		close(s.dead)
+	})
+}
+
+// failure reports the terminal shell error, if any.
+func (s *shellSession) failure() error {
+	s.errMu.Lock()
+	defer s.errMu.Unlock()
+	if s.err == nil {
+		return fault("connection_lost")
+	}
+	return s.err
+}
+
+// close terminates the session and joins both lifetime pumps.
+func (s *shellSession) close() {
+	s.closeOnce.Do(func() {
+		_ = s.session.Close()
+	})
+	s.pumps.Wait()
+}
+
+// markerScanner separates exact payload bytes from completion markers with a
+// bounded carry. It never scans with a token-sized allocation per byte and
+// never holds more than token+code+2 undecided bytes.
+type markerScanner struct {
+	carry []byte
+	token string
+}
+
+func (s *markerScanner) feed(data []byte, token string, emit func([]byte) error, marker func(int)) error {
+	if token != s.token {
+		s.token = token
+		s.carry = s.carry[:0]
+	}
+	if token == "" {
+		return nil
+	}
+	s.carry = append(s.carry, data...)
+	for {
+		index := bytes.Index(s.carry, []byte(token))
+		if index < 0 {
+			keep := len(token) - 1
+			if len(s.carry) > keep {
+				flush := len(s.carry) - keep
+				if err := emit(s.carry[:flush]); err != nil {
+					return err
+				}
+				s.carry = append(s.carry[:0], s.carry[flush:]...)
+			}
+			return nil
+		}
+		if index > 0 {
+			if err := emit(s.carry[:index]); err != nil {
+				return err
+			}
+			s.carry = append(s.carry[:0], s.carry[index:]...)
+		}
+		rest := s.carry[len(token):]
+		if len(rest) == 0 {
+			return nil
+		}
+		if rest[0] != ':' {
+			if err := emit(s.carry[:1]); err != nil {
+				return err
+			}
+			s.carry = append(s.carry[:0], s.carry[1:]...)
+			continue
+		}
+		newline := bytes.IndexByte(rest, '\n')
+		if newline < 0 {
+			if len(rest) <= 1+markerMaxCode {
+				return nil
+			}
+			if err := emit(s.carry[:1]); err != nil {
+				return err
+			}
+			s.carry = append(s.carry[:0], s.carry[1:]...)
+			continue
+		}
+		digits := rest[1:newline]
+		if !decimal(digits) {
+			if err := emit(s.carry[:1]); err != nil {
+				return err
+			}
+			s.carry = append(s.carry[:0], s.carry[1:]...)
+			continue
+		}
+		code, convErr := strconv.Atoi(string(digits))
+		if convErr != nil {
+			return emit(s.carry[:1])
+		}
+		s.carry = append(s.carry[:0], rest[newline+1:]...)
+		marker(code)
+	}
+}
+
+func decimal(data []byte) bool {
+	if len(data) == 0 || len(data) > markerMaxCode {
+		return false
+	}
+	for _, b := range data {
+		if b < '0' || b > '9' {
+			return false
+		}
+	}
+	return true
+}
