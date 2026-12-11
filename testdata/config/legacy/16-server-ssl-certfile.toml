@@ -1,0 +1,2 @@
+[server]
+ssl_certfile = "C:/certs/cert.pem"
