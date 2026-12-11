@@ -2153,6 +2153,72 @@
       "reviewed_base_destination_sha256": "642fdfa8b6bddb74046189b539239177490d33eae0f9568f9b5ccf59c359e28a"
     },
     {
+      "path": "internal/input/commit_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Commit, claim, direct-command, relay and atomic outcome tests for input staging.",
+      "destination_sha256": "bf918c51666cfe5806ec8bf768f28349b266c2ac9764af2cd1e0001ddf8a1658"
+    },
+    {
+      "path": "internal/input/fuzz_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Chunk-shape property tests and fuzz target for input staging.",
+      "destination_sha256": "e583e71a8eb0925aac84fe35726561653d995a1f608be329c6d1643e2439393e"
+    },
+    {
+      "path": "internal/input/harness_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Shared input test harness with fake clock, receipt gate, authorizer, stage/atomic dependencies and a W3 privatefs bridge.",
+      "destination_sha256": "d34163a28e50c0d904ce7373ecee97a5f46ba7d2c4813e6009d8b6377b181525"
+    },
+    {
+      "path": "internal/input/input.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Bounded private input receiver stages, command claims and the single latched destination commit for SSH commands and RDP files.",
+      "destination_sha256": "7ba2b3b1686e29c3cadbe3e2175731bec193b13eae5ed2d4fe5ebccdfa37953e"
+    },
+    {
+      "path": "internal/input/lifecycle_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Status, sweep, close, restart, concurrency and real W3 privatefs atomic tests for input staging.",
+      "destination_sha256": "91d9263b05b96a4554c4979b4e403439c7e7a269bfcd7fcaec361703f3af640a"
+    },
+    {
+      "path": "internal/input/store_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Admission, binding, chunk, TTL, zero-file and receipt-bound tests for input staging.",
+      "destination_sha256": "cb5123b76bb7ef350d9a0f553ea3dab65759be3ff0b95a595b4cce206bd915fa"
+    },
+    {
       "path": "internal/privatefs/acl_linux_test.go",
       "classification": "new",
       "source_repository": null,
@@ -4326,6 +4392,17 @@
       "modifications": [],
       "reason": "New machine-readable inventory derived from the pinned ssh-mcp snapshot; its embedded source revision and retained/removed option counts are checked against that pinned source.",
       "destination_sha256": "615c377c2e1d3b5fa0082b626c8e6dcafbcf257e5a94bb6d345b0cb5a30d7b69"
+    },
+    {
+      "path": "testdata/input/base64-chunks.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Strict base64 valid/invalid chunk fixtures proving malformed encoding never reaches Store.Chunk.",
+      "destination_sha256": "b7796c96681a1e88fdd89b8ae38fff4e1b8d3be58da4721abc8c34216843af43"
     },
     {
       "path": "provenance.json",
