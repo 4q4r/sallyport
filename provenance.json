@@ -973,6 +973,17 @@
       "reviewed_base_destination_sha256": "37cd9373b0fd3ec0aee6f6a0f42fa5ea0693c9dddab006552060da97a1ff4c5c"
     },
     {
+      "path": "internal/grdp/fuzz_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W8: bounded fuzz target for the leased protocol reader",
+      "destination_sha256": "b4108d5e9c23d073c629ec276c81d1b504eccd1c9387e0dec1632d0120d50f50"
+    },
+    {
       "path": "internal/grdp/grdp.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -2990,13 +3001,14 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "256ff4b248ba6918c2b159fdff6f3d6dcd80a087a3ae7dbadbf5b835757dc421",
+      "destination_sha256": "295a3f4244bff67b907039088af979ef6d7baafcfea922f1eee666ee4e6d61fe",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Observe source/staged cleanup errors and join file-copy failure cleanup results, including failed final rename cleanup.",
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
@@ -3180,6 +3192,17 @@
       "destination_sha256": "f564fcb3dbd09136e677b16126571c617f81bf6326b7874323418196f98c23fe"
     },
     {
+      "path": "internal/rdp/fuzz_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W8: bounded fuzz target for the leased protocol reader",
+      "destination_sha256": "f0bd1a0b04c31fa5934f51f09a31b966ec9dfdc537831b46c42ce8c7234694b1"
+    },
+    {
       "path": "internal/rdp/fuzzy.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -3283,6 +3306,20 @@
       "reviewed_base_destination_sha256": "35f45684cdfddd6065669971a6380d8876719991d6c89fc0fb75bb0a3bdae7f4"
     },
     {
+      "path": "internal/rdp/managed_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W8: canonical publication fault plus its failure-path test.",
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
+      ],
+      "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
+      "destination_sha256": "c565efa8043661f2ee672e172a2dc17b15702045a651953f8cb53ec2e6861162"
+    },
+    {
       "path": "internal/rdp/oauth.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -3315,6 +3352,19 @@
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "320d7a2a42120f64d004a81bfb0a77f918e7907a",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/operations.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W8: canonical publication fault plus its failure-path test."
+      ],
+      "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
+      "destination_sha256": "baa744cfd06065c50cdd2085b0e9b747f7db415bfa1ffa52cee3eb55f947d89b"
     },
     {
       "path": "internal/rdp/options_test.go",
@@ -3430,6 +3480,43 @@
       "destination_sha256": "4890bb4580192081a05eb214cba8782826bbdf49a7081b608aff77aacce14aba"
     },
     {
+      "path": "internal/rdp/rdpvc_agent.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
+      ],
+      "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
+      "destination_sha256": "75d6ae44880c31875cccf507cb736fae8e6c86306a249ac46c56da116f160ff2"
+    },
+    {
+      "path": "internal/rdp/rdpvc_controller.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
+      ],
+      "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
+      "destination_sha256": "ef802522c0d79a952637f46d1758691ecfcb7376a026b375b88e6f2f71d2447e"
+    },
+    {
+      "path": "internal/rdp/rdpvc_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
+      "destination_sha256": "2f0dade429cc596ffc362c46c193418392d8b7adef972f6fa61384b9cacfb2dc"
+    },
+    {
       "path": "internal/rdp/registry_other.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -3528,11 +3615,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "rpc.go",
       "source_sha256": "3a5e56106ae8949c9dd2338e515b27925d75a290878f98ef87225f383b2190ea",
-      "destination_sha256": "b55baf5f5677505b97fb376819ee90aabd98eb325b09c6bf751dd27255e1e9c8",
+      "destination_sha256": "0fd14b515dcf58f652c7dd90d3d20dd45e585c814617020c5b88aa7f6cf7f813",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
-        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
+        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "2ee8155dfb24df3c1eb2c2cf5c6d1fe353a4f671",
@@ -3645,10 +3733,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
+        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work."
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "3176b1db75df76f19bdf4fd4621c618ca689b1af30064e72b982c511d5429c9d"
+      "destination_sha256": "d8de0ad1eef0a09821d55aedeff83ac6b6fa1c58d3c85e2852c4ad9e721377ff"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -3793,12 +3882,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "tasks.go",
       "source_sha256": "85be789a8af45f534bafb3f32e56fcc3abe8500a419ecb29925a01f3a1f1aff4",
-      "destination_sha256": "d9abccbd2637fa3ab733000ebaa2d70c08027d81f53c7ae9f9a512d0f8a52ff0",
+      "destination_sha256": "8a96094b5ac97c0ef48bbdfe65cf7c1355141541c6a32551c876762cce16d69e",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
-        "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test."
+        "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
+        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "613ff85a80e4b5ed65debf5f92ca174724c14ea3",
@@ -3971,6 +4061,17 @@
       "reviewed_base_destination_sha256": "a401dc75aca2a09ac142303b7023ec3caeb52fa87ef79134f0b04b3dffe8a4e5"
     },
     {
+      "path": "internal/rdp/uploads.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
+      "destination_sha256": "03c09c79381f2303939d08729495d5bec418157a3db25d5779f961333583ab18"
+    },
+    {
       "path": "internal/rdp/win-rdp-mcp.example.toml",
       "classification": "imported-verbatim",
       "source_repository": "win-rdp-mcp",
@@ -3983,6 +4084,17 @@
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "61e469573501e200ecab0dd98c760cb727cd0c5e",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/wire.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
+      "destination_sha256": "ad1adfce978d55fdf768adfdd285725f5163a097939d2303933a9abf3ef2440c"
     },
     {
       "path": "internal/rdpdr/diskspace_unix.go",
@@ -4066,6 +4178,17 @@
       "source_git_blob": "c22f7b4f010ec0bca6ec4f027686c59c057beef2",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
       "reviewed_base_destination_sha256": "56ce92572cb49fac4640d4ab5b123cd9aadd6c21169f2b1f989116db4c70332f"
+    },
+    {
+      "path": "internal/rdpdr/fuzz_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W8: bounded fuzz target for the leased protocol reader",
+      "destination_sha256": "162f253c33b290c590b1b69c279a0c9dace62bd28ffad922ee9f98ef082e6e4c"
     },
     {
       "path": "internal/rdpdr/status.go",
@@ -4980,6 +5103,9 @@
         "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
         "2026-12-11: W4: errcheck fixes in output tests",
         "2026-12-11: W4: errcheck fixes in page_test",
+        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
+        "2026-12-12: W8: canonical publication fault plus its failure-path test.",
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",

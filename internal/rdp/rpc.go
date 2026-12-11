@@ -111,40 +111,69 @@ func encodeFrame(msg rpcMessage) ([]byte, error) {
 	return append(frame, body...), nil
 }
 
-type frameReader struct {
+// frameBodies reads bounded JSON bodies from the private channel before any
+// protocol dispatch. The legacy rpcMessage family and the IF-1 v1 family share
+// the same uint32 little-endian prefix, so framing is resolved once and the
+// body is then classified by its version member.
+type frameBodies struct {
 	buf []byte
 }
 
-func (f *frameReader) push(data []byte) ([]rpcMessage, error) {
-	f.buf = append(f.buf, data...)
-	var out []rpcMessage
-	for len(f.buf) >= rpcFrameHeader {
+func (r *frameBodies) push(data []byte) ([][]byte, error) {
+	r.buf = append(r.buf, data...)
+	var out [][]byte
+	for len(r.buf) >= rpcFrameHeader {
 		// Compare in uint64 before converting: a hostile 32-bit frame length
 		// (>= 0x80000000) would turn negative in int and slip past the cap.
-		length := uint64(binary.LittleEndian.Uint32(f.buf))
+		length := uint64(binary.LittleEndian.Uint32(r.buf))
 		if length > uint64(maxRPCFrame) {
 			return out, fmt.Errorf("frame of %d bytes exceeds the %d byte limit", length, maxRPCFrame)
 		}
 		n := int(length)
-		if len(f.buf) < rpcFrameHeader+n {
+		if len(r.buf) < rpcFrameHeader+n {
 			break
 		}
-		var msg rpcMessage
-		if err := json.Unmarshal(f.buf[rpcFrameHeader:rpcFrameHeader+n], &msg); err != nil {
-			return out, fmt.Errorf("decoding a frame: %w", err)
-		}
-		out = append(out, msg)
-		f.buf = f.buf[rpcFrameHeader+n:]
+		body := append([]byte(nil), r.buf[rpcFrameHeader:rpcFrameHeader+n]...)
+		out = append(out, body)
+		r.buf = r.buf[rpcFrameHeader+n:]
 	}
-	if len(f.buf) == 0 {
-		f.buf = nil
+	if len(r.buf) == 0 {
+		r.buf = nil
 	}
 	return out, nil
 }
 
+// frameReader is the legacy-only view of the shared body reader.
+type frameReader struct {
+	bodies frameBodies
+}
+
+func (f *frameReader) push(data []byte) ([]rpcMessage, error) {
+	bodies, err := f.bodies.push(data)
+	out := make([]rpcMessage, 0, len(bodies))
+	for _, body := range bodies {
+		var msg rpcMessage
+		if derr := json.Unmarshal(body, &msg); derr != nil {
+			return out, fmt.Errorf("decoding a frame: %w", derr)
+		}
+		out = append(out, msg)
+	}
+	return out, err
+}
+
 type frameWriter struct {
-	mu sync.Mutex
-	w  io.Writer
+	// mu is shared with the v1 writer when both protocols ride one channel, so
+	// frames from either family never interleave on the wire.
+	mu  *sync.Mutex
+	own sync.Mutex
+	w   io.Writer
+}
+
+func (fw *frameWriter) lock() *sync.Mutex {
+	if fw.mu != nil {
+		return fw.mu
+	}
+	return &fw.own
 }
 
 func (fw *frameWriter) send(msg rpcMessage) error {
@@ -152,8 +181,9 @@ func (fw *frameWriter) send(msg rpcMessage) error {
 	if err != nil {
 		return err
 	}
-	fw.mu.Lock()
-	defer fw.mu.Unlock()
+	mu := fw.lock()
+	mu.Lock()
+	defer mu.Unlock()
 	if _, err := fw.w.Write(frame); err != nil {
 		return fmt.Errorf("sending %s message: %w", msg.Kind, err)
 	}
@@ -184,19 +214,41 @@ func serveRPC(ctx context.Context, conn io.ReadWriter, build string, ep *endpoin
 	var enabled atomic.Pointer[map[string]bool]
 	none := map[string]bool{}
 	enabled.Store(&none)
-	out := &frameWriter{w: conn}
+	wireMu := &sync.Mutex{}
+	out := &frameWriter{mu: wireMu, w: conn}
+	wireOut := &wireWriter{mu: wireMu, w: conn}
+	wire := newAgentSession(ctx, wireOut, build, ep)
+	defer wire.join()
 	if err := out.send(rpcMessage{Kind: rpcHello, Build: build, Version: Version}); err != nil {
 		return err
 	}
-	var in frameReader
+	var in frameBodies
 	buf := make([]byte, 64<<10)
 	for {
 		n, err := conn.Read(buf)
 		if err != nil {
 			return fmt.Errorf("reading from the controller: %w", err)
 		}
-		msgs, err := in.push(buf[:n])
-		for _, msg := range msgs {
+		bodies, frameErr := in.push(buf[:n])
+		for _, body := range bodies {
+			v1, classErr := wireBodyVersion(body)
+			if classErr != nil {
+				return classErr
+			}
+			if v1 {
+				msg, decodeErr := decodeWireBody(body)
+				if decodeErr != nil {
+					return decodeErr
+				}
+				if handleErr := wire.handle(msg); handleErr != nil {
+					return handleErr
+				}
+				continue
+			}
+			msg, decodeErr := decodeLegacyBody(body)
+			if decodeErr != nil {
+				return decodeErr
+			}
 			switch msg.Kind {
 			case rpcBye:
 				return errAgentRetired
@@ -231,10 +283,24 @@ func serveRPC(ctx context.Context, conn io.ReadWriter, build string, ep *endpoin
 				logf("ignoring unexpected %q message from the controller", msg.Kind)
 			}
 		}
+		if frameErr != nil {
+			return frameErr
+		}
 		if err != nil {
 			return err
 		}
 	}
+}
+
+// decodeLegacyBody decodes one legacy rpcMessage body after classification.
+// Unknown members stay tolerated exactly as before, so newer controllers can
+// add fields without breaking an older agent.
+func decodeLegacyBody(body []byte) (rpcMessage, error) {
+	var msg rpcMessage
+	if err := json.Unmarshal(body, &msg); err != nil {
+		return rpcMessage{}, fmt.Errorf("decoding a frame: %w", err)
+	}
+	return msg, nil
 }
 
 func copyForController(msg rpcMessage, enabled map[string]bool) rpcMessage {

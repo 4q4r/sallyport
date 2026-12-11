@@ -135,6 +135,16 @@ type Service struct {
 	agentWG      sync.WaitGroup
 	openWG       sync.WaitGroup
 
+	// Managed operations and staged uploads are process-owned registries. They
+	// outlive the request reply that published their handles, and both are
+	// bounded by the immutable limits.
+	opsMu sync.Mutex
+	ops   map[contract.OperationID]*managedOperation
+	opsWG sync.WaitGroup
+
+	uploadsMu      sync.Mutex
+	managedUploads map[contract.UploadID]*managedUpload
+
 	// openAgent is the private per-instance native opener. Production wires the
 	// existing Windows WTS adapter; tests may replace it in-package only.
 	openAgent func(string) (io.ReadWriteCloser, error)
@@ -157,15 +167,17 @@ func NewService(life context.Context, opts Options, deps Dependencies) (*Service
 		deps.Jitter = func(time.Duration) time.Duration { return 0 }
 	}
 	s := &Service{
-		life:         life,
-		opts:         opts,
-		deps:         deps,
-		endpoints:    map[contract.Endpoint]*endpoint{},
-		byConnection: map[contract.ConnectionID]*endpoint{},
-		byLocal:      map[contract.LocalTargetRef]*endpoint{},
-		desktop:      make(chan struct{}, 1),
-		cancel:       cancel,
-		openAgent:    openNativeAgentChannel,
+		life:           life,
+		opts:           opts,
+		deps:           deps,
+		endpoints:      map[contract.Endpoint]*endpoint{},
+		byConnection:   map[contract.ConnectionID]*endpoint{},
+		byLocal:        map[contract.LocalTargetRef]*endpoint{},
+		desktop:        make(chan struct{}, 1),
+		cancel:         cancel,
+		openAgent:      openNativeAgentChannel,
+		ops:            map[contract.OperationID]*managedOperation{},
+		managedUploads: map[contract.UploadID]*managedUpload{},
 	}
 	return s, nil
 }
@@ -567,6 +579,10 @@ func (s *Service) CloseConnection(ctx context.Context, call contract.Call, id co
 	s.mu.Unlock()
 
 	info := connectionInfo(ep)
+	// The association is dead from this point: live managed operations are
+	// marked cancelled, their task contexts are cancelled and only then is the
+	// endpoint joined, so no transfer keeps writing into a closed connection.
+	s.cancelEndpointOperations(ep)
 	ep.manager.cancelAll()
 	if ep.session != nil {
 		ep.session.stop()
@@ -575,6 +591,9 @@ func (s *Service) CloseConnection(ctx context.Context, call contract.Call, id co
 	ep.closed = true
 	ep.mu.Unlock()
 	info.State = contract.State("closed")
+	if err := s.joinEndpointOperations(ctx, ep); err != nil {
+		return info, err
+	}
 	return info, nil
 }
 
@@ -774,6 +793,14 @@ func (s *Service) Invoke(ctx context.Context, call contract.Call, req toolargs.R
 			seconds = 1
 		}
 		args["timeout_seconds"] = seconds
+	}
+	// Select the managed path before any invocation when the production is not
+	// proven small. local_path copies stay direct; a legacy agent or a channel
+	// without the v1 handshake falls back to the reviewed request-owned path.
+	if ep.managedCandidate(source, args) {
+		if reply, handled, err := s.invokeManaged(ctx, call, ep, req, args, timeout); handled {
+			return reply, err
+		}
 	}
 	result, task, err := ep.invoke(ctx, req.Name, source, args, timeout)
 	if err != nil {
@@ -1034,61 +1061,6 @@ func sortTasksNewestFirst(items []contract.TaskInfo) {
 	})
 }
 
-// OperationStatus is a W8 seam until managed operations exist.
-func (s *Service) OperationStatus(context.Context, contract.Owner, contract.OperationID) (contract.OperationInfo, error) {
-	return contract.OperationInfo{}, errors.New("rdp: managed operations are not implemented until the W8 transfer layer")
-}
-
-// Operations is a W8 seam until managed operations exist.
-func (s *Service) Operations(context.Context, contract.Owner, contract.ListQuery) (contract.OperationPage, error) {
-	return contract.OperationPage{}, errors.New("rdp: managed operations are not implemented until the W8 transfer layer")
-}
-
-// CancelOperation is a W8 seam until managed operations exist.
-func (s *Service) CancelOperation(context.Context, contract.Call, contract.OperationID) (contract.CancelReceipt, error) {
-	return contract.CancelReceipt{}, errors.New("rdp: managed operations are not implemented until the W8 transfer layer")
-}
-
-// BeginUpload delegates to the W8 upload receiver when one is wired.
-func (s *Service) BeginUpload(ctx context.Context, call contract.Call, endpoint contract.Endpoint, path string, size int64, digest [32]byte) (contract.UploadInfo, error) {
-	if s.deps.Uploads == nil {
-		return contract.UploadInfo{}, errors.New("rdp: managed uploads are not implemented until the W8 transfer layer")
-	}
-	ep, err := s.endpointFor(call.Owner, endpoint)
-	if err != nil {
-		return contract.UploadInfo{}, err
-	}
-	return s.deps.Uploads.Begin(ctx, call, contract.UploadBegin{Binding: ep.binding, Path: path, SizeBytes: size, SHA256: digest})
-}
-
-func (s *Service) UploadChunk(ctx context.Context, call contract.Call, chunk contract.UploadChunk) (contract.ChunkReceipt, error) {
-	if s.deps.Uploads == nil {
-		return contract.ChunkReceipt{}, errors.New("rdp: managed uploads are not implemented until the W8 transfer layer")
-	}
-	return s.deps.Uploads.Chunk(ctx, call, chunk)
-}
-
-func (s *Service) CommitUpload(ctx context.Context, call contract.Call, id contract.UploadID) (contract.UploadInfo, error) {
-	if s.deps.Uploads == nil {
-		return contract.UploadInfo{}, errors.New("rdp: managed uploads are not implemented until the W8 transfer layer")
-	}
-	return s.deps.Uploads.Commit(ctx, call, id)
-}
-
-func (s *Service) AbortUpload(ctx context.Context, call contract.Call, id contract.UploadID) (contract.UploadInfo, error) {
-	if s.deps.Uploads == nil {
-		return contract.UploadInfo{}, errors.New("rdp: managed uploads are not implemented until the W8 transfer layer")
-	}
-	return s.deps.Uploads.Abort(ctx, call, id)
-}
-
-func (s *Service) UploadStatus(ctx context.Context, owner contract.Owner, id contract.UploadID) (contract.UploadInfo, error) {
-	if s.deps.Uploads == nil {
-		return contract.UploadInfo{}, errors.New("rdp: managed uploads are not implemented until the W8 transfer layer")
-	}
-	return s.deps.Uploads.Status(ctx, owner, id)
-}
-
 // Revoke cancels the principal's endpoints and asks the authorizer to revoke.
 func (s *Service) Revoke(ctx context.Context, principal contract.PrincipalID) error {
 	if principal == "" {
@@ -1117,9 +1089,15 @@ func (s *Service) Revoke(ctx context.Context, principal contract.PrincipalID) er
 	}
 	s.mu.Unlock()
 	for _, ep := range victims {
+		s.cancelEndpointOperations(ep)
 		ep.manager.cancelAll()
 		if ep.session != nil {
 			ep.session.stop()
+		}
+	}
+	for _, ep := range victims {
+		if err := s.joinEndpointOperations(ctx, ep); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -1141,12 +1119,16 @@ func (s *Service) Close(ctx context.Context) error {
 		s.byConnection = map[contract.ConnectionID]*endpoint{}
 		s.byLocal = map[contract.LocalTargetRef]*endpoint{}
 		s.mu.Unlock()
+		s.cancelAllOperations()
 		for _, ep := range victims {
 			ep.manager.cancelAll()
 			if ep.session != nil {
 				ep.session.stop()
 			}
 		}
+		// Producer contexts observe the process cancel above; joining opsWG
+		// before returning proves no transfer worker survives Close.
+		s.opsWG.Wait()
 		s.agentWG.Wait()
 		s.openWG.Wait()
 	})
