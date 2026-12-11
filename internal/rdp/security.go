@@ -2,7 +2,7 @@ package rdp
 
 import (
 	"context"
-	"crypto/subtle"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -13,132 +13,184 @@ import (
 	"strings"
 )
 
-// ── Bind-address safety ──────────────────────────────────────────────────────
-
-// isLoopbackBindHost reports whether binding to host reaches only this machine.
-func isLoopbackBindHost(host string) bool {
-	if strings.EqualFold(host, "localhost") {
-		return true
-	}
-	addr, err := netip.ParseAddr(host)
-	return err == nil && addr.IsLoopback()
-}
-
-// parseIPAllowlist turns bare IPs and CIDRs into prefixes. A bare IP becomes a
-// single-host prefix. Every bad entry is reported at once so one typo does not
-// hide the next.
-func parseIPAllowlist(entries []string) ([]netip.Prefix, error) {
-	var out []netip.Prefix
-	var errs []error
-
-	for _, raw := range entries {
-		entry := strings.TrimSpace(raw)
-		if entry == "" {
-			continue
-		}
-		if strings.Contains(entry, "/") {
-			prefix, err := netip.ParsePrefix(entry)
-			if err != nil {
-				errs = append(errs, fmt.Errorf("%s: %w", entry, err))
-				continue
-			}
-			out = append(out, prefix.Masked())
-			continue
-		}
-		addr, err := netip.ParseAddr(entry)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", entry, err))
-			continue
-		}
-		out = append(out, netip.PrefixFrom(addr, addr.BitLen()))
-	}
-
-	if len(errs) > 0 {
-		return nil, fmt.Errorf("invalid IP allowlist entries: %w", errors.Join(errs...))
-	}
-	return out, nil
-}
-
-func allowlistContains(allow []netip.Prefix, addr netip.Addr) bool {
-	// An IPv4-mapped IPv6 client address (::ffff:10.0.0.1) must match an IPv4
-	// rule, so compare on the unmapped form.
-	addr = addr.Unmap()
-	for _, p := range allow {
-		if p.Contains(addr) {
-			return true
-		}
-	}
-	return false
-}
-
 // ── SSRF guard for server-side fetches ───────────────────────────────────────
 
-// validateFetchURL vets a user-supplied URL before the server fetches it. Only
-// http(s), no embedded credentials, and every resolved address must be public:
-// otherwise a tool call becomes a probe of the Windows host's own network.
-func validateFetchURL(ctx context.Context, raw string) error {
+// resolver is the one DNS lookup used for a fetch. The concrete production
+// value is net.DefaultResolver; tests inject a counting/failing resolver.
+type resolver interface {
+	LookupNetIP(context.Context, string, string) ([]netip.Addr, error)
+}
+
+// dialer is the one TCP dial used for a fetch. The concrete production value
+// is net.Dialer; tests inject a recorder.
+type dialer interface {
+	DialContext(context.Context, string, string) (net.Conn, error)
+}
+
+// blockedPrefixes are network ranges that are never a legitimate destination
+// for a server-side web fetch, beyond the stdlib's IsPrivate/IsLoopback/
+// IsLinkLocal/Multicast predicates. Transition and tunnelling prefixes are
+// blocked wholesale: they are not needed for ordinary web fetches and their
+// embedded IPv4 addresses have repeatedly been used for SSRF filter bypasses.
+var blockedPrefixes = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),       // "this network"
+	netip.MustParsePrefix("100.64.0.0/10"),   // carrier-grade NAT
+	netip.MustParsePrefix("192.0.0.0/24"),    // IETF protocol assignments
+	netip.MustParsePrefix("192.0.2.0/24"),    // TEST-NET-1
+	netip.MustParsePrefix("198.18.0.0/15"),   // benchmarking
+	netip.MustParsePrefix("198.51.100.0/24"), // TEST-NET-2
+	netip.MustParsePrefix("203.0.113.0/24"),  // TEST-NET-3
+	netip.MustParsePrefix("240.0.0.0/4"),     // reserved (includes broadcast)
+	netip.MustParsePrefix("::/96"),           // IPv4-compatible (deprecated)
+	netip.MustParsePrefix("64:ff9b::/96"),    // NAT64 well-known prefix
+	netip.MustParsePrefix("64:ff9b:1::/48"),  // local-use NAT64
+	netip.MustParsePrefix("100::/64"),        // discard-only
+	netip.MustParsePrefix("2001::/32"),       // Teredo
+	netip.MustParsePrefix("2001:2::/48"),     // benchmarking
+	netip.MustParsePrefix("2001:10::/28"),    // ORCHID
+	netip.MustParsePrefix("2001:20::/28"),    // ORCHIDv2
+	netip.MustParsePrefix("2001:db8::/32"),   // documentation
+	netip.MustParsePrefix("2002::/16"),       // 6to4
+	netip.MustParsePrefix("3fff::/20"),       // documentation (RFC 9637)
+	netip.MustParsePrefix("fc00::/7"),        // unique local
+	netip.MustParsePrefix("fe80::/10"),       // link-local
+	netip.MustParsePrefix("ff00::/8"),        // multicast
+}
+
+// parseFetchURL validates the URL shape without touching DNS.
+func parseFetchURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return fmt.Errorf("invalid URL: %w", err)
+		return nil, fmt.Errorf("invalid URL: %w", err)
 	}
 	if u.Scheme != "http" && u.Scheme != "https" {
-		return errors.New("only http and https URL schemes are allowed")
+		return nil, errors.New("only http and https URL schemes are allowed")
 	}
 	if u.Hostname() == "" {
-		return errors.New("URL must include a hostname")
+		return nil, errors.New("URL must include a hostname")
 	}
 	if u.User != nil {
-		return errors.New("credentials in URLs are not allowed")
+		return nil, errors.New("credentials in URLs are not allowed")
 	}
+	return u, nil
+}
 
-	addrs, err := net.DefaultResolver.LookupNetIP(ctx, "ip", u.Hostname())
+// resolveFetchTarget performs the single DNS resolution for a fetch and
+// validates the complete resolved set. A literal IP is used as-is. If even one
+// address in a mixed set is non-public the whole URL is rejected: dialing any
+// member of a mixed set would be a DNS-rebinding race.
+func resolveFetchTarget(ctx context.Context, raw string, r resolver) (*url.URL, []netip.Addr, error) {
+	u, err := parseFetchURL(raw)
 	if err != nil {
-		return fmt.Errorf("could not resolve hostname: %w", err)
+		return nil, nil, err
+	}
+	host := u.Hostname()
+	if literal, err := netip.ParseAddr(host); err == nil {
+		if !isPublicAddr(literal) {
+			return nil, nil, fmt.Errorf("private, loopback, link-local, multicast and reserved addresses are blocked: %s", literal)
+		}
+		return u, []netip.Addr{literal}, nil
+	}
+	addrs, err := r.LookupNetIP(ctx, "ip", host)
+	if err != nil {
+		return nil, nil, fmt.Errorf("could not resolve hostname: %w", err)
+	}
+	if len(addrs) == 0 {
+		return nil, nil, fmt.Errorf("hostname %q resolved to no addresses", host)
 	}
 	for _, addr := range addrs {
 		if !isPublicAddr(addr) {
-			return fmt.Errorf("private, loopback, link-local, multicast and reserved addresses are blocked: %s", addr)
+			return nil, nil, fmt.Errorf("private, loopback, link-local, multicast and reserved addresses are blocked: %s", addr)
 		}
 	}
-	return nil
+	// Keep the validated set independent of the resolver's backing storage.
+	out := make([]netip.Addr, len(addrs))
+	copy(out, addrs)
+	return u, out, nil
+}
+
+// validateFetchURL vets a user-supplied URL before the server fetches it.
+func validateFetchURL(ctx context.Context, raw string) error {
+	_, _, err := resolveFetchTarget(ctx, raw, net.DefaultResolver)
+	return err
 }
 
 func isPublicAddr(addr netip.Addr) bool {
+	if !addr.IsValid() {
+		return false
+	}
 	a := addr.Unmap()
 	switch {
 	case a.IsPrivate(), a.IsLoopback(), a.IsLinkLocalUnicast(), a.IsLinkLocalMulticast(),
 		a.IsMulticast(), a.IsInterfaceLocalMulticast(), a.IsUnspecified():
 		return false
 	}
-	// 100.64.0.0/10 (CGNAT) and 0.0.0.0/8 are not covered by the stdlib
-	// predicates but are just as much "not the public internet".
-	if a.Is4() {
-		b := a.As4()
-		if b[0] == 0 || (b[0] == 100 && b[1] >= 64 && b[1] <= 127) {
+	for _, prefix := range blockedPrefixes {
+		if prefix.Contains(a) {
 			return false
 		}
 	}
 	return true
 }
 
-// fetchValidated GETs a validated URL. Redirects are refused rather than
-// followed: a public URL that 302s to 169.254.169.254 would otherwise walk
-// straight past the check above. The body is capped at maxBytes.
-func fetchValidated(ctx context.Context, rawURL string, header http.Header, maxBytes int64) ([]byte, error) {
-	if err := validateFetchURL(ctx, rawURL); err != nil {
-		return nil, err
+// vettedTransport builds the HTTP transport used by a fetch. Proxy is nil so
+// HTTP(S)_PROXY cannot route the request around the validated dial; DialContext
+// only ever connects to an address from the validated set, so a second DNS
+// lookup cannot swap in a private address. The URL host is deliberately not
+// rewritten, which preserves the Host header and the TLS server name.
+func vettedTransport(host string, addrs []netip.Addr, d dialer, tlsConfig *tls.Config) *http.Transport {
+	if tlsConfig == nil {
+		tlsConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	return &http.Transport{
+		Proxy: nil,
+		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+			h, port, err := net.SplitHostPort(address)
+			if err != nil {
+				return nil, fmt.Errorf("fetch dial address %q: %w", address, err)
+			}
+			if !strings.EqualFold(h, host) {
+				return nil, fmt.Errorf("fetch dial address %q does not match validated host %q", address, host)
+			}
+			var errs []error
+			for _, addr := range addrs {
+				conn, err := d.DialContext(ctx, network, net.JoinHostPort(addr.String(), port))
+				if err == nil {
+					return conn, nil
+				}
+				errs = append(errs, err)
+			}
+			return nil, fmt.Errorf("dialing %s: %w", host, errors.Join(errs...))
+		},
+		TLSClientConfig:   tlsConfig,
+		ForceAttemptHTTP2: true,
+	}
+}
+
+// fetchWith is the testable fetch path. fetchValidated supplies the production
+// resolver and dialer.
+func fetchWith(ctx context.Context, rawURL string, header http.Header, maxBytes int64, r resolver, d dialer, tlsConfig *tls.Config) ([]byte, error) {
+	u, addrs, err := resolveFetchTarget(ctx, rawURL, r)
 	if err != nil {
 		return nil, err
 	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	// NewRequest already derives Host from the URL, but setting it explicitly
+	// documents that the dialed IP never becomes the HTTP authority.
+	req.Host = u.Host
 	for k, vs := range header {
 		for _, v := range vs {
 			req.Header.Add(k, v)
 		}
 	}
 
+	transport := vettedTransport(u.Hostname(), addrs, d, tlsConfig)
+	defer transport.CloseIdleConnections()
 	client := &http.Client{
+		Transport: transport,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -172,84 +224,10 @@ func fetchValidated(ctx context.Context, rawURL string, header http.Header, maxB
 	return body, nil
 }
 
-// ── HTTP middleware ──────────────────────────────────────────────────────────
-
-// publicPaths never require authentication: the health probe, and the OAuth
-// endpoints a client must reach before it holds a token.
-var publicPaths = map[string]bool{
-	"/health": true,
-	"/.well-known/oauth-authorization-server": true,
-	"/.well-known/oauth-protected-resource":   true,
-	"/oauth/register":                         true,
-	"/oauth/authorize":                        true,
-	"/oauth/token":                            true,
-}
-
-func writeJSONError(w http.ResponseWriter, status int, msg string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	if _, err := fmt.Fprintf(w, `{"error":%q}`+"\n", msg); err != nil {
-		logf("writing HTTP error: %v", err)
-	}
-}
-
-// ipAllowlistMiddleware rejects clients outside the configured networks. /health
-// stays reachable so a load balancer probe does not need an allowlist entry.
-func ipAllowlistMiddleware(allow []netip.Prefix, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/health" {
-			next.ServeHTTP(w, r)
-			return
-		}
-		host, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil {
-			host = r.RemoteAddr
-		}
-		addr, err := netip.ParseAddr(host)
-		if err != nil {
-			writeJSONError(w, http.StatusForbidden, "Forbidden: invalid client address "+host)
-			return
-		}
-		if !allowlistContains(allow, addr) {
-			writeJSONError(w, http.StatusForbidden, "Forbidden: client IP "+addr.String()+" is not in allowlist")
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-// authMiddleware requires a Bearer token on every non-public path. Either the
-// static API key or a live OAuth access token is accepted; when only one of the
-// two is configured, the other check is simply never satisfied.
-func authMiddleware(authKey string, validateOAuth func(string) bool, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if publicPaths[r.URL.Path] {
-			next.ServeHTTP(w, r)
-			return
-		}
-		token, ok := bearerToken(r)
-		if ok {
-			// Constant-time compare so the key cannot be recovered a byte at a
-			// time from response timing.
-			if authKey != "" && subtle.ConstantTimeCompare([]byte(token), []byte(authKey)) == 1 {
-				next.ServeHTTP(w, r)
-				return
-			}
-			if validateOAuth != nil && validateOAuth(token) {
-				next.ServeHTTP(w, r)
-				return
-			}
-		}
-		w.Header().Set("WWW-Authenticate", `Bearer realm="win-rdp-mcp"`)
-		writeJSONError(w, http.StatusUnauthorized, "Unauthorized")
-	})
-}
-
-func bearerToken(r *http.Request) (string, bool) {
-	const prefix = "Bearer "
-	h := r.Header.Get("Authorization")
-	if len(h) <= len(prefix) || !strings.EqualFold(h[:len(prefix)], prefix) {
-		return "", false
-	}
-	return h[len(prefix):], true
+// fetchValidated GETs a validated URL using the production resolver and dialer.
+// Redirects are refused rather than followed: a public URL that 302s to
+// 169.254.169.254 would otherwise walk straight past the resolution check.
+// The body is capped at maxBytes.
+func fetchValidated(ctx context.Context, rawURL string, header http.Header, maxBytes int64) ([]byte, error) {
+	return fetchWith(ctx, rawURL, header, maxBytes, net.DefaultResolver, &net.Dialer{}, nil)
 }

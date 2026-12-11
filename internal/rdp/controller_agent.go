@@ -457,20 +457,17 @@ func (p *agentProxy) transfer(ctx context.Context, tool string, args arguments) 
 			logf("removing staged transfer: %v", err)
 		}
 	}()
-	callCtx, cancel := context.WithTimeout(ctx, toolCallTimeout)
-	defer cancel()
-
 	if tool == "FileUpload" {
 		if _, err := copyFileSized(local, staged); err != nil {
 			return toolResult{}, fmt.Errorf("reading %s: %w", local, err)
 		}
-		n, err := conn.copyFile(callCtx, tool, stagedUNC, target)
+		n, err := conn.copyFile(ctx, tool, stagedUNC, target)
 		if err != nil {
 			return toolResult{}, err
 		}
 		return textResult("Uploaded %s from %s to %s", humanBytes(n), local, target), nil
 	}
-	n, err := conn.copyFile(callCtx, tool, target, stagedUNC)
+	n, err := conn.copyFile(ctx, tool, target, stagedUNC)
 	if err != nil {
 		return toolResult{}, err
 	}
@@ -496,9 +493,7 @@ func (p *agentProxy) call(ctx context.Context, name string, args map[string]any)
 	if err != nil {
 		return toolResult{}, err
 	}
-	callCtx, cancel := context.WithTimeout(ctx, toolCallTimeout)
-	defer cancel()
-	result, err := conn.call(callCtx, name, args)
+	result, err := conn.call(ctx, name, args)
 	if errors.Is(err, errAgentChannelClosed) {
 		p.session.mu.Lock()
 		if p.session.conn != nil && !p.session.conn.alive() {

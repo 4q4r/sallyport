@@ -14,8 +14,9 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
+	"time"
 
-	"github.com/google/jsonschema-go/jsonschema"
+	"github.com/4q4r/sallyport/internal/toolargs"
 )
 
 const (
@@ -90,6 +91,8 @@ func toolSet(names []string) map[string]bool {
 	for _, n := range names {
 		if _, known := handlers[n]; known {
 			set[n] = true
+		} else if _, known := envHandlers[n]; known {
+			set[n] = true
 		}
 	}
 	return set
@@ -116,10 +119,13 @@ func (f *frameReader) push(data []byte) ([]rpcMessage, error) {
 	f.buf = append(f.buf, data...)
 	var out []rpcMessage
 	for len(f.buf) >= rpcFrameHeader {
-		n := int(binary.LittleEndian.Uint32(f.buf))
-		if n > maxRPCFrame {
-			return out, fmt.Errorf("frame of %d bytes exceeds the %d byte limit", n, maxRPCFrame)
+		// Compare in uint64 before converting: a hostile 32-bit frame length
+		// (>= 0x80000000) would turn negative in int and slip past the cap.
+		length := uint64(binary.LittleEndian.Uint32(f.buf))
+		if length > uint64(maxRPCFrame) {
+			return out, fmt.Errorf("frame of %d bytes exceeds the %d byte limit", length, maxRPCFrame)
 		}
+		n := int(length)
 		if len(f.buf) < rpcFrameHeader+n {
 			break
 		}
@@ -167,7 +173,10 @@ func (fw *frameWriter) answer(result rpcMessage, what string) {
 	}
 }
 
-func serveRPC(ctx context.Context, conn io.ReadWriter, build string, resolved map[string]*jsonschema.Resolved) error {
+// serveRPC runs the agent side of the private channel. Every call is executed
+// against the supplied per-channel endpoint, never a package singleton. The
+// WaitGroup joins every launched call before returning to the owner.
+func serveRPC(ctx context.Context, conn io.ReadWriter, build string, ep *endpoint) error {
 	var calls sync.WaitGroup
 	defer calls.Wait()
 	ctx, cancel := context.WithCancel(ctx)
@@ -196,10 +205,10 @@ func serveRPC(ctx context.Context, conn io.ReadWriter, build string, resolved ma
 				enabled.Store(&set)
 			case rpcCall:
 				tools := *enabled.Load()
-				calls.Go(func() { out.answer(runRPCTool(ctx, msg, tools, resolved), msg.Name) })
+				calls.Go(func() { out.answer(runRPCTool(ctx, ep, msg, tools), msg.Name) })
 			case rpcElement:
 				result := rpcMessage{Kind: rpcResult, ID: msg.ID}
-				if at, err := elementCenter(msg.Index); err != nil {
+				if at, err := ep.elements.center(msg.Index); err != nil {
 					result.IsError = true
 					result.Content = []contentBlock{{Type: "text", Text: err.Error()}}
 				} else {
@@ -246,49 +255,43 @@ func copyForController(msg rpcMessage, enabled map[string]bool) rpcMessage {
 	return result
 }
 
-func runRPCTool(ctx context.Context, req rpcMessage, enabled map[string]bool, resolved map[string]*jsonschema.Resolved) rpcMessage {
+func runRPCTool(ctx context.Context, ep *endpoint, req rpcMessage, enabled map[string]bool) rpcMessage {
 	fail := func(msg string) rpcMessage {
 		return rpcMessage{Kind: rpcResult, ID: req.ID, IsError: true, Content: []contentBlock{{Type: "text", Text: msg}}}
 	}
 	if !enabled[req.Name] {
 		return fail(fmt.Sprintf("%s is not enabled on this agent", req.Name))
 	}
-	handler, ok := handlers[req.Name]
+	contractName, ok := sourceToContract[req.Name]
 	if !ok {
 		return fail("unknown tool: " + req.Name)
 	}
-	if v := resolved[req.Name]; v != nil {
-		if err := v.Validate(req.Arguments); err != nil {
-			return fail(fmt.Sprintf("Invalid arguments: %v", err))
-		}
+	// The channel itself is the endpoint binding: inject the selector the
+	// shared validator requires rather than trusting an inbound field.
+	wireArgs := make(map[string]any, len(req.Arguments)+1)
+	for key, value := range req.Arguments {
+		wireArgs[key] = value
 	}
-	callCtx, cancel := context.WithTimeout(ctx, toolCallTimeout)
-	defer cancel()
-	result, err := tasks.run(callCtx, req.Name, func(ctx context.Context) (toolResult, error) {
-		return handler(ctx, arguments(req.Arguments))
-	})
+	wireArgs["connection_id"] = string(ep.binding.ConnectionID)
+	raw, err := json.Marshal(wireArgs)
+	if err != nil {
+		return fail(fmt.Sprintf("Invalid arguments: %v", err))
+	}
+	typed, err := toolargs.DecodeRDP(contractName, raw, ep.svc.opts.Limits)
+	if err != nil {
+		return fail(fmt.Sprintf("Invalid arguments: %v", err))
+	}
+	args, err := typedArguments(typed)
+	if err != nil {
+		return fail(err.Error())
+	}
+	timeout := toolTimeout(ep.svc.opts.Limits, req.Name)
+	if typed.TimeoutSeconds != nil {
+		timeout = time.Duration(*typed.TimeoutSeconds) * time.Second
+	}
+	result, _, err := ep.invoke(ctx, contractName, req.Name, args, timeout)
 	if err != nil {
 		return fail(err.Error())
 	}
 	return rpcMessage{Kind: rpcResult, ID: req.ID, Content: result.Content, IsError: result.IsError}
-}
-
-func resolveSchemas() (map[string]*jsonschema.Resolved, error) {
-	specs, err := loadToolSpecs()
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]*jsonschema.Resolved, len(specs))
-	for _, spec := range specs {
-		var schema jsonschema.Schema
-		if err := json.Unmarshal(spec.InputSchema, &schema); err != nil {
-			return nil, fmt.Errorf("tool %s: %w", spec.Name, err)
-		}
-		r, err := schema.Resolve(nil)
-		if err != nil {
-			return nil, fmt.Errorf("tool %s: %w", spec.Name, err)
-		}
-		out[spec.Name] = r
-	}
-	return out, nil
 }
