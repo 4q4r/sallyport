@@ -30,6 +30,26 @@ func TestResizeToWidthReturnsOriginal(t *testing.T) {
 	}
 }
 
+func TestResizeToWidthEmptyDimensions(t *testing.T) {
+	tests := []struct {
+		name          string
+		width, height int
+		maxWidth      int
+	}{
+		{name: "zero height", width: 100, height: 0, maxWidth: 50},
+		{name: "zero width", width: 0, height: 50, maxWidth: 10},
+		{name: "zero both", width: 0, height: 0, maxWidth: 10},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := image.NewRGBA(image.Rect(0, 0, tt.width, tt.height))
+			if got := resizeToWidth(src, tt.maxWidth); got != image.Image(src) {
+				t.Fatalf("resizeToWidth(%dx%d, maxWidth=%d) returned a new image, want the original", tt.width, tt.height, tt.maxWidth)
+			}
+		})
+	}
+}
+
 func TestResizeToWidthDimensions(t *testing.T) {
 	tests := []struct {
 		name         string

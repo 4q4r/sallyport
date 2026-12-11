@@ -2508,10 +2508,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "result.go",
       "source_sha256": "220f60363f8f0af50204e6d7418e4e9ce68880af814a0c88b53be7e14c15865c",
-      "destination_sha256": "ec1a7ebb25047e4c0e7683e46b891c312bae396078594d65c158b7ab8cd0fbb8",
+      "destination_sha256": "afdfed400a99d350403aeae8123408a7b8c899cd1adbb6415a391301d5c0602a",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks."
+        "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks.",
+        "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "41e20895ddf9b5a10179932900e0022bac8609ae",
@@ -2537,9 +2538,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording."
+      ],
       "reason": "Tests and the pure-resize benchmark for the R7 screenshot downscale change.",
-      "destination_sha256": "57463a1418c043df9cc7c9c41b32b8382470a5dbbab23a63c0e68e59e5bcf982"
+      "destination_sha256": "9426e816b54c5dbd4b91ff341f3ef7a5b6d4950ed7f84dbd09b91fa1a416c787"
     },
     {
       "path": "internal/rdp/rpc.go",
@@ -3298,7 +3301,8 @@
         "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add.",
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
-        "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks."
+        "2026-12-11: R7: single-pass UTF-16LE clipboard decoder; area-average screenshot downscale with tests and benchmarks.",
+        "2026-12-11: R7 P3: guard empty image dimensions in resizeToWidth and correct non-RGBA fallback wording."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

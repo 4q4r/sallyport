@@ -77,10 +77,14 @@ func (r toolResult) withTaskID(id string) toolResult {
 // the rounded integer average of the source pixels inside its rectangular
 // footprint. CatmullRom.Scale measured 150 ms and 48.20 MB per 1920x1080 ->
 // 1280 frame; the box filter measures about 7 ms and one destination buffer.
-// Non-RGBA images keep the x/image bilinear scaler, which is cheap enough and
-// handles every color model.
+// Non-RGBA images use the x/image bilinear scaler instead of the previous
+// CatmullRom: it is cheaper and handles every color model. Production
+// screenshots are RGBA captures, so they take the box path above.
 func resizeToWidth(img image.Image, maxWidth int) image.Image {
 	b := img.Bounds()
+	if b.Dx() <= 0 || b.Dy() <= 0 {
+		return img
+	}
 	if maxWidth <= 0 || b.Dx() <= maxWidth {
 		return img
 	}
