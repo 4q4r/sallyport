@@ -9,9 +9,13 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
+	json "encoding/json/v2"
+
+	"github.com/4q4r/sallyport/internal/contract"
 	"github.com/4q4r/sallyport/internal/grdp/plugin/drdynvc"
 )
 
@@ -68,6 +72,9 @@ func (l *agentLink) attach(c *agentConn, version string) {
 	l.mu.Unlock()
 	logf("agent %s connected over the %s channel", version, agentChannelName)
 	if previous != nil && previous != c {
+		// The replaced stream's association is dead: retire it and fail its v1
+		// transfers instead of letting stale ids look live.
+		previous.invalidateWire()
 		previous.retire()
 	}
 }
@@ -114,9 +121,17 @@ type agentConn struct {
 	send   func([]byte)
 
 	mu      sync.Mutex
-	in      frameReader
+	bodies  frameBodies
 	pending map[string]chan rpcMessage
 	closed  bool
+
+	// wire is the IF-1 v1 session probed over the same channel. It is nil
+	// until a managed call needs it, and it is invalidated with the channel so
+	// no association outlives the stream that admitted it.
+	wireMu    sync.Mutex
+	wire      *wireClient
+	wireReady chan struct{}
+	wireErr   error
 }
 
 func (c *agentConn) SetSendFunc(f func([]byte)) {
@@ -135,17 +150,53 @@ func (c *agentConn) OnChannelClosed() {
 		delete(c.pending, id)
 	}
 	c.mu.Unlock()
+	c.wireMu.Lock()
+	wire := c.wire
+	c.wire = nil
+	c.wireErr = errAgentChannelClosed
+	c.wireMu.Unlock()
+	if wire != nil {
+		wire.close(errAgentChannelClosed)
+	}
 	c.link.detach(c)
+}
+
+// invalidateWire retires the v1 association of this stream before a
+// replacement is attached. No transfer, upload or task resumes on the old one.
+func (c *agentConn) invalidateWire() {
+	c.wireMu.Lock()
+	wire := c.wire
+	c.wire = nil
+	c.wireErr = errAgentChannelClosed
+	c.wireMu.Unlock()
+	if wire != nil {
+		wire.close(errAgentChannelClosed)
+	}
 }
 
 func (c *agentConn) Process(data []byte) {
 	c.mu.Lock()
-	msgs, err := c.in.push(data)
+	bodies, err := c.bodies.push(data)
 	c.mu.Unlock()
 	if err != nil {
 		slog.Error("agent channel: dropping undecodable data", "err", err)
+		return
 	}
-	for _, msg := range msgs {
+	for _, body := range bodies {
+		v1, classErr := wireBodyVersion(body)
+		if classErr != nil {
+			slog.Error("agent channel: dropping an undecodable frame", "err", classErr)
+			return
+		}
+		if v1 {
+			c.handleWireBody(body)
+			continue
+		}
+		msg, decodeErr := decodeLegacyBody(body)
+		if decodeErr != nil {
+			slog.Error("agent channel: dropping undecodable data", "err", decodeErr)
+			continue
+		}
 		switch msg.Kind {
 		case rpcHello:
 			if msg.Build != c.link.build {
@@ -183,6 +234,11 @@ func (c *agentConn) write(msg rpcMessage) error {
 	if err != nil {
 		return err
 	}
+	return c.writeRaw(frame)
+}
+
+// writeRaw sends one already-framed body under the channel's single send lock.
+func (c *agentConn) writeRaw(frame []byte) error {
 	c.sendMu.Lock()
 	defer c.sendMu.Unlock()
 	if c.send == nil {
@@ -190,6 +246,140 @@ func (c *agentConn) write(msg rpcMessage) error {
 	}
 	c.send(frame)
 	return nil
+}
+
+// agentFrameWriter adapts the channel to the v1 client's frame sink. The v1
+// writer hands it complete frames, so raw and legacy sends share one lock.
+type agentFrameWriter struct{ c *agentConn }
+
+func (w agentFrameWriter) Write(p []byte) (int, error) {
+	if err := w.c.writeRaw(p); err != nil {
+		return 0, err
+	}
+	return len(p), nil
+}
+
+func (c *agentConn) handleWireBody(body []byte) {
+	msg, err := decodeWireBody(body)
+	if err != nil {
+		slog.Error("agent channel: dropping an undecodable v1 frame", "err", err)
+		c.invalidateWire()
+		return
+	}
+	c.wireMu.Lock()
+	client := c.wire
+	c.wireMu.Unlock()
+	if client == nil {
+		slog.Warn("agent channel: a v1 frame arrived without a probed session", "kind", msg.Kind)
+		return
+	}
+	client.dispatch(msg)
+}
+
+// ensureWire probes the IF-1 v1 session on this channel exactly once. A status
+// frame with an unknown operation is a harmless probe: an older agent ignores
+// the unknown kind, so mixed builds fall back to the legacy path without side
+// effects. A newer agent announces itself on the first v1 frame.
+func (c *agentConn) ensureWire(timeout time.Duration, controllerGeneration contract.Generation, maxUploads int) (*wireClient, error) {
+	c.wireMu.Lock()
+	if c.wireReady != nil {
+		ready, client := c.wireReady, c.wire
+		c.wireMu.Unlock()
+		<-ready
+		c.wireMu.Lock()
+		err := c.wireErr
+		c.wireMu.Unlock()
+		if err != nil {
+			return nil, err
+		}
+		return client, nil
+	}
+	if c.closedSnapshot() {
+		c.wireMu.Unlock()
+		return nil, errAgentChannelClosed
+	}
+	ready := make(chan struct{})
+	client := newWireClient(agentFrameWriter{c: c}, maxUploads)
+	c.wireReady = ready
+	c.wire = client
+	c.wireMu.Unlock()
+
+	go func() {
+		err := c.probeWire(client, timeout, controllerGeneration)
+		c.wireMu.Lock()
+		c.wireErr = err
+		if err != nil && c.wire == client {
+			c.wire = nil
+		}
+		c.wireMu.Unlock()
+		close(ready)
+	}()
+	<-ready
+	c.wireMu.Lock()
+	err := c.wireErr
+	c.wireMu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	return client, nil
+}
+
+func (c *agentConn) closedSnapshot() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.closed
+}
+
+func (c *agentConn) probeWire(client *wireClient, timeout time.Duration, controllerGeneration contract.Generation) error {
+	probeID, err := newCallID()
+	if err != nil {
+		return err
+	}
+	probeTransfer, err := newCallID()
+	if err != nil {
+		return err
+	}
+	if err := client.send(wireMessage{
+		Version:              wireVersionNumber,
+		Kind:                 wireStatus,
+		ControllerGeneration: controllerGeneration,
+		OperationID:          contract.OperationID(probeID),
+		TransferID:           contract.TransferID(probeTransfer),
+	}); err != nil {
+		return err
+	}
+	if timeout <= 0 {
+		timeout = wireRequestTimeout
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	hello, err := client.awaitHello(ctx)
+	if err != nil {
+		return fmt.Errorf("the agent did not answer the rdpvc handshake: %w", err)
+	}
+	if hello.Build != c.link.build {
+		return fmt.Errorf("the agent build %q does not match the pinned build %q", hello.Build, c.link.build)
+	}
+	if hello.AgentGeneration == "" {
+		return errors.New("the agent announced no generation")
+	}
+	tools := make([]contract.ToolName, 0, len(c.link.enabled))
+	for _, source := range c.link.enabled {
+		if name, ok := sourceToContract[source]; ok {
+			tools = append(tools, name)
+		}
+	}
+	slices.Sort(tools)
+	payload, err := json.Marshal(wireConfigurePayload{Tools: tools})
+	if err != nil {
+		return err
+	}
+	return client.send(wireMessage{
+		Version:              wireVersionNumber,
+		Kind:                 wireConfigure,
+		ControllerGeneration: controllerGeneration,
+		Arguments:            payload,
+	})
 }
 
 func (c *agentConn) retire() {
@@ -286,6 +476,11 @@ type agentProxy struct {
 	everConnected bool
 	adoptChecked  bool
 	failedLaunch  bool
+
+	// wire is an in-package test seam only: production probes the live channel
+	// through session/link, while a focused fixture can supply one wire client
+	// without a real RDP session. It is never set by production code.
+	wire *wireClient
 }
 
 func newAgentProxy(session *rdpSession, agentExe string, enabled map[string]bool) (*agentProxy, error) {
@@ -311,6 +506,30 @@ const runDialogMaxChars = 259
 
 func (p *agentProxy) launchCommand() string {
 	return `cmd /c ` + agentUNCPath + `\` + agentExeName + ` --transport rdpvc --build ` + p.link.build
+}
+
+// wireSession probes and reuses the IF-1 v1 association of the current agent
+// channel. A legacy agent answers with no hello, so the probe fails once after
+// the handshake budget and every later managed candidate falls back without
+// repeating the wait.
+func (p *agentProxy) wireSession(ctx context.Context, timeout time.Duration, generation contract.Generation, maxUploads int) (*wireClient, error) {
+	if p == nil {
+		return nil, errors.New("the agent proxy is absent")
+	}
+	if p.wire != nil {
+		if p.wire.isClosed() {
+			return nil, errAgentChannelClosed
+		}
+		return p.wire, nil
+	}
+	if p.session == nil || p.link == nil {
+		return nil, errors.New("the agent proxy has no live session")
+	}
+	conn, err := p.connection(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return conn.ensureWire(timeout, generation, maxUploads)
 }
 
 func (p *agentProxy) connection(ctx context.Context) (*agentConn, error) {

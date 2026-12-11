@@ -224,26 +224,69 @@ func newTaskID() (string, error) {
 // it on controller-local desktop operations so two connections never fight
 // over the same physical mouse, while their agent-side work stays concurrent.
 func (m *taskManager) run(ctx context.Context, tool contract.ToolName, source string, timeout time.Duration, sharedLock chan struct{}, fn func(context.Context) (toolResult, error)) (toolResult, contract.TaskInfo, error) {
+	task, runCtx, cancel, err := m.admit(ctx, tool, source, timeout)
+	if err != nil {
+		return toolResult{}, contract.TaskInfo{}, err
+	}
+	defer cancel()
+	result, err := m.execute(runCtx, task, source, sharedLock, fn)
+	if err != nil {
+		return toolResult{}, m.view(task), err
+	}
+	return result, m.view(task), nil
+}
+
+// taskRun is one admitted task executing independently of the reply that
+// published it. The goroutine closes done after storing result/err; the
+// channel close is the happens-before edge for those fields.
+type taskRun struct {
+	task   *taskInfo
+	done   chan struct{}
+	result toolResult
+	err    error
+}
+
+// launch admits one task and starts it without waiting. Managed operations use
+// it so a handler return is never mistaken for task completion: the task stays
+// running until the transfer/integrity worker actually ends.
+func (m *taskManager) launch(ctx context.Context, tool contract.ToolName, source string, timeout time.Duration, sharedLock chan struct{}, fn func(context.Context) (toolResult, error)) (*taskRun, contract.TaskInfo, error) {
+	task, runCtx, cancel, err := m.admit(ctx, tool, source, timeout)
+	if err != nil {
+		return nil, contract.TaskInfo{}, err
+	}
+	run := &taskRun{task: task, done: make(chan struct{})}
+	info := m.view(task)
+	go func() {
+		defer cancel()
+		defer close(run.done)
+		run.result, run.err = m.execute(runCtx, task, source, sharedLock, fn)
+	}()
+	return run, info, nil
+}
+
+// admit creates and publishes one task under the registry lock, copying the
+// endpoint identity and installing the cancel hook in the same critical
+// section so no cancel can miss the insert.
+func (m *taskManager) admit(ctx context.Context, tool contract.ToolName, source string, timeout time.Duration) (*taskInfo, context.Context, context.CancelFunc, error) {
 	cat := categoryFor(source)
 	rawID, err := m.newID()
 	if err != nil {
-		return toolResult{}, contract.TaskInfo{}, err
+		return nil, nil, nil, err
 	}
 	task := &taskInfo{
 		ID: contract.TaskID(rawID), Tool: tool, Source: source, Category: cat,
 		Status: statusPending, createdAt: m.now(),
 	}
-
 	runCtx, cancel := context.WithCancel(ctx)
 	if timeout > 0 {
 		runCtx, cancel = context.WithTimeout(ctx, timeout)
 	}
-	defer cancel()
 
 	m.mu.Lock()
 	if m.pendingLocked() >= m.maxPending {
 		m.mu.Unlock()
-		return toolResult{}, contract.TaskInfo{}, fmt.Errorf("too many pending RDP tasks (limit %d)", m.maxPending)
+		cancel()
+		return nil, nil, nil, fmt.Errorf("too many pending RDP tasks (limit %d)", m.maxPending)
 	}
 	// Copy the endpoint identity in the same critical section that publishes the
 	// task. setAgentGeneration replaces both fields under m.mu, so reading them
@@ -257,9 +300,15 @@ func (m *taskManager) run(ctx context.Context, tool contract.ToolName, source st
 	m.tasks[task.ID] = task
 	m.pruneLocked()
 	m.mu.Unlock()
+	return task, runCtx, cancel, nil
+}
 
-	sem := m.sems[cat]
-	if cat == catDesktop && sharedLock != nil {
+// execute acquires the category budget, records start/finish transitions and
+// runs the handler. Errors are already prefixed with the source name so the
+// client-visible text matches every legacy path.
+func (m *taskManager) execute(runCtx context.Context, task *taskInfo, source string, sharedLock chan struct{}, fn func(context.Context) (toolResult, error)) (toolResult, error) {
+	sem := m.sems[task.Category]
+	if task.Category == catDesktop && sharedLock != nil {
 		sem = sharedLock
 	}
 	acquireCtx, acquireCancel := context.WithTimeout(runCtx, defaultAcquireTimeout)
@@ -272,17 +321,17 @@ func (m *taskManager) run(ctx context.Context, tool contract.ToolName, source st
 		cancelled := task.Status == statusCancelled
 		m.mu.Unlock()
 		if cancelled {
-			return textResult("Cancelled before execution"), m.view(task), nil
+			return textResult("Cancelled before execution"), nil
 		}
 		if runCtx.Err() != nil {
 			// The caller or the process canceled while the task was queued;
 			// report the cancellation, not a misleading lock timeout.
 			m.finish(task, statusFailed, runCtx.Err().Error())
-			return toolResult{}, m.view(task), fmt.Errorf("%s error: %w", source, runCtx.Err())
+			return toolResult{}, fmt.Errorf("%s error: %w", source, runCtx.Err())
 		}
-		msg := fmt.Sprintf("timeout waiting for the %s lock (another %s task is running)", cat, cat)
+		msg := fmt.Sprintf("timeout waiting for the %s lock (another %s task is running)", task.Category, task.Category)
 		m.finish(task, statusFailed, msg)
-		return toolResult{}, m.view(task), fmt.Errorf("%s error: %s", source, msg)
+		return toolResult{}, fmt.Errorf("%s error: %s", source, msg)
 	}
 
 	m.mu.Lock()
@@ -293,16 +342,16 @@ func (m *taskManager) run(ctx context.Context, tool contract.ToolName, source st
 	}
 	m.mu.Unlock()
 	if cancelled {
-		return textResult("Cancelled before execution"), m.view(task), nil
+		return textResult("Cancelled before execution"), nil
 	}
 
 	result, err := fn(runCtx)
 	if err != nil {
 		m.finish(task, statusFailed, err.Error())
-		return toolResult{}, m.view(task), fmt.Errorf("%s error: %w", source, err)
+		return toolResult{}, fmt.Errorf("%s error: %w", source, err)
 	}
 	m.finish(task, statusCompleted, "")
-	return result.withTaskID(string(task.ID)), m.view(task), nil
+	return result.withTaskID(string(task.ID)), nil
 }
 
 // view snapshots one task under the lock so a concurrent cancel cannot race the
