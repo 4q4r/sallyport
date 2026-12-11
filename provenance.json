@@ -44,10 +44,11 @@
       "modifications": [
         "2026-12-10: Require raw Windows cross-vet on amd64 and 386; document the process-memory clipboard copy and removal of the unsafeptr exception.",
         "2026-12-10: Rename the title and module reference to Sallyport / github.com/4q4r/sallyport; instructions unchanged.",
-        "2026-12-10 R4a: document the cmd/sallyport executable wrapper and the adapted e2e agent build path; restate push/review and release boundaries."
+        "2026-12-10 R4a: document the cmd/sallyport executable wrapper and the adapted e2e agent build path; restate push/review and release boundaries.",
+        "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate."
       ],
       "reason": "New local instructions defining characterization scope and provenance/verification boundaries.",
-      "destination_sha256": "d1d23f1e2452ef0943138d199ee7b5d47d750714eb1c49a136cdeda4adee7672"
+      "destination_sha256": "508f6ebabf219508541a72426f850cc2ab455f797c411b62ca802d447f76246d"
     },
     {
       "path": "LICENSE",
@@ -102,10 +103,22 @@
       "modifications": [
         "2026-12-10: Document raw Windows cross-vet with default analyzers on amd64 and 386; remove the unsafeptr exception.",
         "2026-12-10: Rename the document title to Sallyport; content unchanged.",
-        "2026-12-10 R4a: document the sallyport command build, health output and retained subcommands; record the adapted e2e path and the current golangci-lint baseline."
+        "2026-12-10 R4a: document the sallyport command build, health output and retained subcommands; record the adapted e2e path and the current golangci-lint baseline.",
+        "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate."
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "6a7bdc39dbb44241a6028b97761313d886f711bd9a9074e85fa6250f42fcc1ee"
+      "destination_sha256": "3ae7b387265453efc1e7594e0260dfaa45903d7b35552c07e117d0f6bfefc444"
+    },
+    {
+      "path": "cmd/provenance/main.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Provenance command entrypoint; calls internal/provenance.Main and changes no RDP or SSH runtime behavior.",
+      "destination_sha256": "7bffa814029c385ae8e33c7ffd39acfc2af334b4fd109cc81000852483dc548c"
     },
     {
       "path": "cmd/sallyport/main.go",
@@ -1690,6 +1703,171 @@
       "reviewed_base_destination_sha256": "642fdfa8b6bddb74046189b539239177490d33eae0f9568f9b5ccf59c359e28a"
     },
     {
+      "path": "internal/provenance/add.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Registration of one tracked file; imported records derive commit, digest and blob from the pinned snapshot.",
+      "destination_sha256": "77a64a5e4a6050ee6f2ec3d1150375734f63795a778365b37a05605fd4323bb5"
+    },
+    {
+      "path": "internal/provenance/add_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Add new and imported records, derived source facts, refusals and sorted insertion tests.",
+      "destination_sha256": "7ffdf3948f9b2903f1d5b2af652c0aa33b224e02dcd875f18b5ed6e496dc62d8"
+    },
+    {
+      "path": "internal/provenance/cli.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "verify, refresh and add command surface with consistent flags, JSON output and 0/1/2 exit codes.",
+      "destination_sha256": "ffff250221077948b15ba5b61d4841bb91c19c3d50b5230a7c1d7178d131eb2d"
+    },
+    {
+      "path": "internal/provenance/cli_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Command exit-code, help, JSON output, verify, refresh and add end-to-end tests.",
+      "destination_sha256": "6bd202e36c58135ef360b62cdf4d2bd2fafbaf2bc068acda5756abf12c9cf196"
+    },
+    {
+      "path": "internal/provenance/format.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Canonical manifest load and atomic save: UTF-8, two-space indent, no HTML escaping and one trailing newline.",
+      "destination_sha256": "4a6db5a205cab9988b3e256ac782208fb40c261ee298d057e1f01a62119f665a"
+    },
+    {
+      "path": "internal/provenance/git.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Git subprocess interface with tracked files, show, rev-parse and commit verification helpers.",
+      "destination_sha256": "13a291876cf04110be7e452cd957394023c82e6bcac8014d2c1064d11a38edb7"
+    },
+    {
+      "path": "internal/provenance/hash.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Relative-path safety and SHA-256 helpers; root-confined file hashing prevents symlink escapes.",
+      "destination_sha256": "acc03cf477e89fa5d5b70fd66b8841b07ed63b97c306c69834200da847c79183"
+    },
+    {
+      "path": "internal/provenance/manifest.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Typed provenance manifest model with key-order-preserving JSON for byte-identical round trips.",
+      "destination_sha256": "efdf729bbe2a516686d1b229e45bc1887dbee10544af4b121888b9a82ce69e1d"
+    },
+    {
+      "path": "internal/provenance/manifest_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Byte-identical real-manifest round-trip, canonical escaping, unknown-field retention and path-safety tests.",
+      "destination_sha256": "c0b4a3f758afe9470b16e017837b847ffa19c2a4834bc8cee4926fa7531bf281"
+    },
+    {
+      "path": "internal/provenance/refresh.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Append-only dated refresh of changed records and the self record; preserves history and is idempotent.",
+      "destination_sha256": "665183348c7649fab606cf8198404611edd10bba821f0a8e650c79c79b894174"
+    },
+    {
+      "path": "internal/provenance/refresh_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Refresh append-only, idempotency, dry-run, refusal and historical-note preservation tests.",
+      "destination_sha256": "897a9db9771481ecf8991c05526c07b0a45f684684af22bbb7e720b3455418e3"
+    },
+    {
+      "path": "internal/provenance/testhelpers_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Shared test fixtures: synthetic git repository, source snapshot repository and manifest helpers.",
+      "destination_sha256": "8c792e704ebf9b4627e28505f17b8120b106da2a68d1f37b8f0edf7ec5c25b11"
+    },
+    {
+      "path": "internal/provenance/validate.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Structural verification: schema, record order, self record, classifications, snapshot pins, W1 paths and notices.",
+      "destination_sha256": "ed3f2faf546d020efcf83f280e67cb1942c059f074e585194ede094214b3606e"
+    },
+    {
+      "path": "internal/provenance/validate_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Table-driven verification failure classes plus real-git source and destination hash tests.",
+      "destination_sha256": "1d2d4196582f69a613d92a543ba9e011ed025db6f1c99ee0b2b9e1d3f6944463"
+    },
+    {
+      "path": "internal/provenance/verify.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Full verification report: tracked set, destination hashes, source digests and blobs, plus machine-readable counts.",
+      "destination_sha256": "2babb88d46e19e2b2f1a3d81d03ee65570f247c7ac1418e7700fcc8336da9ecc"
+    },
+    {
       "path": "internal/rdp/agent_channel.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -3071,7 +3249,8 @@
       "modifications": [
         "2026-12-10: Record the module rename to github.com/4q4r/sallyport: append per-file rename notes and refresh destination hashes; record set and classifications unchanged.",
         "2026-12-10 R4a: add entrypoint, command and command-smoke records; append the e2e build-path adaptation and refresh modified destination hashes.",
-        "2026-12-10 R4b: add GCC conference-response, clipboard-decode benchmark, live load and JPEG benchmark records; append the two wire fixes and E2E instrumentation notes; refresh modified destination hashes."
+        "2026-12-10 R4b: add GCC conference-response, clipboard-decode benchmark, live load and JPEG benchmark records; append the two wire fixes and E2E instrumentation notes; refresh modified destination hashes.",
+        "2026-12-11: R5: add the provenance generator/verifier tool and document the verification gate."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
