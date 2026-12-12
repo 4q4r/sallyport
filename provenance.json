@@ -2286,10 +2286,11 @@
       "modifications": [
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
-        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers."
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
       ],
       "reason": "W10 bounded JSON-RPC admission and exact serializer feasibility.",
-      "destination_sha256": "43e588e217f2eefd234acb5bd84f3ecc8b69ae183491ff8218340b5a8a73756e"
+      "destination_sha256": "f51d15fd17213add87d41984068ccaf5d16fcfc48877c0b8158e31c7109e08ae"
     },
     {
       "path": "internal/mcpserver/envelope_test.go",
@@ -2299,10 +2300,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
       ],
       "reason": "W10 admission and serializer feasibility tests.",
-      "destination_sha256": "0d8aba6139fcaa95b7621d3e10600c531115412272628b478b5c2ba6cded5074"
+      "destination_sha256": "343c3ce207d07bd1f7212e8de3549bdad7a61ae1611722caeb8e0e894f0ef73d"
     },
     {
       "path": "internal/mcpserver/helpers_test.go",
@@ -2341,10 +2343,11 @@
       "modifications": [
         "2026-12-12: W10: assert zero verifier/backend effects for each rejected bearer state.",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers."
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
       ],
       "reason": "W10 stateless HTTP, body-bound and policy matrix tests.",
-      "destination_sha256": "7669b22e0feb6f6d62e523e3f5abba066e303a12c374b431f95ee61f6745e1b1"
+      "destination_sha256": "b0849cccb0050567ab88953b5281c0040fc586c237db66028f25c5d1a2fa112d"
     },
     {
       "path": "internal/mcpserver/oauth.go",
@@ -2536,10 +2539,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
       ],
       "reason": "W10 bounded stdio and shutdown cancellation tests.",
-      "destination_sha256": "6323520a8263ba954eb5d4865dad42740331c25550b23f71b17f107402747956"
+      "destination_sha256": "d47c2a507764046b252d06134d5173fdecc98b8be0ca048ee731c687eefd2db5"
     },
     {
       "path": "internal/mcpserver/transport.go",
@@ -5531,7 +5535,8 @@
         "2026-12-12: W10: retire the W9 slice guards for the leased W10 files and the jsonrpc SDK import (test-only).",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
-        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers."
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
