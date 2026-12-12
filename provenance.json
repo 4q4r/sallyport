@@ -5192,9 +5192,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W11: retain failing fuzz corpus entries in the gate cache instead of read-only package testdata."
+      ],
       "reason": "W11: G5 finite-budget fuzz gate over every discovered target.",
-      "destination_sha256": "9d5d7e4cdcfd05e150d3d24e98de492d8172c5d63811c375f3fa3ab20cb6c8ac"
+      "destination_sha256": "09a48f12c92e2aaeaea920b9d735ff4112a906ec6593e8c9d8615d7441d5c129"
     },
     {
       "path": "scripts/gates/imports.sh",
@@ -5850,7 +5852,8 @@
         "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
         "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string.",
         "2026-12-12: W11: compose the unified runtime and CLI, gates and tests; drop the unused pflag requirement.",
-        "2026-12-12: W11: record the final security gate wording; behavior unchanged."
+        "2026-12-12: W11: record the final security gate wording; behavior unchanged.",
+        "2026-12-12: W11: retain failing fuzz corpus entries in the gate cache instead of read-only package testdata."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
