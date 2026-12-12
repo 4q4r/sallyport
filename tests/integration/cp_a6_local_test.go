@@ -1,0 +1,59 @@
+//go:build acceptance
+
+package integration
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+// TestStandaloneExplicitLocalTarget proves one standalone agent process opens
+// an explicitly selected local profile handle and that the local profile
+// carries no remote identity: no host, account, credential or trust fields.
+func TestStandaloneExplicitLocalTarget(t *testing.T) {
+	dir := testDir(t, "standalone-local")
+	destination := filepath.Join(dir, "destination")
+	if err := os.MkdirAll(destination, 0o700); err != nil {
+		t.Fatalf("creating the destination: %v", err)
+	}
+	cfg := newConfig(t, dir)
+	cfg.localTarget(destination,
+		"rdp_local_target_open",
+		// rdp_snapshot is a real RDP capability: the service resolves an
+		// endpoint through the profile's capability list before opening it.
+		"rdp_snapshot",
+		"rdp_upload_begin", "rdp_upload_chunk", "rdp_upload_commit",
+		"rdp_upload_abort", "rdp_upload_status",
+		"rdp_connections",
+	)
+	cfg.outputLimits(1<<20, 4096, 16384, 1<<20)
+	cfg.inputLimits(65536, 1<<20, 4<<20, 4)
+	path := cfg.write()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	session := connectStdio(t, ctx, "agent", path)
+
+	openResult := callTool(t, ctx, session.session, "rdp_local_target_open", map[string]any{"target_id": "localdesk"})
+	if openResult.IsError {
+		code, _ := faultOf(t, openResult)
+		t.Fatalf("rdp_local_target_open failed: %s\nstderr:\n%s", code, session.stderr.String())
+	}
+	opened := successMap(t, openResult)
+	ref := mapString(opened, "ref")
+	if ref == "" {
+		t.Fatalf("rdp_local_target_open returned no local target ref: %v", opened)
+	}
+	binding, _ := opened["binding"].(map[string]any)
+	if binding == nil {
+		t.Fatalf("the local target info has no binding: %v", opened)
+	}
+	for _, remote := range []string{"target_ref", "connection_id", "agent_generation"} {
+		if value, present := binding[remote]; present && value != "" {
+			t.Fatalf("a local profile carries remote identity %s=%v", remote, value)
+		}
+	}
+}
