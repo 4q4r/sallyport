@@ -2263,10 +2263,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities"
+        "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities",
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract"
       ],
       "reason": "W9: every-tool valid and invalid wire case tests",
-      "destination_sha256": "ee8379fa7fcfe293edb279727fe265f076a5786f333c8e16291156db254cf313"
+      "destination_sha256": "aefb4dad00ec0c30c703491b3b6f8802231328dfab6f0f34170c4bdc151e149c"
     },
     {
       "path": "internal/mcpserver/helpers_test.go",
@@ -2275,9 +2276,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract"
+      ],
       "reason": "W9: in-memory fake ports and protocol test harness",
-      "destination_sha256": "a9275cc6efa545fc5a8cf253e8a311ac639b96528b535c9bfd18a6d867bf2380"
+      "destination_sha256": "edb69228f552b38b1c19d2ba5be0f1eb877cfeeec532d7c96038261823b16514"
     },
     {
       "path": "internal/mcpserver/output-schemas.json",
@@ -2378,9 +2381,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract"
+      ],
       "reason": "W9: bounded success and fault results with exact wire measurement",
-      "destination_sha256": "7b0d01586468762fd24a64f297947eeb254bec79165530c08f8fb1f5e46bc2a9"
+      "destination_sha256": "a97dbae2652dcaba3623765f32d34b284738f4c6afb84826d678f0a0e4551133"
     },
     {
       "path": "internal/mcpserver/results_test.go",
@@ -2389,9 +2394,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract"
+      ],
       "reason": "W9: result shape, image ordering, fault sanitizing and measurement tests",
-      "destination_sha256": "7cbaf07acaac26705419022ad0d02f000059db5fd762d5544f508589bc068efd"
+      "destination_sha256": "c2fe92f120ef802be6c44337e730e3e1f6a5684898942269ff5904a46e8d0e76"
     },
     {
       "path": "internal/mcpserver/server.go",
@@ -5303,7 +5310,8 @@
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
-        "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities"
+        "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities",
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

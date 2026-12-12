@@ -202,6 +202,21 @@ func TestImageToolsReturnOrderedImageContent(t *testing.T) {
 	if _, ok := structured["inline"]; !ok {
 		t.Fatalf("RDP reply lost its inline block: %#v", structured)
 	}
+	var image *mcp.ImageContent
+	for _, item := range result.Content {
+		if candidate, ok := item.(*mcp.ImageContent); ok {
+			image = candidate
+		}
+	}
+	if image == nil {
+		t.Fatalf("rdp_snapshot returned no typed image content: %#v", result.Content)
+	}
+	if image.MIMEType != "image/png" {
+		t.Fatalf("image MIME is %q, want image/png", image.MIMEType)
+	}
+	if got, want := string(image.Data), "png-bytes"; got != want {
+		t.Fatalf("image data crossed the wire as %q, want raw %q", got, want)
+	}
 }
 
 func TestOutputReadsBindToTheJobStream(t *testing.T) {

@@ -1,7 +1,6 @@
 package mcpserver
 
 import (
-	"encoding/base64"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -69,8 +68,31 @@ func TestSuccessResultPreservesOrderedImages(t *testing.T) {
 	if images[0].MIMEType != "image/png" || images[1].MIMEType != "image/gif" {
 		t.Fatalf("image order changed: %q then %q", images[0].MIMEType, images[1].MIMEType)
 	}
-	if got, want := string(images[0].Data), base64.StdEncoding.EncodeToString([]byte("first")); got != want {
-		t.Fatalf("first image data is %q, want %q", got, want)
+	if got, want := string(images[0].Data), "first"; got != want {
+		t.Fatalf("first image data is %q, want raw bytes %q", got, want)
+	}
+}
+
+// TestInlineImagesAreBase64EncodedExactlyOnce pins the released SDK contract:
+// mcp.ImageContent.Data holds raw image bytes and the SDK base64-encodes them
+// once when marshaling. Pre-encoding here would double-encode the wire value.
+func TestInlineImagesAreBase64EncodedExactlyOnce(t *testing.T) {
+	reply := contract.RDPReply{Inline: []contract.InlineBlock{
+		{Kind: contract.BlockKind("image"), Data: []byte("first"), MIME: "image/png"},
+	}}
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	raw, err := marshalWire(result)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if !strings.Contains(string(raw), `"data":"Zmlyc3Q="`) {
+		t.Fatalf("wire image data is not single-base64 encoded: %s", raw)
+	}
+	if strings.Contains(string(raw), "Wm1seWMzUT0=") {
+		t.Fatal("wire image data is double-base64 encoded")
 	}
 }
 

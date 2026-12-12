@@ -325,8 +325,14 @@ func (f *fakeBackend) OpenLocalTarget(_ context.Context, call contract.Call, _ c
 	return info, nil
 }
 
-func (f *fakeBackend) Invoke(_ context.Context, call contract.Call, _ toolargs.RDPRequest) (contract.RDPReply, error) {
+func (f *fakeBackend) Invoke(_ context.Context, call contract.Call, request toolargs.RDPRequest) (contract.RDPReply, error) {
 	f.record("rdp_invoke", call.Owner)
+	if request.Name == "rdp_snapshot" {
+		return contract.RDPReply{Inline: []contract.InlineBlock{
+			{Kind: contract.BlockKind("image"), Data: []byte("png-bytes"), MIME: "image/png"},
+			{Kind: contract.BlockKind("text"), Text: "ok", MIME: "text/plain"},
+		}}, nil
+	}
 	return testReply(), nil
 }
 

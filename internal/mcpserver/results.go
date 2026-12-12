@@ -2,7 +2,6 @@ package mcpserver
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -95,9 +94,7 @@ func inlineImages(reply contract.RDPReply) ([]mcp.Content, error) {
 		if len(block.Data) == 0 {
 			return nil, fmt.Errorf("mcpserver: inline image block %d has no data", i)
 		}
-		encoded := make([]byte, base64.StdEncoding.EncodedLen(len(block.Data)))
-		base64.StdEncoding.Encode(encoded, block.Data)
-		images = append(images, &mcp.ImageContent{MIMEType: block.MIME, Data: encoded})
+		images = append(images, &mcp.ImageContent{MIMEType: block.MIME, Data: block.Data})
 	}
 	return images, nil
 }
