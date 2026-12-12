@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"crypto/ecdsa"
@@ -42,6 +43,7 @@ const (
 	minJWKSTTL         = 30 * time.Second
 	maxJWKSTTL         = time.Hour
 	minJWKSRefreshGap  = 30 * time.Second
+	maxJWKSBackoff     = 30 * time.Second
 	defaultJWKSTimeout = 10 * time.Second
 )
 
@@ -73,10 +75,19 @@ type OAuthVerifier struct {
 	client *http.Client
 	clock  contract.Clock
 
-	mu          sync.Mutex
-	keys        []verificationKey
-	refreshedAt time.Time
-	expiresAt   time.Time
+	mu            sync.Mutex
+	keys          []verificationKey
+	refreshedAt   time.Time
+	expiresAt     time.Time
+	lastFailureAt time.Time
+	failures      int
+	flight        *jwksFlight
+}
+
+// jwksFlight is the single in-progress JWKS fetch shared by concurrent
+// verifications. Waiters block on done and then re-read the verified state.
+type jwksFlight struct {
+	done chan struct{}
 }
 
 // verificationKey is one parsed public signing key from the JWKS document.
@@ -151,6 +162,14 @@ func NewOAuthVerifier(opts VerifierOptions, client *http.Client, clock contract.
 	if client == nil {
 		client = &http.Client{Timeout: defaultJWKSTimeout}
 	}
+	// A JWKS redirect would leave the configured https/no-userinfo endpoint and
+	// could substitute attacker keys. Refuse redirects for caller-supplied and
+	// default clients alike.
+	cloned := *client
+	cloned.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}
+	client = &cloned
 	if clock == nil {
 		clock = systemClock{}
 	}
@@ -263,15 +282,33 @@ type tokenHeader struct {
 }
 
 // tokenClaims is the JWT claim subset this verifier trusts. Numeric fields use
-// json.Number so a string or object can never be coerced into a date.
+// numericDateClaim so a string or object can never be coerced into a date.
 type tokenClaims struct {
-	Issuer    string          `json:"iss"`
-	Subject   string          `json:"sub"`
-	Audience  json.RawMessage `json:"aud"`
-	Expires   json.Number     `json:"exp"`
-	NotBefore json.Number     `json:"nbf"`
-	Scope     string          `json:"scope"`
-	Scopes    json.RawMessage `json:"scp"`
+	Issuer    string           `json:"iss"`
+	Subject   string           `json:"sub"`
+	Audience  json.RawMessage  `json:"aud"`
+	Expires   numericDateClaim `json:"exp"`
+	NotBefore numericDateClaim `json:"nbf"`
+	Scope     string           `json:"scope"`
+	Scopes    json.RawMessage  `json:"scp"`
+}
+
+// numericDateClaim accepts only a JSON number token. encoding/json would
+// otherwise accept a quoted string into json.Number, silently treating it as a
+// valid NumericDate.
+type numericDateClaim string
+
+func (c *numericDateClaim) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) || trimmed[0] == '"' {
+		return errors.New("oauth: numeric date must be a JSON number")
+	}
+	var number json.Number
+	if err := json.Unmarshal(trimmed, &number); err != nil {
+		return fmt.Errorf("oauth: numeric date must be a JSON number: %w", err)
+	}
+	*c = numericDateClaim(number)
+	return nil
 }
 
 type algorithm struct {
@@ -338,7 +375,15 @@ func verifySignature(keys []verificationKey, alg algorithm, signingInput, signat
 			if key.ec.Curve != alg.ec {
 				continue
 			}
-			if ecdsa.VerifyASN1(key.ec, digest, signature) {
+			// RFC 7518 section 3.4: signatures are the raw R || S
+			// concatenation, each coordinate padded to the curve width.
+			width := (key.ec.Curve.Params().BitSize + 7) / 8
+			if len(signature) != 2*width {
+				continue
+			}
+			r := new(big.Int).SetBytes(signature[:width])
+			s := new(big.Int).SetBytes(signature[width:])
+			if ecdsa.Verify(key.ec, digest, r, s) {
 				return true
 			}
 		}
@@ -347,29 +392,100 @@ func verifySignature(keys []verificationKey, alg algorithm, signingInput, signat
 }
 
 // verificationKeys returns the currently trusted keys matching the token.
-// Expired caches are refreshed before use; an unknown key id triggers one
-// rate-limited refresh.
+// Concurrent callers share exactly one JWKS fetch; failures are retried under a
+// bounded exponential backoff while the last good keys stay trusted.
 func (v *OAuthVerifier) verificationKeys(ctx context.Context, kid, alg string) ([]verificationKey, error) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	now := v.clock.Now()
-	if len(v.keys) == 0 || !now.Before(v.expiresAt) {
-		if err := v.refreshLocked(ctx); err != nil {
-			return nil, err
+	for {
+		v.mu.Lock()
+		now := v.clock.Now()
+		if len(v.keys) > 0 && now.Before(v.expiresAt) {
+			matches := v.selectKeys(kid, alg)
+			if len(matches) > 0 {
+				v.mu.Unlock()
+				return matches, nil
+			}
+			// An unknown key id triggers at most one refresh per gap.
+			if now.Sub(v.refreshedAt) < minJWKSRefreshGap || v.backingOff(now) {
+				v.mu.Unlock()
+				return nil, fmt.Errorf("%w: no trusted signing key matches the token", ErrInvalidToken)
+			}
 		}
+		if v.flight != nil {
+			done := v.flight.done
+			v.mu.Unlock()
+			select {
+			case <-done:
+				continue
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+		}
+		if v.backingOff(now) {
+			matches := v.selectKeys(kid, alg)
+			v.mu.Unlock()
+			if len(matches) > 0 {
+				return matches, nil
+			}
+			return nil, fmt.Errorf("%w: no trusted signing key matches the token", ErrInvalidToken)
+		}
+		flight := &jwksFlight{done: make(chan struct{})}
+		v.flight = flight
+		v.mu.Unlock()
+
+		keys, ttl, err := v.fetchJWKS(ctx)
+
+		v.mu.Lock()
 		now = v.clock.Now()
-	}
-	matches := v.selectKeys(kid, alg)
-	if len(matches) == 0 && now.Sub(v.refreshedAt) >= minJWKSRefreshGap {
-		if err := v.refreshLocked(ctx); err != nil {
-			return nil, err
+		if err == nil {
+			v.keys = keys
+			v.refreshedAt = now
+			v.expiresAt = now.Add(ttl)
+			v.lastFailureAt = time.Time{}
+			v.failures = 0
+		} else {
+			v.failures++
+			v.lastFailureAt = now
 		}
-		matches = v.selectKeys(kid, alg)
+		v.flight = nil
+		close(flight.done)
+		matches := v.selectKeys(kid, alg)
+		v.mu.Unlock()
+
+		if err == nil {
+			if len(matches) == 0 {
+				return nil, fmt.Errorf("%w: no trusted signing key matches the token", ErrInvalidToken)
+			}
+			return matches, nil
+		}
+		if len(matches) > 0 {
+			return matches, nil
+		}
+		return nil, err
 	}
-	if len(matches) == 0 {
-		return nil, fmt.Errorf("%w: no trusted signing key matches the token", ErrInvalidToken)
+}
+
+// backingOff reports whether a failed fetch is still inside its retry window.
+// The caller holds v.mu.
+func (v *OAuthVerifier) backingOff(now time.Time) bool {
+	if v.failures == 0 || v.lastFailureAt.IsZero() {
+		return false
 	}
-	return matches, nil
+	return now.Sub(v.lastFailureAt) < jwksBackoff(v.failures)
+}
+
+// jwksBackoff is a bounded exponential retry delay: 1s, 2s, 4s ... 30s.
+func jwksBackoff(failures int) time.Duration {
+	if failures < 1 {
+		return 0
+	}
+	backoff := time.Second
+	for i := 1; i < failures && backoff < maxJWKSBackoff; i++ {
+		backoff *= 2
+	}
+	if backoff > maxJWKSBackoff {
+		return maxJWKSBackoff
+	}
+	return backoff
 }
 
 func (v *OAuthVerifier) selectKeys(kid, alg string) []verificationKey {
@@ -391,40 +507,42 @@ func (v *OAuthVerifier) selectKeys(kid, alg string) []verificationKey {
 	return out
 }
 
-// refreshLocked fetches and parses the JWKS document. The caller holds v.mu.
-func (v *OAuthVerifier) refreshLocked(ctx context.Context) error {
+// fetchJWKS fetches and parses the JWKS document without holding the verifier
+// lock. Callers publish the result under the lock, so exactly one goroutine
+// fetches within a flight.
+func (v *OAuthVerifier) fetchJWKS(ctx context.Context) ([]verificationKey, time.Duration, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, v.opts.JWKSURL, nil)
 	if err != nil {
-		return fmt.Errorf("oauth: build jwks request: %w", err)
+		return nil, 0, fmt.Errorf("oauth: build jwks request: %w", err)
 	}
 	request.Header.Set("Accept", "application/jwk-set+json, application/json")
 	response, err := v.client.Do(request)
 	if err != nil {
-		return fmt.Errorf("oauth: fetch jwks: %w", err)
+		return nil, 0, fmt.Errorf("oauth: fetch jwks: %w", err)
 	}
 	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("oauth: jwks endpoint returned status %d", response.StatusCode)
+		return nil, 0, fmt.Errorf("oauth: jwks endpoint returned status %d", response.StatusCode)
 	}
 	if response.ContentLength > v.opts.MaxJWKSBytes {
-		return fmt.Errorf("oauth: jwks document exceeds max_jwks_bytes")
+		return nil, 0, fmt.Errorf("oauth: jwks document exceeds max_jwks_bytes")
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, v.opts.MaxJWKSBytes+1))
 	if err != nil {
-		return fmt.Errorf("oauth: read jwks: %w", err)
+		return nil, 0, fmt.Errorf("oauth: read jwks: %w", err)
 	}
 	if int64(len(body)) > v.opts.MaxJWKSBytes {
-		return fmt.Errorf("oauth: jwks document exceeds max_jwks_bytes")
+		return nil, 0, fmt.Errorf("oauth: jwks document exceeds max_jwks_bytes")
 	}
 	var document jwksDocument
 	if err := json.Unmarshal(body, &document); err != nil {
-		return fmt.Errorf("oauth: jwks document is not JSON: %w", err)
+		return nil, 0, fmt.Errorf("oauth: jwks document is not JSON: %w", err)
 	}
 	if len(document.Keys) == 0 {
-		return fmt.Errorf("oauth: jwks document contains no keys")
+		return nil, 0, fmt.Errorf("oauth: jwks document contains no keys")
 	}
 	if len(document.Keys) > maxJWKSKeys {
-		return fmt.Errorf("oauth: jwks document contains more than %d keys", maxJWKSKeys)
+		return nil, 0, fmt.Errorf("oauth: jwks document contains more than %d keys", maxJWKSKeys)
 	}
 	keys := make([]verificationKey, 0, len(document.Keys))
 	for _, candidate := range document.Keys {
@@ -435,13 +553,9 @@ func (v *OAuthVerifier) refreshLocked(ctx context.Context) error {
 		keys = append(keys, key)
 	}
 	if len(keys) == 0 {
-		return fmt.Errorf("oauth: jwks document contains no usable verification key")
+		return nil, 0, fmt.Errorf("oauth: jwks document contains no usable verification key")
 	}
-	now := v.clock.Now()
-	v.keys = keys
-	v.refreshedAt = now
-	v.expiresAt = now.Add(jwksTTL(response.Header.Get("Cache-Control")))
-	return nil
+	return keys, jwksTTL(response.Header.Get("Cache-Control")), nil
 }
 
 func jwksTTL(cacheControl string) time.Duration {
@@ -563,7 +677,7 @@ func parseVerificationKey(candidate jwk) (verificationKey, bool) {
 
 // numericDate parses a NumericDate claim in seconds. An empty value is
 // reported as an error so expiry cannot be omitted.
-func numericDate(raw json.Number) (float64, error) {
+func numericDate(raw numericDateClaim) (float64, error) {
 	if raw == "" {
 		return 0, errors.New("missing numeric date")
 	}

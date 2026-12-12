@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"encoding/asn1"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -87,19 +88,24 @@ func rsaJWK(key *rsa.PrivateKey, kid string) map[string]any {
 }
 
 func ecJWK(key *ecdsa.PrivateKey, kid string) map[string]any {
+	return ecJWKFor(key, kid, "ES256", "P-256")
+}
+
+func ecJWKFor(key *ecdsa.PrivateKey, kid, alg, crv string) map[string]any {
 	raw, err := key.PublicKey.Bytes()
 	if err != nil {
 		panic(err)
 	}
-	// Uncompressed point: 0x04 || X || Y, each coordinate padded to 32 bytes.
+	width := (key.Curve.Params().BitSize + 7) / 8
+	// Uncompressed point: 0x04 || X || Y, each coordinate padded to the width.
 	return map[string]any{
 		"kty": "EC",
 		"kid": kid,
 		"use": "sig",
-		"alg": "ES256",
-		"crv": "P-256",
-		"x":   base64.RawURLEncoding.EncodeToString(raw[1:33]),
-		"y":   base64.RawURLEncoding.EncodeToString(raw[33:65]),
+		"alg": alg,
+		"crv": crv,
+		"x":   base64.RawURLEncoding.EncodeToString(raw[1 : 1+width]),
+		"y":   base64.RawURLEncoding.EncodeToString(raw[1+width:]),
 	}
 }
 
@@ -126,15 +132,26 @@ func signRS256(t *testing.T, key *rsa.PrivateKey, kid string, claims map[string]
 }
 
 func signES256(t *testing.T, key *ecdsa.PrivateKey, kid string, claims map[string]any) string {
+	return signEC(t, key, "ES256", crypto.SHA256, kid, claims)
+}
+
+// signEC emits the RS || S signature form RFC 7518 section 3.4 requires, with
+// each coordinate padded to the curve width.
+func signEC(t *testing.T, key *ecdsa.PrivateKey, alg string, hash crypto.Hash, kid string, claims map[string]any) string {
 	t.Helper()
-	header := encodeSegment(t, map[string]any{"alg": "ES256", "typ": "JWT", "kid": kid})
+	header := encodeSegment(t, map[string]any{"alg": alg, "typ": "JWT", "kid": kid})
 	payload := encodeSegment(t, claims)
 	signingInput := header + "." + payload
-	digest := sha256.Sum256([]byte(signingInput))
-	signature, err := ecdsa.SignASN1(rand.Reader, key, digest[:])
+	hasher := hash.New()
+	hasher.Write([]byte(signingInput))
+	r, s, err := ecdsa.Sign(rand.Reader, key, hasher.Sum(nil))
 	if err != nil {
-		t.Fatalf("sign es256: %v", err)
+		t.Fatalf("sign %s: %v", alg, err)
 	}
+	width := (key.Curve.Params().BitSize + 7) / 8
+	signature := make([]byte, 2*width)
+	r.FillBytes(signature[:width])
+	s.FillBytes(signature[width:])
 	return signingInput + "." + base64.RawURLEncoding.EncodeToString(signature)
 }
 
@@ -181,6 +198,14 @@ func defaultClaims() map[string]any {
 		"nbf":   now.Add(-time.Minute).Unix(),
 		"scope": "mcp.read mcp.write",
 	}
+}
+
+// claimsAt builds claims valid at the supplied clock instead of wall time.
+func claimsAt(clock contract.Clock) map[string]any {
+	claims := defaultClaims()
+	claims["exp"] = clock.Now().Add(5 * time.Minute).Unix()
+	claims["nbf"] = clock.Now().Add(-time.Minute).Unix()
+	return claims
 }
 
 func newTestVerifier(t *testing.T, fixture *jwksFixture, mutate func(*VerifierOptions), clock contract.Clock) *OAuthVerifier {
@@ -487,5 +512,274 @@ func TestOAuthVerifierTrimsOneConfiguredIssuerSlash(t *testing.T) {
 	}, nil)
 	if _, err := verifier.Verify(context.Background(), signRS256(t, key, "k1", defaultClaims())); err != nil {
 		t.Fatalf("issuer slash normalization: %v", err)
+	}
+}
+
+// TestOAuthVerifierAcceptsRawECDSAForEveryCurve proves the verifier consumes the
+// raw R||S form RFC 7518 section 3.4 requires for every supported EC algorithm.
+func TestOAuthVerifierAcceptsRawECDSAForEveryCurve(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		crv   string
+		alg   string
+		curve elliptic.Curve
+		hash  crypto.Hash
+	}{
+		{"ES256", "P-256", "ES256", elliptic.P256(), crypto.SHA256},
+		{"ES384", "P-384", "ES384", elliptic.P384(), crypto.SHA384},
+		{"ES512", "P-521", "ES512", elliptic.P521(), crypto.SHA512},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			key, err := ecdsa.GenerateKey(tc.curve, rand.Reader)
+			if err != nil {
+				t.Fatalf("generate %s key: %v", tc.name, err)
+			}
+			fixture := newJWKSFixture(t, ecJWKFor(key, "e1", tc.alg, tc.crv))
+			verifier := newTestVerifier(t, fixture, nil, nil)
+			token := signEC(t, key, tc.alg, tc.hash, "e1", defaultClaims())
+			principal, err := verifier.Verify(context.Background(), token)
+			if err != nil {
+				t.Fatalf("verify %s raw signature: %v", tc.name, err)
+			}
+			if principal.ID != "alice" {
+				t.Fatalf("%s principal = %q, want alice", tc.name, principal.ID)
+			}
+		})
+	}
+}
+
+// TestOAuthVerifierRejectsASN1ECDSASignatures proves the legacy DER encoding is
+// not accepted as a JOSE signature.
+func TestOAuthVerifierRejectsASN1ECDSASignatures(t *testing.T) {
+	key := generateECKey(t)
+	fixture := newJWKSFixture(t, ecJWK(key, "e1"))
+	verifier := newTestVerifier(t, fixture, nil, nil)
+	claims := defaultClaims()
+	header := encodeSegment(t, map[string]any{"alg": "ES256", "typ": "JWT", "kid": "e1"})
+	payload := encodeSegment(t, claims)
+	signingInput := header + "." + payload
+	digest := sha256.Sum256([]byte(signingInput))
+	signature, err := ecdsa.SignASN1(rand.Reader, key, digest[:])
+	if err != nil {
+		t.Fatalf("sign asn1: %v", err)
+	}
+	token := signingInput + "." + base64.RawURLEncoding.EncodeToString(signature)
+	if _, err := verifier.Verify(context.Background(), token); !errors.Is(err, ErrInvalidToken) {
+		t.Fatalf("ASN.1 signature error = %v, want ErrInvalidToken", err)
+	}
+}
+
+// TestOAuthVerifierRejectsMalformedRawECDSASignatures covers the exact-length
+// requirement for raw signatures.
+func TestOAuthVerifierRejectsMalformedRawECDSASignatures(t *testing.T) {
+	key := generateECKey(t)
+	fixture := newJWKSFixture(t, ecJWK(key, "e1"))
+	verifier := newTestVerifier(t, fixture, nil, nil)
+	valid := signEC(t, key, "ES256", crypto.SHA256, "e1", defaultClaims())
+	for _, mutate := range []struct {
+		name  string
+		token func(string) string
+	}{
+		{"truncated", func(token string) string { return token[:len(token)-4] }},
+		{"extended", func(token string) string { return token + "AAAA" }},
+	} {
+		t.Run(mutate.name, func(t *testing.T) {
+			if _, err := verifier.Verify(context.Background(), mutate.token(valid)); !errors.Is(err, ErrInvalidToken) {
+				t.Fatalf("%s signature error = %v, want ErrInvalidToken", mutate.name, err)
+			}
+		})
+	}
+}
+
+// TestVerifySignatureAcceptsRFC7515ES256Vector pins the standard JOSE example
+// from RFC 7515 appendix A.3 and proves DER is not accepted for the same key.
+func TestVerifySignatureAcceptsRFC7515ES256Vector(t *testing.T) {
+	x, err := base64.RawURLEncoding.DecodeString("f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU")
+	if err != nil {
+		t.Fatalf("decode x: %v", err)
+	}
+	y, err := base64.RawURLEncoding.DecodeString("x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0")
+	if err != nil {
+		t.Fatalf("decode y: %v", err)
+	}
+	point := make([]byte, 65)
+	point[0] = 4
+	copy(point[1:33], x)
+	copy(point[33:], y)
+	publicKey, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), point)
+	if err != nil {
+		t.Fatalf("parse uncompressed key: %v", err)
+	}
+	signingInput := []byte("eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ")
+	signature, err := base64.RawURLEncoding.DecodeString("DtEhU3ljbEg8L38VWAfUAqOyKAM6-Xx-F4GawxaepmXFCgfTjDxw5djxLa8ISlSApmWQxfKTUJqPP3-Kg6NU1Q")
+	if err != nil {
+		t.Fatalf("decode signature: %v", err)
+	}
+	if len(signature) != 64 {
+		t.Fatalf("RFC 7515 signature length = %d, want 64", len(signature))
+	}
+	alg, err := signingAlgorithm("ES256")
+	if err != nil {
+		t.Fatalf("algorithm: %v", err)
+	}
+	keys := []verificationKey{{ec: publicKey}}
+	if !verifySignature(keys, alg, signingInput, signature) {
+		t.Fatal("RFC 7515 ES256 vector was rejected")
+	}
+	r := new(big.Int).SetBytes(signature[:32])
+	s := new(big.Int).SetBytes(signature[32:])
+	der, err := asn1.Marshal(struct{ R, S *big.Int }{r, s})
+	if err != nil {
+		t.Fatalf("marshal DER: %v", err)
+	}
+	if verifySignature(keys, alg, signingInput, der) {
+		t.Fatal("DER-encoded signature was accepted for the RFC 7515 vector")
+	}
+}
+
+// TestOAuthVerifierRejectsStringNumericDates proves exp and nbf must be JSON
+// numbers, never JSON strings that json.Number would otherwise accept.
+func TestOAuthVerifierRejectsStringNumericDates(t *testing.T) {
+	key := generateRSAKey(t)
+	fixture := newJWKSFixture(t, rsaJWK(key, "k1"))
+	verifier := newTestVerifier(t, fixture, nil, nil)
+	for _, tc := range []struct {
+		name   string
+		claims func() map[string]any
+	}{
+		{"string exp", func() map[string]any {
+			claims := defaultClaims()
+			claims["exp"] = "1900000000"
+			return claims
+		}},
+		{"string nbf", func() map[string]any {
+			claims := defaultClaims()
+			claims["nbf"] = "1600000000"
+			return claims
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			token := signRS256(t, key, "k1", tc.claims())
+			if _, err := verifier.Verify(context.Background(), token); !errors.Is(err, ErrInvalidToken) {
+				t.Fatalf("%s error = %v, want ErrInvalidToken", tc.name, err)
+			}
+		})
+	}
+}
+
+// TestJWKSFetchIsSingleFlightAndBackedOff proves concurrent failures share one
+// fetch and that a bounded backoff suppresses the retry stampede.
+func TestJWKSFetchIsSingleFlightAndBackedOff(t *testing.T) {
+	key := generateRSAKey(t)
+	fixture := newJWKSFixture(t)
+	fixture.failStatus = http.StatusInternalServerError
+	clock := newOAuthTestClock()
+	verifier := newTestVerifier(t, fixture, nil, clock)
+	token := signRS256(t, key, "k1", claimsAt(clock))
+	const callers = 8
+	var wg sync.WaitGroup
+	errs := make(chan error, callers)
+	for range callers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := verifier.Verify(context.Background(), token)
+			errs <- err
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err == nil {
+			t.Fatal("verification succeeded against a failing JWKS endpoint")
+		}
+	}
+	if hits := fixture.hits.Load(); hits != 1 {
+		t.Fatalf("concurrent failures fetched JWKS %d times, want 1", hits)
+	}
+	if _, err := verifier.Verify(context.Background(), token); err == nil {
+		t.Fatal("verification succeeded inside the failure backoff")
+	}
+	if hits := fixture.hits.Load(); hits != 1 {
+		t.Fatalf("request inside backoff fetched JWKS %d times, want 1 total", hits)
+	}
+	clock.advance(2 * time.Second)
+	if _, err := verifier.Verify(context.Background(), token); err == nil {
+		t.Fatal("verification succeeded after the backoff with no keys")
+	}
+	if hits := fixture.hits.Load(); hits != 2 {
+		t.Fatalf("request after backoff fetched JWKS %d times, want 2", hits)
+	}
+}
+
+// TestJWKSBackoffKeepsLastGoodKeys proves a failed refresh does not discard
+// trusted keys and that the retry is rate-limited.
+func TestJWKSBackoffKeepsLastGoodKeys(t *testing.T) {
+	key := generateRSAKey(t)
+	fixture := newJWKSFixture(t, rsaJWK(key, "k1"))
+	clock := newOAuthTestClock()
+	verifier := newTestVerifier(t, fixture, nil, clock)
+	token := signRS256(t, key, "k1", claimsAt(clock))
+	if _, err := verifier.Verify(context.Background(), token); err != nil {
+		t.Fatalf("initial verification: %v", err)
+	}
+	fixture.mu.Lock()
+	fixture.failStatus = http.StatusInternalServerError
+	fixture.mu.Unlock()
+	clock.advance(2 * time.Minute)
+	if _, err := verifier.Verify(context.Background(), token); err != nil {
+		t.Fatalf("verification with last good keys during a failed refresh: %v", err)
+	}
+	if hits := fixture.hits.Load(); hits != 2 {
+		t.Fatalf("expired cache fetched JWKS %d times, want 2", hits)
+	}
+	if _, err := verifier.Verify(context.Background(), token); err != nil {
+		t.Fatalf("verification inside the failure backoff: %v", err)
+	}
+	if hits := fixture.hits.Load(); hits != 2 {
+		t.Fatalf("backoff retried JWKS fetch: %d hits, want 2", hits)
+	}
+	clock.advance(time.Second)
+	if _, err := verifier.Verify(context.Background(), token); err != nil {
+		t.Fatalf("verification after backoff elapsed: %v", err)
+	}
+	if hits := fixture.hits.Load(); hits != 3 {
+		t.Fatalf("post-backoff verification fetched %d times, want 3", hits)
+	}
+}
+
+// TestJWKSRedirectIsRefused proves a JWKS redirect is not followed, so the
+// configured https/no-userinfo invariant holds at fetch time.
+func TestJWKSRedirectIsRefused(t *testing.T) {
+	attacker := generateRSAKey(t)
+	var targetHits atomic.Int64
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		targetHits.Add(1)
+		w.Header().Set("Content-Type", "application/jwk-set+json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]any{rsaJWK(attacker, "evil")}})
+	}))
+	t.Cleanup(target.Close)
+	redirector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL, http.StatusFound)
+	}))
+	t.Cleanup(redirector.Close)
+	opts := VerifierOptions{
+		Issuer:        oauthTestIssuer,
+		Audience:      oauthTestAudience,
+		JWKSURL:       redirector.URL,
+		Mappings:      []PrincipalMapping{{Issuer: oauthTestIssuer, Subject: "alice", Principal: "alice"}},
+		MaxTokenBytes: 16 << 10,
+		MaxJWKSBytes:  1 << 20,
+	}
+	verifier, err := NewOAuthVerifier(opts, redirector.Client(), newOAuthTestClock())
+	if err != nil {
+		t.Fatalf("new verifier: %v", err)
+	}
+	token := signRS256(t, attacker, "evil", defaultClaims())
+	if _, err := verifier.Verify(context.Background(), token); err == nil {
+		t.Fatal("redirected JWKS was followed and substituted keys verified a token")
+	}
+	if hits := targetHits.Load(); hits != 0 {
+		t.Fatalf("redirect target was fetched %d times, want 0", hits)
 	}
 }
