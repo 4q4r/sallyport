@@ -52,6 +52,12 @@ func vettedAddress(resolved []netip.Addr, allowed []netip.Addr) (netip.Addr, err
 			continue
 		}
 		candidate = candidate.Unmap()
+		if candidate.IsUnspecified() {
+			// Unmap turns an IPv4-mapped unspecified address such as
+			// "::ffff:0.0.0.0" into 0.0.0.0; it is still unspecified and
+			// must be skipped instead of becoming a dial target.
+			continue
+		}
 		permitted := false
 		for _, allowedAddr := range allowed {
 			allowedAddr = allowedAddr.WithZone("")

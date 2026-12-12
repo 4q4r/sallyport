@@ -236,6 +236,8 @@ func FuzzKnownHostMatches(f *testing.F) {
 func FuzzVettedAddress(f *testing.F) {
 	f.Add("192.0.2.10", "192.0.2.10", "198.51.100.7")
 	f.Add("::ffff:192.0.2.10", "192.0.2.10", "")
+	f.Add("::ffff:0.0.0.0", "0.0.0.0", "")
+	f.Add("::ffff:0.0.0.0%eth0", "0.0.0.0", "")
 	f.Add("", "", "")
 	f.Fuzz(func(t *testing.T, rawResolved, rawAllowed, rawMixed string) {
 		resolved := parseAddrList(rawResolved, rawMixed)
@@ -262,26 +264,29 @@ func FuzzVettedAddress(f *testing.F) {
 			t.Fatalf("chose %s, which no allowed entry permits", chosen)
 		}
 		for _, candidate := range resolved {
-			// The selector strips zones before its validity and
-			// unspecified checks, so mirror that boundary here.
+			// The selector strips zones before its validity checks, so
+			// mirror that boundary here.
 			candidate = candidate.WithZone("")
 			if !candidate.IsValid() {
 				continue
 			}
-			if candidate.IsUnspecified() {
-				if chosen == candidate.Unmap() {
+			// Judge the unmapped form independently of the selector's
+			// check order: an address that is unspecified after unmapping
+			// must never be dialed.
+			unmapped := candidate.Unmap()
+			if unmapped.IsUnspecified() {
+				if chosen == unmapped {
 					t.Fatalf("dialed unspecified candidate %s", candidate)
 				}
 				continue
 			}
-			candidate = candidate.Unmap()
 			permitted := false
 			for _, allowedAddr := range allowed {
 				allowedAddr = allowedAddr.WithZone("")
 				if !allowedAddr.IsValid() {
 					continue
 				}
-				if candidate == allowedAddr.Unmap() {
+				if unmapped == allowedAddr.Unmap() {
 					permitted = true
 					break
 				}
