@@ -843,18 +843,16 @@ func TestHTTPProtocolHeaderCapBoundsHeaderMismatchResponses(t *testing.T) {
 	}
 }
 
-// TestHTTPHeaderMismatchReserveUsesAdmittedValues proves the -32020 reserve is
-// sized from the admitted header values, so a mismatch that the SDK would echo
-// above the budget is rejected before dispatch. The review probe admitted a
-// 19,000-byte identifier with a 2,000-byte Mcp-Method value and let the SDK
-// write a 21,144-byte 400 over a 20,000-byte budget.
+// TestHTTPHeaderMismatchReserveUsesAdmittedValues reproduces the review probe:
+// a 19,000-byte identifier and a 2,000-byte Mcp-Method under a 20,000-byte
+// budget. Pre-fix admission reserved a fixed 160-byte protocol error, admitted
+// the request, and the SDK wrote a 21,144-byte -32020 over the budget.
 func TestHTTPHeaderMismatchReserveUsesAdmittedValues(t *testing.T) {
 	backend := &fakeBackend{t: t}
 	handler := httpBudgetHandler(t, backend, 20000, 64)
-	body := statelessCall(`"`+strings.Repeat("i", 19000)+`"`, "rdp_get_system_info", validCallArgs)
+	body := `{"jsonrpc":"2.0","id":"` + strings.Repeat("i", 19000) + `","method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}`
 	req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", body)
 	req.Header.Set("Mcp-Method", strings.Repeat("x", 2000))
-	req.Header.Set("Mcp-Name", "rdp_get_system_info")
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusRequestEntityTooLarge {
@@ -873,6 +871,29 @@ func TestHTTPHeaderMismatchReserveUsesAdmittedValues(t *testing.T) {
 	}
 	if backend.effectCount() != 0 {
 		t.Fatalf("backend effects = %d for an unanswerable header mismatch", backend.effectCount())
+	}
+}
+
+// TestHTTPHeaderEchoReserveIsolatesTheProtocolError proves the reserve is
+// sized from header values even when the success shape is tiny: ping has no
+// catalogue or page reserve, so only the 2,000-byte echoed Mcp-Method value can
+// push the SDK's mismatch error above the budget.
+func TestHTTPHeaderEchoReserveIsolatesTheProtocolError(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	handler := httpBudgetHandler(t, backend, 20000, 64)
+	body := `{"jsonrpc":"2.0","id":"` + strings.Repeat("i", 19000) + `","method":"ping"}`
+	req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", body)
+	req.Header.Set("Mcp-Method", strings.Repeat("x", 2000))
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("echoed protocol header status = %d, want 413: %.200s", rec.Code, rec.Body)
+	}
+	if int64(rec.Body.Len()) > 20000 {
+		t.Fatalf("pre-dispatch rejection is %d bytes, above the 20000-byte budget", rec.Body.Len())
+	}
+	if code := decodeBody(t, rec.Body.Bytes())["error"].(map[string]any)["code"]; code != float64(1001) {
+		t.Fatalf("pre-dispatch rejection code = %v, want 1001", code)
 	}
 }
 
