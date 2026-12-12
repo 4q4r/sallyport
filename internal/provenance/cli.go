@@ -217,7 +217,7 @@ func run(args []string, stdout, stderr *writeFailure) int {
 	case "add":
 		return runAdd(ctx, args[1:], stdout, stderr)
 	case "help", "-h", "--help":
-		if len(args) == 1 {
+		if len(args) == 1 || isHelpToken(args[1]) {
 			stdout.print(rootUsage)
 			return ExitOK
 		}
@@ -226,6 +226,19 @@ func run(args []string, stdout, stderr *writeFailure) int {
 		stderr.printf("provenance: unknown command %q\n\n", args[0])
 		stderr.print(rootUsage)
 		return ExitUsage
+	}
+}
+
+// isHelpToken reports whether arg requests help rather than naming a
+// subcommand. The help branch re-enters run with the next token as its
+// command, so a help token in that position must print the root usage
+// instead of recursing into the same branch forever.
+func isHelpToken(arg string) bool {
+	switch arg {
+	case "help", "-h", "--help":
+		return true
+	default:
+		return false
 	}
 }
 
