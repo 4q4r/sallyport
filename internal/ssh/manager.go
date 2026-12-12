@@ -103,7 +103,18 @@ func (m *Manager) Connect(ctx context.Context, call contract.Call, selector cont
 	if err != nil {
 		return contract.ConnectionInfo{}, asFault(err, "unknown_target")
 	}
-	if err := validateTarget(&target); err != nil {
+	// IF-1: target_ref is a server-issued opaque handle, distinct from a
+	// registered profile TargetID. The access policy returns the profile
+	// identity without one, so the owning manager installs it in the accepted
+	// binding snapshot. Raw endpoints receive one too.
+	if target.Ref == "" {
+		ref, err := m.newID()
+		if err != nil {
+			return contract.ConnectionInfo{}, err
+		}
+		target.Ref = contract.TargetRef(ref)
+	}
+	if err := validateTarget(&target, selector.TargetID != ""); err != nil {
 		return contract.ConnectionInfo{}, err
 	}
 	id, err := m.newID()
@@ -983,12 +994,14 @@ func validateSelector(selector contract.TargetSelection) error {
 }
 
 // validateTarget checks the authorized destination shape and applies the
-// documented default port. The caller owns the copy.
-func validateTarget(target *contract.Target) error {
+// documented default port. A configured selection names a registered profile
+// ID; a raw endpoint never does (IF-1), so only the configured kind requires
+// one. The caller owns the copy.
+func validateTarget(target *contract.Target, configured bool) error {
 	if target.Protocol != "ssh" {
 		return faultField("invalid_argument", "target_id")
 	}
-	if target.ID == "" || target.Ref == "" || !validHost(target.Host) {
+	if target.Ref == "" || (configured && target.ID == "") || !validHost(target.Host) {
 		return faultField("invalid_argument", "target_id")
 	}
 	if target.Port == 0 {
