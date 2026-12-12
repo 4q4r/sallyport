@@ -3264,6 +3264,17 @@
       "destination_sha256": "0dc8cd2909c876725ac4be7a06c82591e25220450e5c4762d63959d0360d8030"
     },
     {
+      "path": "internal/rdp/close_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11 review P2 regression tests: Service.Close bounded by the caller budget and exactly-once late native opener cleanup.",
+      "destination_sha256": "c0f6002fc42858d0efcd4f4030a32fd526650561c60e2ba9be1d27508f5a3582"
+    },
+    {
       "path": "internal/rdp/config.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -4111,10 +4122,11 @@
       "modifications": [
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once."
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "29faff6840d5f3d4bc4854f4bdf2f6f385212f0575ce9dbe796aa27a8876fe86"
+      "destination_sha256": "3062c4f2bb42ef2952fd0bbf00b3821aec911607c57527759f1668adee0049a5"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -5536,7 +5548,8 @@
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
         "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
-        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string.",
+        "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
