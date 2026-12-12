@@ -5269,9 +5269,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W11: record the final security gate wording; behavior unchanged."
+      ],
       "reason": "W11: G6 govulncheck, module graph, license and secret-pattern gate.",
-      "destination_sha256": "c3ee5d4548cca5235cfb0e737ce767d93d9bdf94d1f92205e762d581790bed34"
+      "destination_sha256": "652bb94da477ae6ddca9c4c32e8b2a874f0f92660d63060713096e64b2139dec"
     },
     {
       "path": "scripts/gates/unit.sh",
@@ -5847,7 +5849,8 @@
         "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
         "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
         "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string.",
-        "2026-12-12: W11: compose the unified runtime and CLI, gates and tests; drop the unused pflag requirement."
+        "2026-12-12: W11: compose the unified runtime and CLI, gates and tests; drop the unused pflag requirement.",
+        "2026-12-12: W11: record the final security gate wording; behavior unchanged."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
