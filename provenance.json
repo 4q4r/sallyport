@@ -35,6 +35,17 @@
       "destination_sha256": "426c12a237730cf36658e653f663c7b2339b18ea188accc8f45b9e42f90bd4d9"
     },
     {
+      "path": ".golangci.yml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: one whole-tree uncapped golangci-lint contract for the unified module.",
+      "destination_sha256": "89243d1b045b2dae6348cf00b5c2accc0ff14926f7f51ab949dd6640c7e79b4e"
+    },
+    {
       "path": "AGENTS.md",
       "classification": "new",
       "source_repository": null,
@@ -133,10 +144,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-12: W11: compose the unified runtime and CLI, gates and tests; drop the unused pflag requirement."
       ],
       "reason": "New executable entrypoint package for the retained RDP implementation; it calls the exported rdp.Main wrapper and exits with its status without changing runtime semantics.",
-      "destination_sha256": "b6faa47aee7ac8078ce41c84d4879fca42341d630bd3feda0efd83a03c47c215"
+      "destination_sha256": "3f40c52eb241775d4081155ce778b492cc4d0abeba527edad1b6e1076b4ea2a8"
     },
     {
       "path": "docs/configuration.md",
@@ -170,10 +182,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "go.mod",
       "source_sha256": "6a4cc727abd97c10f32a8d6117a3614ebe55eb6d76d7cad5cd7007b73e67bee4",
-      "destination_sha256": "e39e9babcf2c1c5b94d52871416953c632848bbf4538d80e7816af83c0ef7d1f",
+      "destination_sha256": "5ae84979e6ffd7f37d0e01066c3c5ccc2be4d816876d52b19b77e3c6d430a282",
       "modifications": [
         "Rename module only; preserve RDP Go/toolchain and dependency versions, including SDK v1.9.0 and x/crypto v0.59.0.",
-        "2026-12-10: Rename the module path to github.com/4q4r/sallyport; go/toolchain and dependency requirements unchanged."
+        "2026-12-10: Rename the module path to github.com/4q4r/sallyport; go/toolchain and dependency requirements unchanged.",
+        "2026-12-12: W11: compose the unified runtime and CLI, gates and tests; drop the unused pflag requirement."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f630f9a88b36cd9397e237f3c1ca43528d6001bc",
@@ -252,6 +265,127 @@
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
       "destination_sha256": "9bcc550d42426fac0fff3b07730876c33bc61af0f518bbfda6c1ec6e6eca4cfb"
+    },
+    {
+      "path": "internal/app/actions.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: health, install, uninstall and trust actions behind the installer seam.",
+      "destination_sha256": "295be85d3782000b60f65c156a6521fc71a675d2807480941bd37c8e10f9847d"
+    },
+    {
+      "path": "internal/app/app.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: compose the unified Launch/Runtime surface and stdio/HTTP lifecycle.",
+      "destination_sha256": "d61be0221332825e079e3acfb43596012b4ac6a139e6ca37f8a7e28284ad3b94"
+    },
+    {
+      "path": "internal/app/app_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: runtime, HTTP lifecycle and launch-validation tests for the composition root.",
+      "destination_sha256": "c982de020ae73ccd56eb2acd6a660edf0cce397dcf35c8a9a541166479b50d9b"
+    },
+    {
+      "path": "internal/app/bridges.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: bind reviewed backend ports to the composition root with compile-time assertions.",
+      "destination_sha256": "a4b49e692d0975c99de0e74e74fe9357f0cade309da0a78665c92593c7f4de38"
+    },
+    {
+      "path": "internal/app/clock.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: generation, build, clock, dialer, resolver and temp-root composition helpers.",
+      "destination_sha256": "e289f97fe411cd4e04844906991f03287226316ffa45985064234ddd4e0aa231"
+    },
+    {
+      "path": "internal/app/helpers_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: shared fixtures for the composition and CLI tests.",
+      "destination_sha256": "19c307a31055b53a2a388582bcf4bd55eeea1193b441169c5dbd583353097e11"
+    },
+    {
+      "path": "internal/app/main.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: CLI modes, launch parsing, signal handling and exit-code dispatch for the unified server.",
+      "destination_sha256": "25490d5ad922bdfd49a0ad725bb2dc06d8b8fd6aaf745eadd7033e9ddb82954b"
+    },
+    {
+      "path": "internal/app/main_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: real Main routing tests with a substituted installer that never touches the host.",
+      "destination_sha256": "0bf644846756623156c5c7cceaf770c8ca29ddc5f097a6d123b5e5c24e6e073a"
+    },
+    {
+      "path": "internal/app/platform_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: production unsupported-platform route test, excluded from the fixture build.",
+      "destination_sha256": "697eed4fa48027cd0004ff826049fa026d4a6cf2cd0382bd4ab2be1671886e5b"
+    },
+    {
+      "path": "internal/app/testdata/fixture/agent_channel_other.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: fixture-only non-Windows agent-channel adapter used by the overlay build.",
+      "destination_sha256": "69f679280325629cc3258dc61d694701c76707ce26d995805aa02aa63dfefe3e"
+    },
+    {
+      "path": "internal/app/testdata/fixture_agent_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: fixture-only tests for the agent/rdpvc production route under a controlled opener.",
+      "destination_sha256": "20b381a31f9e1503be8404349ee53057ba95ea417627d4a9735039f9803f3f03"
     },
     {
       "path": "internal/config/config.go",
@@ -5008,6 +5142,171 @@
       "destination_sha256": "dbe0cf836cddada0b2f464e1e04bd68120ad12d63efb1763c872d72dcead42e1"
     },
     {
+      "path": "scripts/gates/all.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: fail-closed runner for the complete gate suite.",
+      "destination_sha256": "0e7d5c6b32a94cd044df620ef2dbb6324421dd0a91bf4384ac81c7ae3f96faca"
+    },
+    {
+      "path": "scripts/gates/crossplatform.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G7 product builds and compiled test binaries for the release matrix.",
+      "destination_sha256": "e9b9753fd0fa2ca61f55eebbdd40d02266954febd1ab0affb7126c005b71a556"
+    },
+    {
+      "path": "scripts/gates/fixture-agent.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: fixture-overlay gate for the agent/rdpvc production route with production exclusion proof.",
+      "destination_sha256": "d675da99080accd250bfdfd3f1f3201b5764dab6a619c1d647565c091e9b578e"
+    },
+    {
+      "path": "scripts/gates/format.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G1 gofmt, goimports and whitespace gate.",
+      "destination_sha256": "2987fd0efb04d4040165bb7d3cccea1a113d7ace01905d886f9094ee66050a26"
+    },
+    {
+      "path": "scripts/gates/fuzz.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G5 finite-budget fuzz gate over every discovered target.",
+      "destination_sha256": "9d5d7e4cdcfd05e150d3d24e98de492d8172c5d63811c375f3fa3ab20cb6c8ac"
+    },
+    {
+      "path": "scripts/gates/imports.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G1 reviewed import-direction gate.",
+      "destination_sha256": "b5d8f3b68bf263485686c2c7a75fa3b29b9ace783106665892b571ad9df18a42"
+    },
+    {
+      "path": "scripts/gates/integration.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G4 real-artifact stdio, loopback HTTP, usage and shutdown gate.",
+      "destination_sha256": "9838fe1a7bc9d6b3908f68911d5286cff6291b3216a1eb33be582d7f71e0c9a1"
+    },
+    {
+      "path": "scripts/gates/lib.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: shared fail-closed environment for the standalone gate scripts.",
+      "destination_sha256": "c09685bf90621e66f7eb481b377859e127cd185a01ed4894ee1eb784f3f85d42"
+    },
+    {
+      "path": "scripts/gates/lint.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G1 whole-tree uncapped golangci-lint gate.",
+      "destination_sha256": "5e858c59c02d8afac89eb1c98eb3e0f139b7fa7f0113937a1b903e4eecf7f584"
+    },
+    {
+      "path": "scripts/gates/provenance.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G10 provenance verification against the two pinned sibling sources.",
+      "destination_sha256": "85df50effc9652f4c8057c4e70afc4448d9169f4c44fe26814f5eb27a4ecb95b"
+    },
+    {
+      "path": "scripts/gates/race.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G3 race-detector suite and fixture-route gate.",
+      "destination_sha256": "1eda74135a370a622af1630456b7f93d8e424c30c3ecf8e959eb496650d5ea2a"
+    },
+    {
+      "path": "scripts/gates/security.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G6 govulncheck, module graph, license and secret-pattern gate.",
+      "destination_sha256": "c3ee5d4548cca5235cfb0e737ce767d93d9bdf94d1f92205e762d581790bed34"
+    },
+    {
+      "path": "scripts/gates/unit.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G2 complete ordinary test suite gate.",
+      "destination_sha256": "d49d46a7583ee724899d4393284a6a4737299811321b8077abe344a13470220b"
+    },
+    {
+      "path": "scripts/gates/vet.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G1 native and Windows amd64/386/arm64 raw vet gate.",
+      "destination_sha256": "c31fdc3dc52ebafe50cc2b16c19362a63088f47afc30186dd1433aae2d8cfd0e"
+    },
+    {
+      "path": "scripts/gates/whitespace.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: G1 working-tree, index and base-diff whitespace gate.",
+      "destination_sha256": "4d1057d1f416e7b06617bc9bf7a8800635191891ba0d2f62400a38106b0f8db1"
+    },
+    {
       "path": "testdata/config/integrated.toml",
       "classification": "new",
       "source_repository": null,
@@ -5496,6 +5795,17 @@
       "destination_sha256": "62b0e1cc3a2c875e0fb7fd27d01bdc11f050b7eedf5efaea3c8d4cb3cc805020"
     },
     {
+      "path": "tests/imports/imports_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11: reviewed internal import direction and cmd-boundary contract test.",
+      "destination_sha256": "f53d3add868fbf66a47ed5b0fd5d75f41b11d99d8a436185ca5e5908082b5ece"
+    },
+    {
       "path": "provenance.json",
       "classification": "new",
       "source_repository": null,
@@ -5536,7 +5846,8 @@
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
         "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
-        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string.",
+        "2026-12-12: W11: compose the unified runtime and CLI, gates and tests; drop the unused pflag requirement."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
