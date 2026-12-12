@@ -190,7 +190,7 @@ func toolDescriptors() []descriptor {
 
 	// Preserved RDP capabilities.
 	add("rdp_snapshot", "RDP snapshot",
-		"Capture the remote desktop as a bounded inline image; region and downscale options are honored.",
+		"Capture the remote desktop as one inline image, delivered once as MCP image content and scaled to fit the response budget when required; region and downscale options are honored.",
 		"RDPReply", ann("RDP snapshot", false, false, false, true))
 	add("rdp_annotated_snapshot", "Annotated RDP snapshot",
 		"Capture the remote desktop with a numbered element map for later element actions.",
