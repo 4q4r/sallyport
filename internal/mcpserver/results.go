@@ -57,26 +57,53 @@ func fitsResponse(payload, limit int64) bool {
 // projection as structured content, the same projection duplicated as bounded
 // JSON text, and ordered inline images where the DTO carries them. No other
 // success representation exists.
+//
+// Image bytes travel exactly once, in the typed mcp.ImageContent blocks. The
+// structured value and the duplicated JSON text carry the image descriptor
+// (kind, MIME, text) with the payload omitted, which the frozen schema allows:
+// InlineBlock requires only kind and mime, and data is optional.
 func successResult(value any) (*mcp.CallToolResult, error) {
 	if value == nil {
 		return nil, errors.New("mcpserver: nil success value")
 	}
-	structured, err := json.Marshal(value)
+	projected := value
+	var images []mcp.Content
+	if reply, ok := value.(contract.RDPReply); ok {
+		projected = projectReply(reply)
+		var err error
+		images, err = inlineImages(reply)
+		if err != nil {
+			return nil, err
+		}
+	}
+	structured, err := json.Marshal(projected)
 	if err != nil {
 		return nil, fmt.Errorf("mcpserver: marshal success value: %w", err)
 	}
 	result := &mcp.CallToolResult{
-		StructuredContent: value,
+		StructuredContent: projected,
 		Content:           []mcp.Content{&mcp.TextContent{Text: string(structured)}},
 	}
-	if reply, ok := value.(contract.RDPReply); ok {
-		images, err := inlineImages(reply)
-		if err != nil {
-			return nil, err
-		}
-		result.Content = append(result.Content, images...)
-	}
+	result.Content = append(result.Content, images...)
 	return result, nil
+}
+
+// projectReply removes only image payloads from the structured projection.
+// Non-image blocks keep every field, so a binary or text block whose bytes are
+// not emitted as MCP content never loses its data.
+func projectReply(reply contract.RDPReply) contract.RDPReply {
+	if len(reply.Inline) == 0 {
+		return reply
+	}
+	projected := reply
+	projected.Inline = make([]contract.InlineBlock, len(reply.Inline))
+	copy(projected.Inline, reply.Inline)
+	for i := range projected.Inline {
+		if projected.Inline[i].Kind == contract.BlockKind("image") {
+			projected.Inline[i].Data = nil
+		}
+	}
+	return projected
 }
 
 // inlineImages converts only image blocks into typed image content, preserving

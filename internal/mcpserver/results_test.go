@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -71,6 +72,70 @@ func TestSuccessResultPreservesOrderedImages(t *testing.T) {
 	if got, want := string(images[0].Data), "first"; got != want {
 		t.Fatalf("first image data is %q, want raw bytes %q", got, want)
 	}
+	structured, ok := result.StructuredContent.(contract.RDPReply)
+	if !ok {
+		t.Fatalf("structured content is %T, want contract.RDPReply", result.StructuredContent)
+	}
+	if len(structured.Inline) != 4 {
+		t.Fatalf("structured inline blocks = %d, want 4", len(structured.Inline))
+	}
+	if structured.Inline[1].Data != nil || structured.Inline[3].Data != nil {
+		t.Fatalf("structured projection kept image bytes: %#v", structured.Inline)
+	}
+	if got, want := string(structured.Inline[2].Data), "blob"; got != want {
+		t.Fatalf("non-image block data is %q, want %q", got, want)
+	}
+	text := result.Content[0].(*mcp.TextContent).Text
+	if strings.Contains(text, base64.StdEncoding.EncodeToString([]byte("first"))) {
+		t.Fatal("duplicated JSON text kept an image payload")
+	}
+	if !strings.Contains(text, base64.StdEncoding.EncodeToString([]byte("blob"))) {
+		t.Fatal("duplicated JSON text dropped a non-image payload")
+	}
+}
+
+// TestInlineImageBytesAreDeliveredExactlyOnce pins the single-copy result
+// shape: one base64 copy in the typed image content and none in the structured
+// value or the duplicated JSON text.
+func TestInlineImageBytesAreDeliveredExactlyOnce(t *testing.T) {
+	payload := []byte("unique-image-payload")
+	encoded := base64.StdEncoding.EncodeToString(payload)
+	reply := contract.RDPReply{Inline: []contract.InlineBlock{
+		{Kind: contract.BlockKind("text"), Text: "caption", MIME: "text/plain"},
+		{Kind: contract.BlockKind("image"), Data: payload, MIME: "image/png"},
+		{Kind: contract.BlockKind("binary"), Data: []byte("keep-me"), MIME: "application/octet-stream"},
+	}}
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	structured, ok := result.StructuredContent.(contract.RDPReply)
+	if !ok {
+		t.Fatalf("structured content is %T, want contract.RDPReply", result.StructuredContent)
+	}
+	if len(structured.Inline) != 3 {
+		t.Fatalf("structured inline blocks = %d, want 3", len(structured.Inline))
+	}
+	if got := structured.Inline[1]; got.Kind != contract.BlockKind("image") || got.MIME != "image/png" || got.Data != nil {
+		t.Fatalf("structured image descriptor = %#v, want kind/mime without data", got)
+	}
+	if got, want := string(structured.Inline[2].Data), "keep-me"; got != want {
+		t.Fatalf("structured non-image data = %q, want %q", got, want)
+	}
+	text := result.Content[0].(*mcp.TextContent).Text
+	if strings.Contains(text, encoded) {
+		t.Fatal("duplicated JSON text kept the image payload")
+	}
+	raw, err := marshalWire(result)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if got := strings.Count(string(raw), encoded); got != 1 {
+		t.Fatalf("image payload appears %d times on the wire, want exactly 1: %s", got, raw)
+	}
+	if !strings.Contains(string(raw), `"kind":"image"`) || !strings.Contains(string(raw), `"mime":"image/png"`) {
+		t.Fatalf("wire lost the image descriptor: %s", raw)
+	}
 }
 
 // TestInlineImagesAreBase64EncodedExactlyOnce pins the released SDK contract:
@@ -91,8 +156,39 @@ func TestInlineImagesAreBase64EncodedExactlyOnce(t *testing.T) {
 	if !strings.Contains(string(raw), `"data":"Zmlyc3Q="`) {
 		t.Fatalf("wire image data is not single-base64 encoded: %s", raw)
 	}
+	if got := strings.Count(string(raw), "Zmlyc3Q="); got != 1 {
+		t.Fatalf("wire image data appears %d times, want exactly 1: %s", got, raw)
+	}
 	if strings.Contains(string(raw), "Wm1seWMzUT0=") {
 		t.Fatal("wire image data is double-base64 encoded")
+	}
+}
+
+// TestMeasureResultUsesTheSingleCopyShape proves the budget arithmetic sees the
+// same result the transport sends, not a pre-projection shape.
+func TestMeasureResultUsesTheSingleCopyShape(t *testing.T) {
+	reply := contract.RDPReply{Inline: []contract.InlineBlock{
+		{Kind: contract.BlockKind("image"), Data: []byte(strings.Repeat("x", 1024)), MIME: "image/png"},
+	}}
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	measured, err := measureResult(result)
+	if err != nil {
+		t.Fatalf("measure: %v", err)
+	}
+	raw, err := marshalWire(result)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if measured != int64(len(raw)) {
+		t.Fatalf("measured %d bytes, encoded %d bytes", measured, len(raw))
+	}
+	// One base64 copy of 1024 bytes is about 1368 bytes; a triplicated shape
+	// would add roughly 2x more.
+	if measured > 4096 {
+		t.Fatalf("single-copy result measured %d bytes, want well under 4096", measured)
 	}
 }
 
