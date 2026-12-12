@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -85,6 +87,15 @@ func newStatelessRequest(t *testing.T, method, target, body string) *http.Reques
 	}
 	req.Header.Set("Mcp-Protocol-Version", "2026-07-28")
 	return req
+}
+
+func readAll(t *testing.T, resp *http.Response) []byte {
+	t.Helper()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read response body: %v", err)
+	}
+	return body
 }
 
 func decodeBody(t *testing.T, data []byte) map[string]any {
@@ -514,6 +525,142 @@ func TestHTTPBodyBoundCoversContentLengthAndChunked(t *testing.T) {
 	}
 }
 
+func TestHTTPBodyBoundAppliesOverHTTP2(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	handler := newHTTPHandler(t, httpDeps(backend, nil), func(o *HTTPOptions) {
+		o.MaxRequestBodyBytes = 512
+	})
+	fixture := httptest.NewUnstartedServer(handler)
+	fixture.EnableHTTP2 = true
+	fixture.StartTLS()
+	t.Cleanup(fixture.Close)
+
+	oversized := statelessCall("31", "rdp_get_system_info", `"`+strings.Repeat("a", 1024)+`"`)
+	atLimit := statelessCall("32", "rdp_get_system_info", validCallArgs)
+	atLimit += strings.Repeat(" ", 512-len(atLimit))
+	if len(atLimit) != 512 {
+		t.Fatalf("at-limit body is %d bytes, want 512", len(atLimit))
+	}
+	post := func(t *testing.T, body string) *http.Response {
+		t.Helper()
+		req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, fixture.URL+"/mcp", strings.NewReader(body))
+		if err != nil {
+			t.Fatalf("new request: %v", err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		req.Header.Set("Mcp-Protocol-Version", "2026-07-28")
+		req.Header.Set("Mcp-Method", "tools/call")
+		req.Header.Set("Mcp-Name", "rdp_get_system_info")
+		resp, err := fixture.Client().Do(req)
+		if err != nil {
+			t.Fatalf("http2 post: %v", err)
+		}
+		t.Cleanup(func() { _ = resp.Body.Close() })
+		if resp.ProtoMajor != 2 {
+			t.Fatalf("negotiated protocol = %s, want HTTP/2", resp.Proto)
+		}
+		return resp
+	}
+
+	resp := post(t, oversized)
+	if resp.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized http2 status = %d, want 413", resp.StatusCode)
+	}
+	if body := readAll(t, resp); len(body) != 0 {
+		t.Fatalf("oversized http2 rejection wrote a body: %q", body)
+	}
+	if ct := resp.Header.Get("Content-Type"); strings.Contains(ct, "text/event-stream") {
+		t.Fatalf("oversized http2 rejection selected SSE: %q", ct)
+	}
+
+	resp = post(t, atLimit)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("at-limit http2 status = %d: %s", resp.StatusCode, readAll(t, resp))
+	}
+	if backend.effectCount() != 1 {
+		t.Fatalf("effects = %d, want only the admitted http2 request", backend.effectCount())
+	}
+}
+
+func TestHTTPClientIPPrefixesCoverIPv6MappedAndEmptyPeers(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	body := statelessCall("41", "rdp_get_system_info", validCallArgs)
+	for _, tc := range []struct {
+		name     string
+		prefixes []netip.Prefix
+		peer     string
+		status   int
+	}{
+		{"ipv6 allowed", []netip.Prefix{netip.MustParsePrefix("2001:db8::/32")}, "[2001:db8::5]:4444", http.StatusOK},
+		{"ipv6 outside", []netip.Prefix{netip.MustParsePrefix("2001:db8::/32")}, "[2001:db9::5]:4444", http.StatusForbidden},
+		{"mapped peer matches ipv4 rule", []netip.Prefix{netip.MustParsePrefix("203.0.113.0/24")}, "[::ffff:203.0.113.9]:4444", http.StatusOK},
+		{"ipv4 peer outside v6 rule", []netip.Prefix{netip.MustParsePrefix("2001:db8::/32")}, "203.0.113.9:4444", http.StatusForbidden},
+		{"empty list adds no ip restriction", nil, "198.51.100.9:4444", http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			handler := newHTTPHandler(t, httpDeps(backend, nil), func(o *HTTPOptions) {
+				o.ClientIPPrefixes = tc.prefixes
+			})
+			req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", body)
+			req.Header.Set("Mcp-Method", "tools/call")
+			req.Header.Set("Mcp-Name", "rdp_get_system_info")
+			req.RemoteAddr = tc.peer
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if rec.Code != tc.status {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, tc.status, rec.Body)
+			}
+			if tc.status == http.StatusForbidden && rec.Body.Len() > 256 {
+				t.Fatalf("peer rejection body is not bounded: %d bytes", rec.Body.Len())
+			}
+		})
+	}
+	if backend.effectCount() != 3 {
+		t.Fatalf("effects = %d, want only the three admitted peers", backend.effectCount())
+	}
+}
+
+func TestHTTPOversizedEnvelopesHaveZeroEffectsAcrossUploadFamilies(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	handler := newHTTPHandler(t, httpDeps(backend, nil), func(o *HTTPOptions) {
+		o.MaxRequestBodyBytes = 512
+	})
+	pad := strings.Repeat("a", 1024)
+	for _, tool := range []string{
+		"ssh_upload_begin",
+		"ssh_upload_chunk",
+		"ssh_upload_status",
+		"ssh_upload_commit",
+		"ssh_upload_abort",
+		"ssh_jobs_resume",
+		"rdp_upload_begin",
+		"rdp_upload_chunk",
+		"rdp_upload_status",
+		"rdp_upload_commit",
+		"rdp_upload_abort",
+		"rdp_cancel_task",
+	} {
+		t.Run(tool, func(t *testing.T) {
+			body := statelessCall("51", tool, `{"connection_id":"0123456789abcdef0123456789abcdef","padding":"`+pad+`"}`)
+			req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", body)
+			req.Header.Set("Mcp-Method", "tools/call")
+			req.Header.Set("Mcp-Name", tool)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if rec.Code != http.StatusRequestEntityTooLarge {
+				t.Fatalf("status = %d, want 413: %s", rec.Code, rec.Body)
+			}
+			if rec.Body.Len() != 0 {
+				t.Fatalf("oversized rejection wrote a body: %q", rec.Body)
+			}
+		})
+	}
+	if backend.effectCount() != 0 {
+		t.Fatalf("rejected upload envelopes produced %d effects", backend.effectCount())
+	}
+}
+
 func TestHTTPRequestCancellationReachesTheHandler(t *testing.T) {
 	backend := &fakeBackend{t: t}
 	blocking := &httpBlockingRDP{RDP: rdpPort{backend}, started: make(chan struct{}), cancelled: make(chan struct{})}
@@ -556,6 +703,54 @@ func TestHTTPRequestCancellationReachesTheHandler(t *testing.T) {
 	case <-done:
 	case <-time.After(10 * time.Second):
 		t.Fatal("HTTP handler did not return after cancellation")
+	}
+}
+
+func TestHTTPLiveClientCloseCancelsAdmittedWork(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	blocking := &httpBlockingRDP{RDP: rdpPort{backend}, started: make(chan struct{}), cancelled: make(chan struct{})}
+	server := httpServer(t, Dependencies{
+		SSH:            backend,
+		RDP:            blocking,
+		Results:        backend,
+		CommandUploads: backend,
+		Targets:        backend,
+	}, nil)
+	handler, err := server.HTTPHandler(defaultHTTPOptions())
+	if err != nil {
+		t.Fatalf("http handler: %v", err)
+	}
+	fixture := httptest.NewServer(handler)
+	t.Cleanup(fixture.Close)
+
+	body := statelessCall("61", "rdp_get_system_info", validCallArgs)
+	conn, err := net.Dial("tcp", strings.TrimPrefix(fixture.URL, "http://"))
+	if err != nil {
+		t.Fatalf("dial fixture: %v", err)
+	}
+	request := fmt.Sprintf(
+		"POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nAccept: application/json, text/event-stream\r\nMcp-Protocol-Version: 2026-07-28\r\nMcp-Method: tools/call\r\nMcp-Name: rdp_get_system_info\r\nContent-Length: %d\r\n\r\n%s",
+		len(body), body,
+	)
+	if _, err := io.WriteString(conn, request); err != nil {
+		_ = conn.Close()
+		t.Fatalf("write request: %v", err)
+	}
+	select {
+	case <-blocking.started:
+	case <-time.After(10 * time.Second):
+		_ = conn.Close()
+		t.Fatal("tool handler never started over the live HTTP fixture")
+	}
+	// A real client disconnect is the SSE-close path: the server cancels the
+	// request context and the admitted tool call must observe it.
+	if err := conn.Close(); err != nil {
+		t.Fatalf("close connection: %v", err)
+	}
+	select {
+	case <-blocking.cancelled:
+	case <-time.After(10 * time.Second):
+		t.Fatal("live client close did not cancel the admitted tool call")
 	}
 }
 

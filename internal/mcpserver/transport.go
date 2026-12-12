@@ -181,8 +181,9 @@ func canonicalPort(text string) (string, bool) {
 	if err != nil || port < 1 || port > 65535 {
 		return "", false
 	}
-	// Keep the configured spelling: W2 host policy compares the literal port.
-	return text, true
+	// Numeric canonical spelling: "080" and "80" are the same port, so both
+	// configured entries and request headers normalize to the decimal form.
+	return strconv.Itoa(port), true
 }
 
 func isLoopbackCanonicalHost(host string) bool {
@@ -193,9 +194,9 @@ func isLoopbackCanonicalHost(host string) bool {
 	return err == nil && addr.IsLoopback()
 }
 
-// canonicalOrigin normalizes a request or configured Origin exactly like the
-// W2 configuration layer: scheme://host[:port] with the host spelling
-// preserved and default ports kept as configured.
+// canonicalOrigin normalizes a request or configured Origin: lowercase
+// scheme and host, numeric port, and no default-port rewriting. A configured
+// origin and the matching request therefore compare on one canonical form.
 func canonicalOrigin(raw string) (string, bool) {
 	value := strings.TrimSpace(raw)
 	if value == "" || hasControlRunes(value) {
@@ -215,12 +216,14 @@ func canonicalOrigin(raw string) (string, bool) {
 	if parsed.RawQuery != "" || parsed.Fragment != "" {
 		return "", false
 	}
-	if port := parsed.Port(); port != "" {
-		if _, ok := canonicalPort(port); !ok {
-			return "", false
-		}
+	host, port, ok := canonicalHostPort(parsed.Host)
+	if !ok {
+		return "", false
 	}
-	return scheme + "://" + parsed.Host, true
+	if port == "" {
+		return scheme + "://" + host, true
+	}
+	return scheme + "://" + net.JoinHostPort(host, port), true
 }
 
 // copyClientIPPrefixes defensively copies and validates the normalized C1

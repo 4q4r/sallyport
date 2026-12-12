@@ -99,28 +99,7 @@ func progressTokenOf(params json.RawMessage) (any, bool, error) {
 	}
 }
 
-// protocolVersionMeta returns the exact _meta.protocolVersion string when the
-// request carries one.
-func protocolVersionMeta(params json.RawMessage) (string, bool) {
-	meta, ok := requestMetaMap(params)
-	if !ok {
-		return "", false
-	}
-	raw, present := meta[keyProtocolVersion]
-	if !present {
-		return "", false
-	}
-	var version string
-	if err := json.Unmarshal(raw, &version); err != nil || version == "" {
-		return "", false
-	}
-	return version, true
-}
-
-const (
-	keyProgressToken   = "progressToken"
-	keyProtocolVersion = "protocolVersion"
-)
+const keyProgressToken = "progressToken"
 
 // requestMetaMap decodes params._meta without importing any SDK internal
 // decoder. Anything that is not a JSON object with an object _meta yields no
