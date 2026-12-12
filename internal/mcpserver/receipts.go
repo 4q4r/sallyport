@@ -3,7 +3,6 @@ package mcpserver
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"strings"
 	"time"
 
@@ -12,34 +11,33 @@ import (
 	"github.com/4q4r/sallyport/internal/contract"
 )
 
-// receiptKinds mirrors the closed IF-1 receipt kind/type map. A gate that
-// cannot name its candidate type cannot authorize an effect.
-var receiptKinds = map[contract.ReceiptKind]reflect.Type{
-	"connection":       reflect.TypeFor[contract.ConnectionInfo](),
-	"local_target":     reflect.TypeFor[contract.LocalTargetInfo](),
-	"job":              reflect.TypeFor[contract.JobInfo](),
-	"resume":           reflect.TypeFor[contract.ResumeReceipt](),
-	"operation":        reflect.TypeFor[contract.OperationInfo](),
-	"task":             reflect.TypeFor[contract.TaskInfo](),
-	"output_page":      reflect.TypeFor[contract.Page](),
-	"page_pending_ack": reflect.TypeFor[contract.PageAck](),
-	"upload_begin":     reflect.TypeFor[contract.UploadInfo](),
-	"upload_chunk":     reflect.TypeFor[contract.ChunkReceipt](),
-	"upload_commit":    reflect.TypeFor[contract.UploadInfo](),
-	"upload_abort":     reflect.TypeFor[contract.UploadInfo](),
-	"cancel":           reflect.TypeFor[contract.CancelReceipt](),
-}
+// receiptKinds is the closed set of kinds this adapter can serialize. The
+// kind/type inventory itself lives only in contract.receiptTypes; this set is a
+// fast membership check and is pinned to contract.ReceiptKinds() by a drift
+// test.
+var receiptKinds = func() map[contract.ReceiptKind]struct{} {
+	kinds := contract.ReceiptKinds()
+	out := make(map[contract.ReceiptKind]struct{}, len(kinds))
+	for _, kind := range kinds {
+		out[kind] = struct{}{}
+	}
+	return out
+}()
+
+// allowEffect is the internal type-validation gate. It never authorizes a
+// backend effect; it only lets contract.CheckEffect apply the closed kind/type
+// boundary on the single contract source.
+func allowEffect(contract.ReceiptKind, any) error { return nil }
 
 // receiptResult reconstructs the exact response the adapter will return for a
 // receipt candidate. It is the single serializer used by both the per-manager
 // gate and the exported W10 preflight, so both measure the same bytes.
 func receiptResult(kind contract.ReceiptKind, candidate any) (*mcp.CallToolResult, error) {
-	want, ok := receiptKinds[kind]
-	if !ok {
+	if _, ok := receiptKinds[kind]; !ok {
 		return nil, fmt.Errorf("mcpserver: unknown receipt kind %q", kind)
 	}
-	if candidate == nil || reflect.TypeOf(candidate) != want {
-		return nil, fmt.Errorf("mcpserver: receipt kind %q and value type mismatch", kind)
+	if err := contract.CheckEffect(contract.Call{BeforeEffect: allowEffect}, kind, candidate); err != nil {
+		return nil, fmt.Errorf("mcpserver: receipt kind %q: %w", kind, err)
 	}
 	if ack, ok := candidate.(contract.PageAck); ok {
 		return faultResult(&contract.Fault{Code: "page_not_ready", Ack: &ack}), nil

@@ -49,6 +49,33 @@ func TestReceiptKindMapIsClosed(t *testing.T) {
 	}
 }
 
+// TestReceiptKindsDriftAgainstContract pins the adapter's membership set to the
+// single contract source. Adding or removing a kind on either side turns this
+// test red.
+func TestReceiptKindsDriftAgainstContract(t *testing.T) {
+	contractKinds := contract.ReceiptKinds()
+	if len(contractKinds) != len(receiptKinds) {
+		t.Fatalf("adapter knows %d receipt kinds, contract declares %d", len(receiptKinds), len(contractKinds))
+	}
+	for _, kind := range contractKinds {
+		if _, ok := receiptKinds[kind]; !ok {
+			t.Fatalf("contract kind %q is missing from the adapter set", kind)
+		}
+	}
+	for kind := range receiptKinds {
+		found := false
+		for _, candidate := range contractKinds {
+			if candidate == kind {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("adapter kind %q is not declared by the contract", kind)
+		}
+	}
+}
+
 func TestPageAckPreflightIsAPageNotReadyFault(t *testing.T) {
 	ack := contract.PageAck{Cursor: "c-next", ReclaimedBytes: 3}
 	result, err := receiptResult("page_pending_ack", ack)
