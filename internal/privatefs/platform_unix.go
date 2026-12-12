@@ -138,11 +138,16 @@ func syncDirectory(path string) error {
 	if err != nil {
 		return err
 	}
-	syncErr := dir.Sync()
-	if syncErr != nil && (errors.Is(syncErr, syscall.EINVAL) || errors.Is(syncErr, syscall.ENOTSUP)) {
+	return joinSyncClose(dir.Sync(), dir.Close())
+}
+
+// joinSyncClose tolerates a filesystem that does not support directory fsync
+// while still surfacing a close failure and any other sync failure.
+func joinSyncClose(syncErr, closeErr error) error {
+	if errors.Is(syncErr, syscall.EINVAL) || errors.Is(syncErr, syscall.ENOTSUP) {
 		syncErr = nil
 	}
-	return errors.Join(syncErr, dir.Close())
+	return errors.Join(syncErr, closeErr)
 }
 
 func isDirectoryNotEmpty(err error) bool {

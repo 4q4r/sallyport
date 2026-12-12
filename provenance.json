@@ -643,10 +643,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
+        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths"
       ],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "17fca885b06d8ed4b58ed41d8e2fbd52299f55f900e85afebc3614052206437f"
+      "destination_sha256": "48e4b83714a7dc52b6ca39873b20bf74493e3a586e67f2f10b3855b550890ec6"
     },
     {
       "path": "internal/credential/credential_platform_unix.go",
@@ -681,10 +682,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
+        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths"
       ],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "3988216aee412a027092eca7bc1ea6590ef13cf3d2befdd8edd1e8b9a994ef80"
+      "destination_sha256": "ba44c48e7601cf361fb536fa061300e17973fcf5d27be737ab997f8e76eea10c"
     },
     {
       "path": "internal/credential/dacl_principals.go",
@@ -2958,9 +2960,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths"
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "88437efbb42ed2407889c32e60584eb384b7d359ba4d7d21d7fd98f0e8714ca8"
+      "destination_sha256": "8ab79750a71c6f11ff45fbbfd300ec4530ab10ffde0d2bacfab11b53ba011538"
     },
     {
       "path": "internal/privatefs/platform_test_helpers_windows_test.go",
@@ -2982,10 +2986,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
-        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
+        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths"
       ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "e978899ec26b62a50ac37c48c4c93e6fe96d1c484a4e5ba6cd08c25928c645ff"
+      "destination_sha256": "e3f7c3bb9e4cd6e0e994d4d9ca8f053aa0124d60e9aa4a9350f6213123bf11c6"
     },
     {
       "path": "internal/privatefs/platform_windows.go",
@@ -3130,10 +3135,11 @@
       "modifications": [
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
-        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
+        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths"
       ],
       "reason": "verify, refresh and add command surface with consistent flags, JSON output and 0/1/2 exit codes.",
-      "destination_sha256": "cbf0e8cdab8c1d7315e6fb1cc6fbd894b51c7fb43e42017887a150c2d9b6f4fe"
+      "destination_sha256": "eb3254b5a9392a821075b86d75f05023e1c83b0f40e0ddbd2beae02f9b7a910e"
     },
     {
       "path": "internal/provenance/cli_test.go",
@@ -3144,10 +3150,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
-        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write."
+        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
+        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths"
       ],
       "reason": "Command exit-code, help, JSON output, verify, refresh and add end-to-end tests.",
-      "destination_sha256": "3bb0eda2587136e25b50e37a26cdc6b686e5b5b9b23a469efb2966747688c92b"
+      "destination_sha256": "62d95cb46fa4f0b5f69408534560b8a7ca48d6b430b0584910c3d5a7a074386a"
     },
     {
       "path": "internal/provenance/format.go",
@@ -5915,7 +5922,8 @@
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
         "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
         "2026-12-12: W11 second round: add the app-level bounded-shutdown regressions (TestReviewRuntimeCloseIsBoundedWhenAnAgentOpenHangs, TestReviewMainExitsTruthfullyWhenAnAgentOpenHangs) and require them in the fixture gate.",
-        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
+        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

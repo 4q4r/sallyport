@@ -3,6 +3,7 @@ package provenance
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -269,5 +270,83 @@ func TestCLIAdd(t *testing.T) {
 	findRecord(t, reloaded, "c.txt")
 	if code, _, _ := runCLI("add", "--root", root, "--path", "c.txt", "--classification", "new", "--reason", "again"); code != ExitFailure {
 		t.Fatalf("duplicate add exit code = %d, want %d", code, ExitFailure)
+	}
+}
+
+// countingFailWriter fails every write and counts how many reached it.
+type countingFailWriter struct {
+	err    error
+	writes int
+}
+
+func (w *countingFailWriter) Write([]byte) (int, error) {
+	w.writes++
+	return 0, w.err
+}
+
+// failAfterWriter accepts the first limit bytes and then fails.
+type failAfterWriter struct {
+	limit int
+	wrote int
+	err   error
+}
+
+func (w *failAfterWriter) Write(p []byte) (int, error) {
+	if w.wrote+len(p) <= w.limit {
+		w.wrote += len(p)
+		return len(p), nil
+	}
+	n := w.limit - w.wrote
+	if n < 0 {
+		n = 0
+	}
+	w.wrote += n
+	return n, w.err
+}
+
+func TestWriteFailureRecordsFirstErrorOnly(t *testing.T) {
+	first := errors.New("first write failed")
+	sink := &countingFailWriter{err: first}
+	w := &writeFailure{writer: sink}
+	if _, err := w.Write([]byte("a")); !errors.Is(err, first) {
+		t.Fatalf("first write error = %v, want %v", err, first)
+	}
+	if _, err := w.Write([]byte("b")); !errors.Is(err, first) {
+		t.Fatalf("second write error = %v, want the first error %v", err, first)
+	}
+	if sink.writes != 1 {
+		t.Fatalf("underlying writes = %d, want 1 after the first failure", sink.writes)
+	}
+	if !errors.Is(w.err, first) {
+		t.Fatalf("recorded error = %v, want %v", w.err, first)
+	}
+
+	helper := &writeFailure{writer: &countingFailWriter{err: first}}
+	helper.printf("value %d", 1)
+	if !errors.Is(helper.err, first) {
+		t.Fatalf("printf recorded error = %v, want %v", helper.err, first)
+	}
+}
+
+func TestMainMapsWriteFailureToExitFailure(t *testing.T) {
+	if code := Main(nil, &bytes.Buffer{}, &bytes.Buffer{}); code != ExitOK {
+		t.Fatalf("healthy usage exit code = %d, want %d", code, ExitOK)
+	}
+
+	// A stdout stream that fails after the first bytes must not read as success.
+	stdout := &failAfterWriter{limit: 10, err: errors.New("stdout full")}
+	var stderr bytes.Buffer
+	if code := Main(nil, stdout, &stderr); code != ExitFailure {
+		t.Fatalf("failed stdout exit code = %d, want %d", code, ExitFailure)
+	}
+
+	// An untouched stderr stream never fails the command.
+	if code := Main(nil, &bytes.Buffer{}, &failAfterWriter{limit: 0, err: errors.New("stderr full")}); code != ExitOK {
+		t.Fatalf("unused failing stderr exit code = %d, want %d", code, ExitOK)
+	}
+
+	// A failed diagnostic write keeps an existing non-zero usage code.
+	if code := Main([]string{"explain"}, &bytes.Buffer{}, &failAfterWriter{limit: 0, err: errors.New("stderr full")}); code != ExitUsage {
+		t.Fatalf("failed stderr on usage error exit code = %d, want %d", code, ExitUsage)
 	}
 }

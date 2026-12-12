@@ -165,16 +165,25 @@ func (w *writeFailure) Write(p []byte) (int, error) {
 	return n, err
 }
 
+func (w *writeFailure) record(err error) {
+	if err != nil && w.err == nil {
+		w.err = err
+	}
+}
+
 func (w *writeFailure) print(text string) {
-	_, _ = fmt.Fprint(w, text)
+	_, err := fmt.Fprint(w, text)
+	w.record(err)
 }
 
 func (w *writeFailure) printf(format string, args ...any) {
-	_, _ = fmt.Fprintf(w, format, args...)
+	_, err := fmt.Fprintf(w, format, args...)
+	w.record(err)
 }
 
 func (w *writeFailure) println(text string) {
-	_, _ = fmt.Fprintln(w, text)
+	_, err := fmt.Fprintln(w, text)
+	w.record(err)
 }
 
 // Main runs the provenance command and returns its exit code.

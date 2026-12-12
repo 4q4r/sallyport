@@ -292,3 +292,39 @@ func TestStoreRejectsAcquireAfterClose(t *testing.T) {
 		t.Fatal("closed store accepted a source")
 	}
 }
+
+func TestCloseReadSourceSurfacesCloseFailureOnlyWithoutEarlierError(t *testing.T) {
+	closeErr := errors.New("close denied")
+
+	payload := []byte(sentinelSecret)
+	data, err := closeReadSource(func() error { return closeErr }, payload, nil)
+	if data != nil {
+		t.Fatalf("data = %q, want nil after a close failure", data)
+	}
+	if !errors.Is(err, closeErr) {
+		t.Fatalf("error = %v, want the close failure", err)
+	}
+	if !strings.Contains(err.Error(), "read_source") {
+		t.Fatalf("error = %v, want the read_source operation", err)
+	}
+	if !allZero(payload) {
+		t.Fatalf("payload was not zeroed on close failure: %q", payload)
+	}
+
+	earlier := errors.New("read failed")
+	data, err = closeReadSource(func() error { return closeErr }, []byte(sentinelSecret), earlier)
+	if data != nil {
+		t.Fatalf("data = %q, want nil after a close failure with an earlier error", data)
+	}
+	if !errors.Is(err, earlier) {
+		t.Fatalf("error = %v, want the earlier error", err)
+	}
+	if errors.Is(err, closeErr) {
+		t.Fatalf("error %v masked the earlier error with the close failure", err)
+	}
+
+	data, err = closeReadSource(func() error { return nil }, []byte("ok"), nil)
+	if err != nil || string(data) != "ok" {
+		t.Fatalf("healthy close returned %q, %v; want ok, nil", data, err)
+	}
+}
