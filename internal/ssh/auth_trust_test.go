@@ -172,6 +172,12 @@ func TestVettedAddressTable(t *testing.T) {
 		{name: "empty-allowed", resolved: []netip.Addr{one}, allowed: nil, wantErr: true},
 		{name: "mapped-v4", resolved: []netip.Addr{mustAddr("::ffff:192.0.2.10")}, allowed: []netip.Addr{one}, want: one},
 		{name: "unspecified-skipped", resolved: []netip.Addr{mustAddr("0.0.0.0"), one}, allowed: []netip.Addr{one}, want: one},
+		{name: "zoned-unspecified", resolved: []netip.Addr{mustAddr("::%0")}, allowed: []netip.Addr{mustAddr("::")}, wantErr: true},
+		{name: "zoned-unspecified-permitted-literal", resolved: []netip.Addr{mustAddr("::%0")}, allowed: []netip.Addr{mustAddr("::%0")}, wantErr: true},
+		{name: "zoned-unspecified-skipped", resolved: []netip.Addr{mustAddr("::%0"), mustAddr("192.0.2.10")}, allowed: []netip.Addr{one}, want: one},
+		{name: "zoned-candidate", resolved: []netip.Addr{mustAddr("2001:db8::1%eth0")}, allowed: []netip.Addr{mustAddr("2001:db8::1")}, want: mustAddr("2001:db8::1")},
+		{name: "zoned-allowed", resolved: []netip.Addr{mustAddr("2001:db8::1")}, allowed: []netip.Addr{mustAddr("2001:db8::1%eth0")}, want: mustAddr("2001:db8::1")},
+		{name: "zoned-mapped-v4", resolved: []netip.Addr{mustAddr("::ffff:192.0.2.10%eth0")}, allowed: []netip.Addr{one}, want: one},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
