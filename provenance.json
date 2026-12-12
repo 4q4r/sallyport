@@ -5238,9 +5238,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W11 fix round: the lint gate requires and records the known-good golangci-lint version (>= 2.15.0) so ledger drift cannot pass silently."
+      ],
       "reason": "W11: G1 whole-tree uncapped golangci-lint gate.",
-      "destination_sha256": "5e858c59c02d8afac89eb1c98eb3e0f139b7fa7f0113937a1b903e4eecf7f584"
+      "destination_sha256": "8431025bece3d2fc1e60d8377c0de2e8ae414e693405681dec86e3c41505d154"
     },
     {
       "path": "scripts/gates/provenance.sh",
@@ -5853,7 +5855,8 @@
         "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string.",
         "2026-12-12: W11: compose the unified runtime and CLI, gates and tests; drop the unused pflag requirement.",
         "2026-12-12: W11: record the final security gate wording; behavior unchanged.",
-        "2026-12-12: W11: retain failing fuzz corpus entries in the gate cache instead of read-only package testdata."
+        "2026-12-12: W11: retain failing fuzz corpus entries in the gate cache instead of read-only package testdata.",
+        "2026-12-12: W11 fix round: the lint gate requires and records the known-good golangci-lint version (>= 2.15.0) so ledger drift cannot pass silently."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
