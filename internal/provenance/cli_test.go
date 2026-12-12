@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -79,19 +80,18 @@ func TestProvenanceHelpTokensShowRootUsage(t *testing.T) {
 
 // TestProvenanceCLIHelperProcess is the child half of the subprocess tests.
 // Without the marker it is a no-op, so the ordinary suite only pays the spawn
-// cost of the parent tests.
+// cost of the parent tests. The marker alone is not enough: the parent passes
+// its CLI arguments after a "--" separator, and without one an ambient marker
+// must leave the test binary untouched instead of exiting through the CLI.
 func TestProvenanceCLIHelperProcess(t *testing.T) {
 	if os.Getenv(cliHelperEnv) != "1" {
 		return
 	}
-	args := os.Args
-	for len(args) > 0 && args[0] != "--" {
-		args = args[1:]
+	idx := slices.Index(os.Args, "--")
+	if idx < 0 {
+		return
 	}
-	if len(args) > 0 {
-		args = args[1:]
-	}
-	os.Exit(Main(args, os.Stdout, os.Stderr))
+	os.Exit(Main(os.Args[idx+1:], os.Stdout, os.Stderr))
 }
 
 func runCLIInSubprocess(t *testing.T, args ...string) (code int, stdout, stderr string) {
