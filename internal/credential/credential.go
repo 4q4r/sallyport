@@ -165,7 +165,7 @@ func (s *Store) Acquire(ctx context.Context, source contract.CredentialSource) (
 	}
 }
 
-func readSourceFile(ctx context.Context, path string, limit int64) ([]byte, error) {
+func readSourceFile(ctx context.Context, path string, limit int64) (data []byte, err error) {
 	if err := ctx.Err(); err != nil {
 		return nil, fail("read_source", err)
 	}
@@ -190,7 +190,9 @@ func readSourceFile(ctx context.Context, path string, limit int64) ([]byte, erro
 	if err != nil {
 		return nil, wrap("read_source", err)
 	}
-	defer file.Close()
+	defer func() {
+		data, err = closeReadSource(file.Close, data, err)
+	}()
 
 	opened, err := file.Stat()
 	if err != nil {
@@ -208,7 +210,7 @@ func readSourceFile(ctx context.Context, path string, limit int64) ([]byte, erro
 	if err := ctx.Err(); err != nil {
 		return nil, fail("read_source", err)
 	}
-	data, err := io.ReadAll(io.LimitReader(file, limit+1))
+	data, err = io.ReadAll(io.LimitReader(file, limit+1))
 	if err != nil {
 		zero(data)
 		return nil, wrap("read_source", err)
@@ -218,6 +220,19 @@ func readSourceFile(ctx context.Context, path string, limit int64) ([]byte, erro
 		return nil, fail("read_source", errSourceTooLarge)
 	}
 	return data, nil
+}
+
+// closeReadSource finishes one credential read. A close failure is surfaced
+// only when no earlier error exists, and the read data is zeroed either way.
+func closeReadSource(closeFile func() error, data []byte, err error) ([]byte, error) {
+	if closeErr := closeFile(); closeErr != nil {
+		zero(data)
+		data = nil
+		if err == nil {
+			err = wrap("read_source", closeErr)
+		}
+	}
+	return data, err
 }
 
 // Lease holds one source's material until Close.

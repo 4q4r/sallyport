@@ -23,10 +23,6 @@ func (f Failure) String() string {
 	return fmt.Sprintf("%s: %s: %s", f.Code, f.Path, f.Message)
 }
 
-func fail(format string, args ...any) Failure {
-	return Failure{Code: "internal", Message: fmt.Sprintf(format, args...)}
-}
-
 func recordFail(code string, record FileRecord, format string, args ...any) Failure {
 	return Failure{Code: code, Path: record.Path, Message: fmt.Sprintf(format, args...)}
 }

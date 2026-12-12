@@ -31,7 +31,7 @@ func TestOpenRootCreatesPrivateDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenRoot: %v", err)
 	}
-	defer root.Cleanup(context.Background())
+	defer func() { _ = root.Cleanup(context.Background()) }() // best-effort teardown
 	fi, err := os.Lstat(dir)
 	if err != nil {
 		t.Fatalf("lstat root: %v", err)
@@ -119,7 +119,7 @@ func TestRootOpenCreatesPrivateFile(t *testing.T) {
 	if string(data) != "payload" {
 		t.Fatalf("data = %q", data)
 	}
-	again.Close()
+	_ = again.Close() // best-effort close: the read above is the assertion
 }
 
 func TestRootOpenRefusesSymlinkEscape(t *testing.T) {
@@ -170,7 +170,7 @@ func TestRootOpenRefusesNonPrivateFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenRoot adopt: %v", err)
 	}
-	defer root.Cleanup(context.Background())
+	defer func() { _ = root.Cleanup(context.Background()) }() // best-effort teardown
 	if _, err := root.Open("operator.txt"); err == nil {
 		t.Fatal("Open accepted a group-readable file")
 	}
@@ -205,7 +205,7 @@ func TestRootRemoveAndCleanupOwnership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Close()
+	_ = f.Close() // best-effort close: the test asserts the filesystem effect, not the close
 	if err := root.Remove("owned.bin"); err != nil {
 		t.Fatalf("Remove owned file: %v", err)
 	}
@@ -213,7 +213,7 @@ func TestRootRemoveAndCleanupOwnership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f2.Close()
+	_ = f2.Close() // best-effort close: Cleanup below verifies removal
 	if err := root.Cleanup(context.Background()); err != nil {
 		t.Fatalf("Cleanup: %v", err)
 	}
@@ -238,7 +238,7 @@ func TestCleanupRemovesCreatedDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Close()
+	_ = f.Close() // best-effort close: the test asserts the filesystem effect, not the close
 	if err := root.Cleanup(context.Background()); err != nil {
 		t.Fatalf("Cleanup: %v", err)
 	}
@@ -254,7 +254,7 @@ func TestCleanupCancellationIsExplicit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f.Close()
+		_ = f.Close() // best-effort close: the test asserts the filesystem effect, not the close
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -279,7 +279,7 @@ func TestCleanupFailureIsVisible(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Close()
+	_ = f.Close() // best-effort close: the test asserts the filesystem effect, not the close
 	if err := os.Remove(filepath.Join(dir, "replace-me")); err != nil {
 		t.Fatal(err)
 	}
@@ -305,7 +305,7 @@ func TestRootPathIdentitySurvivesDirectorySwap(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open after swap: %v", err)
 	}
-	f.Close()
+	_ = f.Close() // best-effort close: the test asserts the filesystem effect, not the close
 	if _, err := os.Lstat(filepath.Join(moved, "identity.bin")); err != nil {
 		t.Fatalf("file did not land in the original directory: %v", err)
 	}

@@ -65,7 +65,7 @@ func TestAcquireSSHPassword(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Acquire: %v", err)
 	}
-	defer lease.Close()
+	defer func() { _ = lease.Close() }() // best-effort teardown: Lease.Close only zeroes memory
 	material := lease.Material()
 	if material.Kind != "ssh_password" {
 		t.Fatalf("kind = %q", material.Kind)
@@ -89,7 +89,7 @@ func TestAcquireSSHKeyAndPassphrase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Acquire: %v", err)
 	}
-	defer lease.Close()
+	defer func() { _ = lease.Close() }() // best-effort teardown: Lease.Close only zeroes memory
 	material := lease.Material()
 	if material.Kind != "ssh_key" || string(material.PrivateKey) != "PRIVATE-KEY-BYTES" {
 		t.Fatalf("key material mismatch: %+v", material)
@@ -108,7 +108,7 @@ func TestAcquireRDPPassword(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Acquire: %v", err)
 	}
-	defer lease.Close()
+	defer func() { _ = lease.Close() }() // best-effort teardown: Lease.Close only zeroes memory
 	if got := string(lease.Material().Password); got != "rdp-password" {
 		t.Fatalf("password = %q", got)
 	}
@@ -165,7 +165,7 @@ func TestAcquireRejectsOversizeSource(t *testing.T) {
 	if lease, err := store.Acquire(context.Background(), contract.CredentialSource{Kind: "ssh_password", PasswordFile: exact}); err != nil {
 		t.Fatalf("exact bound rejected: %v", err)
 	} else {
-		lease.Close()
+		_ = lease.Close() // best-effort teardown: Lease.Close only zeroes memory
 	}
 	over := privateFixture(t, "over", []byte("12345"))
 	if _, err := store.Acquire(context.Background(), contract.CredentialSource{Kind: "ssh_password", PasswordFile: over}); err == nil {
@@ -272,7 +272,7 @@ func TestLeaseMaterialFormattingAndSerializationAreRedacted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer lease.Close()
+	defer func() { _ = lease.Close() }() // best-effort teardown: Lease.Close only zeroes memory
 	material := lease.Material()
 	formatted := fmt.Sprintf("%v %+v", material, material)
 	if strings.Contains(formatted, "s3cret-value") {
@@ -290,5 +290,41 @@ func TestStoreRejectsAcquireAfterClose(t *testing.T) {
 	}
 	if _, err := store.Acquire(context.Background(), contract.CredentialSource{Kind: "ssh_password", PasswordFile: "x"}); err == nil {
 		t.Fatal("closed store accepted a source")
+	}
+}
+
+func TestCloseReadSourceSurfacesCloseFailureOnlyWithoutEarlierError(t *testing.T) {
+	closeErr := errors.New("close denied")
+
+	payload := []byte(sentinelSecret)
+	data, err := closeReadSource(func() error { return closeErr }, payload, nil)
+	if data != nil {
+		t.Fatalf("data = %q, want nil after a close failure", data)
+	}
+	if !errors.Is(err, closeErr) {
+		t.Fatalf("error = %v, want the close failure", err)
+	}
+	if !strings.Contains(err.Error(), "read_source") {
+		t.Fatalf("error = %v, want the read_source operation", err)
+	}
+	if !allZero(payload) {
+		t.Fatalf("payload was not zeroed on close failure: %q", payload)
+	}
+
+	earlier := errors.New("read failed")
+	data, err = closeReadSource(func() error { return closeErr }, []byte(sentinelSecret), earlier)
+	if data != nil {
+		t.Fatalf("data = %q, want nil after a close failure with an earlier error", data)
+	}
+	if !errors.Is(err, earlier) {
+		t.Fatalf("error = %v, want the earlier error", err)
+	}
+	if errors.Is(err, closeErr) {
+		t.Fatalf("error %v masked the earlier error with the close failure", err)
+	}
+
+	data, err = closeReadSource(func() error { return nil }, []byte("ok"), nil)
+	if err != nil || string(data) != "ok" {
+		t.Fatalf("healthy close returned %q, %v; want ok, nil", data, err)
 	}
 }

@@ -52,7 +52,7 @@ func mustLoad(t *testing.T, body string) *Snapshot {
 	return snap
 }
 
-func mustFail(t *testing.T, body, wantKey string) error {
+func mustFail(t *testing.T, body, wantKey string) {
 	t.Helper()
 	_, err := loadBody(t, body)
 	if err == nil {
@@ -61,7 +61,6 @@ func mustFail(t *testing.T, body, wantKey string) error {
 	if wantKey != "" && !strings.Contains(err.Error(), wantKey) {
 		t.Fatalf("error %q does not contain %q", err, wantKey)
 	}
-	return err
 }
 
 func TestLoadDefaults(t *testing.T) {

@@ -56,7 +56,7 @@ func TestStderrLoggerWritesSafeJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer logger.Close()
+	defer func() { _ = logger.Close() }() // best-effort teardown: the assertions above cover logging behaviour
 	event := Event{
 		Code:      "info.connect",
 		Reference: "credential-1",
@@ -91,7 +91,7 @@ func TestLevelFiltering(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer logger.Close()
+	defer func() { _ = logger.Close() }() // best-effort teardown: the assertions above cover logging behaviour
 	for _, code := range []string{"debug.x", "info.x"} {
 		if err := logger.Record(context.Background(), Event{Code: code}); err != nil {
 			t.Fatalf("filtered Record(%s): %v", code, err)
@@ -116,7 +116,7 @@ func TestAttributesAreSanitized(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer logger.Close()
+	defer func() { _ = logger.Close() }() // best-effort teardown: the assertions above cover logging behaviour
 	event := Event{
 		Code:      "info.\nconnect",
 		Reference: "ref\r\nvalue",
@@ -229,7 +229,7 @@ func TestRotationFailureIsObservableAndDoesNotSwitchDestination(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer logger.Close()
+	defer func() { _ = logger.Close() }() // best-effort teardown: the assertions above cover logging behaviour
 	var recordErr error
 	for i := 0; i < 4; i++ {
 		recordErr = logger.Record(context.Background(), Event{
@@ -260,7 +260,7 @@ func TestOversizeEventRejectedWithoutGrowth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer logger.Close()
+	defer func() { _ = logger.Close() }() // best-effort teardown: the assertions above cover logging behaviour
 	if err := logger.Record(context.Background(), Event{Code: "info.x", Reference: strings.Repeat("z", 200)}); err == nil {
 		t.Fatal("oversize event accepted")
 	}
@@ -333,7 +333,7 @@ func TestRecordContextCancellation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer logger.Close()
+	defer func() { _ = logger.Close() }() // best-effort teardown: the assertions above cover logging behaviour
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if err := logger.Record(ctx, Event{Code: "info.x"}); !errors.Is(err, context.Canceled) {
@@ -423,7 +423,7 @@ func TestRotationCreationFailureRemovesNewFileAndSurfacesCleanup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer logger.Close()
+	defer func() { _ = logger.Close() }() // best-effort teardown: the assertions above cover logging behaviour
 	var recordErr error
 	for i := 0; i < 20; i++ {
 		recordErr = logger.Record(context.Background(), Event{

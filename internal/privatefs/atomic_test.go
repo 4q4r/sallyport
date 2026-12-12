@@ -36,7 +36,7 @@ func TestPrepareAtomicDoesNotTouchDestination(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PrepareAtomic: %v", err)
 	}
-	defer target.Abort(context.Background())
+	defer func() { _ = target.Abort(context.Background()) }() // best-effort teardown: the test asserts the destination stays untouched
 	if _, err := os.Lstat(dest); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("destination was created or touched: %v", err)
 	}
@@ -169,7 +169,7 @@ func TestPrepareAtomicRejectsCrossVolume(t *testing.T) {
 	if err != nil {
 		t.Skipf("cannot create fixture on /dev/shm: %v", err)
 	}
-	defer os.RemoveAll(rootDir)
+	defer func() { _ = os.RemoveAll(rootDir) }() // best-effort teardown of the cross-volume fixture
 	if err := os.Chmod(rootDir, 0o700); err != nil {
 		t.Skipf("cannot chmod fixture: %v", err)
 	}
@@ -180,7 +180,7 @@ func TestPrepareAtomicRejectsCrossVolume(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenRoot: %v", err)
 	}
-	defer root.Cleanup(context.Background())
+	defer func() { _ = root.Cleanup(context.Background()) }() // best-effort teardown
 	dest := filepath.Join(base, "target.txt")
 	if _, err := PrepareAtomic(context.Background(), root, dest, []string{base}, 1); err == nil {
 		t.Fatal("PrepareAtomic accepted a cross-volume destination")
@@ -325,7 +325,7 @@ func TestCommitKnownFailurePreservesDestinationByteForByte(t *testing.T) {
 	if err := os.Chmod(base, 0o500); err != nil {
 		t.Fatal(err)
 	}
-	defer os.Chmod(base, 0o700)
+	defer func() { _ = os.Chmod(base, 0o700) }() // best-effort: restore permissions for TempDir removal
 	outcome, err := target.Commit(context.Background())
 	if err == nil {
 		t.Fatal("Commit succeeded on a read-only destination directory")
@@ -490,7 +490,9 @@ func TestAbortAfterCommitFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	target.File().Write([]byte("new"))
+	if _, err := target.File().Write([]byte("new")); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := target.Commit(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -656,7 +658,9 @@ func TestAtomicErrorsDoNotExposePayloadSentinels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	target.File().Write([]byte(sentinel))
+	if _, err := target.File().Write([]byte(sentinel)); err != nil {
+		t.Fatal(err)
+	}
 	old := commitReplace
 	commitReplace = func(string, string, bool) (contract.CommitOutcome, error) {
 		return contract.CommitOutcome("failed"), errors.New("replacement failed")
