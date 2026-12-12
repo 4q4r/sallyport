@@ -4630,10 +4630,22 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "5015f912da49ee66c50b546bb06670ed74d0f30474933b7fc89aaabf07313929"
+      "destination_sha256": "ed96ba43a0a7ef00cfeead3c13b84089c0f5b87318de76610fc07418d692db2a"
+    },
+    {
+      "path": "internal/rdp/uploads_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test for the standalone local destination begin",
+      "destination_sha256": "094d979d17dd4e6471c5b216a750f62cfd9b3f786ee5220598c4a8ab6135fbc8"
     },
     {
       "path": "internal/rdp/win-rdp-mcp.example.toml",
@@ -5945,7 +5957,8 @@
         "2026-12-12: fix(cli): answer help tokens with the root usage instead of recursing; add the subprocess regression test",
         "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
         "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
-        "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget."
+        "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget.",
+        "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
