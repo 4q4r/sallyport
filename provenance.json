@@ -5428,10 +5428,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: W12 fix round: corrected five row package paths and the C1 row contract after adversarial review"
+        "2026-12-13: W12 fix round: corrected five row package paths and the C1 row contract after adversarial review",
+        "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes"
       ],
       "reason": "W12 acceptance: one executable row per CP checkbox and evidence sub-row",
-      "destination_sha256": "3dcff2709152faf76748bcafbdd9bb37bb0c0cdd1da2a6fb147fd9c2e2a35bda"
+      "destination_sha256": "dc241f2b7f2eed6d3947c02cf6c84e36b1b7bdd2d375247ead8774eec28b1e79"
     },
     {
       "path": "testdata/config/integrated.toml",
@@ -6184,7 +6185,8 @@
         "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths",
         "2026-12-12: fix(cli): answer help tokens with the root usage instead of recursing; add the subprocess regression test",
         "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
-        "2026-12-13: W12 fix round: corrected five row package paths and the C1 row contract after adversarial review"
+        "2026-12-13: W12 fix round: corrected five row package paths and the C1 row contract after adversarial review",
+        "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
