@@ -134,8 +134,12 @@ func canonicalHostPort(raw string) (host, port string, ok bool) {
 			return "", "", false
 		}
 		host = addr.Unmap().String()
-		if hasPort && !validPort(port) {
-			return "", "", false
+		if hasPort {
+			canonical, ok := canonicalPort(port)
+			if !ok {
+				return "", "", false
+			}
+			port = canonical
 		}
 		return host, port, true
 	}
@@ -148,14 +152,18 @@ func canonicalHostPort(raw string) (host, port string, ok bool) {
 	}
 	if strings.Count(raw, ":") == 1 {
 		hostPart, portPart, err := net.SplitHostPort(raw)
-		if err != nil || !validPort(portPart) {
+		if err != nil {
+			return "", "", false
+		}
+		canonical, ok := canonicalPort(portPart)
+		if !ok {
 			return "", "", false
 		}
 		host, err := canonicalHost(hostPart)
 		if err != nil {
 			return "", "", false
 		}
-		return host, portPart, true
+		return host, canonical, true
 	}
 	// A bare IPv6 literal without brackets is valid in a fixture Host.
 	host, err := canonicalHost(raw)
@@ -165,12 +173,16 @@ func canonicalHostPort(raw string) (host, port string, ok bool) {
 	return host, "", true
 }
 
-func validPort(text string) bool {
+func canonicalPort(text string) (string, bool) {
 	if text == "" || text != strings.TrimSpace(text) {
-		return false
+		return "", false
 	}
 	port, err := strconv.Atoi(text)
-	return err == nil && port >= 1 && port <= 65535
+	if err != nil || port < 1 || port > 65535 {
+		return "", false
+	}
+	// Keep the configured spelling: W2 host policy compares the literal port.
+	return text, true
 }
 
 func isLoopbackCanonicalHost(host string) bool {
@@ -181,18 +193,20 @@ func isLoopbackCanonicalHost(host string) bool {
 	return err == nil && addr.IsLoopback()
 }
 
-// canonicalOrigin normalizes a request or configured Origin to
-// scheme://host[:port] with default ports removed.
+// canonicalOrigin normalizes a request or configured Origin exactly like the
+// W2 configuration layer: scheme://host[:port] with the host spelling
+// preserved and default ports kept as configured.
 func canonicalOrigin(raw string) (string, bool) {
-	if raw == "" || raw != strings.TrimSpace(raw) || hasControlRunes(raw) {
+	value := strings.TrimSpace(raw)
+	if value == "" || hasControlRunes(value) {
 		return "", false
 	}
-	parsed, err := url.Parse(raw)
-	if err != nil || parsed.User != nil {
+	parsed, err := url.Parse(value)
+	if err != nil || parsed.User != nil || parsed.Host == "" {
 		return "", false
 	}
-	scheme := strings.ToLower(parsed.Scheme)
-	if scheme != "http" && scheme != "https" || parsed.Host == "" {
+	scheme := parsed.Scheme
+	if scheme != "http" && scheme != "https" {
 		return "", false
 	}
 	if parsed.Path != "" && parsed.Path != "/" {
@@ -201,25 +215,12 @@ func canonicalOrigin(raw string) (string, bool) {
 	if parsed.RawQuery != "" || parsed.Fragment != "" {
 		return "", false
 	}
-	host, port, ok := canonicalHostPort(parsed.Host)
-	if !ok {
-		return "", false
+	if port := parsed.Port(); port != "" {
+		if _, ok := canonicalPort(port); !ok {
+			return "", false
+		}
 	}
-	defaultPort := "80"
-	if scheme == "https" {
-		defaultPort = "443"
-	}
-	if port == defaultPort {
-		port = ""
-	}
-	return formatHostPort(scheme, host, port), true
-}
-
-func formatHostPort(scheme, host, port string) string {
-	if port == "" {
-		return scheme + "://" + host
-	}
-	return scheme + "://" + net.JoinHostPort(host, port)
+	return scheme + "://" + parsed.Host, true
 }
 
 // copyClientIPPrefixes defensively copies and validates the normalized C1
@@ -241,9 +242,11 @@ func copyClientIPPrefixes(input []netip.Prefix) ([]netip.Prefix, error) {
 			if prefix.Bits() < 96 {
 				return nil, errors.New("mcpserver: an IPv4-mapped client IP prefix shorter than /96 is not supported; use the equivalent IPv4 prefix")
 			}
+			if prefix != prefix.Masked() {
+				return nil, errors.New("mcpserver: client IP prefixes must be normalized and masked")
+			}
 			candidate = netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96)
-		}
-		if candidate != candidate.Masked() {
+		} else if prefix != prefix.Masked() {
 			return nil, errors.New("mcpserver: client IP prefixes must be normalized and masked")
 		}
 		out = append(out, candidate)

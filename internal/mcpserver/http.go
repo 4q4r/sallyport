@@ -19,6 +19,10 @@ import (
 	"github.com/4q4r/sallyport/internal/contract"
 )
 
+// defaultOAuthMetadataPath matches the configuration default for the RFC 9728
+// protected resource metadata document.
+const defaultOAuthMetadataPath = "/.well-known/oauth-protected-resource"
+
 // HTTPOptions are the transport and incoming-client policy for the Streamable
 // HTTP endpoint. Address and every allowlist are trusted operator
 // configuration; nothing here is derived from a request.
@@ -93,15 +97,15 @@ func (s *Server) HTTPHandler(opts HTTPOptions) (http.Handler, error) {
 		return nil, err
 	}
 	handler := &httpHandler{
-		server:       s,
-		hostsAnyPort: hostsAnyPort,
+		server:        s,
+		hostsAnyPort:  hostsAnyPort,
 		hostsWithPort: hostsWithPort,
-		origins:      origins,
-		prefixes:     prefixes,
-		maxBody:      opts.MaxRequestBodyBytes,
-		oauthEnabled: opts.OAuthEnabled,
-		tls:          opts.TLSConfigured,
-		clones:       make(map[contract.PrincipalID]*Server),
+		origins:       origins,
+		prefixes:      prefixes,
+		maxBody:       opts.MaxRequestBodyBytes,
+		oauthEnabled:  opts.OAuthEnabled,
+		tls:           opts.TLSConfigured,
+		clones:        make(map[contract.PrincipalID]*Server),
 	}
 	if opts.OAuthEnabled {
 		issuer, err := secureIssuer("oauth issuer", opts.OAuthIssuer)
@@ -114,7 +118,11 @@ func (s *Server) HTTPHandler(opts HTTPOptions) (http.Handler, error) {
 		if opts.OAuthAudience == "" || opts.OAuthAudience != strings.TrimSpace(opts.OAuthAudience) || hasControlRunes(opts.OAuthAudience) {
 			return nil, errors.New("mcpserver: oauth audience must be nonempty without surrounding whitespace or control characters")
 		}
-		metadataPath, err := validateMetadataPath(opts.MetadataPath)
+		metadataPath := opts.MetadataPath
+		if metadataPath == "" {
+			metadataPath = defaultOAuthMetadataPath
+		}
+		metadataPath, err = validateMetadataPath(metadataPath)
 		if err != nil {
 			return nil, err
 		}

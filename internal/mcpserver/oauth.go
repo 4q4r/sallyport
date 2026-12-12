@@ -36,12 +36,12 @@ var (
 )
 
 const (
-	minRSAKeyBits     = 2048
-	maxJWKSKeys       = 64
-	defaultJWKSTTL    = 5 * time.Minute
-	minJWKSTTL        = 30 * time.Second
-	maxJWKSTTL        = time.Hour
-	minJWKSRefreshGap = 30 * time.Second
+	minRSAKeyBits      = 2048
+	maxJWKSKeys        = 64
+	defaultJWKSTTL     = 5 * time.Minute
+	minJWKSTTL         = 30 * time.Second
+	maxJWKSTTL         = time.Hour
+	minJWKSRefreshGap  = 30 * time.Second
 	defaultJWKSTimeout = 10 * time.Second
 )
 
