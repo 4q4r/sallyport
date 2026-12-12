@@ -59,10 +59,10 @@
       "source_path": "LICENSE",
       "source_sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271",
       "destination_sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271",
-      "modifications": [],
       "reason": "Retain the exact upstream license/copyright notice.",
       "source_git_blob": "20d40b6bceca3a6c0237d7455ebf1820aeff3680",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "LICENSES/ssh-mcp-MIT.txt",
@@ -73,10 +73,10 @@
       "source_path": "LICENSE",
       "source_sha256": "3e2b52932b39d31d9cd062d4ece3310b6e2edb0e919ee142678f2941e34887f3",
       "destination_sha256": "3e2b52932b39d31d9cd062d4ece3310b6e2edb0e919ee142678f2941e34887f3",
-      "modifications": [],
       "reason": "Retain the exact upstream license/copyright notice.",
       "source_git_blob": "fe9532689499e37d0392df23cca8291aeb3efb86",
-      "license_basis": "MIT notice from source LICENSE"
+      "license_basis": "MIT notice from source LICENSE",
+      "modifications": []
     },
     {
       "path": "NOTICE",
@@ -121,9 +121,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Provenance command entrypoint; calls internal/provenance.Main and changes no RDP or SSH runtime behavior.",
-      "destination_sha256": "7bffa814029c385ae8e33c7ffd39acfc2af334b4fd109cc81000852483dc548c"
+      "destination_sha256": "7bffa814029c385ae8e33c7ffd39acfc2af334b4fd109cc81000852483dc548c",
+      "modifications": []
     },
     {
       "path": "cmd/sallyport/main.go",
@@ -158,9 +158,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 operator migration guide covering the 25 removed legacy TOML leaves and removed flags/environment.",
-      "destination_sha256": "b5d5834a537b0133b44bb99c89042fe435cf7b227662233ff523021cd94a2034"
+      "destination_sha256": "b5d5834a537b0133b44bb99c89042fe435cf7b227662233ff523021cd94a2034",
+      "modifications": []
     },
     {
       "path": "go.mod",
@@ -188,10 +188,10 @@
       "source_path": "go.sum",
       "source_sha256": "c51e90eb21860a55fd894b44a97cf1c74b572fe74900fc76c976fcde423a38ee",
       "destination_sha256": "c51e90eb21860a55fd894b44a97cf1c74b572fe74900fc76c976fcde423a38ee",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "f2732e49a672df23156d098f7c66d656573443cb",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/access/errors.go",
@@ -200,9 +200,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "e3302ebfd24ee0fea9020bc6c45581f4f870fd652dd3f8e9b8b8539d412a1dde"
+      "destination_sha256": "e3302ebfd24ee0fea9020bc6c45581f4f870fd652dd3f8e9b8b8539d412a1dde",
+      "modifications": []
     },
     {
       "path": "internal/access/host.go",
@@ -211,9 +211,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "868b7ee4fbea8d64b31596ba13123ee5d5b35b8d56a23762bd5cf52b99f9940a"
+      "destination_sha256": "868b7ee4fbea8d64b31596ba13123ee5d5b35b8d56a23762bd5cf52b99f9940a",
+      "modifications": []
     },
     {
       "path": "internal/access/imports_test.go",
@@ -222,9 +222,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "40949abf2a40b7e3664e294da455b3e36081f39ae6860078cd25e284de382aca"
+      "destination_sha256": "40949abf2a40b7e3664e294da455b3e36081f39ae6860078cd25e284de382aca",
+      "modifications": []
     },
     {
       "path": "internal/access/policy.go",
@@ -260,9 +260,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "d1e753396f9f0423b02a0968b5cf836cb3baa3d2ba886b1939b4b53a9a4fb21a"
+      "destination_sha256": "d1e753396f9f0423b02a0968b5cf836cb3baa3d2ba886b1939b4b53a9a4fb21a",
+      "modifications": []
     },
     {
       "path": "internal/config/config_test.go",
@@ -284,9 +284,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "fec503e57bd187ff2d2bc4c16a888bc39da310815f9e3fa7f455c46ee4979cd3"
+      "destination_sha256": "fec503e57bd187ff2d2bc4c16a888bc39da310815f9e3fa7f455c46ee4979cd3",
+      "modifications": []
     },
     {
       "path": "internal/config/imports_test.go",
@@ -295,9 +295,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "d4707c088629dbd1403b4f0d445345ecb4c412b0b9a6e23682a9ff9b92403b28"
+      "destination_sha256": "d4707c088629dbd1403b4f0d445345ecb4c412b0b9a6e23682a9ff9b92403b28",
+      "modifications": []
     },
     {
       "path": "internal/config/legacy.go",
@@ -306,9 +306,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "9f0b5efea5bae6327e2464dc318002e1df9c866bd3068ff91ad59c010ccb9667"
+      "destination_sha256": "9f0b5efea5bae6327e2464dc318002e1df9c866bd3068ff91ad59c010ccb9667",
+      "modifications": []
     },
     {
       "path": "internal/config/limits.go",
@@ -330,9 +330,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "9cf36a72fc0be18b12f5513e3987086e123c0bb71b961560559be803b1f87465"
+      "destination_sha256": "9cf36a72fc0be18b12f5513e3987086e123c0bb71b961560559be803b1f87465",
+      "modifications": []
     },
     {
       "path": "internal/config/migration_test.go",
@@ -341,9 +341,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "afdcce0a7740d3a565520ba7f254d4c609b110a3aa201db8b5522ee9de9347b8"
+      "destination_sha256": "afdcce0a7740d3a565520ba7f254d4c609b110a3aa201db8b5522ee9de9347b8",
+      "modifications": []
     },
     {
       "path": "internal/config/policy.go",
@@ -365,9 +365,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "7921ad25b2d39908e8101e88e370e1e794dd858373490d737b9298f7133beb63"
+      "destination_sha256": "7921ad25b2d39908e8101e88e370e1e794dd858373490d737b9298f7133beb63",
+      "modifications": []
     },
     {
       "path": "internal/contract/receipts.go",
@@ -402,9 +402,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New IF-1 shared contract DTO, receipt, serialization and conformance-test material authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "8422c8a7230c3681d2389a0f12767d5fc2d767f34b5ee02aa7209c4aed717a2f"
+      "destination_sha256": "8422c8a7230c3681d2389a0f12767d5fc2d767f34b5ee02aa7209c4aed717a2f",
+      "modifications": []
     },
     {
       "path": "internal/contract/serialization.go",
@@ -413,9 +413,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New IF-1 shared contract DTO, receipt, serialization and conformance-test material authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "6282a63abe5c9552b2932a9352662371c07a5e47f3250960e72746af09b33714"
+      "destination_sha256": "6282a63abe5c9552b2932a9352662371c07a5e47f3250960e72746af09b33714",
+      "modifications": []
     },
     {
       "path": "internal/contract/serialization_test.go",
@@ -424,9 +424,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New IF-1 shared contract DTO, receipt, serialization and conformance-test material authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "2bb7a35d58676f1a32b9306e72ebf85e3dd21d3050f52a17ed7561f2456f66d3"
+      "destination_sha256": "2bb7a35d58676f1a32b9306e72ebf85e3dd21d3050f52a17ed7561f2456f66d3",
+      "modifications": []
     },
     {
       "path": "internal/contract/types.go",
@@ -435,9 +435,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New IF-1 shared contract DTO, receipt, serialization and conformance-test material authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "4f786b9f4be0827ce4b8bfda7cb0ceddee7f16059f0d4f63d40e10e268a8fca8"
+      "destination_sha256": "4f786b9f4be0827ce4b8bfda7cb0ceddee7f16059f0d4f63d40e10e268a8fca8",
+      "modifications": []
     },
     {
       "path": "internal/credential/acl_linux.go",
@@ -446,9 +446,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "fffc6536a95033724baffdf1ae7fc4aee9c0abb4f6fd1d279e641f15b31c0c2b"
+      "destination_sha256": "fffc6536a95033724baffdf1ae7fc4aee9c0abb4f6fd1d279e641f15b31c0c2b",
+      "modifications": []
     },
     {
       "path": "internal/credential/acl_linux_test.go",
@@ -457,9 +457,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "223a61f9433a94ea787d35658a1d94409657c4509c494af9fb373218a929c357"
+      "destination_sha256": "223a61f9433a94ea787d35658a1d94409657c4509c494af9fb373218a929c357",
+      "modifications": []
     },
     {
       "path": "internal/credential/acl_other_unix.go",
@@ -481,9 +481,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Windows-executable credential DACL policy table test using production principal and mask semantics; native run is W14.",
-      "destination_sha256": "26be96186698daba8a6fd70eb35e465bcc1881c950aead85d3ac9f2feb6e8aec"
+      "destination_sha256": "26be96186698daba8a6fd70eb35e465bcc1881c950aead85d3ac9f2feb6e8aec",
+      "modifications": []
     },
     {
       "path": "internal/credential/agent_unix_test.go",
@@ -492,9 +492,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "6931516a307083a79e15eaf872f444b775c44ba4e12e605de8af68ae01133731"
+      "destination_sha256": "6931516a307083a79e15eaf872f444b775c44ba4e12e605de8af68ae01133731",
+      "modifications": []
     },
     {
       "path": "internal/credential/credential.go",
@@ -503,9 +503,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "6843e59eb34534a5036c1b91e455cd71e987476fd8a6dab5c9b815a2390f16c9"
+      "destination_sha256": "6843e59eb34534a5036c1b91e455cd71e987476fd8a6dab5c9b815a2390f16c9",
+      "modifications": []
     },
     {
       "path": "internal/credential/credential_platform_unix.go",
@@ -514,9 +514,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "b23e1fc7a9bf0c39a11c08e9339fe18eb98bfc728eb946c05f835cbc7e5c5b7c"
+      "destination_sha256": "b23e1fc7a9bf0c39a11c08e9339fe18eb98bfc728eb946c05f835cbc7e5c5b7c",
+      "modifications": []
     },
     {
       "path": "internal/credential/credential_platform_windows.go",
@@ -539,9 +539,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "d688b7365399d5c84a1933a96c7e6b1437452c376f22be22c97b315500af8046"
+      "destination_sha256": "d688b7365399d5c84a1933a96c7e6b1437452c376f22be22c97b315500af8046",
+      "modifications": []
     },
     {
       "path": "internal/credential/dacl_principals.go",
@@ -550,9 +550,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Platform-neutral credential DACL principal accounting so a SYSTEM token user satisfies both required principals.",
-      "destination_sha256": "44c7db62a1f52d266b82dd8b46eb27a8655ca83ce9c17378cd4b98d011ce7e8d"
+      "destination_sha256": "44c7db62a1f52d266b82dd8b46eb27a8655ca83ce9c17378cd4b98d011ce7e8d",
+      "modifications": []
     },
     {
       "path": "internal/credential/dacl_principals_test.go",
@@ -561,9 +561,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Linux-executable table test for the credential SYSTEM-token principal accounting edge.",
-      "destination_sha256": "e29b018be7c7537115f7371cfc1151011be4761d0e890fe92c4b0298a8e2ffdb"
+      "destination_sha256": "e29b018be7c7537115f7371cfc1151011be4761d0e890fe92c4b0298a8e2ffdb",
+      "modifications": []
     },
     {
       "path": "internal/diagnostics/acl_linux.go",
@@ -572,9 +572,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
-      "destination_sha256": "85e30ce4ba7e9cb6729795f6f6f00b1ded80101f33b4d55706bd36b54249e8ff"
+      "destination_sha256": "85e30ce4ba7e9cb6729795f6f6f00b1ded80101f33b4d55706bd36b54249e8ff",
+      "modifications": []
     },
     {
       "path": "internal/diagnostics/acl_other_unix.go",
@@ -596,9 +596,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Windows-executable diagnostics DACL policy table test using production principal and mask semantics; native run is W14.",
-      "destination_sha256": "133222cff115c84dc2fbf92dc2dfddd5b40637befedd07c659518b19d6de8c78"
+      "destination_sha256": "133222cff115c84dc2fbf92dc2dfddd5b40637befedd07c659518b19d6de8c78",
+      "modifications": []
     },
     {
       "path": "internal/diagnostics/dacl_principals.go",
@@ -607,9 +607,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Platform-neutral diagnostics DACL principal accounting so a SYSTEM token user satisfies both required principals.",
-      "destination_sha256": "9f3518b9461bd2b276eb23419933e14293a7aee6a82f2fa4672d0529f8d622bc"
+      "destination_sha256": "9f3518b9461bd2b276eb23419933e14293a7aee6a82f2fa4672d0529f8d622bc",
+      "modifications": []
     },
     {
       "path": "internal/diagnostics/dacl_principals_test.go",
@@ -618,9 +618,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Linux-executable table test for the diagnostics SYSTEM-token principal accounting edge.",
-      "destination_sha256": "9baf4bc6884c66dfbe0ed2c8e9e891496ccb5592aaf9bb845482480d574b44be"
+      "destination_sha256": "9baf4bc6884c66dfbe0ed2c8e9e891496ccb5592aaf9bb845482480d574b44be",
+      "modifications": []
     },
     {
       "path": "internal/diagnostics/diagnostics.go",
@@ -642,9 +642,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Linux test for rejecting a log file that inherits a POSIX default ACL.",
-      "destination_sha256": "67440cc5f9918f9b9ee472ff8da900b1d4536073dfd916dbb32e28859fe31fd4"
+      "destination_sha256": "67440cc5f9918f9b9ee472ff8da900b1d4536073dfd916dbb32e28859fe31fd4",
+      "modifications": []
     },
     {
       "path": "internal/diagnostics/diagnostics_platform_unix.go",
@@ -695,10 +695,10 @@
       "source_path": "internal/grdp/LICENSE",
       "source_sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271",
       "destination_sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "20d40b6bceca3a6c0237d7455ebf1820aeff3680",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/convert_amd64.go",
@@ -709,10 +709,10 @@
       "source_path": "internal/grdp/convert_amd64.go",
       "source_sha256": "b890227787df2cc1f832bfaabd0421231eb04f6e353c7ca2deb5ddeab9c9bbca",
       "destination_sha256": "b890227787df2cc1f832bfaabd0421231eb04f6e353c7ca2deb5ddeab9c9bbca",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "2e2888d6de88585d78d950fb8ac5495f2591d41f",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/convert_amd64.s",
@@ -723,10 +723,10 @@
       "source_path": "internal/grdp/convert_amd64.s",
       "source_sha256": "6cee1a9a81fc316f1ef1bb6f24f33f146589f4e73963112d8c27a0dd55a1875a",
       "destination_sha256": "6cee1a9a81fc316f1ef1bb6f24f33f146589f4e73963112d8c27a0dd55a1875a",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "6e747ca13dc721e7c0bc072fb4261cada6dfad16",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/convert_arm64.go",
@@ -737,10 +737,10 @@
       "source_path": "internal/grdp/convert_arm64.go",
       "source_sha256": "c8955e8bd4ec3eaeff2ddbe80f880dc0c37ca720f16606054c11ac449b4b291f",
       "destination_sha256": "c8955e8bd4ec3eaeff2ddbe80f880dc0c37ca720f16606054c11ac449b4b291f",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a63da0596bb38ee974db6d6f45d5bc9a5238dce1",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/convert_arm64.s",
@@ -751,10 +751,10 @@
       "source_path": "internal/grdp/convert_arm64.s",
       "source_sha256": "7c8046d2275f1a06afa051c9ea52dc13320c718dec50f7f8f1387fac9229b494",
       "destination_sha256": "7c8046d2275f1a06afa051c9ea52dc13320c718dec50f7f8f1387fac9229b494",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a83e8414babdb53ba6dab388a730fde1c3d73fcb",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/convert_generic.go",
@@ -765,10 +765,10 @@
       "source_path": "internal/grdp/convert_generic.go",
       "source_sha256": "7bbf153c7360f4756d18c6ca4dfc79e37b5c52b80c35ff44a85026848fdf8fed",
       "destination_sha256": "7bbf153c7360f4756d18c6ca4dfc79e37b5c52b80c35ff44a85026848fdf8fed",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d285829724ee51b013e66ed8014ba5d2a4ac709d",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/core/io.go",
@@ -818,10 +818,10 @@
       "source_path": "internal/grdp/core/log.go",
       "source_sha256": "89d168a14b979277fa2505f3d93df106d8b7e940c80a979b1f32c45fe7191ab0",
       "destination_sha256": "89d168a14b979277fa2505f3d93df106d8b7e940c80a979b1f32c45fe7191ab0",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "35dd4dee662dd8bf7c00572a7f5bc3982c598a7b",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/core/reassembly_budget.go",
@@ -830,9 +830,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W0-Q N4 2026-12-08: Connection-scoped accounting for incomplete virtual-channel message reservations.",
-      "destination_sha256": "e4b54ec94de0fa43eb29e391a3d68aaf82dcff1757c13759bb9cca09b138effe"
+      "destination_sha256": "e4b54ec94de0fa43eb29e391a3d68aaf82dcff1757c13759bb9cca09b138effe",
+      "modifications": []
     },
     {
       "path": "internal/grdp/core/reassembly_budget_test.go",
@@ -841,9 +841,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W0-Q N4 2026-12-08: Boundary, release, and concurrent reservation tests for the shared reassembly budget.",
-      "destination_sha256": "03762fda8e17caba6c56b08e540942a6c4cb03e2831bebfbbb24dd55420fcc7d"
+      "destination_sha256": "03762fda8e17caba6c56b08e540942a6c4cb03e2831bebfbbb24dd55420fcc7d",
+      "modifications": []
     },
     {
       "path": "internal/grdp/core/rle.go",
@@ -907,10 +907,10 @@
       "source_path": "internal/grdp/core/trust.go",
       "source_sha256": "ff525e49b0e89e76e477dd9d9443874a80d44fc267604153b8ae7389906b2493",
       "destination_sha256": "ff525e49b0e89e76e477dd9d9443874a80d44fc267604153b8ae7389906b2493",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "78a181ef31ca0162f914714ade1aae3cabaebb56",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/core/trust_test.go",
@@ -955,10 +955,10 @@
       "source_path": "internal/grdp/core/util.go",
       "source_sha256": "0262b9d329d6e8d3b5aa06734b54911457ea2033809d45acb716dfcf3870acf3",
       "destination_sha256": "0262b9d329d6e8d3b5aa06734b54911457ea2033809d45acb716dfcf3870acf3",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "340ad04a4a00b1a1157eaac0b2866988d841b3bc",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/emission/emitter.go",
@@ -984,9 +984,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W8: bounded fuzz target for the leased protocol reader",
-      "destination_sha256": "b4108d5e9c23d073c629ec276c81d1b504eccd1c9387e0dec1632d0120d50f50"
+      "destination_sha256": "b4108d5e9c23d073c629ec276c81d1b504eccd1c9387e0dec1632d0120d50f50",
+      "modifications": []
     },
     {
       "path": "internal/grdp/grdp.go",
@@ -1038,10 +1038,10 @@
       "source_path": "internal/grdp/plugin/addins.go",
       "source_sha256": "cc880a3995286ffd3227a47aa2eea2f933fa198abff8cc174686fb05da09611b",
       "destination_sha256": "cc880a3995286ffd3227a47aa2eea2f933fa198abff8cc174686fb05da09611b",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "1bd62bb1b0957904b730698500bd7f2381623a04",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/channel.go",
@@ -1183,9 +1183,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W0-Q 2026-12-06: Clipboard wire framing/file descriptor characterization and channel-send fault observation. W0-Q N4 2026-12-08: Cover oversized bodies, no malformed dispatch, and valid payloads for both clipboard handlers.",
-      "destination_sha256": "961834c30bc40312b7a4f6831f1b9bb3eb22ad4657d55053d0b36da0c4a39d1b"
+      "destination_sha256": "961834c30bc40312b7a4f6831f1b9bb3eb22ad4657d55053d0b36da0c4a39d1b",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/drdynvc/dvc.go",
@@ -1236,10 +1236,10 @@
       "source_path": "internal/grdp/plugin/rdpedisp/rdpedisp.go",
       "source_sha256": "b65111380d4ae40d69a4abe65d8027e2872ad56d25e3d95c6e500f38ef90e2c4",
       "destination_sha256": "b65111380d4ae40d69a4abe65d8027e2872ad56d25e3d95c6e500f38ef90e2c4",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "ebeadd77ac435356f4ad0790c381e19d50e6662c",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpedisp/rdpedisp_test.go",
@@ -1250,10 +1250,10 @@
       "source_path": "internal/grdp/plugin/rdpedisp/rdpedisp_test.go",
       "source_sha256": "24600f5377319d54d9d3a3a14de891fc9d86f6b31b2319378fd191ada93c75ee",
       "destination_sha256": "24600f5377319d54d9d3a3a14de891fc9d86f6b31b2319378fd191ada93c75ee",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "834f89bb77ff1bf87dc1cab74f9d8d2ff6e3b935",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/avc.go",
@@ -1283,10 +1283,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/avc_test.go",
       "source_sha256": "f69c6d383ef6699865d2b1f63b65f46ad2b65d645c2f6b143ab9a75ae0baf3fd",
       "destination_sha256": "f69c6d383ef6699865d2b1f63b65f46ad2b65d645c2f6b143ab9a75ae0baf3fd",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "da59350993328e8a63c4149d0f42f47e58c8724b",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/clearcodec_test.go",
@@ -1314,10 +1314,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/convert_parallel_test.go",
       "source_sha256": "6a5c3eebb39512bc9863998fafccc57f5c85d08a61b5597656ee844314d69a61",
       "destination_sha256": "6a5c3eebb39512bc9863998fafccc57f5c85d08a61b5597656ee844314d69a61",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "cffaf3cd3128e29168c4f0d8f3213cc45b316f5e",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/h264_decoder.go",
@@ -1328,10 +1328,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/h264_decoder.go",
       "source_sha256": "e4d2597201a223b03b65f50989dda1372bd393dc59a3e86b6c411d85a2cceb82",
       "destination_sha256": "e4d2597201a223b03b65f50989dda1372bd393dc59a3e86b6c411d85a2cceb82",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "7ac643a9dbc319ad2d99231fb706899d3cc10caa",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/h264_scan.go",
@@ -1342,10 +1342,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/h264_scan.go",
       "source_sha256": "6b477b6449cc64061ab1a08b306568aabc81dab45e83a0e27010ebf1bf4d8b03",
       "destination_sha256": "6b477b6449cc64061ab1a08b306568aabc81dab45e83a0e27010ebf1bf4d8b03",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "331292d375ec8c2c5aa845372732cca5f78df7a4",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/ict_arm64.go",
@@ -1356,10 +1356,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/ict_arm64.go",
       "source_sha256": "ae1a5d3fa6eb9823c4780376552a602b6e7a69ff4bc0a91c77ca27af985f8467",
       "destination_sha256": "ae1a5d3fa6eb9823c4780376552a602b6e7a69ff4bc0a91c77ca27af985f8467",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "70dd731ed7b8e57a08a41dd77a1cab46c334f6b5",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/ict_arm64.s",
@@ -1370,10 +1370,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/ict_arm64.s",
       "source_sha256": "90f869c0efa028c74cbfec336b6cc014c273ff6759d99b95a1d34a36a4ca29dc",
       "destination_sha256": "90f869c0efa028c74cbfec336b6cc014c273ff6759d99b95a1d34a36a4ca29dc",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "91df9f8c8572260167b2dbe2ea5fffb3b6e10e60",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/ict_generic.go",
@@ -1384,10 +1384,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/ict_generic.go",
       "source_sha256": "ecc159c7b0a0663e25ab4382e3f41cceb66d2505f3f7ee326ab87806432bfd89",
       "destination_sha256": "ecc159c7b0a0663e25ab4382e3f41cceb66d2505f3f7ee326ab87806432bfd89",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "aad3ec9b8082eb0bc790ec31365b4fe87803c271",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/ict_test.go",
@@ -1398,10 +1398,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/ict_test.go",
       "source_sha256": "7abcbefd8dce91bd5cba7d7d56d6b103c91dd0d233d90f8a0ed23b23334d72dc",
       "destination_sha256": "7abcbefd8dce91bd5cba7d7d56d6b103c91dd0d233d90f8a0ed23b23334d72dc",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "67d249621fedf6ffea0e59cec45e02cdd990b811",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/nscodec.go",
@@ -1433,10 +1433,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/nscodec_test.go",
       "source_sha256": "90da813a87d3b4802538aa4137e25fe15d637bdd0e21772f245f3d185ed2d5e1",
       "destination_sha256": "90da813a87d3b4802538aa4137e25fe15d637bdd0e21772f245f3d185ed2d5e1",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "c091d24a81274395b609482e002d800155e7f9a3",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/planar_test.go",
@@ -1576,10 +1576,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/rfx_rlgr.go",
       "source_sha256": "78b132a34d973c3a87f57cfe333e53f3864e284ec4d703b713d4d956c6aa64e4",
       "destination_sha256": "78b132a34d973c3a87f57cfe333e53f3864e284ec4d703b713d4d956c6aa64e4",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "255b36919b2ef4346a20f7b2ea49a80dc8e427d3",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/rfx_rlgr_test.go",
@@ -1590,10 +1590,10 @@
       "source_path": "internal/grdp/plugin/rdpgfx/rfx_rlgr_test.go",
       "source_sha256": "84733e93dc37ec38dc0a41eb0cb44b7ba19677536627f88b0a00c747d1d597e8",
       "destination_sha256": "84733e93dc37ec38dc0a41eb0cb44b7ba19677536627f88b0a00c747d1d597e8",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a71b199617af35efa69b952d82d4b5adde0ff215",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/plugin/rdpgfx/zgfx.go",
@@ -1810,9 +1810,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W0-Q 2026-12-06: Resuming-reader fault tests for activation, compressed/uncompressed bitmaps, all changed logon branches, order caches, and extended surface headers; retained NSCodec characterization; fix round 1 tests all four independent Extended Logon flag combinations, packet length, and reader consumption; fix round 2 asserts field-context errors for all truncated fixed-header prefixes. W0-Q N4 2026-12-08: Cover large redirection, surface, V3 bitmap, and NSCodec lengths plus valid redirection/bitmap input. W0-Q N4 2026-12-08: Cover unsupported surface dimensions and bounded NSCodec decoding. W0-Q N4 v3 follow-up 2026-12-09: Cover tiny legacy raw, NSCodec, and RFX batches, pre-decode rejection, and retained frame-marker metadata.",
-      "destination_sha256": "5e78e1c5e527a2d316c4c4dda50b84bb90d6bb04876567a79a23516810f3efbe"
+      "destination_sha256": "5e78e1c5e527a2d316c4c4dda50b84bb90d6bb04876567a79a23516810f3efbe",
+      "modifications": []
     },
     {
       "path": "internal/grdp/protocol/pdu/orders.go",
@@ -1843,9 +1843,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W0-Q N4 2026-12-08: Regression tests for truncated Cache Brush reads and propagated FastPath order errors. W0-Q N4 v3 follow-up 2026-12-09: Cover missing PolygonSC flags, one- and two-byte deltas, coordinates, and valid complete deltas through public FastPath unpack.",
-      "destination_sha256": "e80fb6b1f2bc1f08cc9e3402813476de79f8091fcc24d8035d2b907f5422c079"
+      "destination_sha256": "e80fb6b1f2bc1f08cc9e3402813476de79f8091fcc24d8035d2b907f5422c079",
+      "modifications": []
     },
     {
       "path": "internal/grdp/protocol/pdu/pdu.go",
@@ -1895,10 +1895,10 @@
       "source_path": "internal/grdp/protocol/pdu/ycbcr_amd64.go",
       "source_sha256": "368148b20a73be3052c13f51e5b1d6efc0700b38d5b85290b52610e6b0cff088",
       "destination_sha256": "368148b20a73be3052c13f51e5b1d6efc0700b38d5b85290b52610e6b0cff088",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "1e0419def2028a5ffad993f7c144c9528ecb869b",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/protocol/pdu/ycbcr_amd64.s",
@@ -1909,10 +1909,10 @@
       "source_path": "internal/grdp/protocol/pdu/ycbcr_amd64.s",
       "source_sha256": "8b68d1b4f531d192e8afd10268e062e7166886b62f7ea6a409dd34a531030e2d",
       "destination_sha256": "8b68d1b4f531d192e8afd10268e062e7166886b62f7ea6a409dd34a531030e2d",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "07a01044fac556fd6a9aedf3dab36920e64f4ef0",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/protocol/pdu/ycbcr_arm64.go",
@@ -1923,10 +1923,10 @@
       "source_path": "internal/grdp/protocol/pdu/ycbcr_arm64.go",
       "source_sha256": "99eddd99134482794d7436c8b8ef25df12b6be88ad4033ff9311ad287ec9e0bd",
       "destination_sha256": "99eddd99134482794d7436c8b8ef25df12b6be88ad4033ff9311ad287ec9e0bd",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "67bbcbf4827626f7b9b4cd982ea8ddaacc41fa6f",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/protocol/pdu/ycbcr_arm64.s",
@@ -1937,10 +1937,10 @@
       "source_path": "internal/grdp/protocol/pdu/ycbcr_arm64.s",
       "source_sha256": "7b0a9fe3cd2d4e483b6895e508d50748677c370f9ee70ee84c44137749b04d5c",
       "destination_sha256": "7b0a9fe3cd2d4e483b6895e508d50748677c370f9ee70ee84c44137749b04d5c",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "9a53a6c4bccdb26d7cd0c3a97713473684527673",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/protocol/pdu/ycbcr_generic.go",
@@ -1951,10 +1951,10 @@
       "source_path": "internal/grdp/protocol/pdu/ycbcr_generic.go",
       "source_sha256": "f14c8fa95f2790a5301390f4dd0fe6e491c3e6b226bcf8de1b2fcfd2ca43aeec",
       "destination_sha256": "f14c8fa95f2790a5301390f4dd0fe6e491c3e6b226bcf8de1b2fcfd2ca43aeec",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "2dc5487b27b9b3a6db60974295892f0cc6d948f4",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/grdp/protocol/sec/sec.go",
@@ -2022,9 +2022,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New regression fixtures for the GCC conference response: an exact captured Windows 11 build 26200 payload plus a truncated form that must still be rejected. Not copied from upstream.",
-      "destination_sha256": "8828b685598dd49fe13ccb4e73ceab09b5ce6e68a40f30e3c77f35665b48d323"
+      "destination_sha256": "8828b685598dd49fe13ccb4e73ceab09b5ce6e68a40f30e3c77f35665b48d323",
+      "modifications": []
     },
     {
       "path": "internal/grdp/protocol/t125/gcc/gcc.go",
@@ -2191,9 +2191,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Chunk-shape property tests and fuzz target for input staging.",
-      "destination_sha256": "e583e71a8eb0925aac84fe35726561653d995a1f608be329c6d1643e2439393e"
+      "destination_sha256": "e583e71a8eb0925aac84fe35726561653d995a1f608be329c6d1643e2439393e",
+      "modifications": []
     },
     {
       "path": "internal/input/harness_test.go",
@@ -2382,9 +2382,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9: embedded copy of the frozen public DTO schemas pinned to testdata/contracts/output-schemas.json",
-      "destination_sha256": "a8bb4c16b3de7fd6cc20cb65fba06015c29025193bc6b861546bba961ca204b7"
+      "destination_sha256": "a8bb4c16b3de7fd6cc20cb65fba06015c29025193bc6b861546bba961ca204b7",
+      "modifications": []
     },
     {
       "path": "internal/mcpserver/ports.go",
@@ -2393,9 +2393,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9: consumer-owned MCP port interfaces from IF-1 section 12",
-      "destination_sha256": "509a6cc683ca64241224a797a9b02d185f5172bf7504bda4131388fe69b85c3f"
+      "destination_sha256": "509a6cc683ca64241224a797a9b02d185f5172bf7504bda4131388fe69b85c3f",
+      "modifications": []
     },
     {
       "path": "internal/mcpserver/progress.go",
@@ -2404,9 +2404,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9: request-scoped meta progress tracker with coalescing and terminal flush",
-      "destination_sha256": "b0a8b16cd51cedcc77e5b57202535abd497b31e108ecce38d4767947db29c11c"
+      "destination_sha256": "b0a8b16cd51cedcc77e5b57202535abd497b31e108ecce38d4767947db29c11c",
+      "modifications": []
     },
     {
       "path": "internal/mcpserver/progress_test.go",
@@ -2415,9 +2415,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9: progress token, coalescing and terminal notification tests",
-      "destination_sha256": "48992c43003a07dd0e29d9b68cc940ac1ec0aca2167042f44fe9b3631fc3b0d9"
+      "destination_sha256": "48992c43003a07dd0e29d9b68cc940ac1ec0aca2167042f44fe9b3631fc3b0d9",
+      "modifications": []
     },
     {
       "path": "internal/mcpserver/receipts.go",
@@ -2552,9 +2552,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W10 Host/Origin/peer policy and per-principal tool clones.",
-      "destination_sha256": "963fef56edf37a1e8f8c242f7d542ad5487453382dbdc6628f1242033c28248f"
+      "destination_sha256": "963fef56edf37a1e8f8c242f7d542ad5487453382dbdc6628f1242033c28248f",
+      "modifications": []
     },
     {
       "path": "internal/mcpserver/transport_test.go",
@@ -2563,9 +2563,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W10 Host/Origin/peer policy tests.",
-      "destination_sha256": "bd59223987f129b314d495460ac8db3a62888a90687a2f150e3b94e6821e83b8"
+      "destination_sha256": "bd59223987f129b314d495460ac8db3a62888a90687a2f150e3b94e6821e83b8",
+      "modifications": []
     },
     {
       "path": "internal/output/cursor.go",
@@ -2574,9 +2574,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Opaque HMAC-signed cursor encoding, parsing and unread-charge accounting for the shared output spool",
-      "destination_sha256": "9ef0d2918274fbec021ee008a6e5f5cd19c6dcdf18fc88f26c0d421f79e10fe0"
+      "destination_sha256": "9ef0d2918274fbec021ee008a6e5f5cd19c6dcdf18fc88f26c0d421f79e10fe0",
+      "modifications": []
     },
     {
       "path": "internal/output/cursor_fuzz_test.go",
@@ -2585,9 +2585,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Fuzz tests for cursor round-trip, forged-token parser invariants and charge formula bounds",
-      "destination_sha256": "01f05f7d737d17d18db7c391898452d267aa4704532257584d8fe5a1f39596be"
+      "destination_sha256": "01f05f7d737d17d18db7c391898452d267aa4704532257584d8fe5a1f39596be",
+      "modifications": []
     },
     {
       "path": "internal/output/errors.go",
@@ -2596,9 +2596,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Bounded contract fault constructors used by the output spool",
-      "destination_sha256": "a5a9c1178c3b4136363849d0063db984ea2eaf6a955596624859ca38384742ee"
+      "destination_sha256": "a5a9c1178c3b4136363849d0063db984ea2eaf6a955596624859ca38384742ee",
+      "modifications": []
     },
     {
       "path": "internal/output/hash.go",
@@ -2607,9 +2607,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "SHA-256 helper for per-block exact-byte seals",
-      "destination_sha256": "05faf8f52dbc00276900ea563a6a4be0df25f7460daf5dad5d6d3c12d06faf96"
+      "destination_sha256": "05faf8f52dbc00276900ea563a6a4be0df25f7460daf5dad5d6d3c12d06faf96",
+      "modifications": []
     },
     {
       "path": "internal/output/ledger_internal_test.go",
@@ -2618,9 +2618,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "White-box ledger regressions for stale-sweep commit inertness and concurrent Abort plus Sweep charge invariants",
-      "destination_sha256": "76784729696404948bce03b6533247fec69580ba26541aaedd781f5c7622a3a0"
+      "destination_sha256": "76784729696404948bce03b6533247fec69580ba26541aaedd781f5c7622a3a0",
+      "modifications": []
     },
     {
       "path": "internal/output/output.go",
@@ -2657,9 +2657,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Consuming page reads, issued-cursor chain, ACK/reclaim ordering and terminal TTL rules",
-      "destination_sha256": "84c4c8e74e2a31827ffe2a0b9d23c0454b14fe33876c929d1172b85bcfb12d1d"
+      "destination_sha256": "84c4c8e74e2a31827ffe2a0b9d23c0454b14fe33876c929d1172b85bcfb12d1d",
+      "modifications": []
     },
     {
       "path": "internal/output/page_test.go",
@@ -2695,9 +2695,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "156740e78349ecc941c15416bc717bbcea6989e1984fca4a60638e2a97999e54"
+      "destination_sha256": "156740e78349ecc941c15416bc717bbcea6989e1984fca4a60638e2a97999e54",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/acl_windows_test.go",
@@ -2747,9 +2747,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Platform-neutral DACL principal accounting so a SYSTEM token user satisfies both the user and SYSTEM requirements.",
-      "destination_sha256": "4f4990f606b1e4e7c11fcf62bbf2502f77dc18d18607396ec1882249382f7c73"
+      "destination_sha256": "4f4990f606b1e4e7c11fcf62bbf2502f77dc18d18607396ec1882249382f7c73",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/dacl_principals_test.go",
@@ -2758,9 +2758,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Linux-executable table test for the SYSTEM-token principal accounting edge.",
-      "destination_sha256": "f0c4d8bdf1062d9284297a17013917899d209dcf6331eb8d8d4dca22b8f9af26"
+      "destination_sha256": "f0c4d8bdf1062d9284297a17013917899d209dcf6331eb8d8d4dca22b8f9af26",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/platform_linux.go",
@@ -2809,9 +2809,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "88437efbb42ed2407889c32e60584eb384b7d359ba4d7d21d7fd98f0e8714ca8"
+      "destination_sha256": "88437efbb42ed2407889c32e60584eb384b7d359ba4d7d21d7fd98f0e8714ca8",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/platform_test_helpers_windows_test.go",
@@ -2820,9 +2820,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "d53ad90f034ab19aec8e006bc3b5c486d7f6eca8c5a2007b20d0ba42c926637b"
+      "destination_sha256": "d53ad90f034ab19aec8e006bc3b5c486d7f6eca8c5a2007b20d0ba42c926637b",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/platform_unix.go",
@@ -2871,9 +2871,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Linux tests for default-ACL rejection, post-create handle checks and tracked creation-cleanup failures.",
-      "destination_sha256": "394e15e2930a37627b855c371758c176d3b8aad52818ebf83f8123793a62e836"
+      "destination_sha256": "394e15e2930a37627b855c371758c176d3b8aad52818ebf83f8123793a62e836",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/privatefs_test.go",
@@ -2882,9 +2882,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "4d230ca1d70b4363375b586315fa640246eae56d859ddf6cc66e373334a28c86"
+      "destination_sha256": "4d230ca1d70b4363375b586315fa640246eae56d859ddf6cc66e373334a28c86",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/replace_error.go",
@@ -2893,9 +2893,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Platform-neutral classifier for ReplaceFileW failures so 1176/1177 retain the stage as unknown.",
-      "destination_sha256": "84c0df0c46932ee0ba7def65e19984486672f8c35c2255d6b33e0a77d4512b07"
+      "destination_sha256": "84c0df0c46932ee0ba7def65e19984486672f8c35c2255d6b33e0a77d4512b07",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/replace_error_test.go",
@@ -2904,9 +2904,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Linux-executable table test for the Windows replacement failure classifier and 1175/1176/1177 outcomes.",
-      "destination_sha256": "fefdb4fb3bfcf10f7127d4d5ac4c2cdd29c72f16a519954e3614995f5f84504e"
+      "destination_sha256": "fefdb4fb3bfcf10f7127d4d5ac4c2cdd29c72f16a519954e3614995f5f84504e",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/volume_policy.go",
@@ -2915,9 +2915,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Platform-neutral Windows volume policy rejecting remote and non-NTFS/ReFS/CSVFS filesystems at the resolved mount point.",
-      "destination_sha256": "2e28eaa1bf9c90846b8fbf77c76c731311cf00347d169cc2435de85aeee406ef"
+      "destination_sha256": "2e28eaa1bf9c90846b8fbf77c76c731311cf00347d169cc2435de85aeee406ef",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/volume_policy_test.go",
@@ -2926,9 +2926,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Linux-executable table test for the platform-neutral Windows volume policy.",
-      "destination_sha256": "50082b0d496e39de0de504ad61cb9a49512b1634ad14970e5bc45ae97bcafec6"
+      "destination_sha256": "50082b0d496e39de0de504ad61cb9a49512b1634ad14970e5bc45ae97bcafec6",
+      "modifications": []
     },
     {
       "path": "internal/privatefs/volume_windows_test.go",
@@ -2937,9 +2937,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Windows-executable fixture for the resolved mount-point volume capability check; native run is W14.",
-      "destination_sha256": "2b2a0fde4a391d1938670c6e5e6f5ee76547f69e2052b2f86288dcd065fa41d6"
+      "destination_sha256": "2b2a0fde4a391d1938670c6e5e6f5ee76547f69e2052b2f86288dcd065fa41d6",
+      "modifications": []
     },
     {
       "path": "internal/provenance/add.go",
@@ -3002,9 +3002,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Canonical manifest load and atomic save: UTF-8, two-space indent, no HTML escaping and one trailing newline.",
-      "destination_sha256": "4a6db5a205cab9988b3e256ac782208fb40c261ee298d057e1f01a62119f665a"
+      "destination_sha256": "4a6db5a205cab9988b3e256ac782208fb40c261ee298d057e1f01a62119f665a",
+      "modifications": []
     },
     {
       "path": "internal/provenance/git.go",
@@ -3013,9 +3013,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Git subprocess interface with tracked files, show, rev-parse and commit verification helpers.",
-      "destination_sha256": "13a291876cf04110be7e452cd957394023c82e6bcac8014d2c1064d11a38edb7"
+      "destination_sha256": "13a291876cf04110be7e452cd957394023c82e6bcac8014d2c1064d11a38edb7",
+      "modifications": []
     },
     {
       "path": "internal/provenance/hash.go",
@@ -3024,9 +3024,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Relative-path safety and SHA-256 helpers; root-confined file hashing prevents symlink escapes.",
-      "destination_sha256": "acc03cf477e89fa5d5b70fd66b8841b07ed63b97c306c69834200da847c79183"
+      "destination_sha256": "acc03cf477e89fa5d5b70fd66b8841b07ed63b97c306c69834200da847c79183",
+      "modifications": []
     },
     {
       "path": "internal/provenance/manifest.go",
@@ -3048,9 +3048,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Byte-identical real-manifest round-trip, canonical escaping, unknown-field retention and path-safety tests.",
-      "destination_sha256": "c0b4a3f758afe9470b16e017837b847ffa19c2a4834bc8cee4926fa7531bf281"
+      "destination_sha256": "c0b4a3f758afe9470b16e017837b847ffa19c2a4834bc8cee4926fa7531bf281",
+      "modifications": []
     },
     {
       "path": "internal/provenance/refresh.go",
@@ -3087,9 +3087,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Shared test fixtures: synthetic git repository, source snapshot repository and manifest helpers.",
-      "destination_sha256": "8c792e704ebf9b4627e28505f17b8120b106da2a68d1f37b8f0edf7ec5c25b11"
+      "destination_sha256": "8c792e704ebf9b4627e28505f17b8120b106da2a68d1f37b8f0edf7ec5c25b11",
+      "modifications": []
     },
     {
       "path": "internal/provenance/validate.go",
@@ -3125,9 +3125,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Full verification report: tracked set, destination hashes, source digests and blobs, plus machine-readable counts.",
-      "destination_sha256": "2babb88d46e19e2b2f1a3d81d03ee65570f247c7ac1418e7700fcc8336da9ecc"
+      "destination_sha256": "2babb88d46e19e2b2f1a3d81d03ee65570f247c7ac1418e7700fcc8336da9ecc",
+      "modifications": []
     },
     {
       "path": "internal/rdp/agent_channel.go",
@@ -3232,9 +3232,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New focused benchmark for the portable UTF-16 clipboard decoder across 64 B to 1 MiB payloads and malformed inputs. Not copied from upstream.",
-      "destination_sha256": "cc0f5d722446dabbb694b046ee5dabe24f5dcf3035e27fe1118dec22a5a5c0e6"
+      "destination_sha256": "cc0f5d722446dabbb694b046ee5dabe24f5dcf3035e27fe1118dec22a5a5c0e6",
+      "modifications": []
     },
     {
       "path": "internal/rdp/clipboard_text_test.go",
@@ -3262,6 +3262,17 @@
       ],
       "reason": "New Windows-only runtime tests for the real Win32 clipboard: set/get, empty-with-sentinel, at least 1 MiB exact, PowerShell cross-process read, and child Set-Clipboard text read through the HGLOBAL process-memory copy path fixed in #1.",
       "destination_sha256": "0dc8cd2909c876725ac4be7a06c82591e25220450e5c4762d63959d0360d8030"
+    },
+    {
+      "path": "internal/rdp/close_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11 review P2 regression tests: Service.Close bounded by the caller budget and exactly-once late native opener cleanup.",
+      "destination_sha256": "c0f6002fc42858d0efcd4f4030a32fd526650561c60e2ba9be1d27508f5a3582"
     },
     {
       "path": "internal/rdp/config.go",
@@ -3465,9 +3476,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9 review: facade effect gate helper",
-      "destination_sha256": "9e9846728faab0d09d7ba51b65a2905902812a362f781e6fd53cd163cc299250"
+      "destination_sha256": "9e9846728faab0d09d7ba51b65a2905902812a362f781e6fd53cd163cc299250",
+      "modifications": []
     },
     {
       "path": "internal/rdp/effects_test.go",
@@ -3476,9 +3487,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9 review: per-site gate denial and nil-gate tests",
-      "destination_sha256": "6980ecc82cad3aafbe7b39391923c1397b4b7bae76c23962ac042f3ac3159bbd"
+      "destination_sha256": "6980ecc82cad3aafbe7b39391923c1397b4b7bae76c23962ac042f3ac3159bbd",
+      "modifications": []
     },
     {
       "path": "internal/rdp/elements.go",
@@ -3547,9 +3558,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W8: bounded fuzz target for the leased protocol reader",
-      "destination_sha256": "f0bd1a0b04c31fa5934f51f09a31b966ec9dfdc537831b46c42ce8c7234694b1"
+      "destination_sha256": "f0bd1a0b04c31fa5934f51f09a31b966ec9dfdc537831b46c42ce8c7234694b1",
+      "modifications": []
     },
     {
       "path": "internal/rdp/fuzzy.go",
@@ -3592,9 +3603,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9 review: fits inline reply images into the response budget",
-      "destination_sha256": "3c4c3b49e595c074768ddefa01f8cd9bb4f30e3db55e0922df7010c44bff12ee"
+      "destination_sha256": "3c4c3b49e595c074768ddefa01f8cd9bb4f30e3db55e0922df7010c44bff12ee",
+      "modifications": []
     },
     {
       "path": "internal/rdp/imagefit_test.go",
@@ -3603,9 +3614,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9 review: budget fit, floor fault, producer inventory tests",
-      "destination_sha256": "9abb6b0ae2c74ce5df0d5678cb62add65ed18c43d3dbbe82556b8214fcdab36a"
+      "destination_sha256": "9abb6b0ae2c74ce5df0d5678cb62add65ed18c43d3dbbe82556b8214fcdab36a",
+      "modifications": []
     },
     {
       "path": "internal/rdp/installer.go",
@@ -3614,9 +3625,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "IF-1 AgentInstaller facade over the retained scheduled-task adapter for W11 composition.",
-      "destination_sha256": "80c261b4e8e91800e3a30d9bc711b35be636b8ee5f826566a530fbed938172a2"
+      "destination_sha256": "80c261b4e8e91800e3a30d9bc711b35be636b8ee5f826566a530fbed938172a2",
+      "modifications": []
     },
     {
       "path": "internal/rdp/installer_test.go",
@@ -3625,9 +3636,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Injected-adapter tests for the IF-1 AgentInstaller install and uninstall contract.",
-      "destination_sha256": "0ab5b554e3acb2d92e509085ab97ec298ede9896c51de5146f9e6a9993526d63"
+      "destination_sha256": "0ab5b554e3acb2d92e509085ab97ec298ede9896c51de5146f9e6a9993526d63",
+      "modifications": []
     },
     {
       "path": "internal/rdp/keys.go",
@@ -3766,10 +3777,10 @@
       "source_path": "package.json",
       "source_sha256": "07a2d6fc60fcc3dba9739406f932a3b3b6e6f35da853fe1708871fd606307549",
       "destination_sha256": "07a2d6fc60fcc3dba9739406f932a3b3b6e6f35da853fe1708871fd606307549",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "00d1534af1650e77892d51427903c15a80f2dd7c",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/rdp/ping_other.go",
@@ -3849,9 +3860,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W0-Q 2026-12-06: File-copy failure preserves the destination and removes its scratch file; fix round 2 covers cleanup after a failed destination rename.",
-      "destination_sha256": "4890bb4580192081a05eb214cba8782826bbdf49a7081b608aff77aacce14aba"
+      "destination_sha256": "4890bb4580192081a05eb214cba8782826bbdf49a7081b608aff77aacce14aba",
+      "modifications": []
     },
     {
       "path": "internal/rdp/rdpvc_agent.go",
@@ -3887,9 +3898,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "2f0dade429cc596ffc362c46c193418392d8b7adef972f6fa61384b9cacfb2dc"
+      "destination_sha256": "2f0dade429cc596ffc362c46c193418392d8b7adef972f6fa61384b9cacfb2dc",
+      "modifications": []
     },
     {
       "path": "internal/rdp/registry_other.go",
@@ -3932,9 +3943,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Endpoint tool-route helpers, certificate-trust mapping and structured logging extracted from the removed controller path.",
-      "destination_sha256": "1fa180613d80f7ceeae93ee8481c5500ef29a78ce07731599c86356597a2bb26"
+      "destination_sha256": "1fa180613d80f7ceeae93ee8481c5500ef29a78ce07731599c86356597a2bb26",
+      "modifications": []
     },
     {
       "path": "internal/rdp/result.go",
@@ -4080,9 +4091,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "DNS-set, vetted-dial, TLS-name, proxy and redirect tests for the actual-dial SSRF guard.",
-      "destination_sha256": "3c416728f48f6dd11852df8bf432cde8fed1cb87a79e0f6510272d871d82deea"
+      "destination_sha256": "3c416728f48f6dd11852df8bf432cde8fed1cb87a79e0f6510272d871d82deea",
+      "modifications": []
     },
     {
       "path": "internal/rdp/security_test.go",
@@ -4111,10 +4122,11 @@
       "modifications": [
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once."
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "29faff6840d5f3d4bc4854f4bdf2f6f385212f0575ce9dbe796aa27a8876fe86"
+      "destination_sha256": "3062c4f2bb42ef2952fd0bbf00b3821aec911607c57527759f1668adee0049a5"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -4123,9 +4135,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "IF-1 selector, range and sentinel matrix plus decoded-versus-direct request agreement.",
-      "destination_sha256": "17e4d75670c9d54d0d0b2efd3003df80b6e585ff3707044494891ea41468ccd7"
+      "destination_sha256": "17e4d75670c9d54d0d0b2efd3003df80b6e585ff3707044494891ea41468ccd7",
+      "modifications": []
     },
     {
       "path": "internal/rdp/service_invoke.go",
@@ -4467,10 +4479,10 @@
       "source_path": "win-rdp-mcp.example.toml",
       "source_sha256": "7938fef9f75a76253278286424f635494e611fd94c9201637b0e1b625aa5389c",
       "destination_sha256": "7938fef9f75a76253278286424f635494e611fd94c9201637b0e1b625aa5389c",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "61e469573501e200ecab0dd98c760cb727cd0c5e",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/rdp/wire.go",
@@ -4479,9 +4491,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "ad1adfce978d55fdf768adfdd285725f5163a097939d2303933a9abf3ef2440c"
+      "destination_sha256": "ad1adfce978d55fdf768adfdd285725f5163a097939d2303933a9abf3ef2440c",
+      "modifications": []
     },
     {
       "path": "internal/rdpdr/diskspace_unix.go",
@@ -4492,10 +4504,10 @@
       "source_path": "internal/rdpdr/diskspace_unix.go",
       "source_sha256": "97b9a45af1da8800e0bcebf21b763e37468588b31137da59573114649970ba31",
       "destination_sha256": "97b9a45af1da8800e0bcebf21b763e37468588b31137da59573114649970ba31",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "aa8b225aba5b8c6e1a7a5d56d8ade9ac71e9e846",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/rdpdr/diskspace_windows.go",
@@ -4506,10 +4518,10 @@
       "source_path": "internal/rdpdr/diskspace_windows.go",
       "source_sha256": "fb442b250983773f86175841076ba3fa5b09c181ef02c96e0141c208d5c94419",
       "destination_sha256": "fb442b250983773f86175841076ba3fa5b09c181ef02c96e0141c208d5c94419",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "0d7492ab0e90b3aa9b1f65d06d176c0ff1562f08",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/rdpdr/drive.go",
@@ -4573,9 +4585,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W8: bounded fuzz target for the leased protocol reader",
-      "destination_sha256": "162f253c33b290c590b1b69c279a0c9dace62bd28ffad922ee9f98ef082e6e4c"
+      "destination_sha256": "162f253c33b290c590b1b69c279a0c9dace62bd28ffad922ee9f98ef082e6e4c",
+      "modifications": []
     },
     {
       "path": "internal/rdpdr/status.go",
@@ -4586,10 +4598,10 @@
       "source_path": "internal/rdpdr/status.go",
       "source_sha256": "0d1b2220141494eef72ba33899843851e872db00eab3ed12ba9c7b30a6b3c5ef",
       "destination_sha256": "0d1b2220141494eef72ba33899843851e872db00eab3ed12ba9c7b30a6b3c5ef",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "71d6170dbe9edaf8a613c48c94ea8759975520de",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/rdpdr/wire.go",
@@ -4600,10 +4612,10 @@
       "source_path": "internal/rdpdr/wire.go",
       "source_sha256": "3bdeb4fb5c923923fb65066728fbe780e3059855044b9d91303cc1bb90da265b",
       "destination_sha256": "3bdeb4fb5c923923fb65066728fbe780e3059855044b9d91303cc1bb90da265b",
-      "modifications": [],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "08eca73432e127e7289cad2b54c6a8a116412e6d",
-      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+      "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
+      "modifications": []
     },
     {
       "path": "internal/ssh/auth.go",
@@ -4612,9 +4624,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "9a1b977f3eb0e2ce599ba499542878f4c445fef3f62935e340ac1dfff7d1038b"
+      "destination_sha256": "9a1b977f3eb0e2ce599ba499542878f4c445fef3f62935e340ac1dfff7d1038b",
+      "modifications": []
     },
     {
       "path": "internal/ssh/auth_trust_test.go",
@@ -4651,9 +4663,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "8568badbba567974132eaf60ee7572101df224982286377aa478a8e99078f2ee"
+      "destination_sha256": "8568badbba567974132eaf60ee7572101df224982286377aa478a8e99078f2ee",
+      "modifications": []
     },
     {
       "path": "internal/ssh/errors.go",
@@ -4662,9 +4674,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "18846ead6cc3c4b4624b2ec78a2d4151fccfd745651abe1aeaf7c139cfe7fbe1"
+      "destination_sha256": "18846ead6cc3c4b4624b2ec78a2d4151fccfd745651abe1aeaf7c139cfe7fbe1",
+      "modifications": []
     },
     {
       "path": "internal/ssh/execute.go",
@@ -4673,9 +4685,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "6eb07e2392da0a67b6f544670564604d352e0293fcb177151c84e89fd343179b"
+      "destination_sha256": "6eb07e2392da0a67b6f544670564604d352e0293fcb177151c84e89fd343179b",
+      "modifications": []
     },
     {
       "path": "internal/ssh/execute_test.go",
@@ -4684,9 +4696,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "17692d85dc3d00f89eb467fa2f8d9692ee6c0646c198f22296e106fc8dde3d3d"
+      "destination_sha256": "17692d85dc3d00f89eb467fa2f8d9692ee6c0646c198f22296e106fc8dde3d3d",
+      "modifications": []
     },
     {
       "path": "internal/ssh/harness_test.go",
@@ -4708,9 +4720,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "0a3d8b67c680e42763c9ac08b2874d02d818330da7e6b9c40efdb6004f8b6489"
+      "destination_sha256": "0a3d8b67c680e42763c9ac08b2874d02d818330da7e6b9c40efdb6004f8b6489",
+      "modifications": []
     },
     {
       "path": "internal/ssh/lifecycle_test.go",
@@ -4719,9 +4731,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "8dfcf9e31bcff44bfb1a7b12ba7d4162e0c48c949622e952850a5c936f4b5d79"
+      "destination_sha256": "8dfcf9e31bcff44bfb1a7b12ba7d4162e0c48c949622e952850a5c936f4b5d79",
+      "modifications": []
     },
     {
       "path": "internal/ssh/manager.go",
@@ -4730,9 +4742,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "9f80aa32befca8d2999283d4838d0f38bc852b4de2f56020c08a46e3e4de3645"
+      "destination_sha256": "9f80aa32befca8d2999283d4838d0f38bc852b4de2f56020c08a46e3e4de3645",
+      "modifications": []
     },
     {
       "path": "internal/ssh/manager_test.go",
@@ -4741,9 +4753,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "818fa8d9230cf119b67617242d08cb9567a3c35d4f675f838d7a826d833be28e"
+      "destination_sha256": "818fa8d9230cf119b67617242d08cb9567a3c35d4f675f838d7a826d833be28e",
+      "modifications": []
     },
     {
       "path": "internal/ssh/repeat_test.go",
@@ -4752,9 +4764,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "f42ceb1b35eb877d0458f71f908ba31d2a5591b0b9b5dcf3fb6bc56c8e542955"
+      "destination_sha256": "f42ceb1b35eb877d0458f71f908ba31d2a5591b0b9b5dcf3fb6bc56c8e542955",
+      "modifications": []
     },
     {
       "path": "internal/ssh/server_test.go",
@@ -4763,9 +4775,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "484c9a2f30a2d2150fdb2e023be55411927231e0e474952a9dfb270454a9f7fc"
+      "destination_sha256": "484c9a2f30a2d2150fdb2e023be55411927231e0e474952a9dfb270454a9f7fc",
+      "modifications": []
     },
     {
       "path": "internal/ssh/shell.go",
@@ -4774,9 +4786,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "ab75b26b1c1592a79735bec509c044f1b53cb8330a741c5affec7e6588354f1d"
+      "destination_sha256": "ab75b26b1c1592a79735bec509c044f1b53cb8330a741c5affec7e6588354f1d",
+      "modifications": []
     },
     {
       "path": "internal/ssh/shell_test.go",
@@ -4824,9 +4836,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "a3589effd612eda5c34f8621b90ff10422fcf5179226674429ec6271271e5a92"
+      "destination_sha256": "a3589effd612eda5c34f8621b90ff10422fcf5179226674429ec6271271e5a92",
+      "modifications": []
     },
     {
       "path": "internal/ssh/types.go",
@@ -4835,9 +4847,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "227fb0bc1d75cbfd99225dc8897f14ec728f69d3a8c9778692fd1ae62e6623c6"
+      "destination_sha256": "227fb0bc1d75cbfd99225dc8897f14ec728f69d3a8c9778692fd1ae62e6623c6",
+      "modifications": []
     },
     {
       "path": "internal/ssh/upload.go",
@@ -4846,9 +4858,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "79869609e0c6028b266064e18b6cceb534bc291459b949f11640f3d25cbdbafd"
+      "destination_sha256": "79869609e0c6028b266064e18b6cceb534bc291459b949f11640f3d25cbdbafd",
+      "modifications": []
     },
     {
       "path": "internal/toolargs/export.go",
@@ -4857,9 +4869,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9: exports Names, Schema and DecodeFields without duplicating toolargs rules",
-      "destination_sha256": "6702e73a1a87531f7a8d7774bd96dde4c1b35917d1ad9b7c9fe6d7c39479ab35"
+      "destination_sha256": "6702e73a1a87531f7a8d7774bd96dde4c1b35917d1ad9b7c9fe6d7c39479ab35",
+      "modifications": []
     },
     {
       "path": "internal/toolargs/export_test.go",
@@ -4868,9 +4880,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9: tests for the exported toolargs wrappers",
-      "destination_sha256": "f4da884ad8a11d5d0fc7a5ec26ace7243a1c252b6af687e0dd23e997f7b416d0"
+      "destination_sha256": "f4da884ad8a11d5d0fc7a5ec26ace7243a1c252b6af687e0dd23e997f7b416d0",
+      "modifications": []
     },
     {
       "path": "internal/toolargs/imports_test.go",
@@ -4944,9 +4956,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "5d79850e8328a70f28e7f1a9895259e41c638ea85ac88ccb40da3f371b36c73c"
+      "destination_sha256": "5d79850e8328a70f28e7f1a9895259e41c638ea85ac88ccb40da3f371b36c73c",
+      "modifications": []
     },
     {
       "path": "internal/toolargs/spec.go",
@@ -5046,9 +5058,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "4c65883e3a6a71dea89126e542afab37a0381597b32ed82bccd7137576ca9fce"
+      "destination_sha256": "4c65883e3a6a71dea89126e542afab37a0381597b32ed82bccd7137576ca9fce",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/02-target-user.toml",
@@ -5057,9 +5069,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "68e044d4fe04cc42599f7b93cc5a7bc8afac0b6652bd8879b610800aa02dc5b6"
+      "destination_sha256": "68e044d4fe04cc42599f7b93cc5a7bc8afac0b6652bd8879b610800aa02dc5b6",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/03-target-domain.toml",
@@ -5068,9 +5080,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "f05b44c7d24e0dbda58382fe02af05b5db445599147e42e425f394ebfef640ed"
+      "destination_sha256": "f05b44c7d24e0dbda58382fe02af05b5db445599147e42e425f394ebfef640ed",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/04-target-password.toml",
@@ -5079,9 +5091,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "24cbe23434ab09612ab76f481da8858b11d38014c3bb962dd68bcd833a71a88f"
+      "destination_sha256": "24cbe23434ab09612ab76f481da8858b11d38014c3bb962dd68bcd833a71a88f",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/05-target-pass-file.toml",
@@ -5090,9 +5102,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "c9c83e2f8dbc9354e9c1ab245d9512f74215b16f81488937b983f9712a8c6b94"
+      "destination_sha256": "c9c83e2f8dbc9354e9c1ab245d9512f74215b16f81488937b983f9712a8c6b94",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/06-target-width.toml",
@@ -5101,9 +5113,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "9d605213a5cef0cd747196af20a57690d5f4764fb36f692a19463c0618eb7678"
+      "destination_sha256": "9d605213a5cef0cd747196af20a57690d5f4764fb36f692a19463c0618eb7678",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/07-target-height.toml",
@@ -5112,9 +5124,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "3c9a895d2ada84ad272458cb0a03dd48bd6b75268e45a78cb9ecd9cc295edcdf"
+      "destination_sha256": "3c9a895d2ada84ad272458cb0a03dd48bd6b75268e45a78cb9ecd9cc295edcdf",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/08-target-agent-exe.toml",
@@ -5123,9 +5135,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "e3aaf01e2052f52f70237db2adecfd6bf7f1cbba679707008cac3133eafc7c8c"
+      "destination_sha256": "e3aaf01e2052f52f70237db2adecfd6bf7f1cbba679707008cac3133eafc7c8c",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/09-target-no-agent.toml",
@@ -5134,9 +5146,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "6b4c2bdb04447bf923c6682b1bbb2f720a63154f956a1f9cc068b1aad0705e55"
+      "destination_sha256": "6b4c2bdb04447bf923c6682b1bbb2f720a63154f956a1f9cc068b1aad0705e55",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/10-target-tls-cert-sha256.toml",
@@ -5145,9 +5157,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "a31aefb40e8d4b871dd29a1a24140278c94eb28d8df759718c87201aa6a1b465"
+      "destination_sha256": "a31aefb40e8d4b871dd29a1a24140278c94eb28d8df759718c87201aa6a1b465",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/11a-target-tls-skip-verify-true.toml",
@@ -5156,9 +5168,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "6b87871460c63342733f2620b65116927f6323a9a6b44db95de460973aa1173b"
+      "destination_sha256": "6b87871460c63342733f2620b65116927f6323a9a6b44db95de460973aa1173b",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/11b-target-tls-skip-verify-false.toml",
@@ -5167,9 +5179,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "c5c7de8fcaabdcb2f03e5318ea9c018f829bdc3866385e9ed94317c62aab973a"
+      "destination_sha256": "c5c7de8fcaabdcb2f03e5318ea9c018f829bdc3866385e9ed94317c62aab973a",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/12-server-host.toml",
@@ -5178,9 +5190,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "04622d5c06a0ef0065b6220ba072e2fbf1982bb6e6d036858b57313b3fb61095"
+      "destination_sha256": "04622d5c06a0ef0065b6220ba072e2fbf1982bb6e6d036858b57313b3fb61095",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/13-server-port.toml",
@@ -5189,9 +5201,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "365ac0206af348720b4d143d1c14af5439311c9bb7fc69073d0f720facaa6466"
+      "destination_sha256": "365ac0206af348720b4d143d1c14af5439311c9bb7fc69073d0f720facaa6466",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/14a-server-allow-insecure-remote-true.toml",
@@ -5200,9 +5212,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "d236e2a6563f8e69d6e053bebd90cc7d761d7822e6e2c1aae9c7dd88cf380e5d"
+      "destination_sha256": "d236e2a6563f8e69d6e053bebd90cc7d761d7822e6e2c1aae9c7dd88cf380e5d",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/14b-server-allow-insecure-remote-false.toml",
@@ -5211,9 +5223,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "6bb34f06580a9a6410b803c29ccddf588ec5500c780c67f06adacc827123b1c1"
+      "destination_sha256": "6bb34f06580a9a6410b803c29ccddf588ec5500c780c67f06adacc827123b1c1",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/15-server-auth-key.toml",
@@ -5222,9 +5234,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "9f82965f9052f85f0d513efa239b73851bfd796b4a4e2c2e0d5a4bbba4f1081e"
+      "destination_sha256": "9f82965f9052f85f0d513efa239b73851bfd796b4a4e2c2e0d5a4bbba4f1081e",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/16-server-ssl-certfile.toml",
@@ -5233,9 +5245,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "2edd48b940517b92836f8608d15b1f9dc996e7e8c054ebe9ca1cca3cf8998bf0"
+      "destination_sha256": "2edd48b940517b92836f8608d15b1f9dc996e7e8c054ebe9ca1cca3cf8998bf0",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/17-server-ssl-keyfile.toml",
@@ -5244,9 +5256,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "2037fcc889346e6abfe82d111162b63e649092413f17b2b5d8e12921c0e1e68f"
+      "destination_sha256": "2037fcc889346e6abfe82d111162b63e649092413f17b2b5d8e12921c0e1e68f",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/18-security-ip-allowlist.toml",
@@ -5255,9 +5267,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "da33c192a1fa62c2e2bb472ec236eee7d54d9ac9574cf5e0d78a12f77193225e"
+      "destination_sha256": "da33c192a1fa62c2e2bb472ec236eee7d54d9ac9574cf5e0d78a12f77193225e",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/19-security-enable-tier3.toml",
@@ -5266,9 +5278,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "fbe3ee8f41dd8396b08f0594cf6b6dacbd2582b8446aac34474cd40eb31beb82"
+      "destination_sha256": "fbe3ee8f41dd8396b08f0594cf6b6dacbd2582b8446aac34474cd40eb31beb82",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/20a-security-disable-tier2-false.toml",
@@ -5277,9 +5289,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "738bc2a3e4c5d904e8223df6b4a01a9c4cb329eb42029be4394cc4b82a9d4ef5"
+      "destination_sha256": "738bc2a3e4c5d904e8223df6b4a01a9c4cb329eb42029be4394cc4b82a9d4ef5",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/20b-security-disable-tier2-true.toml",
@@ -5288,9 +5300,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "fd23991744aa4f7d1e2315b732d7640464f3f1f5d3aacd7244679ad51c7a635d"
+      "destination_sha256": "fd23991744aa4f7d1e2315b732d7640464f3f1f5d3aacd7244679ad51c7a635d",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/21-security-oauth-client-id.toml",
@@ -5299,9 +5311,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "da5947ce1a281d47728fe717cfbaccfd1c4d2c1f608f004b94cd52567bec4386"
+      "destination_sha256": "da5947ce1a281d47728fe717cfbaccfd1c4d2c1f608f004b94cd52567bec4386",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/22-security-oauth-client-secret.toml",
@@ -5310,9 +5322,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "0987b23ffbd90d096398b5b0b059bb8a3b52d4cd80bf5ebf61a3aa3844549c4b"
+      "destination_sha256": "0987b23ffbd90d096398b5b0b059bb8a3b52d4cd80bf5ebf61a3aa3844549c4b",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/23-security-oauth-redirect-uris.toml",
@@ -5321,9 +5333,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "4602f908d6948918edb10ae8ea12c6f9d1dcd21344e7f07013c8ba264111e325"
+      "destination_sha256": "4602f908d6948918edb10ae8ea12c6f9d1dcd21344e7f07013c8ba264111e325",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/24-tools-enable.toml",
@@ -5332,9 +5344,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "25286a68a60686c033043383efcdb6640fab135e78523c5e6d748b1d612df64b"
+      "destination_sha256": "25286a68a60686c033043383efcdb6640fab135e78523c5e6d748b1d612df64b",
+      "modifications": []
     },
     {
       "path": "testdata/config/legacy/25-tools-exclude.toml",
@@ -5343,9 +5355,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 semantic migration fixture for one removed legacy TOML leaf.",
-      "destination_sha256": "289854abdbd8b1c20b7c24a976632ee7c76806f53f79cc1a74337d83541003bb"
+      "destination_sha256": "289854abdbd8b1c20b7c24a976632ee7c76806f53f79cc1a74337d83541003bb",
+      "modifications": []
     },
     {
       "path": "testdata/config/minimal.toml",
@@ -5354,9 +5366,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 configuration fixture exercising the unified schema.",
-      "destination_sha256": "7d4e512fbca1f9bff78c197f0faac44dc359587363a1eeb7c8f2559c766c2b22"
+      "destination_sha256": "7d4e512fbca1f9bff78c197f0faac44dc359587363a1eeb7c8f2559c766c2b22",
+      "modifications": []
     },
     {
       "path": "testdata/config/standalone-local.toml",
@@ -5365,9 +5377,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W2 configuration fixture exercising the unified schema.",
-      "destination_sha256": "227b142552280451c2db350aa12240abf9abc8ca4c9355e7c2a5eeb9d91f34d0"
+      "destination_sha256": "227b142552280451c2db350aa12240abf9abc8ca4c9355e7c2a5eeb9d91f34d0",
+      "modifications": []
     },
     {
       "path": "testdata/contracts/README.md",
@@ -5376,9 +5388,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New IF-1 contract-fixture documentation describing the source inventories, published schemas, DTO fixtures and conformance boundary.",
-      "destination_sha256": "213cb08cc71e97ade0ac00bcdb66fb3be2496ee663f6b25bb0c45575ec2803c3"
+      "destination_sha256": "213cb08cc71e97ade0ac00bcdb66fb3be2496ee663f6b25bb0c45575ec2803c3",
+      "modifications": []
     },
     {
       "path": "testdata/contracts/if1-contract.go.txt",
@@ -5387,9 +5399,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New declaration fixture extracted from the reviewed IF-1 contract and checked against the corresponding committed W1 Go declarations.",
-      "destination_sha256": "2b43914d06c4027f0d78ba4f59b922e18b9e35a0c282415a95f1d1327374f8db"
+      "destination_sha256": "2b43914d06c4027f0d78ba4f59b922e18b9e35a0c282415a95f1d1327374f8db",
+      "modifications": []
     },
     {
       "path": "testdata/contracts/if1-toolargs.go.txt",
@@ -5411,9 +5423,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New generated IF-1 input-schema fixture checked against the committed W1 tool-argument specifications.",
-      "destination_sha256": "5be0192fc7193bc213bbd7f5b89e228b0fce9872a862444142a964da64abc32f"
+      "destination_sha256": "5be0192fc7193bc213bbd7f5b89e228b0fce9872a862444142a964da64abc32f",
+      "modifications": []
     },
     {
       "path": "testdata/contracts/namespace-inventory.json",
@@ -5422,9 +5434,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New machine-readable IF-1 namespace inventory; preserved RDP capabilities and additional tool names are checked against the committed W1 source inventory.",
-      "destination_sha256": "9c633fa28f04785411902507221ba0952fbd2c7f8619af443d271ff78b41176f"
+      "destination_sha256": "9c633fa28f04785411902507221ba0952fbd2c7f8619af443d271ff78b41176f",
+      "modifications": []
     },
     {
       "path": "testdata/contracts/output-fixtures.json",
@@ -5433,9 +5445,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New generated IF-1 public DTO schema/fixture checked against the committed W1 contract declarations and validators.",
-      "destination_sha256": "84b16afc4c82e5ac276aa8316f631179957cdc6fa2a6fd661dbf700ac53bbe27"
+      "destination_sha256": "84b16afc4c82e5ac276aa8316f631179957cdc6fa2a6fd661dbf700ac53bbe27",
+      "modifications": []
     },
     {
       "path": "testdata/contracts/output-schemas.json",
@@ -5444,9 +5456,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New generated IF-1 public DTO schema/fixture checked against the committed W1 contract declarations and validators.",
-      "destination_sha256": "a8bb4c16b3de7fd6cc20cb65fba06015c29025193bc6b861546bba961ca204b7"
+      "destination_sha256": "a8bb4c16b3de7fd6cc20cb65fba06015c29025193bc6b861546bba961ca204b7",
+      "modifications": []
     },
     {
       "path": "testdata/contracts/receipt-kinds.json",
@@ -5455,9 +5467,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New generated receipt-kind inventory checked against the committed W1 receipt declarations.",
-      "destination_sha256": "75404892579783b0545096a5024f07af93aba5661ccf2ae30b49d10a5e57fec0"
+      "destination_sha256": "75404892579783b0545096a5024f07af93aba5661ccf2ae30b49d10a5e57fec0",
+      "modifications": []
     },
     {
       "path": "testdata/contracts/source-inventory.json",
@@ -5466,9 +5478,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New machine-readable inventory derived from the pinned win-rdp-mcp snapshot; its embedded source revision and tools digest are checked against that pinned source.",
-      "destination_sha256": "b60e0c50ccb1e2ac2c8fa4ac90aaace7a93d1cad035536f494eefc58b722fca9"
+      "destination_sha256": "b60e0c50ccb1e2ac2c8fa4ac90aaace7a93d1cad035536f494eefc58b722fca9",
+      "modifications": []
     },
     {
       "path": "testdata/contracts/ssh-option-inventory.json",
@@ -5477,9 +5489,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "New machine-readable inventory derived from the pinned ssh-mcp snapshot; its embedded source revision and retained/removed option counts are checked against that pinned source.",
-      "destination_sha256": "615c377c2e1d3b5fa0082b626c8e6dcafbcf257e5a94bb6d345b0cb5a30d7b69"
+      "destination_sha256": "615c377c2e1d3b5fa0082b626c8e6dcafbcf257e5a94bb6d345b0cb5a30d7b69",
+      "modifications": []
     },
     {
       "path": "testdata/input/base64-chunks.json",
@@ -5488,9 +5500,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Strict base64 valid/invalid chunk fixtures proving malformed encoding never reaches Store.Chunk.",
-      "destination_sha256": "b7796c96681a1e88fdd89b8ae38fff4e1b8d3be58da4721abc8c34216843af43"
+      "destination_sha256": "b7796c96681a1e88fdd89b8ae38fff4e1b8d3be58da4721abc8c34216843af43",
+      "modifications": []
     },
     {
       "path": "testdata/mcp/wire-cases.json",
@@ -5499,9 +5511,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "W9: valid and invalid wire fixtures covering all 75 tools",
-      "destination_sha256": "908dccc64d01668ba3237475769f82e9b16eb1a1f5db608c48d5be1dbbf91465"
+      "destination_sha256": "908dccc64d01668ba3237475769f82e9b16eb1a1f5db608c48d5be1dbbf91465",
+      "modifications": []
     },
     {
       "path": "testdata/output/arbitrary.bin",
@@ -5510,9 +5522,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
       "reason": "Deterministic 4096-byte fixture with NUL and non-UTF-8 bytes for exact-byte output tests",
-      "destination_sha256": "62b0e1cc3a2c875e0fb7fd27d01bdc11f050b7eedf5efaea3c8d4cb3cc805020"
+      "destination_sha256": "62b0e1cc3a2c875e0fb7fd27d01bdc11f050b7eedf5efaea3c8d4cb3cc805020",
+      "modifications": []
     },
     {
       "path": "provenance.json",
@@ -5556,6 +5568,7 @@
         "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
         "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
         "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string.",
+        "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
         "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
       ],

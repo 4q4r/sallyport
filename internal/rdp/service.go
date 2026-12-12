@@ -132,9 +132,19 @@ type Service struct {
 	closed       bool
 	cancel       context.CancelFunc
 	closeOnce    sync.Once
-	closeErr     error
 	agentWG      sync.WaitGroup
 	openWG       sync.WaitGroup
+
+	// Shutdown runs in one process-owned goroutine: the closed flag and the
+	// cancellations are set synchronously so every caller observes a closed
+	// service, while teardown and the worker joins may outlive a caller whose
+	// context expires. Each channel reports one completed stage; closeDone is
+	// the happens-before edge for the final result.
+	sessionsStopped chan struct{}
+	opsJoined       chan struct{}
+	agentsJoined    chan struct{}
+	opensJoined     chan struct{}
+	closeDone       chan struct{}
 
 	// Managed operations and staged uploads are process-owned registries. They
 	// outlive the request reply that published their handles, and both are
@@ -168,17 +178,22 @@ func NewService(life context.Context, opts Options, deps Dependencies) (*Service
 		deps.Jitter = func(time.Duration) time.Duration { return 0 }
 	}
 	s := &Service{
-		life:           life,
-		opts:           opts,
-		deps:           deps,
-		endpoints:      map[contract.Endpoint]*endpoint{},
-		byConnection:   map[contract.ConnectionID]*endpoint{},
-		byLocal:        map[contract.LocalTargetRef]*endpoint{},
-		desktop:        make(chan struct{}, 1),
-		cancel:         cancel,
-		openAgent:      openNativeAgentChannel,
-		ops:            map[contract.OperationID]*managedOperation{},
-		managedUploads: map[contract.UploadID]*managedUpload{},
+		life:            life,
+		opts:            opts,
+		deps:            deps,
+		endpoints:       map[contract.Endpoint]*endpoint{},
+		byConnection:    map[contract.ConnectionID]*endpoint{},
+		byLocal:         map[contract.LocalTargetRef]*endpoint{},
+		desktop:         make(chan struct{}, 1),
+		cancel:          cancel,
+		openAgent:       openNativeAgentChannel,
+		ops:             map[contract.OperationID]*managedOperation{},
+		managedUploads:  map[contract.UploadID]*managedUpload{},
+		sessionsStopped: make(chan struct{}),
+		opsJoined:       make(chan struct{}),
+		agentsJoined:    make(chan struct{}),
+		opensJoined:     make(chan struct{}),
+		closeDone:       make(chan struct{}),
 	}
 	return s, nil
 }
@@ -1195,6 +1210,16 @@ func (s *Service) Revoke(ctx context.Context, principal contract.PrincipalID) er
 }
 
 // Close stops every owned endpoint, session and worker.
+//
+// The closed flag, the process cancellation and every task cancellation are set
+// before Close can return, so a caller that observes a Close result never sees
+// an open service. Teardown and the worker joins run in one process-owned
+// goroutine, and each caller bounds its wait by its own context: a native
+// opener or a served channel that never returns cannot hold shutdown past the
+// caller's deadline. A late return is still joined and cleaned up, but it can
+// never rewrite the result a caller already observed. A caller that passes a
+// context without a deadline keeps the W7/W8 contract and returns only after
+// every worker joined.
 func (s *Service) Close(ctx context.Context) error {
 	s.closeOnce.Do(func() {
 		s.mu.Lock()
@@ -1213,20 +1238,92 @@ func (s *Service) Close(ctx context.Context) error {
 		s.cancelAllOperations()
 		for _, ep := range victims {
 			ep.manager.cancelAll()
-			if ep.session != nil {
-				ep.session.stop()
-			}
 		}
-		// Producer contexts observe the process cancel above; joining opsWG
-		// before returning proves no transfer worker survives Close.
-		s.opsWG.Wait()
-		s.agentWG.Wait()
-		s.openWG.Wait()
+		go s.finishClose(victims)
 	})
-	if err := ctx.Err(); err != nil && s.closeErr == nil {
-		return err
+	return s.awaitClose(ctx)
+}
+
+// finishClose tears down the endpoint sessions and joins every worker class.
+// Closing the RDP client and its redirected drive first is the unblock
+// mechanism for workers still inside a native call; the joins then prove the
+// workers' own bookkeeping returned. The goroutine keeps running after a caller
+// gave up, so a late opener is still closed exactly once.
+func (s *Service) finishClose(victims []*endpoint) {
+	for _, ep := range victims {
+		if ep.session != nil {
+			ep.session.stop()
+		}
 	}
-	return s.closeErr
+	close(s.sessionsStopped)
+
+	// Producer contexts observe the process cancel; joining opsWG proves no
+	// transfer worker survives the close.
+	s.opsWG.Wait()
+	close(s.opsJoined)
+
+	s.agentWG.Wait()
+	close(s.agentsJoined)
+
+	s.openWG.Wait()
+	close(s.opensJoined)
+
+	close(s.closeDone)
+}
+
+// awaitClose waits for the shutdown goroutine up to the caller's budget. A join
+// that completed at the same instant the budget ended counts as completed: the
+// caller gets the real result, not a deadline error.
+func (s *Service) awaitClose(ctx context.Context) error {
+	select {
+	case <-s.closeDone:
+		return nil
+	case <-ctx.Done():
+		select {
+		case <-s.closeDone:
+			return nil
+		default:
+			return s.closeTimeoutError(ctx.Err())
+		}
+	}
+}
+
+// closeTimeoutError reports the stages that did not finish before the caller's
+// budget ended. It never claims the remaining work was cleaned up: the named
+// workers still own whatever channels, files and native handles they hold.
+func (s *Service) closeTimeoutError(cause error) error {
+	var unresolved []string
+	if joinPending(s.sessionsStopped) {
+		unresolved = append(unresolved, "RDP session teardown")
+	}
+	if joinPending(s.opsJoined) {
+		unresolved = append(unresolved, "managed operations")
+	}
+	if joinPending(s.agentsJoined) {
+		unresolved = append(unresolved, "served agent channels")
+	}
+	if joinPending(s.opensJoined) {
+		unresolved = append(unresolved, "the native agent opener")
+	}
+	if len(unresolved) == 0 {
+		// Every join completed; only the final handoff has not run yet, so no
+		// worker can still own a handle.
+		return fmt.Errorf("rdp: the close joins completed but the caller's budget ended before the final handoff: %w", cause)
+	}
+	return fmt.Errorf(
+		"rdp: close did not finish within the caller's budget: unresolved: %s; the channels, files and native handles of the unresolved work remain unaccounted for: %w",
+		strings.Join(unresolved, ", "), cause,
+	)
+}
+
+// joinPending reports whether one shutdown stage has not completed yet.
+func joinPending(done <-chan struct{}) bool {
+	select {
+	case <-done:
+		return false
+	default:
+		return true
+	}
 }
 
 // HealthInfo describes observed local state only.
