@@ -383,9 +383,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W11 second round: add the app-level bounded-shutdown regressions (TestReviewRuntimeCloseIsBoundedWhenAnAgentOpenHangs, TestReviewMainExitsTruthfullyWhenAnAgentOpenHangs) and require them in the fixture gate."
+      ],
       "reason": "W11: fixture-only tests for the agent/rdpvc production route under a controlled opener.",
-      "destination_sha256": "20b381a31f9e1503be8404349ee53057ba95ea417627d4a9735039f9803f3f03"
+      "destination_sha256": "9d4ed533ab96fe5280cb80a0e3bb84280cadfd13e1aaa27f410bcd878b121389"
     },
     {
       "path": "internal/config/config.go",
@@ -5201,9 +5203,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W11 second round: add the app-level bounded-shutdown regressions (TestReviewRuntimeCloseIsBoundedWhenAnAgentOpenHangs, TestReviewMainExitsTruthfullyWhenAnAgentOpenHangs) and require them in the fixture gate."
+      ],
       "reason": "W11: fixture-overlay gate for the agent/rdpvc production route with production exclusion proof.",
-      "destination_sha256": "d675da99080accd250bfdfd3f1f3201b5764dab6a619c1d647565c091e9b578e"
+      "destination_sha256": "55139389892c9d70d2f639340f320f0386fbaa3fc16f9e601557c20cdbab3a4d"
     },
     {
       "path": "scripts/gates/format.sh",
@@ -5890,7 +5894,8 @@
         "2026-12-12: W11 fix round: the lint gate requires and records the known-good golangci-lint version (>= 2.15.0) so ledger drift cannot pass silently.",
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
-        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
+        "2026-12-12: W11 second round: add the app-level bounded-shutdown regressions (TestReviewRuntimeCloseIsBoundedWhenAnAgentOpenHangs, TestReviewMainExitsTruthfullyWhenAnAgentOpenHangs) and require them in the fixture gate."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

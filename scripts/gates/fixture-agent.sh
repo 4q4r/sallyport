@@ -62,7 +62,9 @@ for required in \
 	TestFixtureAgentExhaustsTheConfiguredPolicy \
 	TestFixtureAgentReconnectOpensAFreshSession \
 	TestFixtureAgentCoveredSessionIsNotReplayed \
-	TestFixtureAgentFailingSessionIsNotRetried; do
+	TestFixtureAgentFailingSessionIsNotRetried \
+	TestReviewRuntimeCloseIsBoundedWhenAnAgentOpenHangs \
+	TestReviewMainExitsTruthfullyWhenAnAgentOpenHangs; do
 	grep -q -- "--- PASS: $required" "$log" || gate_fail "the fixture build did not run $required"
 done
 if grep -q 'TestRTDPVCUnsupportedPlatformIsImmediate\|TestMainAgentRDPVCReachesTheProductionOpener' "$log"; then

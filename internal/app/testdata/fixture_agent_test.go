@@ -361,3 +361,175 @@ func TestFixtureAgentFailingSessionIsNotRetried(t *testing.T) {
 		t.Fatalf("opens = %d, want exactly one attempt (no replay after a covered session)", opens)
 	}
 }
+
+// fixtureBoundedCloseConfig builds an agent/rdpvc configuration whose only
+// deliberate override is the one-second shutdown grace the bounded-close
+// probe measures. Every other timeout keeps its documented default.
+func fixtureBoundedCloseConfig(t *testing.T) string {
+	t.Helper()
+	cfg := newStdioConfig(t)
+	return writeConfig(t, cfg.body()+strings.Join([]string{
+		"[server.timeouts]",
+		"shutdown_grace_seconds = 1",
+		"",
+		"[rdp]",
+		"connect_timeout_seconds = 2",
+		"",
+		"[rdp.reconnect]",
+		"retries = 0",
+		"initial_delay_ms = 1",
+		"max_delay_ms = 2",
+		"",
+	}, "\n"))
+}
+
+// hangingFixtureOpener parks the single native open until the test releases
+// it, and reports when the open entered. It returns the shared channel so the
+// test can prove the late-open cleanup.
+func hangingFixtureOpener(entered chan<- struct{}, release <-chan struct{}, channel *fixtureChannel) func(string) (io.ReadWriteCloser, error) {
+	var once sync.Once
+	return func(string) (io.ReadWriteCloser, error) {
+		once.Do(func() { close(entered) })
+		<-release
+		return channel, nil
+	}
+}
+
+// TestReviewRuntimeCloseIsBoundedWhenAnAgentOpenHangs is the app-level
+// regression for the W11 review P2: on the pre-fix RDP service, Close joined
+// the native-open waitgroup unconditionally, so a hung opener held shutdown
+// past the configured grace (the reviewer measured 1.5003 s at a 1 s grace).
+// The composition passes its bounded shutdown context to rdp.Service.Close;
+// this test proves the bound, the truthful error, and the late-open cleanup.
+func TestReviewRuntimeCloseIsBoundedWhenAnAgentOpenHangs(t *testing.T) {
+	const (
+		grace     = time.Second
+		tolerance = 500 * time.Millisecond
+	)
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	channel := newFixtureChannel()
+	rdp.FixtureAgentSetOpener(hangingFixtureOpener(entered, release, channel))
+	t.Cleanup(func() { rdp.FixtureAgentSetOpener(nil) })
+
+	streams, _, _ := harnessStreams("")
+	runtime, err := NewRuntime(context.Background(), Launch{
+		Mode: "agent", Transport: "rdpvc", ConfigPath: fixtureBoundedCloseConfig(t), BuildID: testBuildID,
+	}, streams)
+	if err != nil {
+		t.Fatalf("composing the agent runtime: %v", err)
+	}
+
+	runCtx, cancelRun := context.WithCancel(context.Background())
+	defer cancelRun()
+	runDone := make(chan error, 1)
+	go func() { runDone <- runtime.Run(runCtx) }()
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the native opener was never entered")
+	}
+
+	start := time.Now()
+	closeErr := runtime.Close(context.Background())
+	elapsed := time.Since(start)
+
+	if closeErr == nil {
+		t.Fatal("shutdown claimed success while the native opener was hung")
+	}
+	for _, want := range []string{"unresolved", "native agent opener"} {
+		if !strings.Contains(closeErr.Error(), want) {
+			t.Fatalf("close error = %v, want it to name %q", closeErr, want)
+		}
+	}
+	if elapsed > grace+tolerance {
+		t.Fatalf("Close took %s with a hung opener, want at most %s", elapsed, grace+tolerance)
+	}
+	if elapsed < grace/2 {
+		t.Fatalf("Close returned after %s, before the configured grace %s", elapsed, grace)
+	}
+	t.Logf("bounded Close returned in %s at grace %s with error: %v", elapsed, grace, closeErr)
+
+	cancelRun()
+	select {
+	case runErr := <-runDone:
+		if runErr != nil {
+			t.Fatalf("a cancelled agent run returned %v", runErr)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("cancellation did not unblock the agent run")
+	}
+
+	// The caller already saw the bounded error; release the opener so the
+	// process-owned finishClose joins it and closes the late channel once.
+	close(release)
+	waitFor(t, 5*time.Second, "the late opener to close its channel", func() bool {
+		return channel.closeCount() == 1
+	})
+}
+
+// TestReviewMainExitsTruthfullyWhenAnAgentOpenHangs proves the process-level
+// path: a cancelled agent run exits through Main with status 1 and a cleanup
+// error naming the unresolved RDP work, never a silent success.
+func TestReviewMainExitsTruthfullyWhenAnAgentOpenHangs(t *testing.T) {
+	const (
+		grace     = time.Second
+		tolerance = 500 * time.Millisecond
+	)
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	channel := newFixtureChannel()
+	rdp.FixtureAgentSetOpener(hangingFixtureOpener(entered, release, channel))
+	t.Cleanup(func() { rdp.FixtureAgentSetOpener(nil) })
+
+	cfg := fixtureBoundedCloseConfig(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	type result struct {
+		code   int
+		stdout string
+		stderr string
+	}
+	done := make(chan result, 1)
+	go func() {
+		code, stdout, stderr := runMain(t, ctx, []string{
+			"agent", "-transport", "rdpvc", "-config", cfg, "-build", testBuildID,
+		}, "")
+		done <- result{code: code, stdout: stdout, stderr: stderr}
+	}()
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the native opener was never entered")
+	}
+
+	start := time.Now()
+	cancel()
+	var res result
+	select {
+	case res = <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the process did not exit after cancellation")
+	}
+	elapsed := time.Since(start)
+
+	if res.code != 1 {
+		t.Fatalf("process exit = %d, want 1 (stderr %q)", res.code, res.stderr)
+	}
+	for _, want := range []string{"cleanup:", "unresolved", "native agent opener"} {
+		if !strings.Contains(res.stderr, want) {
+			t.Fatalf("stderr = %q, want it to contain %q", res.stderr, want)
+		}
+	}
+	if elapsed > grace+tolerance {
+		t.Fatalf("the process took %s to exit after cancellation, want at most %s", elapsed, grace+tolerance)
+	}
+	if strings.Contains(res.stdout, "unresolved") {
+		t.Fatalf("stdout carried the cleanup failure instead of stderr: %q", res.stdout)
+	}
+
+	close(release)
+	waitFor(t, 5*time.Second, "the late opener to close its channel", func() bool {
+		return channel.closeCount() == 1
+	})
+}
