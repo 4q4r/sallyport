@@ -213,9 +213,22 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect."
+      ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "e3302ebfd24ee0fea9020bc6c45581f4f870fd652dd3f8e9b8b8539d412a1dde"
+      "destination_sha256": "4d60cedfe53f0d4fe50a61fd0036fbcc957b8b3305e929aa00246e193e2db96a"
+    },
+    {
+      "path": "internal/access/errors_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2/W12: pin that a bounded access denial declares its contract code so the MCP boundary keeps not_found instead of outcome_unknown",
+      "destination_sha256": "320c2d3282dd0e92829a9aef6b8c10ccc897d561c5bb4ba99d2fd064c22a34f0"
     },
     {
       "path": "internal/access/host.go",
@@ -2403,10 +2416,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
-        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect."
       ],
       "reason": "W9: single dispatch path for 45 preserved RDP capabilities and 30 lifecycle tools",
-      "destination_sha256": "c230ad5f951b9e066e56303f6cd0ddf185a13715fa82efd3431aa96d551b6774"
+      "destination_sha256": "d3819a40d4ec13f2ae9fae9378b959fe394dfa29973ef1d1be397610d3fbd8a3"
     },
     {
       "path": "internal/mcpserver/dispatch_test.go",
@@ -2452,6 +2466,17 @@
       ],
       "reason": "W10 admission and serializer feasibility tests.",
       "destination_sha256": "343c3ce207d07bd1f7212e8de3549bdad7a61ae1611722caeb8e0e894f0ef73d"
+    },
+    {
+      "path": "internal/mcpserver/fault_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9/W12: facade fault mapping and unknown local target dispatch regression, fail-closed for unclassified errors",
+      "destination_sha256": "3d72ef54d5081de5145d99647a46eddb1fbbaa551f87c857dd5ab7f6397c8cc9"
     },
     {
       "path": "internal/mcpserver/helpers_test.go",
@@ -5945,7 +5970,8 @@
         "2026-12-12: fix(cli): answer help tokens with the root usage instead of recursing; add the subprocess regression test",
         "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
         "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
-        "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget."
+        "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget.",
+        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

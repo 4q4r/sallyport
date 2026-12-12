@@ -479,5 +479,17 @@ func facadeFault(err error) *contract.Fault {
 		}
 		return fault
 	}
+	// A backend error that declares a bounded contract code, such as an
+	// authorization denial shared by every facade, keeps that code. This is a
+	// declaration, not an inference: errors without it stay outcome_unknown,
+	// and a code outside the closed set degrades to invalid_argument when the
+	// fault is serialized.
+	var coded interface{ ErrorCode() contract.ErrorCode }
+	if errors.As(err, &coded) {
+		if code := coded.ErrorCode(); code != "" {
+			return &contract.Fault{Code: code}
+		}
+		return &contract.Fault{Code: "outcome_unknown"}
+	}
 	return &contract.Fault{Code: "outcome_unknown"}
 }

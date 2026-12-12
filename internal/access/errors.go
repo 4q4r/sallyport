@@ -23,6 +23,10 @@ func (e *Error) Error() string {
 	return string(e.Code) + ": " + e.Message
 }
 
+// ErrorCode exposes the bounded contract code without binding the MCP boundary
+// to this package's concrete error type.
+func (e *Error) ErrorCode() contract.ErrorCode { return e.Code }
+
 func newError(code contract.ErrorCode, message string) error {
 	return &Error{Code: code, Message: message}
 }
