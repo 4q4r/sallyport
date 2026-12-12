@@ -12,6 +12,14 @@ import (
 	"github.com/4q4r/sallyport/internal/contract"
 )
 
+// measureResultForTest measures one result exactly as the request path does:
+// with the SDK serverInfo annotation and the resultType suffix included.
+func measureResultForTest(t *testing.T, result *mcp.CallToolResult) (int64, error) {
+	t.Helper()
+	server := &Server{impl: &mcp.Implementation{Name: "sallyport", Version: "test"}}
+	return server.measureResult(result)
+}
+
 func TestSuccessResultIsStructuredPlusDuplicatedText(t *testing.T) {
 	reply := testReply()
 	result, err := successResult(reply)
@@ -175,7 +183,7 @@ func TestMeasureResultUsesTheSingleCopyShape(t *testing.T) {
 	if err != nil {
 		t.Fatalf("success result: %v", err)
 	}
-	measured, err := measureResult(result)
+	measured, err := measureResultForTest(t, result)
 	if err != nil {
 		t.Fatalf("measure: %v", err)
 	}
@@ -183,8 +191,8 @@ func TestMeasureResultUsesTheSingleCopyShape(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	if measured != int64(len(raw)) {
-		t.Fatalf("measured %d bytes, encoded %d bytes", measured, len(raw))
+	if measured != int64(len(raw))+resultTypeSuffixBytes {
+		t.Fatalf("measured %d bytes, encoded %d bytes plus %d resultType bytes", measured, len(raw), resultTypeSuffixBytes)
 	}
 	// One base64 copy of 1024 bytes is about 1368 bytes; a triplicated shape
 	// would add roughly 2x more.
@@ -260,7 +268,7 @@ func TestMeasureResultMatchesWireEncoding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("success result: %v", err)
 	}
-	measured, err := measureResult(result)
+	measured, err := measureResultForTest(t, result)
 	if err != nil {
 		t.Fatalf("measure: %v", err)
 	}
@@ -268,13 +276,13 @@ func TestMeasureResultMatchesWireEncoding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	if measured != int64(len(raw)) {
-		t.Fatalf("measured %d bytes, encoded %d bytes", measured, len(raw))
+	if measured != int64(len(raw))+resultTypeSuffixBytes {
+		t.Fatalf("measured %d bytes, encoded %d bytes plus %d resultType bytes", measured, len(raw), resultTypeSuffixBytes)
 	}
 	if strings.Contains(string(raw), "\\u003c") {
 		t.Fatal("wire encoding HTML-escaped the payload")
 	}
-	if _, err := measureResult(nil); err == nil {
+	if _, err := measureResultForTest(t, nil); err == nil {
 		t.Fatal("nil result was measured")
 	}
 }
@@ -315,7 +323,7 @@ func TestBackendFitTargetFitsTheMeasuredBudget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("success result: %v", err)
 	}
-	measured, err := measureResult(result)
+	measured, err := measureResultForTest(t, result)
 	if err != nil {
 		t.Fatalf("measure: %v", err)
 	}

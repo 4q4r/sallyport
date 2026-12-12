@@ -2255,10 +2255,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface"
+        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
       ],
       "reason": "W9: single dispatch path for 45 preserved RDP capabilities and 30 lifecycle tools",
-      "destination_sha256": "1754f52eaf5e74ecf47d79193227831815ea52962dbd135aacac4a557be5f2d5"
+      "destination_sha256": "c230ad5f951b9e066e56303f6cd0ddf185a13715fa82efd3431aa96d551b6774"
     },
     {
       "path": "internal/mcpserver/dispatch_test.go",
@@ -2269,10 +2270,41 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities",
-        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract"
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
       ],
       "reason": "W9: every-tool valid and invalid wire case tests",
-      "destination_sha256": "aefb4dad00ec0c30c703491b3b6f8802231328dfab6f0f34170c4bdc151e149c"
+      "destination_sha256": "fd62ce89eeb67be7989ad797576ba0b6dd12bb0f134a29d9a203982fd11cd3d3"
+    },
+    {
+      "path": "internal/mcpserver/envelope.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
+      ],
+      "reason": "W10 bounded JSON-RPC admission and exact serializer feasibility.",
+      "destination_sha256": "f51d15fd17213add87d41984068ccaf5d16fcfc48877c0b8158e31c7109e08ae"
+    },
+    {
+      "path": "internal/mcpserver/envelope_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
+      ],
+      "reason": "W10 admission and serializer feasibility tests.",
+      "destination_sha256": "343c3ce207d07bd1f7212e8de3549bdad7a61ae1611722caeb8e0e894f0ef73d"
     },
     {
       "path": "internal/mcpserver/helpers_test.go",
@@ -2286,6 +2318,62 @@
       ],
       "reason": "W9: in-memory fake ports and protocol test harness",
       "destination_sha256": "edb69228f552b38b1c19d2ba5be0f1eb877cfeeec532d7c96038261823b16514"
+    },
+    {
+      "path": "internal/mcpserver/http.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers."
+      ],
+      "reason": "W10 stateless Streamable HTTP handler with OAuth and body policy.",
+      "destination_sha256": "01ecd6ceeb91ac826be8342205d882e371b672f4451fd106ddebaa385e9dd4a2"
+    },
+    {
+      "path": "internal/mcpserver/http_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W10: assert zero verifier/backend effects for each rejected bearer state.",
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
+      ],
+      "reason": "W10 stateless HTTP, body-bound and policy matrix tests.",
+      "destination_sha256": "b0849cccb0050567ab88953b5281c0040fc586c237db66028f25c5d1a2fa112d"
+    },
+    {
+      "path": "internal/mcpserver/oauth.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+      ],
+      "reason": "W10 stdlib JWT/JWKS verifier with issuer+subject mapping.",
+      "destination_sha256": "998b073cf91387cfc57d2825cd38838e2da213c3fdd1d16335901e7e48aff553"
+    },
+    {
+      "path": "internal/mcpserver/oauth_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+      ],
+      "reason": "W10 runtime-key OAuth verifier security tests.",
+      "destination_sha256": "4cd115065c1a9b15b4c31eca4853e50dde608e8ab09556ceb7c6ccdb5871d5c4"
     },
     {
       "path": "internal/mcpserver/output-schemas.json",
@@ -2340,10 +2428,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
       ],
       "reason": "W9: closed receipt kind map, response budget gate and exported preflight",
-      "destination_sha256": "e18f4c24b8392b3561ca229b6b77c858f67d05e5f54af10bfecf54669cf7f57e"
+      "destination_sha256": "3b036883a36ac9ee0ff945f7efca3e5a21c3b88d639b7ddb93927a2491a408e6"
     },
     {
       "path": "internal/mcpserver/receipts_test.go",
@@ -2354,10 +2443,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
       ],
       "reason": "W9: receipt kind, budget and gate-before-effect tests",
-      "destination_sha256": "15f0e5baad56233677c0ad62ccc017d93a63032e7374578fe241dac5b2a9e623"
+      "destination_sha256": "69946b582115865a9bc30b3f05ed786cf1e12af8cb3b232ae431801fd2a80557"
     },
     {
       "path": "internal/mcpserver/registry.go",
@@ -2379,9 +2469,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W10: retire the W9 slice guards for the leased W10 files and the jsonrpc SDK import (test-only)."
+      ],
       "reason": "W9: registry inventory, schema equality, annotations and import-lease tests",
-      "destination_sha256": "55f0fa27a1417fc99997481f587fe0c0164bafefc747c695e8b6a84ea55df550"
+      "destination_sha256": "b015882c799a8e84b536f9f1e76f1499cac7d7074e4c8ea6c8e0fe62e49530f1"
     },
     {
       "path": "internal/mcpserver/results.go",
@@ -2392,10 +2484,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
       ],
       "reason": "W9: bounded success and fault results with exact wire measurement",
-      "destination_sha256": "cab04f929b2e1856704c4e84955994adda44e68c24264a517921dba6382074fb"
+      "destination_sha256": "276863a9b135d9d2cdcb114c31676d1ad26d48a19709560aa5d5330a6b00a6e0"
     },
     {
       "path": "internal/mcpserver/results_test.go",
@@ -2406,10 +2499,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
       ],
       "reason": "W9: result shape, image ordering, fault sanitizing and measurement tests",
-      "destination_sha256": "36a975b985f99dce5feb53e86f754048cf4af97accaa4234aae0778188a120da"
+      "destination_sha256": "15c76798d92cae79e9a6e43e52772094b1ec0cdd88ee27c8aa538e53447434de"
     },
     {
       "path": "internal/mcpserver/server.go",
@@ -2418,9 +2512,60 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+      ],
       "reason": "W9: Options, Dependencies and NewServer registering the 75-tool surface",
-      "destination_sha256": "77e89391a4091a3c9df708de6a3187c03c0f3c8ca74eb9453eb98d7a5bee4407"
+      "destination_sha256": "10943b1fcf3e4085cae07c7bb941e83eb59e7d8af3f7052d7279eafe0f603dd5"
+    },
+    {
+      "path": "internal/mcpserver/stdio.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+      ],
+      "reason": "W10 bounded newline-delimited stdio transport.",
+      "destination_sha256": "fd5bdc16e8687d8ed8fabb2dcb561a9258147b09549beb7496d716b5eccfa7eb"
+    },
+    {
+      "path": "internal/mcpserver/stdio_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
+      ],
+      "reason": "W10 bounded stdio and shutdown cancellation tests.",
+      "destination_sha256": "d47c2a507764046b252d06134d5173fdecc98b8be0ca048ee731c687eefd2db5"
+    },
+    {
+      "path": "internal/mcpserver/transport.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 Host/Origin/peer policy and per-principal tool clones.",
+      "destination_sha256": "963fef56edf37a1e8f8c242f7d542ad5487453382dbdc6628f1242033c28248f"
+    },
+    {
+      "path": "internal/mcpserver/transport_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 Host/Origin/peer policy tests.",
+      "destination_sha256": "bd59223987f129b314d495460ac8db3a62888a90687a2f150e3b94e6821e83b8"
     },
     {
       "path": "internal/output/cursor.go",
@@ -5385,7 +5530,13 @@
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
         "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities",
         "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-12: W10: assert zero verifier/backend effects for each rejected bearer state.",
+        "2026-12-12: W10: retire the W9 slice guards for the leased W10 files and the jsonrpc SDK import (test-only).",
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

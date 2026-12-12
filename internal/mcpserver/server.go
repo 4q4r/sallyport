@@ -24,7 +24,12 @@ type Server struct {
 	deps     Dependencies
 	registry map[contract.ToolName]descriptor
 	schemas  map[string]any
-	mcp      *mcp.Server
+	// cataloguePayload is the exact result payload of tools/list for this
+	// server, measured once at construction so admission reserves the real
+	// catalogue rather than an empty success object.
+	cataloguePayload []byte
+	impl             *mcp.Implementation
+	mcp              *mcp.Server
 }
 
 // Options are the adapter's process identity and limits. ProtocolVersion must
@@ -66,6 +71,7 @@ func NewServer(opts Options, deps Dependencies) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	impl := &mcp.Implementation{Name: "sallyport", Version: string(opts.Generation)}
 	s := &Server{
 		opts:     opts,
 		owner:    contract.Owner{Principal: opts.LocalPrincipal, ServerGeneration: opts.Generation},
@@ -73,8 +79,10 @@ func NewServer(opts Options, deps Dependencies) (*Server, error) {
 		deps:     deps,
 		registry: registry,
 		schemas:  schemas,
+		impl:     impl,
 	}
-	s.mcp = mcp.NewServer(&mcp.Implementation{Name: "sallyport", Version: string(opts.Generation)}, &mcp.ServerOptions{})
+	s.mcp = mcp.NewServer(impl, &mcp.ServerOptions{})
+	tools := make([]*mcp.Tool, 0, len(registry))
 	for name, entry := range registry {
 		input, err := toolargs.Schema(name, opts.Limits)
 		if err != nil {
@@ -82,15 +90,24 @@ func NewServer(opts Options, deps Dependencies) (*Server, error) {
 		}
 		output := schemas[entry.output]
 		annotations := entry.annotations
-		s.mcp.AddTool(&mcp.Tool{
+		tool := &mcp.Tool{
 			Name:         string(name),
 			Title:        entry.title,
 			Description:  entry.description,
 			InputSchema:  input,
 			OutputSchema: output,
 			Annotations:  &annotations,
-		}, s.handle)
+		}
+		s.mcp.AddTool(tool, s.handle)
+		tools = append(tools, tool)
 	}
+	catalogue := &mcp.ListToolsResult{Tools: tools, Cacheable: mcp.Cacheable{CacheScope: "public"}}
+	catalogue.SetMeta(map[string]any{mcp.MetaKeyServerInfo: impl})
+	payload, err := marshalWire(catalogue)
+	if err != nil {
+		return nil, err
+	}
+	s.cataloguePayload = payload
 	return s, nil
 }
 
@@ -129,8 +146,8 @@ func validateOptions(opts *Options) error {
 			return fmt.Errorf("mcpserver: limits.%s must be positive", item.name)
 		}
 	}
-	if limits.Output.MaxResponseBytes <= envelopeReserveBytes {
-		return fmt.Errorf("mcpserver: limits.output.max_response_bytes must exceed the %d-byte envelope reserve", envelopeReserveBytes)
+	if limits.Output.MaxResponseBytes < minimumResponseBudgetBytes {
+		return fmt.Errorf("mcpserver: limits.output.max_response_bytes must be at least the %d-byte exact-identifier rejection envelope", minimumResponseBudgetBytes)
 	}
 	if limits.Output.PageBytesDefault > limits.Output.PageBytesMax {
 		return errors.New("mcpserver: limits.output.page_bytes_default must not exceed page_bytes_max")

@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -45,19 +46,27 @@ func receiptResult(kind contract.ReceiptKind, candidate any) (*mcp.CallToolResul
 	return successResult(candidate)
 }
 
-// budget enforces the exact response ceiling for one receipt candidate. The
-// measurement includes the structured copy, the duplicated JSON text, image
-// data, escaping and SDK metadata, plus the fixed envelope reserve.
+// budget enforces the exact response ceiling for one receipt candidate with the
+// conservative identifier-free reserve. Request paths use budgetWithEnvelope
+// with the exact envelope of their own response.
 func (s *Server) budget(kind contract.ReceiptKind, candidate any) error {
+	return s.budgetWithEnvelope(envelopeReserveBytes, kind, candidate)
+}
+
+// budgetWithEnvelope enforces the exact response ceiling for one receipt
+// candidate. The measurement includes the structured copy, the duplicated JSON
+// text, image data, escaping and SDK metadata, plus the exact envelope of the
+// response being measured.
+func (s *Server) budgetWithEnvelope(envelope int64, kind contract.ReceiptKind, candidate any) error {
 	result, err := receiptResult(kind, candidate)
 	if err != nil {
 		return &contract.Fault{Code: "response_budget"}
 	}
-	payload, err := measureResult(result)
+	payload, err := s.measureResult(result)
 	if err != nil {
 		return &contract.Fault{Code: "response_budget"}
 	}
-	if !fitsResponse(payload, s.limits.Output.MaxResponseBytes) {
+	if !fitsWire(payload, envelope, s.limits.Output.MaxResponseBytes) {
 		return &contract.Fault{Code: "response_budget"}
 	}
 	return nil
@@ -119,12 +128,12 @@ func minimalReceipt(kind contract.ReceiptKind, reference string) (any, error) {
 // preflightMutation proves minimum success feasibility before one mutation is
 // dispatched. A failure is the canonical response_budget fault and the backend
 // never sees the request.
-func (s *Server) preflightMutation(kind contract.ReceiptKind, reference string) *contract.Fault {
+func (s *Server) preflightMutation(ctx context.Context, kind contract.ReceiptKind, reference string) *contract.Fault {
 	candidate, err := minimalReceipt(kind, reference)
 	if err != nil {
 		return &contract.Fault{Code: "response_budget"}
 	}
-	if err := s.budget(kind, candidate); err != nil {
+	if err := s.budgetWithEnvelope(responseEnvelope(ctx), kind, candidate); err != nil {
 		return &contract.Fault{Code: "response_budget"}
 	}
 	return nil
@@ -132,31 +141,34 @@ func (s *Server) preflightMutation(kind contract.ReceiptKind, reference string) 
 
 // preflightReply proves that one inline text reply still fits before a
 // preserved RDP capability is dispatched.
-func (s *Server) preflightReply() *contract.Fault {
+func (s *Server) preflightReply(ctx context.Context) *contract.Fault {
 	reply := contract.RDPReply{Inline: []contract.InlineBlock{{Kind: contract.BlockKind("text"), MIME: "text/plain"}}}
 	result, err := successResult(reply)
 	if err != nil {
 		return &contract.Fault{Code: "response_budget"}
 	}
-	payload, err := measureResult(result)
-	if err != nil || !fitsResponse(payload, s.limits.Output.MaxResponseBytes) {
+	payload, err := s.measureResult(result)
+	if err != nil || !fitsWire(payload, responseEnvelope(ctx), s.limits.Output.MaxResponseBytes) {
 		return &contract.Fault{Code: "response_budget"}
 	}
 	return nil
 }
 
 // call builds the per-request contract call. The owner is the configured local
-// identity; the gate measures every receipt before its manager performs the
-// effect.
-func (s *Server) call() contract.Call {
-	return contract.Call{Owner: s.owner, BeforeEffect: s.budget}
+// identity; the gate measures every receipt with the exact envelope of this
+// request before its manager performs the effect.
+func (s *Server) call(ctx context.Context) contract.Call {
+	envelope := responseEnvelope(ctx)
+	return contract.Call{Owner: s.owner, BeforeEffect: func(kind contract.ReceiptKind, candidate any) error {
+		return s.budgetWithEnvelope(envelope, kind, candidate)
+	}}
 }
 
 // preflightPageSize rejects a page request whose worst-case response cannot
 // fit before the output store acknowledges any consumed bytes. The worst case
 // uses full-length cursors and exactly the requested payload, because those
 // are the only unbounded parts of a page response.
-func (s *Server) preflightPageSize(ref contract.ResultRef, cursor contract.Cursor, pageBytes int64) error {
+func (s *Server) preflightPageSize(ctx context.Context, ref contract.ResultRef, cursor contract.Cursor, pageBytes int64) error {
 	worst := contract.Page{
 		Ref:        ref,
 		Cursor:     cursor,
@@ -165,7 +177,7 @@ func (s *Server) preflightPageSize(ref contract.ResultRef, cursor contract.Curso
 		NextCursor: contract.Cursor(repeatASCII('!', 192)),
 		Ack:        contract.PageAck{Cursor: contract.Cursor(repeatASCII('!', 192))},
 	}
-	if err := s.budget("output_page", worst); err != nil {
+	if err := s.budgetWithEnvelope(responseEnvelope(ctx), "output_page", worst); err != nil {
 		return &contract.Fault{Code: "response_budget"}
 	}
 	return nil

@@ -2,21 +2,28 @@ package mcpserver
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/4q4r/sallyport/internal/contract"
 )
 
-// envelopeReserveBytes mirrors the reserve used by the configuration and output
-// layers. It covers the JSON-RPC envelope, the SDK's protocol metadata and the
-// call identifier around one tool result, so the payload budget is the result
-// payload alone plus this fixed reserve.
+// envelopeReserveBytes is the conservative fixed reserve used only when a
+// measurement has no exact request identifier to account for (the exported
+// Preflight predicate and defensive fallbacks). Request paths measure the exact
+// identifier envelope instead.
 const envelopeReserveBytes = int64(4096)
+
+// resultTypeSuffixBytes is the exact byte increase that the SDK's 2026-07-28
+// annotateResultType adds to a complete result payload: the comma and the
+// resultType member it appends after the last field. The adapter measures the
+// result before the SDK sees it, so the annotation must be accounted for here.
+var resultTypeSuffixBytes = int64(len(`,"resultType":"complete"`))
 
 // marshalWire mirrors the SDK's jsonrpc2 encoding exactly: standard library
 // JSON with HTML escaping disabled and no trailing newline. Budget arithmetic
@@ -32,25 +39,87 @@ func marshalWire(value any) ([]byte, error) {
 	return bytes.TrimRight(buf.Bytes(), "\n"), nil
 }
 
-// measureResult returns the exact wire size of one tool result in bytes.
-func measureResult(result *mcp.CallToolResult) (int64, error) {
+// annotateResult stamps the SDK serverInfo metadata the SDK itself would add
+// after the handler returns. Setting it here keeps the measured payload
+// byte-identical to the frame the transport actually writes.
+func (s *Server) annotateResult(result *mcp.CallToolResult) {
+	if result == nil || s.impl == nil {
+		return
+	}
+	meta := result.GetMeta()
+	if meta == nil {
+		meta = map[string]any{}
+	}
+	if _, ok := meta[mcp.MetaKeyServerInfo]; ok {
+		return
+	}
+	meta[mcp.MetaKeyServerInfo] = s.impl
+	result.SetMeta(meta)
+}
+
+// measureResult returns the exact wire size of one annotated tool result,
+// including the SDK's resultType annotation.
+func (s *Server) measureResult(result *mcp.CallToolResult) (int64, error) {
 	if result == nil {
 		return 0, errors.New("mcpserver: nil tool result")
 	}
+	s.annotateResult(result)
 	data, err := marshalWire(result)
 	if err != nil {
 		return 0, fmt.Errorf("mcpserver: measure tool result: %w", err)
 	}
-	return int64(len(data)), nil
+	return int64(len(data)) + resultTypeSuffixBytes, nil
 }
 
-// fitsResponse reports whether a measured payload plus the envelope reserve
-// stays inside the configured response ceiling. A wrap-around sum never fits.
+// fitsResponse reports whether a measured payload plus the conservative
+// envelope reserve stays inside the configured response ceiling. It is the
+// identifier-free gate; request paths use fitsWire with the exact envelope.
 func fitsResponse(payload, limit int64) bool {
-	if payload < 0 || limit <= 0 || payload > math.MaxInt64-envelopeReserveBytes {
+	return fitsWire(payload, envelopeReserveBytes, limit)
+}
+
+// fitsWire reports whether a measured payload plus the exact envelope of the
+// current response stays inside the configured response ceiling. A wrap-around
+// sum never fits.
+func fitsWire(payload, envelope, limit int64) bool {
+	if payload < 0 || envelope < 0 || limit <= 0 || envelope > limit {
 		return false
 	}
-	return payload+envelopeReserveBytes <= limit
+	return payload <= limit-envelope
+}
+
+// responseEnvelopeBytes measures the exact JSON-RPC envelope cost of one
+// response identifier: the bytes the encoded identifier adds around any result
+// payload. It reports false when the request carries no valid identifier, where
+// the conservative fixed reserve applies.
+func responseEnvelopeBytes(id jsonrpc.ID) (int64, bool) {
+	if !id.IsValid() {
+		return envelopeReserveBytes, false
+	}
+	wire, err := encodeWireResponse(id, json.RawMessage("0"))
+	if err != nil || len(wire) < 2 {
+		return envelopeReserveBytes, false
+	}
+	return int64(len(wire)) - 1, true
+}
+
+// envelopeContextKey carries the exact response envelope of the current
+// request so every receipt gate, the page preflight and the final measurement
+// all account for the same wire.
+type envelopeContextKey struct{}
+
+// withResponseEnvelope attaches the exact envelope of the current request.
+func withResponseEnvelope(ctx context.Context, envelope int64) context.Context {
+	return context.WithValue(ctx, envelopeContextKey{}, envelope)
+}
+
+// responseEnvelope returns the exact envelope attached to the request, or the
+// conservative fixed reserve when a caller has no request identifier.
+func responseEnvelope(ctx context.Context) int64 {
+	if envelope, ok := ctx.Value(envelopeContextKey{}).(int64); ok && envelope >= 0 {
+		return envelope
+	}
+	return envelopeReserveBytes
 }
 
 // successResult is the single success shape of the adapter: the typed public
