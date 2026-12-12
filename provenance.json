@@ -5429,10 +5429,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-13: W12 fix round: corrected five row package paths and the C1 row contract after adversarial review",
-        "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes"
+        "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes",
+        "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests"
       ],
       "reason": "W12 acceptance: one executable row per CP checkbox and evidence sub-row",
-      "destination_sha256": "dc241f2b7f2eed6d3947c02cf6c84e36b1b7bdd2d375247ead8774eec28b1e79"
+      "destination_sha256": "63150202566b73b2b25ceadf908e55337bea77cd5af44c1cbaf5cff11c173805"
     },
     {
       "path": "testdata/config/integrated.toml",
@@ -6186,7 +6187,8 @@
         "2026-12-12: fix(cli): answer help tokens with the root usage instead of recursing; add the subprocess regression test",
         "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
         "2026-12-13: W12 fix round: corrected five row package paths and the C1 row contract after adversarial review",
-        "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes"
+        "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes",
+        "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
