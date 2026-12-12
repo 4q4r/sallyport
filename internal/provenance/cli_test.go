@@ -2,11 +2,15 @@ package provenance
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func runCLI(args ...string) (code int, stdout, stderr string) {
@@ -38,6 +42,90 @@ func TestMainShowsUsage(t *testing.T) {
 			t.Fatalf("verify help is missing %q:\n%s", want, stdout)
 		}
 	}
+}
+
+// cliHelperEnv marks the re-executed test binary as the subprocess CLI helper.
+const cliHelperEnv = "PROVENANCE_TEST_CLI_HELPER"
+
+// TestProvenanceHelpTokensShowRootUsage pins the help branch against the
+// infinite re-entry of "help help", "help --help" and "help -h". A stack
+// overflow is fatal and unrecoverable in-process, so the CLI runs in a fresh
+// process where the crash is observable as a non-zero exit.
+func TestProvenanceHelpTokensShowRootUsage(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+	}{
+		{name: "help --help", args: []string{"help", "--help"}},
+		{name: "help help", args: []string{"help", "help"}},
+		{name: "help -h", args: []string{"help", "-h"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			code, stdout, stderr := runCLIInSubprocess(t, tt.args...)
+			if code != ExitOK {
+				t.Fatalf("%v exit code = %d, want %d (stderr %q)", tt.args, code, ExitOK, excerpt(stderr))
+			}
+			for _, want := range []string{"Commands:", "verify", "refresh", "add", "Exit codes"} {
+				if !strings.Contains(stdout, want) {
+					t.Fatalf("%v stdout is missing %q:\n%s", tt.args, want, stdout)
+				}
+			}
+			if stderr != "" {
+				t.Fatalf("%v stderr = %q", tt.args, stderr)
+			}
+		})
+	}
+}
+
+// TestProvenanceCLIHelperProcess is the child half of the subprocess tests.
+// Without the marker it is a no-op, so the ordinary suite only pays the spawn
+// cost of the parent tests. The marker alone is not enough: the parent passes
+// its CLI arguments after a "--" separator, and without one an ambient marker
+// must leave the test binary untouched instead of exiting through the CLI.
+func TestProvenanceCLIHelperProcess(t *testing.T) {
+	if os.Getenv(cliHelperEnv) != "1" {
+		return
+	}
+	idx := slices.Index(os.Args, "--")
+	if idx < 0 {
+		return
+	}
+	os.Exit(Main(os.Args[idx+1:], os.Stdout, os.Stderr))
+}
+
+func runCLIInSubprocess(t *testing.T, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmdArgs := append([]string{"-test.run=^TestProvenanceCLIHelperProcess$", "--"}, args...)
+	cmd := exec.CommandContext(ctx, os.Args[0], cmdArgs...)
+	cmd.Env = append(os.Environ(), cliHelperEnv+"=1")
+	var out, errOut bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &errOut
+	err := cmd.Run()
+	if ctx.Err() != nil {
+		t.Fatalf("provenance %v subprocess did not finish in time: %v", args, ctx.Err())
+	}
+	if err == nil {
+		return ExitOK, out.String(), errOut.String()
+	}
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) {
+		t.Fatalf("starting the provenance %v subprocess: %v", args, err)
+	}
+	return exitErr.ExitCode(), out.String(), errOut.String()
+}
+
+// excerpt bounds a captured stream so a fatal stack overflow stays readable in
+// a failing test's output.
+func excerpt(text string) string {
+	const limit = 2048
+	if len(text) <= limit {
+		return text
+	}
+	return text[:limit] + "... (truncated)"
 }
 
 func TestMainUnknownCommand(t *testing.T) {

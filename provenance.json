@@ -3136,10 +3136,11 @@
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
         "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
-        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths"
+        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths",
+        "2026-12-12: fix(cli): answer help tokens with the root usage instead of recursing; add the subprocess regression test"
       ],
       "reason": "verify, refresh and add command surface with consistent flags, JSON output and 0/1/2 exit codes.",
-      "destination_sha256": "eb3254b5a9392a821075b86d75f05023e1c83b0f40e0ddbd2beae02f9b7a910e"
+      "destination_sha256": "f983c8b528126731df211a3abed3c44f2fb2cc696b69bf9e53335eaf2f46bd02"
     },
     {
       "path": "internal/provenance/cli_test.go",
@@ -3151,10 +3152,12 @@
       "modifications": [
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
-        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths"
+        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths",
+        "2026-12-12: fix(cli): answer help tokens with the root usage instead of recursing; add the subprocess regression test",
+        "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits"
       ],
       "reason": "Command exit-code, help, JSON output, verify, refresh and add end-to-end tests.",
-      "destination_sha256": "62d95cb46fa4f0b5f69408534560b8a7ca48d6b430b0584910c3d5a7a074386a"
+      "destination_sha256": "a4e2e4ab692e3abbf088216a6c43c00312505050f1ad5c67af00049dc02bc4a0"
     },
     {
       "path": "internal/provenance/format.go",
@@ -6176,7 +6179,9 @@
         "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
         "2026-12-12: W11 second round: add the app-level bounded-shutdown regressions (TestReviewRuntimeCloseIsBoundedWhenAnAgentOpenHangs, TestReviewMainExitsTruthfullyWhenAnAgentOpenHangs) and require them in the fixture gate.",
         "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
-        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths"
+        "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths",
+        "2026-12-12: fix(cli): answer help tokens with the root usage instead of recursing; add the subprocess regression test",
+        "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
