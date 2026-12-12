@@ -351,6 +351,9 @@ func TestHTTPBearerChallengeAndForbiddenMapping(t *testing.T) {
 	if strings.Contains(challenge, "invalid_token") {
 		t.Fatalf("missing-token challenge must not claim invalid_token: %q", challenge)
 	}
+	if verifier.calls() != 0 || backend.effectCount() != 0 {
+		t.Fatalf("missing token reached verifier=%d effects=%d", verifier.calls(), backend.effectCount())
+	}
 
 	verifier.reply(Principal{}, ErrInvalidToken)
 	req = newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", statelessCall("2", "rdp_get_system_info", validCallArgs))
@@ -362,6 +365,9 @@ func TestHTTPBearerChallengeAndForbiddenMapping(t *testing.T) {
 	}
 	if challenge := rec.Header().Get("WWW-Authenticate"); !strings.Contains(challenge, `error="invalid_token"`) {
 		t.Fatalf("invalid-token challenge = %q", challenge)
+	}
+	if backend.effectCount() != 0 {
+		t.Fatalf("invalid token produced %d effects", backend.effectCount())
 	}
 
 	verifier.reply(Principal{}, ErrForbidden)
