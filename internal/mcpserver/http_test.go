@@ -805,3 +805,135 @@ func (v *stubVerifier) calls() int {
 	defer v.mu.Unlock()
 	return v.callCount
 }
+
+// httpBudgetHandler builds a handler whose response budget makes admission
+// boundaries reachable with the stateless request metadata.
+func httpBudgetHandler(t *testing.T, backend *fakeBackend, maxResponse, pageDefault int64) http.Handler {
+	t.Helper()
+	server := httpServer(t, httpDeps(backend, nil), func(options *Options) {
+		options.Limits.Output.MaxResponseBytes = maxResponse
+		options.Limits.Output.PageBytesDefault = pageDefault
+		options.Limits.Output.PageBytesMax = pageDefault * 2
+	})
+	handler, err := server.HTTPHandler(defaultHTTPOptions())
+	if err != nil {
+		t.Fatalf("http budget handler: %v", err)
+	}
+	return handler
+}
+
+// TestHTTPProtocolHeaderCapBoundsHeaderMismatchResponses proves oversized
+// protocol headers are rejected before the SDK can echo them into a response
+// larger than the budget.
+func TestHTTPProtocolHeaderCapBoundsHeaderMismatchResponses(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	handler := httpBudgetHandler(t, backend, 5000, 64)
+	req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", statelessCall("1", "rdp_get_system_info", validCallArgs))
+	req.Header.Set("Mcp-Method", strings.Repeat("x", 8000))
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest && rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized protocol header status = %d, want a bounded rejection: %s", rec.Code, rec.Body)
+	}
+	if body := rec.Body.Len(); int64(body) > 1024 {
+		t.Fatalf("oversized protocol header produced a %d-byte response", body)
+	}
+	if backend.effectCount() != 0 {
+		t.Fatalf("backend effects = %d for oversized protocol headers", backend.effectCount())
+	}
+}
+
+// TestHTTPHeaderMismatchReserveUsesAdmittedValues proves the -32020 reserve is
+// sized from the admitted header values, so a mismatch that the SDK would echo
+// above the budget is rejected before dispatch. The review probe admitted a
+// 19,000-byte identifier with a 2,000-byte Mcp-Method value and let the SDK
+// write a 21,144-byte 400 over a 20,000-byte budget.
+func TestHTTPHeaderMismatchReserveUsesAdmittedValues(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	handler := httpBudgetHandler(t, backend, 20000, 64)
+	body := statelessCall(`"`+strings.Repeat("i", 19000)+`"`, "rdp_get_system_info", validCallArgs)
+	req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", body)
+	req.Header.Set("Mcp-Method", strings.Repeat("x", 2000))
+	req.Header.Set("Mcp-Name", "rdp_get_system_info")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("mismatch reserved above the budget: status = %d, want 413: %s", rec.Code, rec.Body)
+	}
+	if int64(rec.Body.Len()) > 20000 {
+		t.Fatalf("pre-dispatch rejection is %d bytes, above the 20000-byte budget", rec.Body.Len())
+	}
+	body2 := decodeBody(t, rec.Body.Bytes())
+	errorBody, ok := body2["error"].(map[string]any)
+	if !ok {
+		t.Fatalf("pre-dispatch rejection is not a JSON-RPC error: %s", rec.Body)
+	}
+	if code, _ := errorBody["code"].(float64); code != 1001 {
+		t.Fatalf("pre-dispatch rejection code = %v, want 1001", errorBody["code"])
+	}
+	if backend.effectCount() != 0 {
+		t.Fatalf("backend effects = %d for an unanswerable header mismatch", backend.effectCount())
+	}
+}
+
+// TestHTTPHeaderMismatchWithinBudgetReturnsCanonicalError proves a mismatch
+// that does fit is answered by the SDK with the canonical -32020 error.
+func TestHTTPHeaderMismatchWithinBudgetReturnsCanonicalError(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	handler := httpBudgetHandler(t, backend, 20000, 64)
+	req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", statelessCall("1", "rdp_get_system_info", validCallArgs))
+	req.Header.Set("Mcp-Method", strings.Repeat("x", 1000))
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("mismatch status = %d, want 400: %s", rec.Code, rec.Body)
+	}
+	if int64(rec.Body.Len()) > 20000 {
+		t.Fatalf("mismatch response is %d bytes, above the budget", rec.Body.Len())
+	}
+	body := decodeBody(t, rec.Body.Bytes())
+	errorBody, ok := body["error"].(map[string]any)
+	if !ok {
+		t.Fatalf("mismatch response has no error object: %s", rec.Body)
+	}
+	if code, _ := errorBody["code"].(float64); code != -32020 {
+		t.Fatalf("mismatch code = %v, want -32020", errorBody["code"])
+	}
+	if backend.effectCount() != 0 {
+		t.Fatalf("backend effects = %d for a header mismatch", backend.effectCount())
+	}
+}
+
+// TestHTTPBatchRejectionIsCanonicalJSON proves a batch request is answered with
+// the JSON-RPC invalid-request error and a null identifier, not plain text.
+func TestHTTPBatchRejectionIsCanonicalJSON(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	handler := newHTTPHandler(t, httpDeps(backend, nil), nil)
+	req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", `[{"jsonrpc":"2.0","id":1,"method":"ping"}]`)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("batch status = %d, want 400: %s", rec.Code, rec.Body)
+	}
+	if contentType := rec.Header().Get("Content-Type"); !strings.HasPrefix(contentType, "application/json") {
+		t.Fatalf("batch content type = %q, want application/json", contentType)
+	}
+	var envelope struct {
+		ID    json.RawMessage `json:"id"`
+		Error struct {
+			Code int64 `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil {
+		t.Fatalf("decode batch rejection %q: %v", rec.Body, err)
+	}
+	if string(envelope.ID) != "null" {
+		t.Fatalf("batch rejection id = %s, want null", envelope.ID)
+	}
+	if envelope.Error.Code != -32600 {
+		t.Fatalf("batch rejection code = %d, want -32600", envelope.Error.Code)
+	}
+	if backend.effectCount() != 0 {
+		t.Fatalf("backend effects = %d for a batch request", backend.effectCount())
+	}
+}

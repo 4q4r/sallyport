@@ -1,11 +1,15 @@
 package mcpserver
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/4q4r/sallyport/internal/contract"
 )
@@ -224,5 +228,194 @@ func TestAdmissionLeavesTheRegistryUntouched(t *testing.T) {
 	}
 	if got := server.owner.ServerGeneration; got != contract.Generation(string(testGeneration)) {
 		t.Fatalf("rejection mutated the generation: %q", got)
+	}
+}
+
+// exactPageResults returns a page of exactly the requested size and applies the
+// manager effect gate, so a page that cannot fit never reaches the caller and
+// never counts as a read.
+type exactPageResults struct {
+	*fakeBackend
+	reads atomic.Int64
+}
+
+func (p *exactPageResults) Read(_ context.Context, call contract.Call, request contract.PageRequest) (contract.Page, error) {
+	pageBytes := int64(0)
+	if request.PageBytes != nil {
+		pageBytes = *request.PageBytes
+	}
+	page := contract.Page{
+		Ref:        request.Ref,
+		Cursor:     request.Cursor,
+		PageBytes:  pageBytes,
+		Data:       bytes.Repeat([]byte("a"), int(pageBytes)),
+		Block:      contract.BlockSpec{Index: 0, Kind: contract.BlockKind("text"), Stream: "stdout", MIME: "text/plain"},
+		NextCursor: "next",
+		EOF:        true,
+		Integrity:  contract.Integrity("ok"),
+		Ack:        contract.PageAck{Cursor: "next"},
+	}
+	if call.BeforeEffect != nil {
+		if err := call.BeforeEffect("output_page", page); err != nil {
+			return contract.Page{}, err
+		}
+	}
+	p.reads.Add(1)
+	p.record("results_read", call.Owner)
+	return page, nil
+}
+
+// pageServer builds a server whose result store returns exactly the requested
+// page, so a page response is as large as the request can make it.
+func pageServer(t *testing.T, maxResponse, pageDefault, pageMax int64) *Server {
+	t.Helper()
+	options := testOptions()
+	options.Limits.Output.MaxResponseBytes = maxResponse
+	options.Limits.Output.PageBytesDefault = pageDefault
+	options.Limits.Output.PageBytesMax = pageMax
+	backend := &exactPageResults{fakeBackend: &fakeBackend{t: t}}
+	server, err := NewServer(options, Dependencies{
+		SSH:            backend,
+		RDP:            rdpPort{backend.fakeBackend},
+		Results:        backend,
+		CommandUploads: backend,
+		Targets:        backend,
+	})
+	if err != nil {
+		t.Fatalf("new page server: %v", err)
+	}
+	return server
+}
+
+// TestAdmissionReservesTheRequestedPageBytes proves admission reserves the
+// page size the request actually asks for, not the default: the review probe
+// admitted a 40,000-byte identifier under a 60,000-byte budget because the
+// success reserve used page_bytes_default (4,096) while the call requested
+// page_bytes_max (16,384).
+func TestAdmissionReservesTheRequestedPageBytes(t *testing.T) {
+	server := admissionTestServer(t, 60000, 4096, 16384)
+	id := strings.Repeat("i", 40000)
+	frame := []byte(`{"jsonrpc":"2.0","id":"` + id + `","method":"tools/call","params":{"name":"rdp_output_read","arguments":{"result_ref":"` + testHandle + `","cursor":"c1","page_bytes":16384}}}`)
+	if got := server.admitFrame(frame).kind; got != frameRejectMatching {
+		t.Fatalf("requested page with a long identifier: verdict %v, want exact-ID rejection", got)
+	}
+}
+
+// TestPageFinalWireIncludesTheExactIdentifier proves the handler measures the
+// complete wire response, identifier included, before the output store is read.
+// A fixed envelope reserve let a page whose final frame is 85,269 bytes pass a
+// 60,000-byte budget.
+func TestPageFinalWireIncludesTheExactIdentifier(t *testing.T) {
+	server := pageServer(t, 60000, 4096, 16384)
+	backend := server.deps.Results.(*exactPageResults)
+	requestID, err := jsonrpc.MakeID(strings.Repeat("i", 40000))
+	if err != nil {
+		t.Fatalf("make id: %v", err)
+	}
+	result, err := server.handle(context.Background(), &mcp.CallToolRequest{
+		ID: requestID,
+		Params: &mcp.CallToolParamsRaw{
+			Name:      "rdp_output_read",
+			Arguments: json.RawMessage(`{"result_ref":"` + testHandle + `","cursor":"c1","page_bytes":16384}`),
+		},
+	})
+	if err != nil {
+		t.Fatalf("handle page: %v", err)
+	}
+	if !result.IsError {
+		t.Fatal("a page whose final wire exceeds the budget was returned")
+	}
+	text, ok := result.Content[0].(*mcp.TextContent)
+	if !ok || !strings.Contains(text.Text, `"code":"response_budget"`) {
+		t.Fatalf("page response is not the canonical budget fault: %v", result)
+	}
+	if backend.reads.Load() != 0 {
+		t.Fatalf("page store was read %d times for an unanswerable page", backend.reads.Load())
+	}
+}
+
+// TestPageRequestWithinTheExactBudgetIsAdmitted pins the other side of the
+// boundary: exact accounting must still admit a maximum page whose complete
+// wire frame fits.
+func TestPageRequestWithinTheExactBudgetIsAdmitted(t *testing.T) {
+	server := pageServer(t, 60000, 4096, 16384)
+	backend := server.deps.Results.(*exactPageResults)
+	requestID, err := jsonrpc.MakeID("p1")
+	if err != nil {
+		t.Fatalf("make id: %v", err)
+	}
+	result, err := server.handle(context.Background(), &mcp.CallToolRequest{
+		ID: requestID,
+		Params: &mcp.CallToolParamsRaw{
+			Name:      "rdp_output_read",
+			Arguments: json.RawMessage(`{"result_ref":"` + testHandle + `","cursor":"c1","page_bytes":16384}`),
+		},
+	})
+	if err != nil {
+		t.Fatalf("handle page: %v", err)
+	}
+	if result.IsError {
+		text, _ := result.Content[0].(*mcp.TextContent)
+		t.Fatalf("page inside the exact budget was rejected: %v", text)
+	}
+	if backend.reads.Load() != 1 {
+		t.Fatalf("page store reads = %d, want 1", backend.reads.Load())
+	}
+}
+
+// TestAdmissionReservesTheMeasuredToolCatalogue proves the tools/list response
+// is measured at construction instead of reserving an empty success object. A
+// budget far below the real catalogue must reject before dispatch, while a
+// budget above it admits.
+func TestAdmissionReservesTheMeasuredToolCatalogue(t *testing.T) {
+	frame := []byte(`{"jsonrpc":"2.0","id":"c1","method":"tools/list","params":{}}`)
+	small := admissionTestServer(t, 200000, 64, 128)
+	if got := small.admitFrame(frame).kind; got != frameRejectMatching {
+		t.Fatalf("catalogue above the budget: verdict %v, want exact-ID rejection", got)
+	}
+	roomy := admissionTestServer(t, testLimits().Output.MaxResponseBytes, 64, 128)
+	if got := roomy.admitFrame(frame).kind; got != frameAdmit {
+		t.Fatalf("catalogue below the budget: verdict %v, want admit", got)
+	}
+}
+
+// TestCatalogueReserveMatchesTheWireFrame pins the measured catalogue to a real
+// tools/list frame captured from the SDK transport, including the SDK's
+// resultType and serverInfo annotations.
+func TestCatalogueReserveMatchesTheWireFrame(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	server := stdioServer(t, backend, nil)
+	harness := startStdioHarness(t, server, backend, 1<<20)
+	harness.initialize(t)
+	// A 2026-07-28 request carries the _meta protocol triple, which is what
+	// makes the SDK add resultType and serverInfo to the result.
+	harness.send(t, `{"jsonrpc":"2.0","id":"L","method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}`)
+	line := harness.stdout.waitForResponseID(t, `"L"`)
+	requestID, err := jsonrpc.MakeID("L")
+	if err != nil {
+		t.Fatalf("make id: %v", err)
+	}
+	measured, err := server.catalogueWireBytes(requestID)
+	if err != nil {
+		t.Fatalf("measure catalogue: %v", err)
+	}
+	if int64(len(line)) != measured {
+		t.Fatalf("catalogue wire frame is %d bytes, measured %d", len(line), measured)
+	}
+}
+
+// TestAdmissionReservesProtocolErrorsThatEchoAdmittedValues proves the reserves
+// cover the method and tool-name echoes the SDK produces, not just fixed text.
+func TestAdmissionReservesProtocolErrorsThatEchoAdmittedValues(t *testing.T) {
+	server := admissionTestServer(t, 8000, 64, 128)
+	method := strings.Repeat("m", 9000)
+	frame := []byte(`{"jsonrpc":"2.0","id":1,"method":"` + method + `"}`)
+	if got := server.admitFrame(frame).kind; got == frameAdmit || got == framePassThrough {
+		t.Fatalf("unknown method echo verdict %v, want a pre-dispatch rejection", got)
+	}
+	name := strings.Repeat("n", 9000)
+	call := []byte(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"` + name + `","arguments":{}}}`)
+	if got := server.admitFrame(call).kind; got == frameAdmit || got == framePassThrough {
+		t.Fatalf("unknown tool echo verdict %v, want a pre-dispatch rejection", got)
 	}
 }

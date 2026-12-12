@@ -323,7 +323,14 @@ func (h *httpHandler) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	if !ok {
 		return
 	}
-	switch admission := h.server.admitFrame(body); admission.kind {
+	headerEcho, ok := protocolHeaderEcho(req.Header)
+	if !ok {
+		// Oversized MCP protocol headers would be echoed verbatim by the SDK's
+		// -32020 mismatch error, so they are rejected before any dispatch.
+		w.WriteHeader(http.StatusRequestEntityTooLarge)
+		return
+	}
+	switch admission := h.server.admitFrameWithEcho(body, headerEcho); admission.kind {
 	case frameAdmit, framePassThrough:
 		req.Body = io.NopCloser(bytes.NewReader(body))
 		req.ContentLength = int64(len(body))
@@ -337,11 +344,49 @@ func (h *httpHandler) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = w.Write(admission.response)
 	case frameRejectBatch:
-		http.Error(w, admission.detail, http.StatusBadRequest)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write(admission.response)
 	default:
 		// Opaque capacity rejection: no JSON-RPC response and no SSE headers.
 		w.WriteHeader(http.StatusRequestEntityTooLarge)
 	}
+}
+
+// Bounds for MCP protocol headers. The SDK echoes these values into -32020
+// errors after admission, so admission must reserve their bytes, and a value
+// above the cap cannot be answered inside any sane response budget.
+const (
+	maxProtocolHeaderValueBytes = 4096
+	maxProtocolHeaderTotalBytes = 8192
+	maxProtocolHeaderCount      = 64
+	maxProtocolHeaderNameBytes  = 256
+)
+
+// protocolHeaderEcho measures the bytes every MCP protocol header can add to a
+// post-admission -32020 error and rejects values above the transport bounds.
+func protocolHeaderEcho(header http.Header) (int64, bool) {
+	var total int64
+	count := 0
+	for name, values := range header {
+		if !strings.HasPrefix(strings.ToLower(name), "mcp-") {
+			continue
+		}
+		count++
+		if count > maxProtocolHeaderCount || len(name) > maxProtocolHeaderNameBytes {
+			return 0, false
+		}
+		for _, value := range values {
+			if len(value) > maxProtocolHeaderValueBytes {
+				return 0, false
+			}
+			total += int64(len(name)+len(value)) + 16
+			if total > maxProtocolHeaderTotalBytes {
+				return 0, false
+			}
+		}
+	}
+	return total, true
 }
 
 // readBody bounds the whole serialized request body before any decode. It

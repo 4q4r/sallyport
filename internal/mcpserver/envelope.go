@@ -12,6 +12,24 @@ import (
 	"github.com/4q4r/sallyport/internal/contract"
 )
 
+// minimumResponseBudgetBytes is the smallest response budget that can carry the
+// canonical exact-identifier rejection of this package. A budget below it
+// cannot answer any call, so construction rejects it.
+var minimumResponseBudgetBytes = func() int64 {
+	id, err := jsonrpc.MakeID("0")
+	if err != nil {
+		return envelopeReserveBytes
+	}
+	response, err := jsonrpc.EncodeMessage(&jsonrpc.Response{
+		ID:    id,
+		Error: &jsonrpc.Error{Code: appCodeResponseBudget, Message: "response_budget"},
+	})
+	if err != nil {
+		return envelopeReserveBytes
+	}
+	return int64(len(response))
+}()
+
 // appCodeResponseBudget is the product application error code used when an
 // admitted request cannot be answered inside the response budget. It sits
 // outside the JSON-RPC reserved range; it is not an MCP-standard code.
@@ -22,16 +40,16 @@ const appCodeResponseBudget = 1001
 // metadata never reaches a response.
 const maxProgressMessageBytes = 64
 
-// maxProtocolMessageBytes bounds the message text of server-generated protocol
-// errors that can follow after admission, including header mismatches.
-const maxProtocolMessageBytes = 160
-
 var (
 	errInvalidProgressToken = errors.New("invalid progress token")
 	errFrameTooLarge        = errors.New("stdio request exceeds the configured bound")
 	errMissingDelimiter     = errors.New("stdio frame is missing its newline delimiter")
 	errBatchUnsupported     = errors.New("JSON-RPC batches are not supported")
 )
+
+// batchRejectionWire is the canonical JSON-RPC invalid-request response for a
+// batch: a null identifier, code -32600 and no batch array echo.
+var batchRejectionWire = []byte(`{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"invalid request"}}`)
 
 // frameKind is the admission outcome for one decoded transport frame.
 type frameKind int
@@ -117,17 +135,37 @@ func requestMetaMap(params json.RawMessage) (map[string]json.RawMessage, bool) {
 	return wrapper.Meta, true
 }
 
+// batchRejectionResponse is the canonical bounded JSON-RPC rejection of an
+// unsupported batch. It is a fixed literal so the answer can never exceed the
+// response budget and never carries a fabricated identifier.
+var batchRejectionResponse = []byte(`{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"JSON-RPC batches are not supported"}}`)
+
 // admitFrame performs the exact P2 envelope admission for one transport frame
 // before the SDK sees it. It decodes the identifier with the same coercion the
 // outgoing serializer uses, so a rejection carries the exact ID value rather
 // than the raw request bytes.
 func (s *Server) admitFrame(frame []byte) frameAdmission {
+	return s.admitFrameWithReserve(frame, 0)
+}
+
+// admitFrameWithReserve adds one transport-specific reserve measured from the
+// admitted header values. The HTTP layer uses it to prove the SDK's -32020
+// header-mismatch error, which echoes those values, still fits the budget.
+func (s *Server) admitFrameWithReserve(frame []byte, extraReserve int64) frameAdmission {
+	return s.admitFrameWithEcho(frame, extraReserve)
+}
+
+// admitFrameWithEcho performs admission with an extra reserve for values the
+// transport lets the SDK echo into a post-admission protocol error (the MCP
+// protocol headers of a Streamable HTTP request). headerEcho is the sum of the
+// admitted header names and values; zero for stdio.
+func (s *Server) admitFrameWithEcho(frame []byte, headerEcho int64) frameAdmission {
 	trimmed := bytes.TrimSpace(frame)
 	if len(trimmed) == 0 {
 		return frameAdmission{kind: framePassThrough}
 	}
 	if trimmed[0] == '[' {
-		return frameAdmission{kind: frameRejectBatch, detail: errBatchUnsupported.Error()}
+		return frameAdmission{kind: frameRejectBatch, response: batchRejectionWire, detail: errBatchUnsupported.Error()}
 	}
 	message, err := jsonrpc.DecodeMessage(frame)
 	if err != nil {
@@ -154,7 +192,7 @@ func (s *Server) admitFrame(frame []byte) frameAdmission {
 	if err != nil {
 		return s.matchingOrOpaque(request.ID, limit)
 	}
-	protocolBytes, err := s.protocolErrorReserveBytes(request.ID)
+	protocolBytes, err := s.protocolErrorReserveBytes(request, headerEcho)
 	if err != nil {
 		return s.matchingOrOpaque(request.ID, limit)
 	}
@@ -211,17 +249,81 @@ func encodeWireResponse(id jsonrpc.ID, result json.RawMessage) ([]byte, error) {
 	return jsonrpc.EncodeMessage(&jsonrpc.Response{ID: id, Result: result})
 }
 
+// successWireBytes returns the exact wire size of one result response for the
+// request identifier, including the SDK resultType annotation.
+func (s *Server) successWireBytes(id jsonrpc.ID, result *mcp.CallToolResult) (int64, error) {
+	payload, err := s.measureResult(result)
+	if err != nil {
+		return 0, err
+	}
+	envelope, exact := responseEnvelopeBytes(id)
+	if !exact {
+		envelope = envelopeReserveBytes
+	}
+	return payload + envelope, nil
+}
+
+// catalogueWireBytes returns the exact wire size of the tools/list response for
+// one request identifier, including the SDK resultType annotation.
+func (s *Server) catalogueWireBytes(id jsonrpc.ID) (int64, error) {
+	envelope, exact := responseEnvelopeBytes(id)
+	if !exact {
+		envelope = envelopeReserveBytes
+	}
+	return int64(len(s.cataloguePayload)) + resultTypeSuffixBytes + envelope, nil
+}
+
+// successfulPageBytes returns the page size a tools/call can actually return.
+// A page-reading tool reserves the exact requested page_bytes when it is a
+// valid value inside the configured maximum; every other call keeps the
+// default-sized page reserve.
+func (s *Server) successfulPageBytes(request *jsonrpc.Request) int64 {
+	if request.Method != "tools/call" {
+		return s.limits.Output.PageBytesDefault
+	}
+	var params struct {
+		Name      string                     `json:"name"`
+		Arguments map[string]json.RawMessage `json:"arguments"`
+	}
+	if len(bytes.TrimSpace(request.Params)) == 0 || json.Unmarshal(request.Params, &params) != nil {
+		return s.limits.Output.PageBytesDefault
+	}
+	switch params.Name {
+	case "ssh_output_read", "rdp_output_read":
+	default:
+		return s.limits.Output.PageBytesDefault
+	}
+	raw, ok := params.Arguments["page_bytes"]
+	if !ok {
+		return s.limits.Output.PageBytesDefault
+	}
+	var requested int64
+	if json.Unmarshal(raw, &requested) != nil {
+		// An invalid value cannot produce a page success; the default page
+		// reserve still covers the bounded fault that dispatch returns.
+		return s.limits.Output.PageBytesDefault
+	}
+	if requested <= 0 || requested > s.limits.Output.PageBytesMax {
+		return s.limits.Output.PageBytesDefault
+	}
+	return requested
+}
+
 // minimumSuccessBytes measures the exact response envelope for the smallest
-// meaningful success of the request method. tools/call reserves one page unit
-// with maximum-width cursors and ACK so a page response can never be admitted
-// with an identifier that pushes it past the budget.
+// meaningful success of the request method. A tools/list response reserves the
+// measured catalogue, and a page-reading call reserves the page size the
+// request actually asks for with the exact identifier.
 func (s *Server) minimumSuccessBytes(request *jsonrpc.Request) (int64, error) {
+	if request.Method == "tools/list" {
+		return s.catalogueWireBytes(request.ID)
+	}
 	var result *mcp.CallToolResult
 	var err error
 	if request.Method == "tools/call" {
+		pageBytes := s.successfulPageBytes(request)
 		page := contract.Page{
-			PageBytes:  s.limits.Output.PageBytesDefault,
-			Data:       make([]byte, s.limits.Output.PageBytesDefault),
+			PageBytes:  pageBytes,
+			Data:       make([]byte, pageBytes),
 			NextCursor: contract.Cursor(strings.Repeat("A", 192)),
 			Ack:        contract.PageAck{Cursor: contract.Cursor(strings.Repeat("A", 192))},
 		}
@@ -232,44 +334,49 @@ func (s *Server) minimumSuccessBytes(request *jsonrpc.Request) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	payload, err := marshalWire(result)
-	if err != nil {
-		return 0, err
-	}
-	response, err := encodeWireResponse(request.ID, payload)
-	if err != nil {
-		return 0, err
-	}
-	return int64(len(response)), nil
+	return s.successWireBytes(request.ID, result)
 }
 
 // minimumFaultBytes measures the exact envelope of the adapter's bounded tool
-// fault shape with the request identifier.
+// fault shape with the request identifier, annotations included.
 func (s *Server) minimumFaultBytes(id jsonrpc.ID) (int64, error) {
-	payload, err := marshalWire(faultResult(&contract.Fault{Code: "response_budget"}))
-	if err != nil {
-		return 0, err
-	}
-	response, err := encodeWireResponse(id, payload)
-	if err != nil {
-		return 0, err
-	}
-	return int64(len(response)), nil
+	return s.successWireBytes(id, faultResult(&contract.Fault{Code: "response_budget"}))
 }
 
 // protocolErrorReserveBytes measures the largest protocol error envelope the
-// SDK can generate after admission for this identifier, including the header
-// mismatch error and the matching 1001 error.
-func (s *Server) protocolErrorReserveBytes(id jsonrpc.ID) (int64, error) {
+// SDK can generate after admission for this request. The candidates echo the
+// admitted method, tool name and resource URI verbatim, so a fixed synthetic
+// message would under-count them.
+func (s *Server) protocolErrorReserveBytes(request *jsonrpc.Request, extraEcho int64) (int64, error) {
 	candidates := []*jsonrpc.Error{
-		{Code: jsonrpc.CodeMethodNotFound, Message: "method not found: " + strings.Repeat("x", maxProtocolMessageBytes)},
-		{Code: -32020, Message: "header mismatch: " + strings.Repeat("x", maxProtocolMessageBytes)},
-		{Code: jsonrpc.CodeInvalidParams, Message: strings.Repeat("x", maxProtocolMessageBytes)},
+		{Code: jsonrpc.CodeMethodNotFound, Message: `method not found: "` + request.Method + `"`},
+		{Code: jsonrpc.CodeInvalidParams, Message: "invalid params"},
 		{Code: appCodeResponseBudget, Message: "response_budget"},
+	}
+	params := namedParams(request.Params)
+	switch request.Method {
+	case "tools/call":
+		if name, ok := params["name"]; ok {
+			candidates = append(candidates, &jsonrpc.Error{Code: jsonrpc.CodeInvalidParams, Message: `unknown tool "` + name + `"`})
+		}
+	case "prompts/get":
+		if name, ok := params["name"]; ok {
+			candidates = append(candidates, &jsonrpc.Error{Code: jsonrpc.CodeInvalidParams, Message: `unknown prompt "` + name + `"`})
+		}
+	case "resources/read":
+		if uri, ok := params["uri"]; ok {
+			data, err := json.Marshal(struct {
+				URI string `json:"uri"`
+			}{URI: uri})
+			if err != nil {
+				return 0, err
+			}
+			candidates = append(candidates, &jsonrpc.Error{Code: mcp.CodeResourceNotFound, Message: "Resource not found", Data: data})
+		}
 	}
 	var largest int64
 	for _, candidate := range candidates {
-		response, err := jsonrpc.EncodeMessage(&jsonrpc.Response{ID: id, Error: candidate})
+		response, err := jsonrpc.EncodeMessage(&jsonrpc.Response{ID: request.ID, Error: candidate})
 		if err != nil {
 			return 0, err
 		}
@@ -277,7 +384,29 @@ func (s *Server) protocolErrorReserveBytes(id jsonrpc.ID) (int64, error) {
 			largest = int64(len(response))
 		}
 	}
+	if largest > 0 {
+		largest += extraEcho
+	}
 	return largest, nil
+}
+
+// namedParams decodes the top-level string members of one request's params.
+func namedParams(raw json.RawMessage) map[string]string {
+	out := map[string]string{}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return out
+	}
+	var params map[string]json.RawMessage
+	if json.Unmarshal(raw, &params) != nil {
+		return out
+	}
+	for key, value := range params {
+		var text string
+		if json.Unmarshal(value, &text) == nil {
+			out[key] = text
+		}
+	}
+	return out
 }
 
 // progressNotificationBytes measures one full bounded progress notification

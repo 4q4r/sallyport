@@ -301,3 +301,52 @@ func TestStdioShutdownCancelsAdmittedWork(t *testing.T) {
 		t.Fatal("ServeStdio did not join after shutdown")
 	}
 }
+
+// failWriter fails every outbound write and counts the attempts.
+type failWriter struct {
+	mu     sync.Mutex
+	writes int
+	err    error
+}
+
+func (w *failWriter) Write([]byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.writes++
+	return 0, w.err
+}
+
+func (w *failWriter) count() int {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.writes
+}
+
+// TestStdioWriterFailureTerminatesTheSession proves a failing outbound stream
+// ends ServeStdio with that failure instead of leaving the session waiting for
+// more input.
+func TestStdioWriterFailureTerminatesTheSession(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	server := stdioServer(t, backend, nil)
+	reader, stdin := io.Pipe()
+	t.Cleanup(func() { _ = stdin.Close() })
+	out := &failWriter{err: errors.New("broken stdout")}
+	done := make(chan error, 1)
+	go func() {
+		done <- server.ServeStdio(context.Background(), reader, out, io.Discard, 1<<20)
+	}()
+	if _, err := io.WriteString(stdin, `{"jsonrpc":"2.0","id":1,"method":"ping"}`+"\n"); err != nil {
+		t.Fatalf("write ping frame: %v", err)
+	}
+	select {
+	case err := <-done:
+		if err == nil || !strings.Contains(err.Error(), "broken stdout") {
+			t.Fatalf("ServeStdio error = %v, want the outbound write failure", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("ServeStdio did not terminate when the outbound stream failed")
+	}
+	if got := out.count(); got != 1 {
+		t.Fatalf("outbound write attempts = %d, want 1 after the failure", got)
+	}
+}

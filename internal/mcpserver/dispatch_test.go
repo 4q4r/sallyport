@@ -102,7 +102,7 @@ func TestEveryInvalidWireCaseIsRejected(t *testing.T) {
 			if fault.Code != "invalid_argument" {
 				t.Fatalf("%s fault code is %q, want invalid_argument", tc.Tool, fault.Code)
 			}
-			payload, err := measureResult(result)
+			payload, err := server.measureResult(result)
 			if err != nil {
 				t.Fatalf("%s fault is unmeasurable: %v", tc.Tool, err)
 			}

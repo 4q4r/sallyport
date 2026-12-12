@@ -29,17 +29,22 @@ func (s *Server) handle(ctx context.Context, req *mcp.CallToolRequest) (*mcp.Cal
 	if _, ok := s.registry[name]; !ok {
 		return faultResult(&contract.Fault{Code: "invalid_argument", Field: "name"}), nil
 	}
+	envelope, exact := responseEnvelopeBytes(req.ID)
+	if !exact {
+		envelope = envelopeReserveBytes
+	}
+	ctx = withResponseEnvelope(ctx, envelope)
 	progress := requestProgress(ctx, req)
 	defer progress.Finish()
 	result, fault := s.dispatch(ctx, name, req.Params.Arguments, progress)
 	if fault != nil {
 		return faultResult(fault), nil
 	}
-	payload, err := measureResult(result)
+	payload, err := s.measureResult(result)
 	if err != nil {
 		return faultResult(&contract.Fault{Code: "integrity_failed"}), nil
 	}
-	if !fitsResponse(payload, s.limits.Output.MaxResponseBytes) {
+	if !fitsWire(payload, envelope, s.limits.Output.MaxResponseBytes) {
 		return faultResult(&contract.Fault{Code: "response_budget"}), nil
 	}
 	return result, nil
@@ -55,15 +60,15 @@ func (s *Server) dispatch(ctx context.Context, name contract.ToolName, raw json.
 	if err != nil {
 		return nil, decodeFault(err)
 	}
-	if fault := s.preflightReply(); fault != nil {
+	if fault := s.preflightReply(ctx); fault != nil {
 		return nil, fault
 	}
 	if cancel, ok := request.Arguments.(toolargs.TaskCancelArgs); ok {
-		if fault := s.preflightMutation("cancel", string(cancel.TaskID)); fault != nil {
+		if fault := s.preflightMutation(ctx, "cancel", string(cancel.TaskID)); fault != nil {
 			return nil, fault
 		}
 	}
-	reply, err := s.deps.RDP.Invoke(ctx, s.call(), request)
+	reply, err := s.deps.RDP.Invoke(ctx, s.call(ctx), request)
 	if err != nil {
 		return nil, facadeFault(err)
 	}
@@ -83,7 +88,7 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		if err != nil {
 			return nil, decodeFault(err)
 		}
-		job, err := s.deps.SSH.Execute(ctx, s.call(), request)
+		job, err := s.deps.SSH.Execute(ctx, s.call(ctx), request)
 		if err != nil {
 			return nil, facadeFault(err)
 		}
@@ -98,7 +103,7 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 	if err != nil {
 		return nil, decodeFault(err)
 	}
-	call := s.call()
+	call := s.call(ctx)
 	owner := s.owner
 	switch name {
 	case "targets_list":
@@ -207,7 +212,7 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		}
 		return s.success(info)
 	case "rdp_connect":
-		if fault := s.preflightMutation("connection", ""); fault != nil {
+		if fault := s.preflightMutation(ctx, "connection", ""); fault != nil {
 			return nil, fault
 		}
 		info, err := s.deps.RDP.Connect(ctx, call, contract.TargetID(stringField(values, "target_id")))
@@ -228,7 +233,7 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		}
 		return s.success(page)
 	case "rdp_local_target_open":
-		if fault := s.preflightMutation("local_target", ""); fault != nil {
+		if fault := s.preflightMutation(ctx, "local_target", ""); fault != nil {
 			return nil, fault
 		}
 		info, err := s.deps.RDP.OpenLocalTarget(ctx, call, contract.TargetID(stringField(values, "target_id")))
@@ -250,7 +255,7 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		return s.success(page)
 	case "rdp_operation_cancel":
 		id := contract.OperationID(stringField(values, "operation_id"))
-		if fault := s.preflightMutation("cancel", string(id)); fault != nil {
+		if fault := s.preflightMutation(ctx, "cancel", string(id)); fault != nil {
 			return nil, fault
 		}
 		receipt, err := s.deps.RDP.CancelOperation(ctx, call, id)
@@ -265,7 +270,7 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		}
 		return s.success(info)
 	case "rdp_upload_begin":
-		if fault := s.preflightMutation("upload_begin", ""); fault != nil {
+		if fault := s.preflightMutation(ctx, "upload_begin", ""); fault != nil {
 			return nil, fault
 		}
 		endpoint, fault := endpointOf(values)
@@ -286,7 +291,7 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		if fault != nil {
 			return nil, fault
 		}
-		if fault := s.preflightMutation("upload_chunk", string(chunk.ID)); fault != nil {
+		if fault := s.preflightMutation(ctx, "upload_chunk", string(chunk.ID)); fault != nil {
 			return nil, fault
 		}
 		receipt, err := s.deps.RDP.UploadChunk(ctx, call, chunk)
@@ -295,7 +300,7 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		}
 		return s.success(receipt)
 	case "rdp_upload_commit":
-		if fault := s.preflightMutation("upload_commit", stringField(values, "upload_id")); fault != nil {
+		if fault := s.preflightMutation(ctx, "upload_commit", stringField(values, "upload_id")); fault != nil {
 			return nil, fault
 		}
 		info, err := s.deps.RDP.CommitUpload(ctx, call, contract.UploadID(stringField(values, "upload_id")))
@@ -304,7 +309,7 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		}
 		return s.success(info)
 	case "rdp_upload_abort":
-		if fault := s.preflightMutation("upload_abort", stringField(values, "upload_id")); fault != nil {
+		if fault := s.preflightMutation(ctx, "upload_abort", stringField(values, "upload_id")); fault != nil {
 			return nil, fault
 		}
 		info, err := s.deps.RDP.AbortUpload(ctx, call, contract.UploadID(stringField(values, "upload_id")))
@@ -358,10 +363,10 @@ func (s *Server) readRDPOutput(ctx context.Context, raw json.RawMessage) (*mcp.C
 }
 
 func (s *Server) readPage(ctx context.Context, ref contract.ResultRef, cursor contract.Cursor, pageBytes int64) (*mcp.CallToolResult, *contract.Fault) {
-	if err := s.preflightPageSize(ref, cursor, pageBytes); err != nil {
+	if err := s.preflightPageSize(ctx, ref, cursor, pageBytes); err != nil {
 		return nil, &contract.Fault{Code: "response_budget"}
 	}
-	page, err := s.deps.Results.Read(ctx, s.call(), contract.PageRequest{Ref: ref, Cursor: cursor, PageBytes: &pageBytes})
+	page, err := s.deps.Results.Read(ctx, s.call(ctx), contract.PageRequest{Ref: ref, Cursor: cursor, PageBytes: &pageBytes})
 	if err != nil {
 		return nil, facadeFault(err)
 	}

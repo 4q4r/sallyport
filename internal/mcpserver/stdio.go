@@ -40,6 +40,16 @@ func (s *Server) ServeStdio(ctx context.Context, in io.Reader, out, diagnostic i
 		return errors.New("mcpserver: response budget must be positive")
 	}
 	bounded := &stdioWriter{out: out, diagnostic: diagnostic, limit: writerLimit}
+	writeFailure := make(chan error, 1)
+	bounded.fail = func(err error) {
+		select {
+		case writeFailure <- err:
+		default:
+		}
+		// Failing the read side is what terminates mcp.Run; an outbound write
+		// failure is a transport failure, not a recoverable protocol event.
+		_ = reader.CloseWithError(err)
+	}
 	pumpResult := make(chan error, 1)
 	go func() {
 		pumpResult <- s.pumpStdio(ctx, in, writer, bounded, maxRequestBytes)
@@ -69,12 +79,24 @@ func (s *Server) ServeStdio(ctx context.Context, in io.Reader, out, diagnostic i
 	var pumpErr error
 	select {
 	case pumpErr = <-pumpResult:
-	case <-ctx.Done():
-		// A reader blocked in the caller's stream cannot be interrupted without
-		// closing it; the session ends and the goroutine is detached like the
-		// SDK transport's own read loop.
+	default:
+		// A pump blocked reading the caller's stream can only be detached by
+		// closing that stream. Closing it here bounds the shutdown instead of
+		// leaving the goroutine and the caller's descriptor pinned.
+		if closer, ok := in.(io.Closer); ok {
+			_ = closer.Close()
+			pumpErr = <-pumpResult
+		}
 	}
-	if pumpErr != nil && !errors.Is(pumpErr, errStdioTransportClosed) {
+	var writeErr error
+	select {
+	case writeErr = <-writeFailure:
+	default:
+	}
+	if writeErr != nil {
+		return writeErr
+	}
+	if pumpErr != nil && !errors.Is(pumpErr, errStdioTransportClosed) && !errors.Is(pumpErr, io.ErrClosedPipe) {
 		return pumpErr
 	}
 	return err
@@ -190,6 +212,8 @@ type stdioWriter struct {
 	out        io.Writer
 	diagnostic io.Writer
 	limit      int64
+	fail       func(error)
+	failed     error
 }
 
 // Write receives one complete serialized JSON-RPC frame, including the trailing
@@ -200,11 +224,34 @@ func (w *stdioWriter) Write(p []byte) (int, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if int64(len(frame)) > w.limit {
+		err := errors.New("mcpserver: outbound stdio frame exceeds the response budget")
 		w.diagnosticLocked("outbound frame exceeds the response budget")
-		return 0, errors.New("mcpserver: outbound stdio frame exceeds the response budget")
+		w.failLocked(err)
+		return 0, err
 	}
 	written, err := w.out.Write(p)
-	return written, err
+	if err != nil {
+		w.failLocked(err)
+		return written, err
+	}
+	if written < len(p) {
+		err = io.ErrShortWrite
+		w.failLocked(err)
+		return written, err
+	}
+	return written, nil
+}
+
+// failLocked records the first transport failure and notifies the session so
+// ServeStdio can terminate instead of waiting for more input.
+func (w *stdioWriter) failLocked(err error) {
+	if err == nil || w.failed != nil {
+		return
+	}
+	w.failed = err
+	if w.fail != nil {
+		w.fail(err)
+	}
 }
 
 // Close releases the writer without closing the caller's stream.
@@ -220,10 +267,14 @@ func (w *stdioWriter) writeResponse(response []byte) error {
 		return errors.New("mcpserver: admission response exceeds the response budget")
 	}
 	if _, err := w.out.Write(response); err != nil {
+		w.failLocked(err)
 		return err
 	}
-	_, err := w.out.Write([]byte{'\n'})
-	return err
+	if _, err := w.out.Write([]byte{'\n'}); err != nil {
+		w.failLocked(err)
+		return err
+	}
+	return nil
 }
 
 // diagnosticf writes one bounded, non-payload diagnostic line.

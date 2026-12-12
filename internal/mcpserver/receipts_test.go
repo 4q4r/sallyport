@@ -139,7 +139,9 @@ func TestBudgetMeasuresTheWholeResponse(t *testing.T) {
 
 func TestGateRunsBeforeTheEffect(t *testing.T) {
 	backend := &fakeBackend{t: t, requireGate: true}
-	tight := func(o *Options) { o.Limits.Output.MaxResponseBytes = envelopeReserveBytes + 1 }
+	// The smallest legal budget cannot carry any success receipt once the
+	// adapter measures the exact response instead of a fixed envelope reserve.
+	tight := func(o *Options) { o.Limits.Output.MaxResponseBytes = minimumResponseBudgetBytes }
 	_, session := newTestServer(t, backend, tight)
 	result, err := session.CallTool(t.Context(), &mcp.CallToolParams{
 		Name: "rdp_upload_begin",
@@ -191,7 +193,9 @@ func TestGateRunsBeforeTheEffect(t *testing.T) {
 
 func TestPageReadsPreflightBeforeConsumingTheCursor(t *testing.T) {
 	backend := &fakeBackend{t: t, requireGate: true}
-	tight := func(o *Options) { o.Limits.Output.MaxResponseBytes = envelopeReserveBytes + 1 }
+	// The smallest legal budget cannot carry any success receipt once the
+	// adapter measures the exact response instead of a fixed envelope reserve.
+	tight := func(o *Options) { o.Limits.Output.MaxResponseBytes = minimumResponseBudgetBytes }
 	_, session := newTestServer(t, backend, tight)
 	result, err := session.CallTool(t.Context(), &mcp.CallToolParams{
 		Name:      "rdp_output_read",
@@ -229,7 +233,9 @@ func decodeFaultText(t *testing.T, result *mcp.CallToolResult) contract.Fault {
 
 func TestBoundaryPreflightBlocksRDPEffectsBeforeDispatch(t *testing.T) {
 	backend := &fakeBackend{t: t} // no manager gate: the adapter itself must guard
-	tight := func(o *Options) { o.Limits.Output.MaxResponseBytes = envelopeReserveBytes + 1 }
+	// The smallest legal budget cannot carry any success receipt once the
+	// adapter measures the exact response instead of a fixed envelope reserve.
+	tight := func(o *Options) { o.Limits.Output.MaxResponseBytes = minimumResponseBudgetBytes }
 	_, session := newTestServer(t, backend, tight)
 	calls := []struct {
 		name string
