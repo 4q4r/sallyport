@@ -1,0 +1,747 @@
+{
+  "valid": [
+    {
+      "tool": "targets_list",
+      "arguments": {}
+    },
+    {
+      "tool": "ssh_connect",
+      "arguments": {
+        "target_id": "router"
+      }
+    },
+    {
+      "tool": "ssh_connect",
+      "arguments": {
+        "host": "example.test",
+        "port": 2222,
+        "username": "ops",
+        "credential_ref": "cred-1"
+      }
+    },
+    {
+      "tool": "ssh_reconnect",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "ssh_close",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "ssh_connections",
+      "arguments": {}
+    },
+    {
+      "tool": "ssh_execute",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "command": "echo hi"
+      }
+    },
+    {
+      "tool": "ssh_job_status",
+      "arguments": {
+        "job_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "ssh_jobs",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "ssh_job_cancel",
+      "arguments": {
+        "job_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "ssh_jobs_resume",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "job_ids": [
+          "0123456789abcdef0123456789abcdef",
+          "fedcba9876543210fedcba9876543210"
+        ]
+      }
+    },
+    {
+      "tool": "ssh_upload_begin",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "size_bytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "tool": "ssh_upload_chunk",
+      "arguments": {
+        "upload_id": "0123456789abcdef0123456789abcdef",
+        "offset": 0,
+        "data_base64": "AAAA"
+      }
+    },
+    {
+      "tool": "ssh_upload_commit",
+      "arguments": {
+        "upload_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "ssh_upload_abort",
+      "arguments": {
+        "upload_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "ssh_upload_status",
+      "arguments": {
+        "upload_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "ssh_output_read",
+      "arguments": {
+        "job_id": "0123456789abcdef0123456789abcdef",
+        "stream": "stdout",
+        "cursor": "c1"
+      }
+    },
+    {
+      "tool": "rdp_connect",
+      "arguments": {
+        "target_id": "router"
+      }
+    },
+    {
+      "tool": "rdp_close",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_connections",
+      "arguments": {}
+    },
+    {
+      "tool": "rdp_local_target_open",
+      "arguments": {
+        "target_id": "router"
+      }
+    },
+    {
+      "tool": "rdp_operation_status",
+      "arguments": {
+        "operation_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_operation_list",
+      "arguments": {}
+    },
+    {
+      "tool": "rdp_operation_cancel",
+      "arguments": {
+        "operation_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_output_read",
+      "arguments": {
+        "result_ref": "0123456789abcdef0123456789abcdef",
+        "cursor": "c1"
+      }
+    },
+    {
+      "tool": "rdp_output_status",
+      "arguments": {
+        "result_ref": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_upload_begin",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "path": "C:\\temp\\a.bin",
+        "size_bytes": 3,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "tool": "rdp_upload_chunk",
+      "arguments": {
+        "upload_id": "0123456789abcdef0123456789abcdef",
+        "offset": 0,
+        "data_base64": "AAAA"
+      }
+    },
+    {
+      "tool": "rdp_upload_commit",
+      "arguments": {
+        "upload_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_upload_abort",
+      "arguments": {
+        "upload_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_upload_status",
+      "arguments": {
+        "upload_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_snapshot",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_annotated_snapshot",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_click",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "x": 10,
+        "y": 20
+      }
+    },
+    {
+      "tool": "rdp_click",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "element": 1
+      }
+    },
+    {
+      "tool": "rdp_type",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "text": "hello"
+      }
+    },
+    {
+      "tool": "rdp_scroll",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "amount": 120
+      }
+    },
+    {
+      "tool": "rdp_move",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "x": 10,
+        "y": 20
+      }
+    },
+    {
+      "tool": "rdp_move",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "x": 10,
+        "y": 20,
+        "drag": true,
+        "start_x": 1,
+        "start_y": 2
+      }
+    },
+    {
+      "tool": "rdp_shortcut",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "keys": "CTRL+C"
+      }
+    },
+    {
+      "tool": "rdp_wait",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_focus_window",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "title": "Notepad"
+      }
+    },
+    {
+      "tool": "rdp_minimize_all",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_app",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "action": "launch",
+        "name": "notepad"
+      }
+    },
+    {
+      "tool": "rdp_app",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "action": "resize",
+        "handle": 7,
+        "width": 800,
+        "height": 600
+      }
+    },
+    {
+      "tool": "rdp_shell",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "command": "whoami"
+      }
+    },
+    {
+      "tool": "rdp_get_clipboard",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_set_clipboard",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "text": "hello"
+      }
+    },
+    {
+      "tool": "rdp_list_processes",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_kill_process",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "pid": 1234
+      }
+    },
+    {
+      "tool": "rdp_kill_process",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "name": "notepad.exe"
+      }
+    },
+    {
+      "tool": "rdp_get_system_info",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_reconnect_session",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_notification",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "title": "hi",
+        "message": "there"
+      }
+    },
+    {
+      "tool": "rdp_play_sound",
+      "arguments": {
+        "url": "https://example.test/a.wav"
+      }
+    },
+    {
+      "tool": "rdp_play_sound",
+      "arguments": {
+        "path": "C:\\a.wav",
+        "local_target_ref": "fedcba9876543210fedcba9876543210"
+      }
+    },
+    {
+      "tool": "rdp_lock_screen",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_scrape",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "url": "https://example.test/"
+      }
+    },
+    {
+      "tool": "rdp_file_read",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "path": "C:\\a.txt"
+      }
+    },
+    {
+      "tool": "rdp_file_write",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "path": "C:\\a.txt",
+        "content": "hello"
+      }
+    },
+    {
+      "tool": "rdp_file_list",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_file_search",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "pattern": "*.txt"
+      }
+    },
+    {
+      "tool": "rdp_file_download",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "path": "C:\\a.txt"
+      }
+    },
+    {
+      "tool": "rdp_file_upload",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "path": "C:\\a.txt",
+        "data_base64": "AAAA"
+      }
+    },
+    {
+      "tool": "rdp_file_upload",
+      "arguments": {
+        "path": "C:\\a.txt",
+        "local_path": "/tmp/a.txt",
+        "local_target_ref": "fedcba9876543210fedcba9876543210"
+      }
+    },
+    {
+      "tool": "rdp_reg_read",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "key": "HKCU\\Software",
+        "value_name": ""
+      }
+    },
+    {
+      "tool": "rdp_reg_write",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "key": "HKCU\\Software",
+        "value_name": "X",
+        "data": "1"
+      }
+    },
+    {
+      "tool": "rdp_service_list",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_service_start",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "name": "Spooler"
+      }
+    },
+    {
+      "tool": "rdp_service_stop",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "name": "Spooler"
+      }
+    },
+    {
+      "tool": "rdp_task_list",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_task_create",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "name": "x",
+        "command": "cmd /c echo hi",
+        "schedule": "ONCE"
+      }
+    },
+    {
+      "tool": "rdp_task_delete",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "name": "x"
+      }
+    },
+    {
+      "tool": "rdp_ping",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "host": "example.test"
+      }
+    },
+    {
+      "tool": "rdp_port_check",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef",
+        "host": "example.test",
+        "port": 443
+      }
+    },
+    {
+      "tool": "rdp_net_connections",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_event_log",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_ocr",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_screen_record",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_cancel_task",
+      "arguments": {
+        "task_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_get_task_status",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_get_task_status",
+      "arguments": {
+        "task_id": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "tool": "rdp_get_running_tasks",
+      "arguments": {
+        "connection_id": "0123456789abcdef0123456789abcdef"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"echo hi\",\"command\":\"other\"}",
+      "reason": "duplicate key"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"echo hi\",\"comm\\u0061nd\":\"other\"}",
+      "reason": "escaped duplicate key"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"echo hi\",\"extra\":1}",
+      "reason": "unknown property"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"echo hi\",\"enable_pty\":null}",
+      "reason": "null value"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"echo hi\"}{}",
+      "reason": "trailing data"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "[]",
+      "reason": "non-object arguments"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"echo hi\",\"pty_rows\":1.5}",
+      "reason": "fractional integer"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"echo hi\",\"pty_rows\":-1}",
+      "reason": "negative integer"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"echo hi\",\"pty_cols\":2147483648}",
+      "reason": "integer overflow"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"echo hi\",\"use_login_shell\":\"true\"}",
+      "reason": "string boolean"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"echo hi\",\"upload_id\":\"0123456789abcdef0123456789abcdef\"}",
+      "reason": "command and upload"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\"}",
+      "reason": "neither command nor upload"
+    },
+    {
+      "tool": "ssh_execute",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"command\":\"\"}",
+      "reason": "empty command"
+    },
+    {
+      "tool": "ssh_connect",
+      "raw": "{\"target_id\":\"router\",\"host\":\"example.test\"}",
+      "reason": "raw field with target"
+    },
+    {
+      "tool": "ssh_connect",
+      "raw": "{\"host\":\"example.test\"}",
+      "reason": "incomplete raw selection"
+    },
+    {
+      "tool": "ssh_connect",
+      "raw": "{\"target_id\":\"\"}",
+      "reason": "empty target id"
+    },
+    {
+      "tool": "ssh_connect",
+      "raw": "{\"target_id\":null}",
+      "reason": "null target id"
+    },
+    {
+      "tool": "ssh_connect",
+      "raw": "{\"target_id\":\"router\",\"port\":0}",
+      "reason": "port below range"
+    },
+    {
+      "tool": "rdp_upload_begin",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"local_target_ref\":\"fedcba9876543210fedcba9876543210\",\"path\":\"C:\\\\x\",\"size_bytes\":1,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "reason": "both endpoints"
+    },
+    {
+      "tool": "rdp_snapshot",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"local_target_ref\":\"fedcba9876543210fedcba9876543210\"}",
+      "reason": "both endpoints"
+    },
+    {
+      "tool": "rdp_snapshot",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"left\":1,\"top\":2}",
+      "reason": "partial region"
+    },
+    {
+      "tool": "rdp_snapshot",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"quality\":0}",
+      "reason": "quality below range"
+    },
+    {
+      "tool": "rdp_click",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"x\":1}",
+      "reason": "unpaired coordinate"
+    },
+    {
+      "tool": "rdp_click",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"x\":1,\"y\":2,\"element\":1}",
+      "reason": "coordinate and element"
+    },
+    {
+      "tool": "ssh_upload_chunk",
+      "raw": "{\"upload_id\":\"0123456789abcdef0123456789abcdef\",\"offset\":1,\"data_base64\":\"AAAA\"}",
+      "reason": "unaligned offset"
+    },
+    {
+      "tool": "ssh_upload_chunk",
+      "raw": "{\"upload_id\":\"0123456789abcdef0123456789abcdef\",\"offset\":0,\"data_base64\":\"\"}",
+      "reason": "empty chunk"
+    },
+    {
+      "tool": "ssh_upload_chunk",
+      "raw": "{\"upload_id\":\"0123456789abcdef0123456789abcdef\",\"offset\":0,\"data_base64\":\"AB==\"}",
+      "reason": "non-canonical base64"
+    },
+    {
+      "tool": "ssh_jobs_resume",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"job_ids\":[]}",
+      "reason": "empty job list"
+    },
+    {
+      "tool": "ssh_jobs_resume",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"job_ids\":[\"0123456789abcdef0123456789abcdef\",\"0123456789abcdef0123456789abcdef\"]}",
+      "reason": "duplicate job ids"
+    },
+    {
+      "tool": "ssh_output_read",
+      "raw": "{\"job_id\":\"0123456789abcdef0123456789abcdef\",\"stream\":\"bogus\",\"cursor\":\"c1\"}",
+      "reason": "unknown stream"
+    },
+    {
+      "tool": "rdp_file_upload",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"path\":\"C:\\\\x\",\"data_base64\":\"AAAA\",\"local_path\":\"/tmp/x\"}",
+      "reason": "both upload sources"
+    },
+    {
+      "tool": "rdp_reg_write",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"key\":\"NOPE\",\"value_name\":\"x\",\"data\":\"1\"}",
+      "reason": "unsupported registry root"
+    },
+    {
+      "tool": "rdp_task_create",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"name\":\"x\",\"command\":\"cmd\",\"schedule\":\"HOURLY\"}",
+      "reason": "unsupported schedule"
+    },
+    {
+      "tool": "rdp_shortcut",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"keys\":\"HYPER+C\"}",
+      "reason": "unsupported key"
+    },
+    {
+      "tool": "rdp_scrape",
+      "raw": "{\"connection_id\":\"0123456789abcdef0123456789abcdef\",\"url\":\"file:///etc/passwd\"}",
+      "reason": "non-http url"
+    },
+    {
+      "tool": "missing_tool",
+      "raw": "{}",
+      "reason": "unknown tool name"
+    }
+  ]
+}
