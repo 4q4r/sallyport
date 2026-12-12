@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -361,32 +363,99 @@ const (
 	maxProtocolHeaderTotalBytes = 8192
 	maxProtocolHeaderCount      = 64
 	maxProtocolHeaderNameBytes  = 256
+
+	// protocolHeaderBase64Prefix and protocolHeaderBase64Suffix wrap an
+	// Mcp-Name or Mcp-Param-* value the SDK decodes before comparing it.
+	protocolHeaderBase64Prefix = "=?base64?"
+	protocolHeaderBase64Suffix = "?="
 )
 
 // protocolHeaderEcho measures the bytes every MCP protocol header can add to a
 // post-admission -32020 error and rejects values above the transport bounds.
+// The SDK JSON-encodes each echoed value inside that error, so the reservation
+// is the encoded width, never the raw length: quotes, backslashes and control
+// bytes all expand.
 func protocolHeaderEcho(header http.Header) (int64, bool) {
 	var total int64
 	count := 0
 	for name, values := range header {
-		if !strings.HasPrefix(strings.ToLower(name), "mcp-") {
+		lower := strings.ToLower(name)
+		if !strings.HasPrefix(lower, "mcp-") {
 			continue
 		}
 		count++
 		if count > maxProtocolHeaderCount || len(name) > maxProtocolHeaderNameBytes {
 			return 0, false
 		}
+		nameEcho := jsonEscapedLen(name) + protocolEchoMessageMarginBytes
 		for _, value := range values {
 			if len(value) > maxProtocolHeaderValueBytes {
 				return 0, false
 			}
-			total += int64(len(name)+len(value)) + 16
+			total += nameEcho + protocolHeaderValueEcho(lower, value)
 			if total > maxProtocolHeaderTotalBytes {
 				return 0, false
 			}
 		}
 	}
 	return total, true
+}
+
+// protocolHeaderValueEcho measures one admitted header value as the SDK echoes
+// it. Mcp-Method and Mcp-Name are embedded raw inside single quotes, so their
+// JSON escape width is the reservation. Mcp-Name and Mcp-Param-* may arrive
+// Base64-wrapped and the SDK compares and echoes the decoded name, so both
+// widths count. Mcp-Protocol-Version passes through fmt %q before the message
+// is JSON encoded, which doubles quotes and backslashes a second time.
+func protocolHeaderValueEcho(lowerName, value string) int64 {
+	echo := jsonEscapedLen(value)
+	switch {
+	case lowerName == "mcp-protocol-version":
+		if quoted := jsonEscapedLen(strconv.Quote(value)); quoted > echo {
+			echo = quoted
+		}
+	case lowerName == "mcp-name" || strings.HasPrefix(lowerName, "mcp-param-"):
+		if decoded, ok := decodeProtocolHeaderValue(value); ok {
+			if width := jsonEscapedLen(decoded); width > echo {
+				echo = width
+			}
+		}
+	}
+	return echo
+}
+
+// jsonEscapedLen returns the bytes value occupies inside one JSON string
+// encoded by the encoder jsonrpc2.EncodeMessage uses, excluding the enclosing
+// quotes. Control bytes become six-byte \u escapes, invalid UTF-8 becomes a
+// replacement rune and SetEscapeHTML(false) keeps <, > and & at one byte.
+func jsonEscapedLen(value string) int64 {
+	var buf bytes.Buffer
+	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(value); err != nil {
+		// A string cannot fail to encode; keep a conservative bound anyway.
+		return int64(len(value))*6 + 2
+	}
+	// Encode appends one newline; drop it together with the JSON string quotes.
+	return int64(buf.Len()) - 3
+}
+
+// decodeProtocolHeaderValue mirrors the SDK's =?base64?...?= wrapper decode.
+// A value without a complete wrapper is returned unchanged, as the SDK does.
+func decodeProtocolHeaderValue(value string) (string, bool) {
+	encoded, ok := strings.CutPrefix(value, protocolHeaderBase64Prefix)
+	if !ok {
+		return value, true
+	}
+	encoded, ok = strings.CutSuffix(encoded, protocolHeaderBase64Suffix)
+	if !ok {
+		return value, true
+	}
+	decoded, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return "", false
+	}
+	return string(decoded), true
 }
 
 // readBody bounds the whole serialized request body before any decode. It

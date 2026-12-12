@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
@@ -187,7 +188,13 @@ func (s *Server) admitFrameWithEcho(frame []byte, headerEcho int64) frameAdmissi
 	if err != nil {
 		return s.matchingOrOpaque(request.ID, limit)
 	}
-	protocolBytes, err := s.protocolErrorReserveBytes(request, headerEcho)
+	var metaEcho int64
+	if headerEcho > 0 {
+		// Only the HTTP transport admits protocol-header echoes, and only its
+		// SDK path echoes _meta.protocolVersion in the same mismatch error.
+		metaEcho = protocolMetaEcho(request.Params)
+	}
+	protocolBytes, err := s.protocolErrorReserveBytes(request, headerEcho, metaEcho)
 	if err != nil {
 		return s.matchingOrOpaque(request.ID, limit)
 	}
@@ -338,11 +345,40 @@ func (s *Server) minimumFaultBytes(id jsonrpc.ID) (int64, error) {
 	return s.successWireBytes(id, faultResult(&contract.Fault{Code: "response_budget"}))
 }
 
+// protocolEchoMessageMarginBytes covers the SDK's fixed message text around one
+// echoed value in its -32020 errors. The widest such skeleton is the
+// protocol-version mismatch (96 bytes including both empty quoted values); the
+// smallest generic candidate reserved below is "invalid params" (14 bytes), so
+// 128 bytes covers that delta and leaves slack for the %q quote marks and
+// server-supplied header names.
+const protocolEchoMessageMarginBytes = 128
+
+// protocolMetaEcho measures the bytes the SDK adds when it renders
+// _meta.protocolVersion with %q inside its -32020 header-mismatch error. The
+// value comes from the request body, so only the transport whose SDK path can
+// emit that error reserves it.
+func protocolMetaEcho(params json.RawMessage) int64 {
+	meta, ok := requestMetaMap(params)
+	if !ok {
+		return 0
+	}
+	raw, present := meta[mcp.MetaKeyProtocolVersion]
+	if !present {
+		return 0
+	}
+	var value string
+	if json.Unmarshal(raw, &value) != nil || value == "" {
+		return 0
+	}
+	return jsonEscapedLen(strconv.Quote(value)) + protocolEchoMessageMarginBytes
+}
+
 // protocolErrorReserveBytes measures the largest protocol error envelope the
 // SDK can generate after admission for this request. The candidates echo the
 // admitted method, tool name and resource URI verbatim, so a fixed synthetic
-// message would under-count them.
-func (s *Server) protocolErrorReserveBytes(request *jsonrpc.Request, extraEcho int64) (int64, error) {
+// message would under-count them. extraEcho and metaEcho carry the measured
+// JSON-escape width of the transport values the SDK echoes separately.
+func (s *Server) protocolErrorReserveBytes(request *jsonrpc.Request, extraEcho, metaEcho int64) (int64, error) {
 	candidates := []*jsonrpc.Error{
 		{Code: jsonrpc.CodeMethodNotFound, Message: `method not found: "` + request.Method + `"`},
 		{Code: jsonrpc.CodeInvalidParams, Message: "invalid params"},
@@ -380,7 +416,7 @@ func (s *Server) protocolErrorReserveBytes(request *jsonrpc.Request, extraEcho i
 		}
 	}
 	if largest > 0 {
-		largest += extraEcho
+		largest += extraEcho + metaEcho
 	}
 	return largest, nil
 }

@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,10 +10,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 
 	"github.com/4q4r/sallyport/internal/contract"
 	"github.com/4q4r/sallyport/internal/toolargs"
@@ -956,5 +960,245 @@ func TestHTTPBatchRejectionIsCanonicalJSON(t *testing.T) {
 	}
 	if backend.effectCount() != 0 {
 		t.Fatalf("backend effects = %d for a batch request", backend.effectCount())
+	}
+}
+
+// protocolHeaderEscapeProbe drives one escape class through the live HTTP
+// handler. The budget is small enough that one echoed header decides admission.
+type protocolHeaderEscapeProbe struct {
+	name       string
+	headers    map[string]string
+	body       string
+	budget     int64
+	wantStatus int
+	wantEmpty  bool
+}
+
+// protocolHeaderEscapeProbes covers every character class the SDK's -32020
+// echo can expand: JSON quotes and backslashes (two bytes), control bytes and
+// invalid UTF-8 (six bytes), a four-byte rune (four bytes), Base64-wrapped
+// Mcp-Name values (decoded on echo), Mcp-Param-* values, and the %q double
+// escaping of the protocol-version mismatch. The last probe is body-derived:
+// the SDK also echoes _meta.protocolVersion with %q.
+func protocolHeaderEscapeProbes() []protocolHeaderEscapeProbe {
+	call := statelessCall("1", "rdp_get_system_info", validCallArgs)
+	quotes := strings.Repeat(`"`, 3000)
+	backslashes := strings.Repeat(`\`, 3000)
+	control := strings.Repeat("\x01", 3000)
+	invalidUTF8 := strings.Repeat("\xff", 1000)
+	fourByteRune := strings.Repeat("\U0001D11E", 1000)
+	wrappedName := "=?base64?" + base64.StdEncoding.EncodeToString([]byte(quotes)) + "?="
+	metaQuote := strings.Repeat(`\"`, 1100)
+	return []protocolHeaderEscapeProbe{
+		{
+			name:       "quotes in Mcp-Method",
+			headers:    map[string]string{"Mcp-Method": quotes},
+			body:       call,
+			budget:     4400,
+			wantStatus: http.StatusRequestEntityTooLarge,
+		},
+		{
+			name:       "backslashes in Mcp-Method",
+			headers:    map[string]string{"Mcp-Method": backslashes},
+			body:       call,
+			budget:     4400,
+			wantStatus: http.StatusRequestEntityTooLarge,
+		},
+		{
+			name:       "control bytes in Mcp-Method",
+			headers:    map[string]string{"Mcp-Method": control},
+			body:       call,
+			budget:     4400,
+			wantStatus: http.StatusRequestEntityTooLarge,
+			wantEmpty:  true,
+		},
+		{
+			name:       "invalid utf8 in Mcp-Method",
+			headers:    map[string]string{"Mcp-Method": invalidUTF8},
+			body:       call,
+			budget:     4400,
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:       "four byte rune in Mcp-Method",
+			headers:    map[string]string{"Mcp-Method": fourByteRune},
+			body:       call,
+			budget:     5000,
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name: "quotes in base64 wrapped Mcp-Name",
+			headers: map[string]string{
+				"Mcp-Method": "tools/call",
+				"Mcp-Name":   wrappedName,
+			},
+			body:       call,
+			budget:     5500,
+			wantStatus: http.StatusRequestEntityTooLarge,
+		},
+		{
+			name: "quotes in Mcp-Param value",
+			headers: map[string]string{
+				"Mcp-Method":  "tools/call",
+				"Mcp-Name":    "rdp_get_system_info",
+				"Mcp-Param-x": quotes,
+			},
+			body:       call,
+			budget:     4400,
+			wantStatus: http.StatusRequestEntityTooLarge,
+		},
+		{
+			name:       "backslashes in Mcp-Protocol-Version",
+			headers:    map[string]string{"Mcp-Protocol-Version": backslashes},
+			body:       call,
+			budget:     4400,
+			wantStatus: http.StatusRequestEntityTooLarge,
+			wantEmpty:  true,
+		},
+		{
+			name: "quotes in _meta protocol version",
+			body: `{"jsonrpc":"2.0","id":"1","method":"ping","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"` +
+				metaQuote + `"}}}`,
+			budget:     4400,
+			wantStatus: http.StatusRequestEntityTooLarge,
+		},
+	}
+}
+
+// TestHTTPProtocolHeaderEchoCountsJSONEscaping reproduces F5: admission must
+// reserve the JSON-encoded width of every admitted value the SDK echoes.
+// Reserving raw header bytes admits these probes and the SDK answers with a
+// -32020 body above MaxResponseBytes; an escape-aware reserve rejects them
+// before dispatch inside the budget.
+func TestHTTPProtocolHeaderEchoCountsJSONEscaping(t *testing.T) {
+	for _, probe := range protocolHeaderEscapeProbes() {
+		t.Run(probe.name, func(t *testing.T) {
+			backend := &fakeBackend{t: t}
+			handler := httpBudgetHandler(t, backend, probe.budget, 64)
+			req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", probe.body)
+			for name, value := range probe.headers {
+				req.Header.Set(name, value)
+			}
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if rec.Code != probe.wantStatus {
+				t.Fatalf("status = %d, want %d (body %d bytes)", rec.Code, probe.wantStatus, rec.Body.Len())
+			}
+			if int64(rec.Body.Len()) > probe.budget {
+				t.Fatalf("response is %d bytes, above the %d-byte budget", rec.Body.Len(), probe.budget)
+			}
+			if probe.wantEmpty && rec.Body.Len() != 0 {
+				t.Fatalf("cap rejection body = %d bytes, want empty", rec.Body.Len())
+			}
+			if probe.wantStatus == http.StatusBadRequest {
+				errorBody, ok := decodeBody(t, rec.Body.Bytes())["error"].(map[string]any)
+				if !ok {
+					t.Fatalf("admitted mismatch has no error object: %s", rec.Body)
+				}
+				if code, _ := errorBody["code"].(float64); code != -32020 {
+					t.Fatalf("admitted mismatch code = %v, want -32020", errorBody["code"])
+				}
+			}
+			if backend.effectCount() != 0 {
+				t.Fatalf("backend effects = %d for an echoed protocol header", backend.effectCount())
+			}
+		})
+	}
+}
+
+// TestProtocolHeaderEchoWidthMatchesSDKEncoder pins jsonEscapedLen to the
+// encoder jsonrpc2.EncodeMessage uses. The delta between two -32020 bodies that
+// differ only by one embedded value is exactly the width the reserve must add,
+// for the raw form and for the %q form the protocol-version mismatch renders.
+func TestProtocolHeaderEchoWidthMatchesSDKEncoder(t *testing.T) {
+	id, err := jsonrpc.MakeID("1")
+	if err != nil {
+		t.Fatalf("make id: %v", err)
+	}
+	encoded := func(message string) int64 {
+		data, err := jsonrpc.EncodeMessage(&jsonrpc.Response{
+			ID:    id,
+			Error: &jsonrpc.Error{Code: -32020, Message: message},
+		})
+		if err != nil {
+			t.Fatalf("encode message: %v", err)
+		}
+		return int64(len(data))
+	}
+	echoWidth := func(value string) int64 {
+		return encoded("prefix"+value+"suffix") - encoded("prefixsuffix")
+	}
+	cases := map[string]string{
+		"plain":          "tools/call",
+		"quotes":         strings.Repeat(`"`, 8),
+		"backslashes":    strings.Repeat(`\`, 8),
+		"control":        "\x00\x01\t\n\r\x1f",
+		"invalid utf8":   "\xff\xfe",
+		"four byte rune": "\U0001D11E",
+		"html":           "<&>",
+		"line separator": "\u2028\u2029",
+	}
+	for name, value := range cases {
+		if got, want := jsonEscapedLen(value), echoWidth(value); got != want {
+			t.Fatalf("%s: jsonEscapedLen = %d, SDK encoder delta = %d", name, got, want)
+		}
+		quoted := strconv.Quote(value)
+		if got, want := jsonEscapedLen(quoted), echoWidth(quoted); got != want {
+			t.Fatalf("%s %%q: jsonEscapedLen = %d, SDK encoder delta = %d", name, got, want)
+		}
+	}
+}
+
+// TestProtocolHeaderEchoCapBoundaryIsExact proves the escape-aware total admits
+// a header set that lands exactly on maxProtocolHeaderTotalBytes and rejects one
+// more byte, so the new accounting has no off-by-one.
+func TestProtocolHeaderEchoCapBoundaryIsExact(t *testing.T) {
+	const firstValue = 4000
+	base, ok := protocolHeaderEcho(http.Header{"Mcp-Protocol-Version": {"2026-07-28"}})
+	if !ok {
+		t.Fatal("protocol version header rejected")
+	}
+	nameEcho := func(name string) int64 { return jsonEscapedLen(name) + protocolEchoMessageMarginBytes }
+	secondValue := maxProtocolHeaderTotalBytes - base - nameEcho("Mcp-Param-a") - firstValue - nameEcho("Mcp-Param-b")
+	if secondValue <= 0 || secondValue > maxProtocolHeaderValueBytes {
+		t.Fatalf("boundary construction is invalid: second value = %d", secondValue)
+	}
+	header := func(extra int64) http.Header {
+		return http.Header{
+			"Mcp-Protocol-Version": {"2026-07-28"},
+			"Mcp-Param-a":          {strings.Repeat("x", firstValue)},
+			"Mcp-Param-b":          {strings.Repeat("x", int(secondValue+extra))},
+		}
+	}
+	total, ok := protocolHeaderEcho(header(0))
+	if !ok {
+		t.Fatalf("header set exactly on the total cap was rejected")
+	}
+	if total != maxProtocolHeaderTotalBytes {
+		t.Fatalf("exact boundary total = %d, want %d", total, maxProtocolHeaderTotalBytes)
+	}
+	if _, ok := protocolHeaderEcho(header(1)); ok {
+		t.Fatalf("header set one byte above the total cap was admitted")
+	}
+}
+
+// TestProtocolHeaderEchoMeasuresDecodedBase64Name proves a wrapped Mcp-Name is
+// reserved at its decoded width, which is what the SDK echoes.
+func TestProtocolHeaderEchoMeasuresDecodedBase64Name(t *testing.T) {
+	decoded := strings.Repeat(`"`, 3000)
+	wrapped := protocolHeaderBase64Prefix + base64.StdEncoding.EncodeToString([]byte(decoded)) + protocolHeaderBase64Suffix
+	if len(wrapped) > maxProtocolHeaderValueBytes {
+		t.Fatalf("probe wrapper is %d bytes, above the value cap", len(wrapped))
+	}
+	total, ok := protocolHeaderEcho(http.Header{"Mcp-Name": {wrapped}})
+	if !ok {
+		t.Fatalf("wrapped Mcp-Name was rejected by the transport caps")
+	}
+	want := jsonEscapedLen("Mcp-Name") + protocolEchoMessageMarginBytes + jsonEscapedLen(decoded)
+	if total != want {
+		t.Fatalf("wrapped Mcp-Name reserve = %d, want the decoded width %d", total, want)
+	}
+	if total <= jsonEscapedLen(wrapped)+jsonEscapedLen("Mcp-Name")+protocolEchoMessageMarginBytes {
+		t.Fatalf("decoded width %d did not dominate the raw width", total)
 	}
 }
