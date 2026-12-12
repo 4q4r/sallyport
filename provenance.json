@@ -2285,10 +2285,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias."
+        "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers."
       ],
       "reason": "W10 bounded JSON-RPC admission and exact serializer feasibility.",
-      "destination_sha256": "14362e2315b12ac26b8c42c2ac9df7e8c759e8558ebe4880e0a6386b34c56af7"
+      "destination_sha256": "43e588e217f2eefd234acb5bd84f3ecc8b69ae183491ff8218340b5a8a73756e"
     },
     {
       "path": "internal/mcpserver/envelope_test.go",
@@ -2324,10 +2325,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers."
       ],
       "reason": "W10 stateless Streamable HTTP handler with OAuth and body policy.",
-      "destination_sha256": "1d9dc712def1d86ab0ba845f970ac383768c4065abf68e03b7095814c923e6a7"
+      "destination_sha256": "01ecd6ceeb91ac826be8342205d882e371b672f4451fd106ddebaa385e9dd4a2"
     },
     {
       "path": "internal/mcpserver/http_test.go",
@@ -2338,10 +2340,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W10: assert zero verifier/backend effects for each rejected bearer state.",
-        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers."
       ],
       "reason": "W10 stateless HTTP, body-bound and policy matrix tests.",
-      "destination_sha256": "03ce3ea880e0e90b5422bf6775c0cf526e8b6a773a3b683be4037bdc084efafd"
+      "destination_sha256": "7669b22e0feb6f6d62e523e3f5abba066e303a12c374b431f95ee61f6745e1b1"
     },
     {
       "path": "internal/mcpserver/oauth.go",
@@ -5527,7 +5530,8 @@
         "2026-12-12: W10: assert zero verifier/backend effects for each rejected bearer state.",
         "2026-12-12: W10: retire the W9 slice guards for the leased W10 files and the jsonrpc SDK import (test-only).",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias."
+        "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
+        "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
