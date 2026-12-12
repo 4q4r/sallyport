@@ -242,7 +242,10 @@ func TestReplyPreservesBlockOrderAndMIME(t *testing.T) {
 		t.Fatal(err)
 	}
 	text = text.withTaskID("task-1")
-	reply := replyFor(text, contract.TaskInfo{ID: "task-1"})
+	reply, err := (&Service{}).replyFor(text, contract.TaskInfo{ID: "task-1"})
+	if err != nil {
+		t.Fatalf("reply: %v", err)
+	}
 	if reply.Task == nil || reply.Task.ID != "task-1" {
 		t.Fatalf("reply task = %+v", reply.Task)
 	}
@@ -256,7 +259,10 @@ func TestReplyPreservesBlockOrderAndMIME(t *testing.T) {
 	// imageResult is the shared constructor every image-producing handler uses;
 	// the caption must carry text/plain and the image must stay first.
 	image := imageResult([]byte{1, 2, 3}, "image/gif", "recording ready")
-	imageReply := replyFor(image, contract.TaskInfo{ID: "task-2"})
+	imageReply, err := (&Service{}).replyFor(image, contract.TaskInfo{ID: "task-2"})
+	if err != nil {
+		t.Fatalf("image reply: %v", err)
+	}
 	if len(imageReply.Inline) != 2 {
 		t.Fatalf("inline blocks = %d, want 2", len(imageReply.Inline))
 	}
@@ -270,7 +276,10 @@ func TestReplyPreservesBlockOrderAndMIME(t *testing.T) {
 
 	// replyFor also defaults a producer that forgot the MIME, so an agent block
 	// cannot reach a client with an empty type.
-	defaulted := replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: "bare"}}}, contract.TaskInfo{})
+	defaulted, err := (&Service{}).replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: "bare"}}}, contract.TaskInfo{})
+	if err != nil {
+		t.Fatalf("defaulted reply: %v", err)
+	}
 	if len(defaulted.Inline) != 1 || defaulted.Inline[0].MIME != "text/plain" {
 		t.Errorf("defaulted text block = %+v", defaulted.Inline)
 	}
@@ -284,7 +293,10 @@ func TestReplyBoundsOversizedTextBlock(t *testing.T) {
 	if len(long) <= 100*1024 {
 		t.Fatalf("fixture is %d bytes, want over 100 KB", len(long))
 	}
-	reply := replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: long, MIME: "text/plain"}}}, contract.TaskInfo{})
+	reply, err := (&Service{}).replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: long, MIME: "text/plain"}}}, contract.TaskInfo{})
+	if err != nil {
+		t.Fatalf("oversized text reply: %v", err)
+	}
 	if len(reply.Inline) != 1 {
 		t.Fatalf("inline blocks = %d, want 1", len(reply.Inline))
 	}
@@ -302,7 +314,10 @@ func TestReplyBoundsOversizedTextBlock(t *testing.T) {
 		t.Fatal("bounded text is not a prefix of the original")
 	}
 
-	short := replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: "short", MIME: "text/plain"}}}, contract.TaskInfo{})
+	short, err := (&Service{}).replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: "short", MIME: "text/plain"}}}, contract.TaskInfo{})
+	if err != nil {
+		t.Fatalf("short text reply: %v", err)
+	}
 	if got := short.Inline[0].Text; got != "short" {
 		t.Fatalf("short text was rewritten to %q", got)
 	}

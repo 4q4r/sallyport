@@ -807,7 +807,7 @@ func (s *Service) Invoke(ctx context.Context, call contract.Call, req toolargs.R
 	if err != nil {
 		return contract.RDPReply{}, err
 	}
-	return replyFor(result, task), nil
+	return s.replyFor(result, task)
 }
 
 // inlineTextLimit is the frozen IF-1 InlineBlock.text bound: an MCP client
@@ -839,7 +839,19 @@ func boundInlineText(text string) string {
 	return text[:cut] + inlineTextMarker
 }
 
-func replyFor(result toolResult, task contract.TaskInfo) contract.RDPReply {
+// replyFor is the single construction point of every inline RDP reply. Text
+// blocks are bounded at the frozen inline text limit and every image block is
+// fitted into the public response budget, so no producer can hand an oversized
+// inline image to an MCP client. The adapter still measures the final result
+// and remains the authoritative bound.
+func (s *Service) replyFor(result toolResult, task contract.TaskInfo) (contract.RDPReply, error) {
+	images := 0
+	for _, block := range result.Content {
+		if block.Type == "image" {
+			images++
+		}
+	}
+	budget := imageByteBudget(s.opts.Limits.Output.MaxResponseBytes, images)
 	reply := contract.RDPReply{Task: &task}
 	for _, block := range result.Content {
 		kind := contract.BlockKind("text")
@@ -847,14 +859,37 @@ func replyFor(result toolResult, task contract.TaskInfo) contract.RDPReply {
 		text := block.Text
 		if block.Type == "image" {
 			kind = contract.BlockKind("image")
-		} else {
-			text = boundInlineText(text)
-			if mime == "" {
-				// IF-1 requires an ordinary text block to carry text/plain. The
-				// producers all set it; this default keeps an agent-supplied block
-				// from reaching an MCP client with an empty MIME.
-				mime = "text/plain"
+			fitted, err := fitInlineImage(block.Data, mime, budget)
+			if err != nil {
+				return contract.RDPReply{}, err
 			}
+			reply.Inline = append(reply.Inline, contract.InlineBlock{
+				Kind: kind,
+				Data: fitted.Data,
+				MIME: fitted.MIME,
+			})
+			switch {
+			case fitted.Scaled:
+				reply.Inline = append(reply.Inline, contract.InlineBlock{
+					Kind: contract.BlockKind("text"),
+					Text: fmt.Sprintf("image scaled to %dx%d to fit the response budget", fitted.Width, fitted.Height),
+					MIME: "text/plain",
+				})
+			case fitted.Reencoded:
+				reply.Inline = append(reply.Inline, contract.InlineBlock{
+					Kind: contract.BlockKind("text"),
+					Text: fmt.Sprintf("image re-encoded at quality %d to fit the response budget", fitted.Quality),
+					MIME: "text/plain",
+				})
+			}
+			continue
+		}
+		text = boundInlineText(text)
+		if mime == "" {
+			// IF-1 requires an ordinary text block to carry text/plain. The
+			// producers all set it; this default keeps an agent-supplied block
+			// from reaching an MCP client with an empty MIME.
+			mime = "text/plain"
 		}
 		reply.Inline = append(reply.Inline, contract.InlineBlock{
 			Kind: kind,
@@ -863,7 +898,7 @@ func replyFor(result toolResult, task contract.TaskInfo) contract.RDPReply {
 			MIME: mime,
 		})
 	}
-	return reply
+	return reply, nil
 }
 
 func (ep *endpoint) invoke(ctx context.Context, tool contract.ToolName, source string, args arguments, timeout time.Duration) (toolResult, contract.TaskInfo, error) {
