@@ -135,11 +135,6 @@ func requestMetaMap(params json.RawMessage) (map[string]json.RawMessage, bool) {
 	return wrapper.Meta, true
 }
 
-// batchRejectionResponse is the canonical bounded JSON-RPC rejection of an
-// unsupported batch. It is a fixed literal so the answer can never exceed the
-// response budget and never carries a fabricated identifier.
-var batchRejectionResponse = []byte(`{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"JSON-RPC batches are not supported"}}`)
-
 // admitFrame performs the exact P2 envelope admission for one transport frame
 // before the SDK sees it. It decodes the identifier with the same coercion the
 // outgoing serializer uses, so a rejection carries the exact ID value rather
@@ -371,7 +366,7 @@ func (s *Server) protocolErrorReserveBytes(request *jsonrpc.Request, extraEcho i
 			if err != nil {
 				return 0, err
 			}
-			candidates = append(candidates, &jsonrpc.Error{Code: mcp.CodeResourceNotFound, Message: "Resource not found", Data: data})
+			candidates = append(candidates, &jsonrpc.Error{Code: jsonrpc.CodeInvalidParams, Message: "Resource not found", Data: data})
 		}
 	}
 	var largest int64
