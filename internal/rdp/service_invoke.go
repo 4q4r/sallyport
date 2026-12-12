@@ -131,7 +131,7 @@ func (s *Service) invokeTaskCapability(ctx context.Context, call contract.Call, 
 }
 
 func inlineText(text string) contract.RDPReply {
-	return contract.RDPReply{Inline: []contract.InlineBlock{{Kind: contract.BlockKind("text"), Text: text, MIME: "text/plain"}}}
+	return contract.RDPReply{Inline: []contract.InlineBlock{{Kind: contract.BlockKind("text"), Text: boundInlineText(text), MIME: "text/plain"}}}
 }
 
 func taskPageReply(page contract.TaskPage) contract.RDPReply {

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/4q4r/sallyport/internal/contract"
 	"github.com/4q4r/sallyport/internal/toolargs"
@@ -809,22 +810,55 @@ func (s *Service) Invoke(ctx context.Context, call contract.Call, req toolargs.R
 	return replyFor(result, task), nil
 }
 
+// inlineTextLimit is the frozen IF-1 InlineBlock.text bound: an MCP client
+// rejects a text block longer than this, so the RDP facade bounds every text
+// block it emits instead of letting a schema violation reach transport.
+const inlineTextLimit = 32768
+
+// inlineTextMarker is appended when a text block is cut. It is ASCII, so it
+// cannot itself break the UTF-8 boundary, and it names the exact limit so the
+// truncation is visible rather than silent.
+const inlineTextMarker = "\n[truncated: inline text exceeds the 32768 character limit]"
+
+// boundInlineText caps a text block at inlineTextLimit Unicode code points,
+// marker included, and never splits a multi-byte rune.
+func boundInlineText(text string) string {
+	if utf8.RuneCountInString(text) <= inlineTextLimit {
+		return text
+	}
+	budget := inlineTextLimit - utf8.RuneCountInString(inlineTextMarker)
+	cut := 0
+	runes := 0
+	for index := range text {
+		if runes == budget {
+			cut = index
+			break
+		}
+		runes++
+	}
+	return text[:cut] + inlineTextMarker
+}
+
 func replyFor(result toolResult, task contract.TaskInfo) contract.RDPReply {
 	reply := contract.RDPReply{Task: &task}
 	for _, block := range result.Content {
 		kind := contract.BlockKind("text")
 		mime := block.MIME
+		text := block.Text
 		if block.Type == "image" {
 			kind = contract.BlockKind("image")
-		} else if mime == "" {
-			// IF-1 requires an ordinary text block to carry text/plain. The
-			// producers all set it; this default keeps an agent-supplied block
-			// from reaching an MCP client with an empty MIME.
-			mime = "text/plain"
+		} else {
+			text = boundInlineText(text)
+			if mime == "" {
+				// IF-1 requires an ordinary text block to carry text/plain. The
+				// producers all set it; this default keeps an agent-supplied block
+				// from reaching an MCP client with an empty MIME.
+				mime = "text/plain"
+			}
 		}
 		reply.Inline = append(reply.Inline, contract.InlineBlock{
 			Kind: kind,
-			Text: block.Text,
+			Text: text,
 			Data: block.Data,
 			MIME: mime,
 		})
