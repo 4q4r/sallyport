@@ -474,7 +474,9 @@ func facadeFault(err error) *contract.Fault {
 	}
 	var fault *contract.Fault
 	if errors.As(err, &fault) {
-		if fault.Code == "" {
+		// A typed nil fault declares nothing; dereferencing it would turn a
+		// bounded failure into a crash.
+		if fault == nil || fault.Code == "" {
 			return &contract.Fault{Code: "outcome_unknown"}
 		}
 		return fault

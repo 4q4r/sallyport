@@ -36,3 +36,17 @@ func TestErrorExposesItsBoundedContractCode(t *testing.T) {
 		})
 	}
 }
+
+// TestNilErrorDeclaresNoCode keeps the boundary's fail-closed default intact
+// when an interface holds a nil *Error: the method must answer an empty code
+// instead of dereferencing the receiver.
+func TestNilErrorDeclaresNoCode(t *testing.T) {
+	var nilError error = (*Error)(nil)
+	var coded interface{ ErrorCode() contract.ErrorCode }
+	if !errors.As(nilError, &coded) {
+		t.Fatal("a typed nil *Error is not reachable through errors.As")
+	}
+	if got := coded.ErrorCode(); got != "" {
+		t.Fatalf("ErrorCode() on a nil receiver = %q, want an empty code", got)
+	}
+}

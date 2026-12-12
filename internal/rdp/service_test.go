@@ -413,8 +413,8 @@ func TestPaginateTasksRejectsAnUnknownCursor(t *testing.T) {
 	if err == nil {
 		t.Fatal("an unknown cursor was accepted")
 	}
-	var stale interface{ Code() contract.ErrorCode }
-	if !errors.As(err, &stale) || stale.Code() != "cursor_reclaimed" {
+	var stale interface{ ErrorCode() contract.ErrorCode }
+	if !errors.As(err, &stale) || stale.ErrorCode() != "cursor_reclaimed" {
 		t.Fatalf("unknown cursor = %v, want the cursor_reclaimed code", err)
 	}
 }

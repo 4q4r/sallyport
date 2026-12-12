@@ -214,10 +214,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect."
+        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect.",
+        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "4d60cedfe53f0d4fe50a61fd0036fbcc957b8b3305e929aa00246e193e2db96a"
+      "destination_sha256": "8497551059c92cd4b65357a7c8431ae56cb185a86231101e775b8bc449c8600d"
     },
     {
       "path": "internal/access/errors_test.go",
@@ -226,9 +227,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
+      ],
       "reason": "W2/W12: pin that a bounded access denial declares its contract code so the MCP boundary keeps not_found instead of outcome_unknown",
-      "destination_sha256": "320c2d3282dd0e92829a9aef6b8c10ccc897d561c5bb4ba99d2fd064c22a34f0"
+      "destination_sha256": "96623c8b2cf0a3e3cc55d7ecad7be895ffc1f5a57f54951a53569b7a9c06ac73"
     },
     {
       "path": "internal/access/host.go",
@@ -2417,10 +2420,11 @@
       "modifications": [
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect."
+        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect.",
+        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
       ],
       "reason": "W9: single dispatch path for 45 preserved RDP capabilities and 30 lifecycle tools",
-      "destination_sha256": "d3819a40d4ec13f2ae9fae9378b959fe394dfa29973ef1d1be397610d3fbd8a3"
+      "destination_sha256": "43feb5bf4f5d181592d3fbb190cea19009441df14b68a1c15cdbaa176cefe27f"
     },
     {
       "path": "internal/mcpserver/dispatch_test.go",
@@ -2474,9 +2478,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
+      ],
       "reason": "W9/W12: facade fault mapping and unknown local target dispatch regression, fail-closed for unclassified errors",
-      "destination_sha256": "3d72ef54d5081de5145d99647a46eddb1fbbaa551f87c857dd5ab7f6397c8cc9"
+      "destination_sha256": "4ff8cdeb35988e56873e3c80748ebb745422466fba9a8926867a6a5163040732"
     },
     {
       "path": "internal/mcpserver/helpers_test.go",
@@ -4313,10 +4319,11 @@
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once."
+        "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
+        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "3062c4f2bb42ef2952fd0bbf00b3821aec911607c57527759f1668adee0049a5"
+      "destination_sha256": "7998b07332f3233d525aed8903e6b720da62d63213cc4a06372b659e24c923a6"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -4351,10 +4358,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
       ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
-      "destination_sha256": "7e51aa73d392619dae75c921f3110c474d47b496f580f652cd77de87eeff411e"
+      "destination_sha256": "d22012051c4563e87c751e18a2af3fcaca401d046dae0abc79eb1aaba407a60a"
     },
     {
       "path": "internal/rdp/smoke_test.go",
@@ -5971,7 +5979,8 @@
         "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
         "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
         "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget.",
-        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect."
+        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect.",
+        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
