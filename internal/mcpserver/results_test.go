@@ -1,0 +1,325 @@
+package mcpserver
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/4q4r/sallyport/internal/contract"
+)
+
+func TestSuccessResultIsStructuredPlusDuplicatedText(t *testing.T) {
+	reply := testReply()
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	if result.IsError {
+		t.Fatal("success result is marked as an error")
+	}
+	structured, ok := result.StructuredContent.(contract.RDPReply)
+	if !ok {
+		t.Fatalf("structured content is %T, want contract.RDPReply", result.StructuredContent)
+	}
+	if len(structured.Inline) != 1 || structured.Inline[0].Text != "ok" {
+		t.Fatalf("structured content lost inline data: %#v", structured)
+	}
+	if len(result.Content) != 1 {
+		t.Fatalf("success result has %d content items, want 1 text item", len(result.Content))
+	}
+	text, ok := result.Content[0].(*mcp.TextContent)
+	if !ok {
+		t.Fatalf("duplicated content is %T, want text", result.Content[0])
+	}
+	want, err := json.Marshal(reply)
+	if err != nil {
+		t.Fatalf("marshal reply: %v", err)
+	}
+	if text.Text != string(want) {
+		t.Fatalf("duplicated text drifted:\n got %s\nwant %s", text.Text, want)
+	}
+}
+
+func TestSuccessResultPreservesOrderedImages(t *testing.T) {
+	reply := contract.RDPReply{Inline: []contract.InlineBlock{
+		{Kind: contract.BlockKind("text"), Text: "before", MIME: "text/plain"},
+		{Kind: contract.BlockKind("image"), Data: []byte("first"), MIME: "image/png"},
+		{Kind: contract.BlockKind("binary"), Data: []byte("blob"), MIME: "application/octet-stream"},
+		{Kind: contract.BlockKind("image"), Data: []byte("second"), MIME: "image/gif"},
+	}}
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	if len(result.Content) != 3 {
+		t.Fatalf("result has %d content items, want one text plus two images", len(result.Content))
+	}
+	var images []*mcp.ImageContent
+	for _, item := range result.Content {
+		if image, ok := item.(*mcp.ImageContent); ok {
+			images = append(images, image)
+		}
+	}
+	if len(images) != 2 {
+		t.Fatalf("result carries %d images, want 2", len(images))
+	}
+	if images[0].MIMEType != "image/png" || images[1].MIMEType != "image/gif" {
+		t.Fatalf("image order changed: %q then %q", images[0].MIMEType, images[1].MIMEType)
+	}
+	if got, want := string(images[0].Data), "first"; got != want {
+		t.Fatalf("first image data is %q, want raw bytes %q", got, want)
+	}
+	structured, ok := result.StructuredContent.(contract.RDPReply)
+	if !ok {
+		t.Fatalf("structured content is %T, want contract.RDPReply", result.StructuredContent)
+	}
+	if len(structured.Inline) != 4 {
+		t.Fatalf("structured inline blocks = %d, want 4", len(structured.Inline))
+	}
+	if structured.Inline[1].Data != nil || structured.Inline[3].Data != nil {
+		t.Fatalf("structured projection kept image bytes: %#v", structured.Inline)
+	}
+	if got, want := string(structured.Inline[2].Data), "blob"; got != want {
+		t.Fatalf("non-image block data is %q, want %q", got, want)
+	}
+	text := result.Content[0].(*mcp.TextContent).Text
+	if strings.Contains(text, base64.StdEncoding.EncodeToString([]byte("first"))) {
+		t.Fatal("duplicated JSON text kept an image payload")
+	}
+	if !strings.Contains(text, base64.StdEncoding.EncodeToString([]byte("blob"))) {
+		t.Fatal("duplicated JSON text dropped a non-image payload")
+	}
+}
+
+// TestInlineImageBytesAreDeliveredExactlyOnce pins the single-copy result
+// shape: one base64 copy in the typed image content and none in the structured
+// value or the duplicated JSON text.
+func TestInlineImageBytesAreDeliveredExactlyOnce(t *testing.T) {
+	payload := []byte("unique-image-payload")
+	encoded := base64.StdEncoding.EncodeToString(payload)
+	reply := contract.RDPReply{Inline: []contract.InlineBlock{
+		{Kind: contract.BlockKind("text"), Text: "caption", MIME: "text/plain"},
+		{Kind: contract.BlockKind("image"), Data: payload, MIME: "image/png"},
+		{Kind: contract.BlockKind("binary"), Data: []byte("keep-me"), MIME: "application/octet-stream"},
+	}}
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	structured, ok := result.StructuredContent.(contract.RDPReply)
+	if !ok {
+		t.Fatalf("structured content is %T, want contract.RDPReply", result.StructuredContent)
+	}
+	if len(structured.Inline) != 3 {
+		t.Fatalf("structured inline blocks = %d, want 3", len(structured.Inline))
+	}
+	if got := structured.Inline[1]; got.Kind != contract.BlockKind("image") || got.MIME != "image/png" || got.Data != nil {
+		t.Fatalf("structured image descriptor = %#v, want kind/mime without data", got)
+	}
+	if got, want := string(structured.Inline[2].Data), "keep-me"; got != want {
+		t.Fatalf("structured non-image data = %q, want %q", got, want)
+	}
+	text := result.Content[0].(*mcp.TextContent).Text
+	if strings.Contains(text, encoded) {
+		t.Fatal("duplicated JSON text kept the image payload")
+	}
+	raw, err := marshalWire(result)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if got := strings.Count(string(raw), encoded); got != 1 {
+		t.Fatalf("image payload appears %d times on the wire, want exactly 1: %s", got, raw)
+	}
+	if !strings.Contains(string(raw), `"kind":"image"`) || !strings.Contains(string(raw), `"mime":"image/png"`) {
+		t.Fatalf("wire lost the image descriptor: %s", raw)
+	}
+}
+
+// TestInlineImagesAreBase64EncodedExactlyOnce pins the released SDK contract:
+// mcp.ImageContent.Data holds raw image bytes and the SDK base64-encodes them
+// once when marshaling. Pre-encoding here would double-encode the wire value.
+func TestInlineImagesAreBase64EncodedExactlyOnce(t *testing.T) {
+	reply := contract.RDPReply{Inline: []contract.InlineBlock{
+		{Kind: contract.BlockKind("image"), Data: []byte("first"), MIME: "image/png"},
+	}}
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	raw, err := marshalWire(result)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if !strings.Contains(string(raw), `"data":"Zmlyc3Q="`) {
+		t.Fatalf("wire image data is not single-base64 encoded: %s", raw)
+	}
+	if got := strings.Count(string(raw), "Zmlyc3Q="); got != 1 {
+		t.Fatalf("wire image data appears %d times, want exactly 1: %s", got, raw)
+	}
+	if strings.Contains(string(raw), "Wm1seWMzUT0=") {
+		t.Fatal("wire image data is double-base64 encoded")
+	}
+}
+
+// TestMeasureResultUsesTheSingleCopyShape proves the budget arithmetic sees the
+// same result the transport sends, not a pre-projection shape.
+func TestMeasureResultUsesTheSingleCopyShape(t *testing.T) {
+	reply := contract.RDPReply{Inline: []contract.InlineBlock{
+		{Kind: contract.BlockKind("image"), Data: []byte(strings.Repeat("x", 1024)), MIME: "image/png"},
+	}}
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	measured, err := measureResult(result)
+	if err != nil {
+		t.Fatalf("measure: %v", err)
+	}
+	raw, err := marshalWire(result)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if measured != int64(len(raw)) {
+		t.Fatalf("measured %d bytes, encoded %d bytes", measured, len(raw))
+	}
+	// One base64 copy of 1024 bytes is about 1368 bytes; a triplicated shape
+	// would add roughly 2x more.
+	if measured > 4096 {
+		t.Fatalf("single-copy result measured %d bytes, want well under 4096", measured)
+	}
+}
+
+func TestSuccessResultRejectsUnusableInlineImages(t *testing.T) {
+	cases := map[string]contract.RDPReply{
+		"wrong mime": {Inline: []contract.InlineBlock{{Kind: contract.BlockKind("image"), Data: []byte("x"), MIME: "text/plain"}}},
+		"no data":    {Inline: []contract.InlineBlock{{Kind: contract.BlockKind("image"), MIME: "image/png"}}},
+		"no mime":    {Inline: []contract.InlineBlock{{Kind: contract.BlockKind("image"), Data: []byte("x")}}},
+	}
+	for name, reply := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := successResult(reply); err == nil {
+				t.Fatal("unusable inline image was serialized")
+			}
+		})
+	}
+}
+
+func TestFaultResultIsBoundedAndTyped(t *testing.T) {
+	fault := &contract.Fault{Code: "invalid_argument", Field: "page_bytes", Message: "raw producer detail must not leak", Reference: strings.Repeat("z", 40)}
+	result := faultResult(fault)
+	if !result.IsError {
+		t.Fatal("fault result is not marked as an error")
+	}
+	if result.StructuredContent != nil {
+		t.Fatalf("fault result carries structured success content: %#v", result.StructuredContent)
+	}
+	if len(result.Content) != 1 {
+		t.Fatalf("fault result has %d content items, want 1", len(result.Content))
+	}
+	text, ok := result.Content[0].(*mcp.TextContent)
+	if !ok {
+		t.Fatalf("fault content is %T, want text", result.Content[0])
+	}
+	var decoded contract.Fault
+	if err := json.Unmarshal([]byte(text.Text), &decoded); err != nil {
+		t.Fatalf("fault text is not a fault JSON object: %v", err)
+	}
+	if decoded.Code != "invalid_argument" {
+		t.Fatalf("fault code is %q, want invalid_argument", decoded.Code)
+	}
+	if strings.Contains(text.Text, "raw producer detail") {
+		t.Fatal("fault text leaked the producer message")
+	}
+	if decoded.Reference != "" {
+		t.Fatal("fault text kept a non-handle reference")
+	}
+	if !strings.Contains(text.Text, "recovery") {
+		t.Fatalf("invalid_argument fault has no recovery guidance: %s", text.Text)
+	}
+}
+
+func TestFaultResultCollapsesUnknownCodes(t *testing.T) {
+	result := faultResult(&contract.Fault{Code: contract.ErrorCode("made_up")})
+	text := result.Content[0].(*mcp.TextContent).Text
+	var decoded contract.Fault
+	if err := json.Unmarshal([]byte(text), &decoded); err != nil {
+		t.Fatalf("fault text: %v", err)
+	}
+	if decoded.Code != "invalid_argument" {
+		t.Fatalf("unknown code collapsed to %q, want invalid_argument", decoded.Code)
+	}
+}
+
+func TestMeasureResultMatchesWireEncoding(t *testing.T) {
+	reply := testReply()
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	measured, err := measureResult(result)
+	if err != nil {
+		t.Fatalf("measure: %v", err)
+	}
+	raw, err := marshalWire(result)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if measured != int64(len(raw)) {
+		t.Fatalf("measured %d bytes, encoded %d bytes", measured, len(raw))
+	}
+	if strings.Contains(string(raw), "\\u003c") {
+		t.Fatal("wire encoding HTML-escaped the payload")
+	}
+	if _, err := measureResult(nil); err == nil {
+		t.Fatal("nil result was measured")
+	}
+}
+
+func TestFitsResponseBoundary(t *testing.T) {
+	limit := int64(8192)
+	if !fitsResponse(limit-envelopeReserveBytes, limit) {
+		t.Fatal("exact-fit payload was rejected")
+	}
+	if fitsResponse(limit-envelopeReserveBytes+1, limit) {
+		t.Fatal("payload beyond the reserve was accepted")
+	}
+	if fitsResponse(-1, limit) || fitsResponse(1, 0) {
+		t.Fatal("invalid budget arithmetic was accepted")
+	}
+	if fitsResponse(int64(^uint64(0)>>1), limit) {
+		t.Fatal("overflowing payload was accepted")
+	}
+}
+
+// TestBackendFitTargetFitsTheMeasuredBudget cross-checks the conservative
+// backend target pinned in internal/rdp (imagefit.go) with the adapter's
+// authoritative measurement. The backend reserves 64 KiB of the response
+// budget for the reply envelope and gives the image the remaining three
+// quarters as binary bytes; a single-copy result at that limit must measure
+// inside the public budget with a realistic caption attached.
+func TestBackendFitTargetFitsTheMeasuredBudget(t *testing.T) {
+	const (
+		maxResponseBytes = 1 << 20
+		envelopeReserve  = 64 << 10
+		imageBytes       = (maxResponseBytes - envelopeReserve) * 3 / 4
+	)
+	reply := contract.RDPReply{Inline: []contract.InlineBlock{
+		{Kind: contract.BlockKind("image"), Data: bytes.Repeat([]byte{0xa5}, imageBytes), MIME: "image/jpeg"},
+		{Kind: contract.BlockKind("text"), Text: strings.Repeat("element - center (100,200)\n", 160), MIME: "text/plain"},
+	}}
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	measured, err := measureResult(result)
+	if err != nil {
+		t.Fatalf("measure: %v", err)
+	}
+	if measured > maxResponseBytes {
+		t.Fatalf("backend target measured %d bytes, budget %d", measured, maxResponseBytes)
+	}
+}

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/4q4r/sallyport/internal/contract"
 	"github.com/4q4r/sallyport/internal/toolargs"
@@ -423,10 +424,16 @@ func (s *Service) Connect(ctx context.Context, call contract.Call, target contra
 		sess.stop()
 		return connectionInfo(old), nil
 	}
+	info := connectionInfo(ep)
+	if err := contract.CheckEffect(call, "connection", info); err != nil {
+		s.mu.Unlock()
+		sess.stop()
+		return contract.ConnectionInfo{}, err
+	}
 	s.endpoints[contract.Endpoint{ConnectionID: binding.ConnectionID}] = ep
 	s.byConnection[binding.ConnectionID] = ep
 	s.mu.Unlock()
-	return connectionInfo(ep), nil
+	return info, nil
 }
 
 func (s *Service) acquirePassword(ctx context.Context, owner contract.Owner, target contract.Target) (SecretLease, error) {
@@ -556,7 +563,7 @@ func (s *Service) Reconnect(ctx context.Context, call contract.Call, id contract
 	if ep.session == nil {
 		return contract.ConnectionInfo{}, errors.New("rdp: local targets have no remote session to reconnect")
 	}
-	if _, err := ep.session.reconnect(ctx, true); err != nil {
+	if _, err := ep.session.reconnect(ctx, gateFor(call), connectionInfo(ep), true); err != nil {
 		return contract.ConnectionInfo{}, err
 	}
 	ep.elements.reset()
@@ -574,11 +581,17 @@ func (s *Service) CloseConnection(ctx context.Context, call contract.Call, id co
 		s.mu.Unlock()
 		return contract.ConnectionInfo{}, fmt.Errorf("rdp: connection %q not found", id)
 	}
+	info := connectionInfo(ep)
+	info.State = contract.State("closed")
+	// The gate runs under the registry lock immediately before the association
+	// is removed, so a denied close leaves the endpoint untouched.
+	if err := contract.CheckEffect(call, "connection", info); err != nil {
+		s.mu.Unlock()
+		return contract.ConnectionInfo{}, err
+	}
 	delete(s.byConnection, id)
 	delete(s.endpoints, contract.Endpoint{ConnectionID: id})
 	s.mu.Unlock()
-
-	info := connectionInfo(ep)
 	// The association is dead from this point: live managed operations are
 	// marked cancelled, their task contexts are cancelled and only then is the
 	// endpoint joined, so no transfer keeps writing into a closed connection.
@@ -680,20 +693,25 @@ func (s *Service) OpenLocalTarget(ctx context.Context, call contract.Call, targe
 	}
 	ep.manager = s.newManager(binding, s.desktop)
 
+	info := contract.LocalTargetInfo{
+		Ref:          binding.LocalTargetRef,
+		Binding:      ep.publicSnapshot(),
+		Capabilities: cfg.Tools,
+	}
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
 		return contract.LocalTargetInfo{}, errors.New("rdp: service is closed")
 	}
+	if err := contract.CheckEffect(call, "local_target", info); err != nil {
+		s.mu.Unlock()
+		return contract.LocalTargetInfo{}, err
+	}
 	s.endpoints[contract.Endpoint{LocalTargetRef: binding.LocalTargetRef}] = ep
 	s.byLocal[binding.LocalTargetRef] = ep
 	s.mu.Unlock()
 
-	return contract.LocalTargetInfo{
-		Ref:          binding.LocalTargetRef,
-		Binding:      ep.publicSnapshot(),
-		Capabilities: cfg.Tools,
-	}, nil
+	return info, nil
 }
 
 func (s *Service) newManager(binding contract.Binding, sharedDesktop chan struct{}) *taskManager {
@@ -802,21 +820,89 @@ func (s *Service) Invoke(ctx context.Context, call contract.Call, req toolargs.R
 			return reply, err
 		}
 	}
-	result, task, err := ep.invoke(ctx, req.Name, source, args, timeout)
+	result, task, err := ep.invoke(ctx, gateFor(call), req.Name, source, args, timeout)
 	if err != nil {
 		return contract.RDPReply{}, err
 	}
-	return replyFor(result, task), nil
+	return s.replyFor(result, task)
 }
 
-func replyFor(result toolResult, task contract.TaskInfo) contract.RDPReply {
+// inlineTextLimit is the frozen IF-1 InlineBlock.text bound: an MCP client
+// rejects a text block longer than this, so the RDP facade bounds every text
+// block it emits instead of letting a schema violation reach transport.
+const inlineTextLimit = 32768
+
+// inlineTextMarker is appended when a text block is cut. It is ASCII, so it
+// cannot itself break the UTF-8 boundary, and it names the exact limit so the
+// truncation is visible rather than silent.
+const inlineTextMarker = "\n[truncated: inline text exceeds the 32768 character limit]"
+
+// boundInlineText caps a text block at inlineTextLimit Unicode code points,
+// marker included, and never splits a multi-byte rune.
+func boundInlineText(text string) string {
+	if utf8.RuneCountInString(text) <= inlineTextLimit {
+		return text
+	}
+	budget := inlineTextLimit - utf8.RuneCountInString(inlineTextMarker)
+	cut := 0
+	runes := 0
+	for index := range text {
+		if runes == budget {
+			cut = index
+			break
+		}
+		runes++
+	}
+	return text[:cut] + inlineTextMarker
+}
+
+// replyFor is the single construction point of every inline RDP reply. Text
+// blocks are bounded at the frozen inline text limit and every image block is
+// fitted into the public response budget, so no producer can hand an oversized
+// inline image to an MCP client. The adapter still measures the final result
+// and remains the authoritative bound.
+func (s *Service) replyFor(result toolResult, task contract.TaskInfo) (contract.RDPReply, error) {
+	images := 0
+	for _, block := range result.Content {
+		if block.Type == "image" {
+			images++
+		}
+	}
+	budget := imageByteBudget(s.opts.Limits.Output.MaxResponseBytes, images)
 	reply := contract.RDPReply{Task: &task}
 	for _, block := range result.Content {
 		kind := contract.BlockKind("text")
 		mime := block.MIME
+		text := block.Text
 		if block.Type == "image" {
 			kind = contract.BlockKind("image")
-		} else if mime == "" {
+			fitted, err := fitInlineImage(block.Data, mime, budget)
+			if err != nil {
+				return contract.RDPReply{}, err
+			}
+			reply.Inline = append(reply.Inline, contract.InlineBlock{
+				Kind: kind,
+				Data: fitted.Data,
+				MIME: fitted.MIME,
+			})
+			switch {
+			case fitted.Scaled:
+				reply.Inline = append(reply.Inline, contract.InlineBlock{
+					Kind: contract.BlockKind("text"),
+					Text: fmt.Sprintf("image scaled to %dx%d to fit the response budget", fitted.Width, fitted.Height),
+					MIME: "text/plain",
+				})
+			case fitted.Reencoded:
+				reply.Inline = append(reply.Inline, contract.InlineBlock{
+					Kind: contract.BlockKind("text"),
+					Text: fmt.Sprintf("image re-encoded at quality %d to fit the response budget", fitted.Quality),
+					MIME: "text/plain",
+				})
+			}
+			continue
+		}
+		text = boundInlineText(text)
+		if mime == "" {
 			// IF-1 requires an ordinary text block to carry text/plain. The
 			// producers all set it; this default keeps an agent-supplied block
 			// from reaching an MCP client with an empty MIME.
@@ -824,15 +910,15 @@ func replyFor(result toolResult, task contract.TaskInfo) contract.RDPReply {
 		}
 		reply.Inline = append(reply.Inline, contract.InlineBlock{
 			Kind: kind,
-			Text: block.Text,
+			Text: text,
 			Data: block.Data,
 			MIME: mime,
 		})
 	}
-	return reply
+	return reply, nil
 }
 
-func (ep *endpoint) invoke(ctx context.Context, tool contract.ToolName, source string, args arguments, timeout time.Duration) (toolResult, contract.TaskInfo, error) {
+func (ep *endpoint) invoke(ctx context.Context, gate effectCheck, tool contract.ToolName, source string, args arguments, timeout time.Duration) (toolResult, contract.TaskInfo, error) {
 	var sharedLock chan struct{}
 	if ep.mode == modeRemote && desktopTools[source] {
 		sharedLock = ep.svc.desktop
@@ -842,7 +928,7 @@ func (ep *endpoint) invoke(ctx context.Context, tool contract.ToolName, source s
 		case modeLocal, modeAgent:
 			return ep.invokeLocal(ctx, source, args)
 		case modeRemote:
-			return ep.invokeRemote(ctx, source, args)
+			return ep.invokeRemote(ctx, gate, source, args)
 		default:
 			return toolResult{}, errors.New("rdp: unknown endpoint mode")
 		}
@@ -863,9 +949,9 @@ func (ep *endpoint) invokeLocal(ctx context.Context, source string, args argumen
 	return result, nil
 }
 
-func (ep *endpoint) invokeRemote(ctx context.Context, source string, args arguments) (toolResult, error) {
+func (ep *endpoint) invokeRemote(ctx context.Context, gate effectCheck, source string, args arguments) (toolResult, error) {
 	if desktopTools[source] {
-		return ep.localDesktop(ctx, source, args)
+		return ep.localDesktop(ctx, gate, source, args)
 	}
 	if ep.proxy == nil {
 		return toolResult{}, fmt.Errorf("%s needs the in-session agent, which is disabled or has no binary", source)
@@ -905,9 +991,14 @@ func (s *Service) CancelTask(ctx context.Context, call contract.Call, id contrac
 		if ep.binding.Owner.Principal != call.Owner.Principal {
 			continue
 		}
-		info, err := ep.manager.cancelTask(call.Owner.Principal, id)
+		info, err := ep.manager.cancelTask(gateFor(call), call.Owner.Principal, id)
 		if err == nil {
 			return contract.CancelReceipt{Reference: string(id), State: contract.State(info.State)}, nil
+		}
+		if !errors.Is(err, errTaskNotFound) {
+			// A denied gate is a real answer for the owning endpoint; only a
+			// foreign id keeps the search going.
+			return contract.CancelReceipt{}, err
 		}
 	}
 	return contract.CancelReceipt{}, fmt.Errorf("rdp: task %q not found", id)

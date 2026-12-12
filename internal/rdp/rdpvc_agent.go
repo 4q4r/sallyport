@@ -466,7 +466,9 @@ func (s *agentSession) runOperation(ctx context.Context, op *agentOperation) {
 		s.streamFileOperation(ctx, op)
 		return
 	}
-	result, _, err := s.ep.invoke(ctx, op.tool, op.source, op.args, 0)
+	// This agent serves a legacy RPC channel; the controller already gated the
+	// operation before dispatching it, so the served registry has no Call.
+	result, _, err := s.ep.invoke(ctx, nil, op.tool, op.source, op.args, 0)
 	if err != nil {
 		switch {
 		case errors.Is(err, context.DeadlineExceeded):

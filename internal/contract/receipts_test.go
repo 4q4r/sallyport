@@ -2,6 +2,7 @@ package contract
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -50,5 +51,31 @@ func TestReceiptKindsAndNilGate(t *testing.T) {
 	c := Call{BeforeEffect: func(ReceiptKind, any) error { return denied }}
 	if err := checkEffect(c, "cancel", CancelReceipt{}); err != denied {
 		t.Fatal("gate failure not preserved")
+	}
+}
+
+// TestReceiptKindsIsCompleteAndSorted pins the exported read-only inventory to
+// the closed kind/type source. Adding or removing a kind without updating the
+// fixtures turns this test red.
+func TestReceiptKindsIsCompleteAndSorted(t *testing.T) {
+	kinds := ReceiptKinds()
+	if len(kinds) != len(receiptTypes) || len(kinds) != 13 {
+		t.Fatalf("ReceiptKinds returned %d kinds, want 13", len(kinds))
+	}
+	if !slices.IsSorted(kinds) {
+		t.Fatalf("ReceiptKinds is not sorted: %v", kinds)
+	}
+	for _, kind := range kinds {
+		if _, ok := receiptTypes[kind]; !ok {
+			t.Fatalf("ReceiptKinds returned unknown kind %q", kind)
+		}
+	}
+	// The accessor returns a copy: mutating it must not change the closed set.
+	kinds[0] = "mutated"
+	if _, ok := receiptTypes["mutated"]; ok {
+		t.Fatal("ReceiptKinds exposed the internal inventory")
+	}
+	if err := CheckEffect(Call{}, "connection", ConnectionInfo{}); err == nil {
+		t.Fatal("CheckEffect accepted a nil gate")
 	}
 }

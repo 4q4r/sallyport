@@ -28,7 +28,7 @@ func setRunShell(t *testing.T, fn func(context.Context, string, time.Duration) (
 func TestShellUsesTheSelectedBudget(t *testing.T) {
 	svc, _, _ := newFacade(t, []contract.Target{localTestTarget("local-1", "rdp_shell")},
 		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_shell": true}})
-	call := contract.Call{Owner: ownerOf("alice")}
+	call := callFor(ownerOf("alice"))
 	info, err := svc.OpenLocalTarget(context.Background(), call, "local-1")
 	if err != nil {
 		t.Fatal(err)

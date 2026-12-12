@@ -379,7 +379,7 @@ func attachManagedEndpoint(t *testing.T, svc *Service, client *wireClient) *endp
 }
 
 func (h *managedHarness) call() contract.Call {
-	return contract.Call{Owner: contract.Owner{Principal: "owner-1", ServerGeneration: "gen-1"}}
+	return callFor(contract.Owner{Principal: "owner-1", ServerGeneration: "gen-1"})
 }
 
 func (h *managedHarness) shellRequest(command string) toolargs.RDPRequest {

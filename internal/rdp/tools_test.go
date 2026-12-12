@@ -3,7 +3,9 @@ package rdp
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/4q4r/sallyport/internal/contract"
 )
@@ -240,7 +242,10 @@ func TestReplyPreservesBlockOrderAndMIME(t *testing.T) {
 		t.Fatal(err)
 	}
 	text = text.withTaskID("task-1")
-	reply := replyFor(text, contract.TaskInfo{ID: "task-1"})
+	reply, err := (&Service{}).replyFor(text, contract.TaskInfo{ID: "task-1"})
+	if err != nil {
+		t.Fatalf("reply: %v", err)
+	}
 	if reply.Task == nil || reply.Task.ID != "task-1" {
 		t.Fatalf("reply task = %+v", reply.Task)
 	}
@@ -254,7 +259,10 @@ func TestReplyPreservesBlockOrderAndMIME(t *testing.T) {
 	// imageResult is the shared constructor every image-producing handler uses;
 	// the caption must carry text/plain and the image must stay first.
 	image := imageResult([]byte{1, 2, 3}, "image/gif", "recording ready")
-	imageReply := replyFor(image, contract.TaskInfo{ID: "task-2"})
+	imageReply, err := (&Service{}).replyFor(image, contract.TaskInfo{ID: "task-2"})
+	if err != nil {
+		t.Fatalf("image reply: %v", err)
+	}
 	if len(imageReply.Inline) != 2 {
 		t.Fatalf("inline blocks = %d, want 2", len(imageReply.Inline))
 	}
@@ -268,8 +276,49 @@ func TestReplyPreservesBlockOrderAndMIME(t *testing.T) {
 
 	// replyFor also defaults a producer that forgot the MIME, so an agent block
 	// cannot reach a client with an empty type.
-	defaulted := replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: "bare"}}}, contract.TaskInfo{})
+	defaulted, err := (&Service{}).replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: "bare"}}}, contract.TaskInfo{})
+	if err != nil {
+		t.Fatalf("defaulted reply: %v", err)
+	}
 	if len(defaulted.Inline) != 1 || defaulted.Inline[0].MIME != "text/plain" {
 		t.Errorf("defaulted text block = %+v", defaulted.Inline)
+	}
+}
+
+// A text block larger than the frozen inline limit must be cut to the limit
+// with a visible marker, never allowed to reach an MCP client as a schema
+// violation, and never split mid-rune.
+func TestReplyBoundsOversizedTextBlock(t *testing.T) {
+	long := strings.Repeat("данные ", 20000)
+	if len(long) <= 100*1024 {
+		t.Fatalf("fixture is %d bytes, want over 100 KB", len(long))
+	}
+	reply, err := (&Service{}).replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: long, MIME: "text/plain"}}}, contract.TaskInfo{})
+	if err != nil {
+		t.Fatalf("oversized text reply: %v", err)
+	}
+	if len(reply.Inline) != 1 {
+		t.Fatalf("inline blocks = %d, want 1", len(reply.Inline))
+	}
+	text := reply.Inline[0].Text
+	if got := utf8.RuneCountInString(text); got != inlineTextLimit {
+		t.Fatalf("bounded text is %d code points, want exactly %d", got, inlineTextLimit)
+	}
+	if !utf8.ValidString(text) {
+		t.Fatal("bounded text is not valid UTF-8")
+	}
+	if !strings.HasSuffix(text, inlineTextMarker) {
+		t.Fatalf("bounded text has no truncation marker, tail %q", text[len(text)-80:])
+	}
+	if !strings.HasPrefix(long, strings.TrimSuffix(text, inlineTextMarker)) {
+		t.Fatal("bounded text is not a prefix of the original")
+	}
+
+	short, err := (&Service{}).replyFor(toolResult{Content: []contentBlock{{Type: "text", Text: "short", MIME: "text/plain"}}}, contract.TaskInfo{})
+	if err != nil {
+		t.Fatalf("short text reply: %v", err)
+	}
+	if got := short.Inline[0].Text; got != "short" {
+		t.Fatalf("short text was rewritten to %q", got)
 	}
 }

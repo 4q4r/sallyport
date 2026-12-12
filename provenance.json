@@ -108,10 +108,11 @@
         "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add.",
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
-        "2026-12-11: merge main (README and W3) into W2 branch"
+        "2026-12-11: merge main (README and W3) into W2 branch",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "4c705944ce7670c276c1c9014f756ebb8b7dd354ea79c4382be6d560d15b6465"
+      "destination_sha256": "2349a7dda947acab0e33f9f67bef23786a78e77ad5af1337c31fd08e857fdd07"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -375,9 +376,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+      ],
       "reason": "New IF-1 shared contract DTO, receipt, serialization and conformance-test material authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "ba512536184db1c0c896bd5801a6eb2d0856ebae33d363bbd5112fb8d6c9833a"
+      "destination_sha256": "5f2bcb0c683b63ab07996559a4583e89f69aab0879e63db51f14d2432d4f4b21"
     },
     {
       "path": "internal/contract/receipts_test.go",
@@ -386,9 +389,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+      ],
       "reason": "New IF-1 shared contract DTO, receipt, serialization and conformance-test material authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "827cebff488fc66e197bd0ccb718ed12cb75b5287a9fda7118e428bd3cca5381"
+      "destination_sha256": "7a0c7efd443e22bd87bc48909877c94a19de855d42f65308de6a5faba138aaa9"
     },
     {
       "path": "internal/contract/schemas_test.go",
@@ -2243,6 +2248,181 @@
       "destination_sha256": "dfd14843c3545d7eb3c29fed2bd8c2686dc4f58d808e6ca48633cfb13e942750"
     },
     {
+      "path": "internal/mcpserver/dispatch.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface"
+      ],
+      "reason": "W9: single dispatch path for 45 preserved RDP capabilities and 30 lifecycle tools",
+      "destination_sha256": "1754f52eaf5e74ecf47d79193227831815ea52962dbd135aacac4a557be5f2d5"
+    },
+    {
+      "path": "internal/mcpserver/dispatch_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities",
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract"
+      ],
+      "reason": "W9: every-tool valid and invalid wire case tests",
+      "destination_sha256": "aefb4dad00ec0c30c703491b3b6f8802231328dfab6f0f34170c4bdc151e149c"
+    },
+    {
+      "path": "internal/mcpserver/helpers_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract"
+      ],
+      "reason": "W9: in-memory fake ports and protocol test harness",
+      "destination_sha256": "edb69228f552b38b1c19d2ba5be0f1eb877cfeeec532d7c96038261823b16514"
+    },
+    {
+      "path": "internal/mcpserver/output-schemas.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: embedded copy of the frozen public DTO schemas pinned to testdata/contracts/output-schemas.json",
+      "destination_sha256": "a8bb4c16b3de7fd6cc20cb65fba06015c29025193bc6b861546bba961ca204b7"
+    },
+    {
+      "path": "internal/mcpserver/ports.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: consumer-owned MCP port interfaces from IF-1 section 12",
+      "destination_sha256": "509a6cc683ca64241224a797a9b02d185f5172bf7504bda4131388fe69b85c3f"
+    },
+    {
+      "path": "internal/mcpserver/progress.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: request-scoped meta progress tracker with coalescing and terminal flush",
+      "destination_sha256": "b0a8b16cd51cedcc77e5b57202535abd497b31e108ecce38d4767947db29c11c"
+    },
+    {
+      "path": "internal/mcpserver/progress_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: progress token, coalescing and terminal notification tests",
+      "destination_sha256": "48992c43003a07dd0e29d9b68cc940ac1ec0aca2167042f44fe9b3631fc3b0d9"
+    },
+    {
+      "path": "internal/mcpserver/receipts.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+      ],
+      "reason": "W9: closed receipt kind map, response budget gate and exported preflight",
+      "destination_sha256": "e18f4c24b8392b3561ca229b6b77c858f67d05e5f54af10bfecf54669cf7f57e"
+    },
+    {
+      "path": "internal/mcpserver/receipts_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+      ],
+      "reason": "W9: receipt kind, budget and gate-before-effect tests",
+      "destination_sha256": "15f0e5baad56233677c0ad62ccc017d93a63032e7374578fe241dac5b2a9e623"
+    },
+    {
+      "path": "internal/mcpserver/registry.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+      ],
+      "reason": "W9: frozen 75-tool descriptor table with explicit annotations and embedded output schemas",
+      "destination_sha256": "3c926e39b34392398b637f515d5904ce2f4bda1a3a1c12365fd5a0d1d10ec9bd"
+    },
+    {
+      "path": "internal/mcpserver/registry_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: registry inventory, schema equality, annotations and import-lease tests",
+      "destination_sha256": "55f0fa27a1417fc99997481f587fe0c0164bafefc747c695e8b6a84ea55df550"
+    },
+    {
+      "path": "internal/mcpserver/results.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+      ],
+      "reason": "W9: bounded success and fault results with exact wire measurement",
+      "destination_sha256": "cab04f929b2e1856704c4e84955994adda44e68c24264a517921dba6382074fb"
+    },
+    {
+      "path": "internal/mcpserver/results_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+      ],
+      "reason": "W9: result shape, image ordering, fault sanitizing and measurement tests",
+      "destination_sha256": "36a975b985f99dce5feb53e86f754048cf4af97accaa4234aae0778188a120da"
+    },
+    {
+      "path": "internal/mcpserver/server.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: Options, Dependencies and NewServer registering the 75-tool surface",
+      "destination_sha256": "77e89391a4091a3c9df708de6a3187c03c0f3c8ca74eb9453eb98d7a5bee4407"
+    },
+    {
       "path": "internal/output/cursor.go",
       "classification": "new",
       "source_repository": null,
@@ -3060,13 +3240,14 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_session.go",
       "source_sha256": "335aac248a5a6745a70395f8f062083e43d71f6cf706b8c129c6f11ac606cdb8",
-      "destination_sha256": "6a62d55bb2c5c2b9c6b392d21b9210f7fd0b8c174d0fbd94590d1907d27cd075",
+      "destination_sha256": "ed5cf46e61ee4e45140fece61d04acfef7714e396d466bc231fd454c83528c7a",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Join redirected-drive creation and scratch cleanup failures.",
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
-        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d391fc598495170b98d26b6b9f77ad40af1e79dc",
@@ -3100,12 +3281,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "desktop.go",
       "source_sha256": "ee665ab6ecc0b60a7796bdc1d808a9899d027ecd6b1da05f2fe6872371a6e182",
-      "destination_sha256": "6a6b5d0ef68fce92339de27fb9a2a341fedc04135f414b7e4d8394a12464de60",
+      "destination_sha256": "41a07bf540a59e5b7991a5d32503c9ba8f81d0e1ea6be45988ed16aeccbb606f",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "W0-Q 2026-12-06: Observe OCR scratch write/close/removal failures.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
-        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "ba216f8bcb8401df964b46bf1a19c889491ddbe3",
@@ -3130,6 +3312,28 @@
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "b940846d5e52010a23d09a66a34090e8adde6ca1",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/effects.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9 review: facade effect gate helper",
+      "destination_sha256": "9e9846728faab0d09d7ba51b65a2905902812a362f781e6fd53cd163cc299250"
+    },
+    {
+      "path": "internal/rdp/effects_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9 review: per-site gate denial and nil-gate tests",
+      "destination_sha256": "6980ecc82cad3aafbe7b39391923c1397b4b7bae76c23962ac042f3ac3159bbd"
     },
     {
       "path": "internal/rdp/elements.go",
@@ -3226,14 +3430,37 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "helpers_test.go",
       "source_sha256": "2e8d62bfb46c045ef94eaf2d3cb8c0005f3fcffc2d0815d5d4a947cac92b40f4",
-      "destination_sha256": "87fa92016796b8a7843bc03db9820d7ebd35273cfbc5498cd59b1c1df631a8c4",
+      "destination_sha256": "49a70fbf397e446e5ba3c3cd2eb2a6fc4eaee941856981b0bf3f6b6ebe654432",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a094f452a0f8db7228d425296096c4ce17f23491",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
+    },
+    {
+      "path": "internal/rdp/imagefit.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9 review: fits inline reply images into the response budget",
+      "destination_sha256": "3c4c3b49e595c074768ddefa01f8cd9bb4f30e3db55e0922df7010c44bff12ee"
+    },
+    {
+      "path": "internal/rdp/imagefit_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9 review: budget fit, floor fault, producer inventory tests",
+      "destination_sha256": "9abb6b0ae2c74ce5df0d5678cb62add65ed18c43d3dbbe82556b8214fcdab36a"
     },
     {
       "path": "internal/rdp/installer.go",
@@ -3314,10 +3541,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
-        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "c565efa8043661f2ee672e172a2dc17b15702045a651953f8cb53ec2e6861162"
+      "destination_sha256": "0645ed3d349c9e2a757821391f70eb1608fb9fd3f079318007b3da3d21a59250"
     },
     {
       "path": "internal/rdp/oauth.go",
@@ -3361,10 +3589,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W8: canonical publication fault plus its failure-path test."
+        "2026-12-12: W8: canonical publication fault plus its failure-path test.",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "baa744cfd06065c50cdd2085b0e9b747f7db415bfa1ffa52cee3eb55f947d89b"
+      "destination_sha256": "1c9b125e1b3dfb8756da820ca078aebaddb66d4a53056da8b0dacb77c84b00e6"
     },
     {
       "path": "internal/rdp/options_test.go",
@@ -3487,10 +3716,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "75d6ae44880c31875cccf507cb736fae8e6c86306a249ac46c56da116f160ff2"
+      "destination_sha256": "fb8ab3f65404a47650c9896f22e54ab1c69eaaf1f1dfbb4298dcf158de74b302"
     },
     {
       "path": "internal/rdp/rdpvc_controller.go",
@@ -3615,12 +3845,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "rpc.go",
       "source_sha256": "3a5e56106ae8949c9dd2338e515b27925d75a290878f98ef87225f383b2190ea",
-      "destination_sha256": "0fd14b515dcf58f652c7dd90d3d20dd45e585c814617020c5b88aa7f6cf7f813",
+      "destination_sha256": "5ed44ef50c0e4d08371cd7efe23ab0446c38104a789a1ce00561d733bd22b480",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
-        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work."
+        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "2ee8155dfb24df3c1eb2c2cf5c6d1fe353a4f671",
@@ -3734,10 +3965,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
-        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work."
+        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "d8de0ad1eef0a09821d55aedeff83ac6b6fa1c58d3c85e2852c4ad9e721377ff"
+      "destination_sha256": "29faff6840d5f3d4bc4854f4bdf2f6f385212f0575ce9dbe796aa27a8876fe86"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -3757,9 +3989,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+      ],
       "reason": "Typed request flattening, task-capability adaptation and per-endpoint controller-local desktop routing.",
-      "destination_sha256": "0cdd642566188f01d375b73f74ce5d557656fcd92f33beee37e3370a4b4d8579"
+      "destination_sha256": "ba27b0162294bf1d0d566f0c3bade95a5841fcbe66d9449071779181f3c8eb4e"
     },
     {
       "path": "internal/rdp/service_test.go",
@@ -3769,10 +4003,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
-      "destination_sha256": "1d5b94cd943b0820ef662cd1215b61ba2dad1ebf439b6dec2c54cd0b23783e35"
+      "destination_sha256": "7e51aa73d392619dae75c921f3110c474d47b496f580f652cd77de87eeff411e"
     },
     {
       "path": "internal/rdp/smoke_test.go",
@@ -3870,9 +4105,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+      ],
       "reason": "regression coverage for the shell command budget, port-check socket timeout and file-write encoding fixes",
-      "destination_sha256": "e96ccc45d9f77bc5c0a861c24156c13d2f2311424cdbc582e7182cd00727af03"
+      "destination_sha256": "14522ce7fe01ec46e3cc75c5b77dd997b3b6ddb2b35bc15821378b725202be63"
     },
     {
       "path": "internal/rdp/tasks.go",
@@ -3882,13 +4119,14 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "tasks.go",
       "source_sha256": "85be789a8af45f534bafb3f32e56fcc3abe8500a419ecb29925a01f3a1f1aff4",
-      "destination_sha256": "8a96094b5ac97c0ef48bbdfe65cf7c1355141541c6a32551c876762cce16d69e",
+      "destination_sha256": "d1f3b2a3478167227fa3cab699bd2a8555bad4c178bc44547cba1fe62cc87fec",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
-        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work."
+        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "613ff85a80e4b5ed65debf5f92ca174724c14ea3",
@@ -3902,10 +4140,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test."
+        "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "regression coverage for task agent-generation backfill while running and after a late attach",
-      "destination_sha256": "d1f190add210aa8b725c6404817c0d952a62d46c2c31a46b6a6d8e19e7757b7c"
+      "destination_sha256": "924925537257afade0da3d10762778e0bf2092b08cb87189a8b52f0bf78e0eff"
     },
     {
       "path": "internal/rdp/tasks_windows.go",
@@ -4000,11 +4239,12 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "tools_test.go",
       "source_sha256": "c4a0cb1e7111c572c0dcf3affd31d1e52c9db35beb98911fa096b7fcc19014fd",
-      "destination_sha256": "0c09f8f0530d73981ca232c3b4c6a2b6c1f76e50fe332ac43f25fee1b7042e6c",
+      "destination_sha256": "d1b8c30471fea769cb2e8b4d95e2dbc8e674fe8e577e92f8c028ca01cff63ecf",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
-        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding"
+        "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "c2661f819c3755c6ffa1efe027c22770c193a6f6",
@@ -4067,9 +4307,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+      ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "03c09c79381f2303939d08729495d5bec418157a3db25d5779f961333583ab18"
+      "destination_sha256": "5015f912da49ee66c50b546bb06670ed74d0f30474933b7fc89aaabf07313929"
     },
     {
       "path": "internal/rdp/win-rdp-mcp.example.toml",
@@ -4443,6 +4685,28 @@
       "modifications": [],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
       "destination_sha256": "79869609e0c6028b266064e18b6cceb534bc291459b949f11640f3d25cbdbafd"
+    },
+    {
+      "path": "internal/toolargs/export.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: exports Names, Schema and DecodeFields without duplicating toolargs rules",
+      "destination_sha256": "6702e73a1a87531f7a8d7774bd96dde4c1b35917d1ad9b7c9fe6d7c39479ab35"
+    },
+    {
+      "path": "internal/toolargs/export_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: tests for the exported toolargs wrappers",
+      "destination_sha256": "f4da884ad8a11d5d0fc7a5ec26ace7243a1c252b6af687e0dd23e997f7b416d0"
     },
     {
       "path": "internal/toolargs/imports_test.go",
@@ -5065,6 +5329,17 @@
       "destination_sha256": "b7796c96681a1e88fdd89b8ae38fff4e1b8d3be58da4721abc8c34216843af43"
     },
     {
+      "path": "testdata/mcp/wire-cases.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: valid and invalid wire fixtures covering all 75 tools",
+      "destination_sha256": "908dccc64d01668ba3237475769f82e9b16eb1a1f5db608c48d5be1dbbf91465"
+    },
+    {
       "path": "testdata/output/arbitrary.bin",
       "classification": "new",
       "source_repository": null,
@@ -5106,7 +5381,11 @@
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
-        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
+        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
+        "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities",
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

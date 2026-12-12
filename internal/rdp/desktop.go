@@ -507,9 +507,10 @@ func screenRecordTool(ctx context.Context, args arguments) (toolResult, error) {
 	if err != nil {
 		return toolResult{}, err
 	}
-	sizeKB := len(data) / 1024
+	// The caption states only what stays true after the reply fitter runs: the
+	// delivered GIF may be re-encoded smaller, so a byte count here would lie.
 	return imageResult(data, "image/gif",
-		fmt.Sprintf("Recorded %.1fs at %dfps (%d frames, %dKB GIF)", duration, fps, len(frames), sizeKB)), nil
+		fmt.Sprintf("Recorded %.1fs at %dfps (%d frames)", duration, fps, len(frames))), nil
 }
 
 // regionFromArgs reads the left/top/right/bottom rectangle. All-zero means "no

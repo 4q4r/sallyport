@@ -355,7 +355,9 @@ func runRPCTool(ctx context.Context, ep *endpoint, req rpcMessage, enabled map[s
 	if typed.TimeoutSeconds != nil {
 		timeout = time.Duration(*typed.TimeoutSeconds) * time.Second
 	}
-	result, _, err := ep.invoke(ctx, contractName, req.Name, args, timeout)
+	// The legacy RPC channel is served inside the agent; the controller gated
+	// the request before it crossed the wire, so no controller Call exists here.
+	result, _, err := ep.invoke(ctx, nil, contractName, req.Name, args, timeout)
 	if err != nil {
 		return fail(err.Error())
 	}

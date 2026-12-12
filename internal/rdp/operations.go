@@ -106,22 +106,28 @@ func (o *managedOperation) claimForLaunch(admit func() (contract.TaskID, error))
 }
 
 // cancelIfActive marks a live operation cancelled and returns the task it
-// already admitted, if any. A nil task means cancellation won the race against
-// admission and claimForLaunch will refuse to launch.
-func (o *managedOperation) cancelIfActive() (contract.TaskID, bool) {
+// already admitted, if any. The gate runs under the operation lock immediately
+// before the state mutation; a denied gate leaves the operation running. A nil
+// task means cancellation won the race against admission and claimForLaunch
+// will refuse to launch.
+func (o *managedOperation) cancelIfActive(call contract.Call) (contract.TaskID, bool, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	if o.state != "pending" && o.state != "running" {
-		return "", false
+		return "", false, nil
+	}
+	receipt := contract.CancelReceipt{Reference: string(o.id), State: "cancelled"}
+	if err := contract.CheckEffect(call, "cancel", receipt); err != nil {
+		return "", false, err
 	}
 	o.state = "cancelled"
-	return o.task, true
+	return o.task, true, nil
 }
 
 // admitOperation reserves one operation record after the caller already
 // reserved its output and task. The Add shares the closed check with Close, so
 // no admission can start a Wait that already observed a zero counter.
-func (s *Service) admitOperation(ep *endpoint, tool contract.ToolName, writer OutputWriter, runDeadline, absolute time.Time) (*managedOperation, error) {
+func (s *Service) admitOperation(call contract.Call, ep *endpoint, tool contract.ToolName, writer OutputWriter, runDeadline, absolute time.Time) (*managedOperation, error) {
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
@@ -156,6 +162,14 @@ func (s *Service) admitOperation(ep *endpoint, tool contract.ToolName, writer Ou
 		s.opsMu.Unlock()
 		s.opsWG.Done()
 		return nil, fmt.Errorf("rdp: too many managed operations (limit %d)", max)
+	}
+	// The gate runs under the registry lock immediately before the ID becomes
+	// visible, so a denied operation never enters the map and its reserved
+	// WaitGroup slot is released here.
+	if err := contract.CheckEffect(call, "operation", op.snapshot()); err != nil {
+		s.opsMu.Unlock()
+		s.opsWG.Done()
+		return nil, err
 	}
 	s.ops[op.id] = op
 	s.pruneOperationsLocked()
@@ -327,12 +341,17 @@ func (s *Service) CancelOperation(ctx context.Context, call contract.Call, id co
 	if op == nil {
 		return contract.CancelReceipt{}, fmt.Errorf("rdp: operation %q not found", id)
 	}
-	task, cancelled := op.cancelIfActive()
+	task, cancelled, err := op.cancelIfActive(call)
+	if err != nil {
+		return contract.CancelReceipt{}, err
+	}
 	if !cancelled {
 		return contract.CancelReceipt{Reference: string(id), State: op.snapshot().State}, nil
 	}
 	if task != "" {
-		if _, err := op.ep.manager.cancelTask(call.Owner.Principal, task); err != nil {
+		// The operation gate above already authorized this cancellation; the
+		// consequent task stop is not a second public effect.
+		if _, err := op.ep.manager.cancelTask(nil, call.Owner.Principal, task); err != nil {
 			// The task may have finished between the state update and the
 			// cancel; the operation is still stopped locally and reports its
 			// state.
@@ -422,7 +441,7 @@ func (s *Service) invokeManaged(ctx context.Context, call contract.Call, ep *end
 		_ = writer.Abort(context.Background())
 		return contract.RDPReply{}, true, errors.New("rdp: the operation deadline has already passed")
 	}
-	op, err := s.admitOperation(ep, req.Name, writer, now.Add(effective), absolute)
+	op, err := s.admitOperation(call, ep, req.Name, writer, now.Add(effective), absolute)
 	if err != nil {
 		_ = writer.Abort(context.Background())
 		return contract.RDPReply{}, true, err
@@ -448,7 +467,7 @@ func (s *Service) invokeManaged(ctx context.Context, call contract.Call, ep *end
 		taskInfo contract.TaskInfo
 	)
 	_, err, admitted := op.claimForLaunch(func() (contract.TaskID, error) {
-		launched, info, launchErr := ep.manager.launch(procCtx, req.Name, contractToSource[req.Name], effective, nil, work)
+		launched, info, launchErr := ep.manager.launch(procCtx, gateFor(call), req.Name, contractToSource[req.Name], effective, nil, work)
 		if launchErr != nil {
 			return "", launchErr
 		}
@@ -464,10 +483,15 @@ func (s *Service) invokeManaged(ctx context.Context, call contract.Call, ep *end
 	if err != nil {
 		procCancel()
 		_ = writer.Abort(context.Background())
-		// Admission failed before any invocation: the only bounded cause is a
-		// full task/operation budget, which the closed fault set names
-		// queue_full.
-		s.finishOperation(op, "failed", writer.Info(), &contract.Fault{Code: "queue_full"})
+		// Admission failed before any invocation. A full task budget is
+		// queue_full; a gate refusal is already a canonical fault
+		// (response_budget) and must not be relabelled as saturation.
+		admissionFault := &contract.Fault{Code: "queue_full"}
+		var gateFault *contract.Fault
+		if errors.As(err, &gateFault) {
+			admissionFault = gateFault
+		}
+		s.finishOperation(op, "failed", writer.Info(), admissionFault)
 		return contract.RDPReply{}, true, err
 	}
 	// The result becomes visible only after every reservation succeeded: a
