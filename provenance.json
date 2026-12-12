@@ -5430,10 +5430,11 @@
       "modifications": [
         "2026-12-13: W12 fix round: corrected five row package paths and the C1 row contract after adversarial review",
         "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes",
-        "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests"
+        "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests",
+        "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command"
       ],
       "reason": "W12 acceptance: one executable row per CP checkbox and evidence sub-row",
-      "destination_sha256": "63150202566b73b2b25ceadf908e55337bea77cd5af44c1cbaf5cff11c173805"
+      "destination_sha256": "f18d5f997b034d97178759e4ce4f6625daf5589de1dfc579088b6e0a96c8fd66"
     },
     {
       "path": "testdata/config/integrated.toml",
@@ -5985,9 +5986,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command"
+      ],
       "reason": "W12 acceptance: standalone staged upload boundary test",
-      "destination_sha256": "6d7cc57946d254af7d868480c0750b8e61d30c03cef4589f3dcaa5bdc8dd6ee6"
+      "destination_sha256": "f597ea17d247da67c5c6c9d3ba16f64babf96326b8f7337159508475c7e94bbb"
     },
     {
       "path": "tests/integration/cp_n1_client_ip_test.go",
@@ -6106,9 +6109,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command"
+      ],
       "reason": "W12 acceptance: live SSH shell, upload and TOFU evidence against the approved target",
-      "destination_sha256": "c818d5e6451f5c93c7df4edff65331aa967b316c1deda75869145577bab545e3"
+      "destination_sha256": "21703fcb7582b675ecc00d30591426ea491301e2b92f5ec8c0ac27db10c78a6c"
     },
     {
       "path": "tests/integration/transport_test.go",
@@ -6188,7 +6193,8 @@
         "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
         "2026-12-13: W12 fix round: corrected five row package paths and the C1 row contract after adversarial review",
         "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes",
-        "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests"
+        "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests",
+        "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

@@ -144,15 +144,11 @@ func readAllPages(t *testing.T, session *stdioSession, job map[string]any, strea
 
 func exitCodeOf(t *testing.T, job map[string]any) int32 {
 	t.Helper()
-	value, ok := job["exit_code"]
+	number, ok := job["exit_code"]
 	if !ok {
 		t.Fatalf("the job has no exit code: %v", job)
 	}
-	number, ok := value.(float64)
-	if !ok {
-		t.Fatalf("the exit code is %T, not a number", value)
-	}
-	return int32(number)
+	return int32(jsonInt(t, number, "exit code"))
 }
 
 // uploadCommand stages one shell command body through the real upload tools
@@ -178,8 +174,20 @@ func uploadCommand(t *testing.T, session *stdioSession, connectionID, body strin
 		"data_base64": base64.StdEncoding.EncodeToString([]byte(body)),
 	})
 	receipt := successMap(t, result)
-	if got := jsonInt(t, receipt["offset"], "ssh_upload_chunk offset"); got != int64(len(body)) {
-		t.Fatalf("ssh_upload_chunk offset = %d, want %d: %v", got, len(body), receipt)
+	// contract.ChunkReceipt carries the accepted chunk's own offset and length;
+	// upload.next_offset carries the end of the accepted bytes.
+	if got := jsonInt(t, receipt["offset"], "ssh_upload_chunk offset"); got != 0 {
+		t.Fatalf("ssh_upload_chunk offset = %d, want 0: %v", got, receipt)
+	}
+	if got := jsonInt(t, receipt["length"], "ssh_upload_chunk length"); got != int64(len(body)) {
+		t.Fatalf("ssh_upload_chunk length = %d, want %d: %v", got, len(body), receipt)
+	}
+	accepted, ok := receipt["upload"].(map[string]any)
+	if !ok {
+		t.Fatalf("ssh_upload_chunk receipt has no upload object: %v", receipt)
+	}
+	if got := jsonInt(t, accepted["next_offset"], "ssh_upload_chunk next_offset"); got != int64(len(body)) {
+		t.Fatalf("ssh_upload_chunk next_offset = %d, want %d: %v", got, len(body), receipt)
 	}
 	result = callTool(t, ctx, session.session, "ssh_upload_commit", map[string]any{"upload_id": uploadID})
 	committed := successMap(t, result)

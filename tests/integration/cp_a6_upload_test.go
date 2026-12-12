@@ -209,8 +209,20 @@ func runLocalStagedUpload(t *testing.T, ctx context.Context, session *mcp.Client
 			"offset":      offset,
 			"data_base64": base64.StdEncoding.EncodeToString(content[offset:end]),
 		}))
-		if got := intFieldOf(t, receipt, "offset"); got != int64(end) {
-			t.Fatalf("%s: chunk receipt offset = %d, want %d", transport, got, end)
+		// contract.ChunkReceipt carries the accepted chunk's own offset and
+		// length; the end of the accepted bytes is upload.next_offset.
+		if got := intFieldOf(t, receipt, "offset"); got != int64(offset) {
+			t.Fatalf("%s: chunk receipt offset = %d, want %d", transport, got, offset)
+		}
+		if got := intFieldOf(t, receipt, "length"); got != int64(end-offset) {
+			t.Fatalf("%s: chunk receipt length = %d, want %d", transport, got, end-offset)
+		}
+		accepted, ok := receipt["upload"].(map[string]any)
+		if !ok {
+			t.Fatalf("%s: chunk receipt has no upload object: %v", transport, receipt)
+		}
+		if got := intFieldOf(t, accepted, "next_offset"); got != int64(end) {
+			t.Fatalf("%s: chunk receipt next_offset = %d, want %d", transport, got, end)
 		}
 	}
 	status = successMap(t, callTool(t, ctx, session, "rdp_upload_status", map[string]any{"upload_id": uploadID}))
