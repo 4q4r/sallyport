@@ -81,7 +81,7 @@ func rsaJWK(key *rsa.PrivateKey, kid string) map[string]any {
 		"kid": kid,
 		"use": "sig",
 		"alg": "RS256",
-		"n":   base64.RawURLEncoding.EncodeToString(key.PublicKey.N.Bytes()),
+		"n":   base64.RawURLEncoding.EncodeToString(key.N.Bytes()),
 		"e":   base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.PublicKey.E)).Bytes()),
 	}
 }
@@ -169,12 +169,6 @@ func newJWKSFixture(t *testing.T, keys ...map[string]any) *jwksFixture {
 	}))
 	t.Cleanup(fixture.server.Close)
 	return fixture
-}
-
-func (f *jwksFixture) setKeys(keys ...map[string]any) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.keys = keys
 }
 
 func defaultClaims() map[string]any {

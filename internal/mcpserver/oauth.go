@@ -521,33 +521,40 @@ func parseVerificationKey(candidate jwk) (verificationKey, bool) {
 		}, true
 	case "EC":
 		var curve elliptic.Curve
+		var coordinateBytes int
 		switch candidate.Crv {
 		case "P-256":
-			curve = elliptic.P256()
+			curve, coordinateBytes = elliptic.P256(), 32
 		case "P-384":
-			curve = elliptic.P384()
+			curve, coordinateBytes = elliptic.P384(), 48
 		case "P-521":
-			curve = elliptic.P521()
+			curve, coordinateBytes = elliptic.P521(), 66
 		default:
 			return verificationKey{}, false
 		}
 		xBytes, err := base64.RawURLEncoding.DecodeString(candidate.X)
-		if err != nil {
+		if err != nil || len(xBytes) == 0 || len(xBytes) > coordinateBytes {
 			return verificationKey{}, false
 		}
 		yBytes, err := base64.RawURLEncoding.DecodeString(candidate.Y)
-		if err != nil {
+		if err != nil || len(yBytes) == 0 || len(yBytes) > coordinateBytes {
 			return verificationKey{}, false
 		}
-		x := new(big.Int).SetBytes(xBytes)
-		y := new(big.Int).SetBytes(yBytes)
-		if x.Sign() == 0 || y.Sign() == 0 || !curve.IsOnCurve(x, y) {
+		// SEC 1 uncompressed point: 0x04 || X || Y, each coordinate padded to
+		// its curve size. ParseUncompressedPublicKey rejects off-curve points
+		// and the point at infinity.
+		point := make([]byte, 1+2*coordinateBytes)
+		point[0] = 0x04
+		copy(point[1+coordinateBytes-len(xBytes):1+coordinateBytes], xBytes)
+		copy(point[1+2*coordinateBytes-len(yBytes):], yBytes)
+		publicKey, err := ecdsa.ParseUncompressedPublicKey(curve, point)
+		if err != nil {
 			return verificationKey{}, false
 		}
 		return verificationKey{
 			kid: candidate.Kid,
 			alg: candidate.Alg,
-			ec:  &ecdsa.PublicKey{Curve: curve, X: x, Y: y},
+			ec:  publicKey,
 		}, true
 	default:
 		return verificationKey{}, false
