@@ -231,10 +231,13 @@ func FuzzKnownHostMatches(f *testing.F) {
 }
 
 // FuzzVettedAddress asserts only permitted resolved answers can become the
-// dialed address and mixed answers always fail closed.
+// dialed address, mixed answers always fail closed, and no zone survives
+// vetting or hides an unspecified address.
 func FuzzVettedAddress(f *testing.F) {
 	f.Add("192.0.2.10", "192.0.2.10", "198.51.100.7")
 	f.Add("::ffff:192.0.2.10", "192.0.2.10", "")
+	f.Add("::ffff:0.0.0.0", "0.0.0.0", "")
+	f.Add("::ffff:0.0.0.0%eth0", "0.0.0.0", "")
 	f.Add("", "", "")
 	f.Fuzz(func(t *testing.T, rawResolved, rawAllowed, rawMixed string) {
 		resolved := parseAddrList(rawResolved, rawMixed)
@@ -243,14 +246,49 @@ func FuzzVettedAddress(f *testing.F) {
 		if err != nil {
 			return
 		}
+		if chosen.Zone() != "" {
+			t.Fatalf("chose zoned address %s", chosen)
+		}
+		chosenPermitted := false
+		for _, allowedAddr := range allowed {
+			allowedAddr = allowedAddr.WithZone("")
+			if !allowedAddr.IsValid() {
+				continue
+			}
+			if allowedAddr.Unmap() == chosen {
+				chosenPermitted = true
+				break
+			}
+		}
+		if !chosenPermitted {
+			t.Fatalf("chose %s, which no allowed entry permits", chosen)
+		}
 		for _, candidate := range resolved {
-			if !candidate.IsValid() || candidate.IsUnspecified() {
+			// The selector strips zones before its validity checks, so
+			// mirror that boundary here.
+			candidate = candidate.WithZone("")
+			if !candidate.IsValid() {
+				continue
+			}
+			// Judge the unmapped form independently of the selector's
+			// check order: an address that is unspecified after unmapping
+			// must never be dialed.
+			unmapped := candidate.Unmap()
+			if unmapped.IsUnspecified() {
+				if chosen == unmapped {
+					t.Fatalf("dialed unspecified candidate %s", candidate)
+				}
 				continue
 			}
 			permitted := false
 			for _, allowedAddr := range allowed {
-				if candidate.Unmap() == allowedAddr.Unmap() {
+				allowedAddr = allowedAddr.WithZone("")
+				if !allowedAddr.IsValid() {
+					continue
+				}
+				if unmapped == allowedAddr.Unmap() {
 					permitted = true
+					break
 				}
 			}
 			if !permitted {

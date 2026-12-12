@@ -3398,6 +3398,17 @@
       "destination_sha256": "0dc8cd2909c876725ac4be7a06c82591e25220450e5c4762d63959d0360d8030"
     },
     {
+      "path": "internal/rdp/close_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W11 review P2 regression tests: Service.Close bounded by the caller budget and exactly-once late native opener cleanup.",
+      "destination_sha256": "c0f6002fc42858d0efcd4f4030a32fd526650561c60e2ba9be1d27508f5a3582"
+    },
+    {
       "path": "internal/rdp/config.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -4245,10 +4256,11 @@
       "modifications": [
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once."
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "29faff6840d5f3d4bc4854f4bdf2f6f385212f0575ce9dbe796aa27a8876fe86"
+      "destination_sha256": "3062c4f2bb42ef2952fd0bbf00b3821aec911607c57527759f1668adee0049a5"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -4757,9 +4769,12 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
+      ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "8eaee3a468c39537a2517fcad3ff5676c06c2a1b2bec035385a1f029cab4d770"
+      "destination_sha256": "7a33dfe4ae34089568f3ea22fa735c214e29ca80a28c4952aab7006233ef17e1"
     },
     {
       "path": "internal/ssh/dial.go",
@@ -4768,9 +4783,12 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "bbad9dc051d4e8f1238c9b81b71fdcc215c7116f02e55ad9c7a0b90f2288b0f8"
+      "destination_sha256": "4a033055f3a01f3958ade08b2cfabefbae018e86539b3c92a3f058448c06cd0c"
     },
     {
       "path": "internal/ssh/doc.go",
@@ -4914,10 +4932,12 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
+        "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "794d71166e171b47ff6c2b631ece270e2e4da3b27581dfc6717e1a14ad4a7326"
+      "destination_sha256": "37f14235a92edf353f888bb0f47022a02cf55677d648b962a66f15485b474a27"
     },
     {
       "path": "internal/ssh/surface_test.go",
@@ -4931,6 +4951,17 @@
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "6493993a759ca3ac25905ce41a4fe1dd5fcb6bd35de3b429836956f12fef2bf7"
+    },
+    {
+      "path": "internal/ssh/testdata/fuzz/FuzzVettedAddress/dcebfe8fd04b1aff",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Retained FuzzVettedAddress seed reproducing zoned unspecified-address selection",
+      "destination_sha256": "dcebfe8fd04b1affe371981fb02af792080a3f2801cb1f1eeef63a4e712e0fa0"
     },
     {
       "path": "internal/ssh/trust.go",
@@ -5839,10 +5870,10 @@
         "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
         "2026-12-11: W4: errcheck fixes in output tests",
         "2026-12-11: W4: errcheck fixes in page_test",
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
-        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
         "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities",
         "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
@@ -5856,7 +5887,10 @@
         "2026-12-12: W11: compose the unified runtime and CLI, gates and tests; drop the unused pflag requirement.",
         "2026-12-12: W11: record the final security gate wording; behavior unchanged.",
         "2026-12-12: W11: retain failing fuzz corpus entries in the gate cache instead of read-only package testdata.",
-        "2026-12-12: W11 fix round: the lint gate requires and records the known-good golangci-lint version (>= 2.15.0) so ledger drift cannot pass silently."
+        "2026-12-12: W11 fix round: the lint gate requires and records the known-good golangci-lint version (>= 2.15.0) so ledger drift cannot pass silently.",
+        "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
+        "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
