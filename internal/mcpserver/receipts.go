@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strings"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -68,6 +70,81 @@ func (s *Server) budget(kind contract.ReceiptKind, candidate any) error {
 // dispatch; managers receive the same predicate through every contract.Call.
 func (s *Server) Preflight(kind contract.ReceiptKind, candidate any) error {
 	return s.budget(kind, candidate)
+}
+
+// zeroHandle is the fixed-width placeholder for a server-issued handle. IDs are
+// always 32 lowercase hex characters, so a boundary feasibility check may use a
+// same-width placeholder without guessing a real value.
+func zeroHandle() string { return strings.Repeat("0", 32) }
+
+func minimalBinding() contract.PublicBinding {
+	return contract.PublicBinding{
+		TargetID:         contract.TargetID(zeroHandle()),
+		TargetRef:        contract.TargetRef(zeroHandle()),
+		ConnectionID:     contract.ConnectionID(zeroHandle()),
+		LocalTargetRef:   contract.LocalTargetRef(zeroHandle()),
+		ServerGeneration: contract.Generation(zeroHandle()),
+		AgentGeneration:  contract.Generation(zeroHandle()),
+	}
+}
+
+// minimalReceipt builds the smallest success shape of one receipt kind. The MCP
+// boundary proves that at least this shape fits before a backend mutation is
+// dispatched; each manager then gates the exact candidate under its lock.
+func minimalReceipt(kind contract.ReceiptKind, reference string) (any, error) {
+	at := time.Unix(0, 0).UTC()
+	switch kind {
+	case "connection":
+		return contract.ConnectionInfo{ID: contract.ConnectionID(zeroHandle()), Binding: minimalBinding(), State: contract.State("ready"), CreatedAt: at}, nil
+	case "local_target":
+		return contract.LocalTargetInfo{Ref: contract.LocalTargetRef(zeroHandle()), Binding: minimalBinding()}, nil
+	case "job":
+		return contract.JobInfo{ID: contract.JobID(zeroHandle()), ConnectionID: contract.ConnectionID(zeroHandle()), Binding: minimalBinding(), State: contract.State("running"), CreatedAt: at}, nil
+	case "resume":
+		return contract.ResumeReceipt{ConnectionID: contract.ConnectionID(zeroHandle()), State: contract.State("tracking")}, nil
+	case "operation":
+		return contract.OperationInfo{ID: contract.OperationID(zeroHandle()), Binding: minimalBinding(), State: contract.State("running"), CreatedAt: at, AbsoluteDeadline: at}, nil
+	case "task":
+		return contract.TaskInfo{ID: contract.TaskID(zeroHandle()), Binding: minimalBinding(), OperationID: contract.OperationID(zeroHandle()), Tool: "rdp_snapshot", Category: "read", State: contract.State("running"), Integrity: contract.Integrity("ok"), CreatedAt: at}, nil
+	case "upload_begin", "upload_commit", "upload_abort":
+		return contract.UploadInfo{ID: contract.UploadID(zeroHandle()), Binding: minimalBinding(), State: contract.State("staging"), ExpiresAt: at}, nil
+	case "upload_chunk":
+		upload := contract.UploadInfo{ID: contract.UploadID(zeroHandle()), Binding: minimalBinding(), State: contract.State("staging"), ExpiresAt: at}
+		return contract.ChunkReceipt{Upload: upload}, nil
+	case "cancel":
+		return contract.CancelReceipt{Reference: reference, State: contract.State("cancelled")}, nil
+	default:
+		return nil, fmt.Errorf("mcpserver: no minimal shape for receipt kind %q", kind)
+	}
+}
+
+// preflightMutation proves minimum success feasibility before one mutation is
+// dispatched. A failure is the canonical response_budget fault and the backend
+// never sees the request.
+func (s *Server) preflightMutation(kind contract.ReceiptKind, reference string) *contract.Fault {
+	candidate, err := minimalReceipt(kind, reference)
+	if err != nil {
+		return &contract.Fault{Code: "response_budget"}
+	}
+	if err := s.budget(kind, candidate); err != nil {
+		return &contract.Fault{Code: "response_budget"}
+	}
+	return nil
+}
+
+// preflightReply proves that one inline text reply still fits before a
+// preserved RDP capability is dispatched.
+func (s *Server) preflightReply() *contract.Fault {
+	reply := contract.RDPReply{Inline: []contract.InlineBlock{{Kind: contract.BlockKind("text"), MIME: "text/plain"}}}
+	result, err := successResult(reply)
+	if err != nil {
+		return &contract.Fault{Code: "response_budget"}
+	}
+	payload, err := measureResult(result)
+	if err != nil || !fitsResponse(payload, s.limits.Output.MaxResponseBytes) {
+		return &contract.Fault{Code: "response_budget"}
+	}
+	return nil
 }
 
 // call builds the per-request contract call. The owner is the configured local

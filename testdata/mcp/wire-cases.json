@@ -365,7 +365,8 @@
     {
       "tool": "rdp_play_sound",
       "arguments": {
-        "url": "https://example.test/a.wav"
+        "url": "https://example.test/a.wav",
+        "connection_id": "0123456789abcdef0123456789abcdef"
       }
     },
     {
@@ -436,7 +437,7 @@
       "arguments": {
         "path": "C:\\a.txt",
         "local_path": "/tmp/a.txt",
-        "local_target_ref": "fedcba9876543210fedcba9876543210"
+        "connection_id": "0123456789abcdef0123456789abcdef"
       }
     },
     {

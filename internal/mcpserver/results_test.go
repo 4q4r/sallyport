@@ -1,0 +1,177 @@
+package mcpserver
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/4q4r/sallyport/internal/contract"
+)
+
+func TestSuccessResultIsStructuredPlusDuplicatedText(t *testing.T) {
+	reply := testReply()
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	if result.IsError {
+		t.Fatal("success result is marked as an error")
+	}
+	structured, ok := result.StructuredContent.(contract.RDPReply)
+	if !ok {
+		t.Fatalf("structured content is %T, want contract.RDPReply", result.StructuredContent)
+	}
+	if len(structured.Inline) != 1 || structured.Inline[0].Text != "ok" {
+		t.Fatalf("structured content lost inline data: %#v", structured)
+	}
+	if len(result.Content) != 1 {
+		t.Fatalf("success result has %d content items, want 1 text item", len(result.Content))
+	}
+	text, ok := result.Content[0].(*mcp.TextContent)
+	if !ok {
+		t.Fatalf("duplicated content is %T, want text", result.Content[0])
+	}
+	want, err := json.Marshal(reply)
+	if err != nil {
+		t.Fatalf("marshal reply: %v", err)
+	}
+	if text.Text != string(want) {
+		t.Fatalf("duplicated text drifted:\n got %s\nwant %s", text.Text, want)
+	}
+}
+
+func TestSuccessResultPreservesOrderedImages(t *testing.T) {
+	reply := contract.RDPReply{Inline: []contract.InlineBlock{
+		{Kind: contract.BlockKind("text"), Text: "before", MIME: "text/plain"},
+		{Kind: contract.BlockKind("image"), Data: []byte("first"), MIME: "image/png"},
+		{Kind: contract.BlockKind("binary"), Data: []byte("blob"), MIME: "application/octet-stream"},
+		{Kind: contract.BlockKind("image"), Data: []byte("second"), MIME: "image/gif"},
+	}}
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	if len(result.Content) != 3 {
+		t.Fatalf("result has %d content items, want one text plus two images", len(result.Content))
+	}
+	var images []*mcp.ImageContent
+	for _, item := range result.Content {
+		if image, ok := item.(*mcp.ImageContent); ok {
+			images = append(images, image)
+		}
+	}
+	if len(images) != 2 {
+		t.Fatalf("result carries %d images, want 2", len(images))
+	}
+	if images[0].MIMEType != "image/png" || images[1].MIMEType != "image/gif" {
+		t.Fatalf("image order changed: %q then %q", images[0].MIMEType, images[1].MIMEType)
+	}
+	if got, want := string(images[0].Data), base64.StdEncoding.EncodeToString([]byte("first")); got != want {
+		t.Fatalf("first image data is %q, want %q", got, want)
+	}
+}
+
+func TestSuccessResultRejectsUnusableInlineImages(t *testing.T) {
+	cases := map[string]contract.RDPReply{
+		"wrong mime": {Inline: []contract.InlineBlock{{Kind: contract.BlockKind("image"), Data: []byte("x"), MIME: "text/plain"}}},
+		"no data":    {Inline: []contract.InlineBlock{{Kind: contract.BlockKind("image"), MIME: "image/png"}}},
+		"no mime":    {Inline: []contract.InlineBlock{{Kind: contract.BlockKind("image"), Data: []byte("x")}}},
+	}
+	for name, reply := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := successResult(reply); err == nil {
+				t.Fatal("unusable inline image was serialized")
+			}
+		})
+	}
+}
+
+func TestFaultResultIsBoundedAndTyped(t *testing.T) {
+	fault := &contract.Fault{Code: "invalid_argument", Field: "page_bytes", Message: "raw producer detail must not leak", Reference: strings.Repeat("z", 40)}
+	result := faultResult(fault)
+	if !result.IsError {
+		t.Fatal("fault result is not marked as an error")
+	}
+	if result.StructuredContent != nil {
+		t.Fatalf("fault result carries structured success content: %#v", result.StructuredContent)
+	}
+	if len(result.Content) != 1 {
+		t.Fatalf("fault result has %d content items, want 1", len(result.Content))
+	}
+	text, ok := result.Content[0].(*mcp.TextContent)
+	if !ok {
+		t.Fatalf("fault content is %T, want text", result.Content[0])
+	}
+	var decoded contract.Fault
+	if err := json.Unmarshal([]byte(text.Text), &decoded); err != nil {
+		t.Fatalf("fault text is not a fault JSON object: %v", err)
+	}
+	if decoded.Code != "invalid_argument" {
+		t.Fatalf("fault code is %q, want invalid_argument", decoded.Code)
+	}
+	if strings.Contains(text.Text, "raw producer detail") {
+		t.Fatal("fault text leaked the producer message")
+	}
+	if decoded.Reference != "" {
+		t.Fatal("fault text kept a non-handle reference")
+	}
+	if !strings.Contains(text.Text, "recovery") {
+		t.Fatalf("invalid_argument fault has no recovery guidance: %s", text.Text)
+	}
+}
+
+func TestFaultResultCollapsesUnknownCodes(t *testing.T) {
+	result := faultResult(&contract.Fault{Code: contract.ErrorCode("made_up")})
+	text := result.Content[0].(*mcp.TextContent).Text
+	var decoded contract.Fault
+	if err := json.Unmarshal([]byte(text), &decoded); err != nil {
+		t.Fatalf("fault text: %v", err)
+	}
+	if decoded.Code != "invalid_argument" {
+		t.Fatalf("unknown code collapsed to %q, want invalid_argument", decoded.Code)
+	}
+}
+
+func TestMeasureResultMatchesWireEncoding(t *testing.T) {
+	reply := testReply()
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	measured, err := measureResult(result)
+	if err != nil {
+		t.Fatalf("measure: %v", err)
+	}
+	raw, err := marshalWire(result)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if measured != int64(len(raw)) {
+		t.Fatalf("measured %d bytes, encoded %d bytes", measured, len(raw))
+	}
+	if strings.Contains(string(raw), "\\u003c") {
+		t.Fatal("wire encoding HTML-escaped the payload")
+	}
+	if _, err := measureResult(nil); err == nil {
+		t.Fatal("nil result was measured")
+	}
+}
+
+func TestFitsResponseBoundary(t *testing.T) {
+	limit := int64(8192)
+	if !fitsResponse(limit-envelopeReserveBytes, limit) {
+		t.Fatal("exact-fit payload was rejected")
+	}
+	if fitsResponse(limit-envelopeReserveBytes+1, limit) {
+		t.Fatal("payload beyond the reserve was accepted")
+	}
+	if fitsResponse(-1, limit) || fitsResponse(1, 0) {
+		t.Fatal("invalid budget arithmetic was accepted")
+	}
+	if fitsResponse(int64(^uint64(0)>>1), limit) {
+		t.Fatal("overflowing payload was accepted")
+	}
+}

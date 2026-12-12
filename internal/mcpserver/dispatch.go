@@ -55,6 +55,14 @@ func (s *Server) dispatch(ctx context.Context, name contract.ToolName, raw json.
 	if err != nil {
 		return nil, decodeFault(err)
 	}
+	if fault := s.preflightReply(); fault != nil {
+		return nil, fault
+	}
+	if cancel, ok := request.Arguments.(toolargs.TaskCancelArgs); ok {
+		if fault := s.preflightMutation("cancel", string(cancel.TaskID)); fault != nil {
+			return nil, fault
+		}
+	}
 	reply, err := s.deps.RDP.Invoke(ctx, s.call(), request)
 	if err != nil {
 		return nil, facadeFault(err)
@@ -199,6 +207,9 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		}
 		return s.success(info)
 	case "rdp_connect":
+		if fault := s.preflightMutation("connection", ""); fault != nil {
+			return nil, fault
+		}
 		info, err := s.deps.RDP.Connect(ctx, call, contract.TargetID(stringField(values, "target_id")))
 		if err != nil {
 			return nil, facadeFault(err)
@@ -217,6 +228,9 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		}
 		return s.success(page)
 	case "rdp_local_target_open":
+		if fault := s.preflightMutation("local_target", ""); fault != nil {
+			return nil, fault
+		}
 		info, err := s.deps.RDP.OpenLocalTarget(ctx, call, contract.TargetID(stringField(values, "target_id")))
 		if err != nil {
 			return nil, facadeFault(err)
@@ -236,7 +250,7 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		return s.success(page)
 	case "rdp_operation_cancel":
 		id := contract.OperationID(stringField(values, "operation_id"))
-		if fault := s.preflightCancel(string(id)); fault != nil {
+		if fault := s.preflightMutation("cancel", string(id)); fault != nil {
 			return nil, fault
 		}
 		receipt, err := s.deps.RDP.CancelOperation(ctx, call, id)
@@ -251,6 +265,9 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		}
 		return s.success(info)
 	case "rdp_upload_begin":
+		if fault := s.preflightMutation("upload_begin", ""); fault != nil {
+			return nil, fault
+		}
 		endpoint, fault := endpointOf(values)
 		if fault != nil {
 			return nil, fault
@@ -269,18 +286,27 @@ func (s *Server) dispatchLifecycle(ctx context.Context, name contract.ToolName, 
 		if fault != nil {
 			return nil, fault
 		}
+		if fault := s.preflightMutation("upload_chunk", string(chunk.ID)); fault != nil {
+			return nil, fault
+		}
 		receipt, err := s.deps.RDP.UploadChunk(ctx, call, chunk)
 		if err != nil {
 			return nil, facadeFault(err)
 		}
 		return s.success(receipt)
 	case "rdp_upload_commit":
+		if fault := s.preflightMutation("upload_commit", stringField(values, "upload_id")); fault != nil {
+			return nil, fault
+		}
 		info, err := s.deps.RDP.CommitUpload(ctx, call, contract.UploadID(stringField(values, "upload_id")))
 		if err != nil {
 			return nil, facadeFault(err)
 		}
 		return s.success(info)
 	case "rdp_upload_abort":
+		if fault := s.preflightMutation("upload_abort", stringField(values, "upload_id")); fault != nil {
+			return nil, fault
+		}
 		info, err := s.deps.RDP.AbortUpload(ctx, call, contract.UploadID(stringField(values, "upload_id")))
 		if err != nil {
 			return nil, facadeFault(err)
@@ -340,15 +366,6 @@ func (s *Server) readPage(ctx context.Context, ref contract.ResultRef, cursor co
 		return nil, facadeFault(err)
 	}
 	return s.success(page)
-}
-
-// preflightCancel rejects a cancel whose known receipt cannot fit before the
-// RDP facade performs the cancellation. SSH receipts are gated by their manager.
-func (s *Server) preflightCancel(id string) *contract.Fault {
-	if err := s.budget("cancel", contract.CancelReceipt{Reference: id}); err != nil {
-		return &contract.Fault{Code: "response_budget"}
-	}
-	return nil
 }
 
 func (s *Server) success(value any) (*mcp.CallToolResult, *contract.Fault) {

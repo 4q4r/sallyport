@@ -2243,6 +2243,166 @@
       "destination_sha256": "dfd14843c3545d7eb3c29fed2bd8c2686dc4f58d808e6ca48633cfb13e942750"
     },
     {
+      "path": "internal/mcpserver/dispatch.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface"
+      ],
+      "reason": "W9: single dispatch path for 45 preserved RDP capabilities and 30 lifecycle tools",
+      "destination_sha256": "1754f52eaf5e74ecf47d79193227831815ea52962dbd135aacac4a557be5f2d5"
+    },
+    {
+      "path": "internal/mcpserver/dispatch_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: every-tool valid and invalid wire case tests",
+      "destination_sha256": "066b4b9d78393957bbdbfb2180df53abe5305dbcda171c99ddd5c769f816d599"
+    },
+    {
+      "path": "internal/mcpserver/helpers_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: in-memory fake ports and protocol test harness",
+      "destination_sha256": "a9275cc6efa545fc5a8cf253e8a311ac639b96528b535c9bfd18a6d867bf2380"
+    },
+    {
+      "path": "internal/mcpserver/output-schemas.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: embedded copy of the frozen public DTO schemas pinned to testdata/contracts/output-schemas.json",
+      "destination_sha256": "a8bb4c16b3de7fd6cc20cb65fba06015c29025193bc6b861546bba961ca204b7"
+    },
+    {
+      "path": "internal/mcpserver/ports.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: consumer-owned MCP port interfaces from IF-1 section 12",
+      "destination_sha256": "509a6cc683ca64241224a797a9b02d185f5172bf7504bda4131388fe69b85c3f"
+    },
+    {
+      "path": "internal/mcpserver/progress.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: request-scoped meta progress tracker with coalescing and terminal flush",
+      "destination_sha256": "b0a8b16cd51cedcc77e5b57202535abd497b31e108ecce38d4767947db29c11c"
+    },
+    {
+      "path": "internal/mcpserver/progress_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: progress token, coalescing and terminal notification tests",
+      "destination_sha256": "48992c43003a07dd0e29d9b68cc940ac1ec0aca2167042f44fe9b3631fc3b0d9"
+    },
+    {
+      "path": "internal/mcpserver/receipts.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface"
+      ],
+      "reason": "W9: closed receipt kind map, response budget gate and exported preflight",
+      "destination_sha256": "9396e949c845c5ad4a31fa8cfb5df974e6bed436d24fc9d0cd8ac342e027fb3e"
+    },
+    {
+      "path": "internal/mcpserver/receipts_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface"
+      ],
+      "reason": "W9: receipt kind, budget and gate-before-effect tests",
+      "destination_sha256": "af6a2514be9bc2bb7c834293409cfc74c15ec74e21b1d784f7622ba12b8a9bae"
+    },
+    {
+      "path": "internal/mcpserver/registry.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: frozen 75-tool descriptor table with explicit annotations and embedded output schemas",
+      "destination_sha256": "54cca6946b741b4fc6645f9633d1c5b284fa80cbc17e1f8027e3d2675a28789d"
+    },
+    {
+      "path": "internal/mcpserver/registry_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: registry inventory, schema equality, annotations and import-lease tests",
+      "destination_sha256": "55f0fa27a1417fc99997481f587fe0c0164bafefc747c695e8b6a84ea55df550"
+    },
+    {
+      "path": "internal/mcpserver/results.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: bounded success and fault results with exact wire measurement",
+      "destination_sha256": "7b0d01586468762fd24a64f297947eeb254bec79165530c08f8fb1f5e46bc2a9"
+    },
+    {
+      "path": "internal/mcpserver/results_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: result shape, image ordering, fault sanitizing and measurement tests",
+      "destination_sha256": "7cbaf07acaac26705419022ad0d02f000059db5fd762d5544f508589bc068efd"
+    },
+    {
+      "path": "internal/mcpserver/server.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: Options, Dependencies and NewServer registering the 75-tool surface",
+      "destination_sha256": "77e89391a4091a3c9df708de6a3187c03c0f3c8ca74eb9453eb98d7a5bee4407"
+    },
+    {
       "path": "internal/output/cursor.go",
       "classification": "new",
       "source_repository": null,
@@ -4445,6 +4605,28 @@
       "destination_sha256": "79869609e0c6028b266064e18b6cceb534bc291459b949f11640f3d25cbdbafd"
     },
     {
+      "path": "internal/toolargs/export.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: exports Names, Schema and DecodeFields without duplicating toolargs rules",
+      "destination_sha256": "6702e73a1a87531f7a8d7774bd96dde4c1b35917d1ad9b7c9fe6d7c39479ab35"
+    },
+    {
+      "path": "internal/toolargs/export_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: tests for the exported toolargs wrappers",
+      "destination_sha256": "f4da884ad8a11d5d0fc7a5ec26ace7243a1c252b6af687e0dd23e997f7b416d0"
+    },
+    {
       "path": "internal/toolargs/imports_test.go",
       "classification": "new",
       "source_repository": null,
@@ -5065,6 +5247,17 @@
       "destination_sha256": "b7796c96681a1e88fdd89b8ae38fff4e1b8d3be58da4721abc8c34216843af43"
     },
     {
+      "path": "testdata/mcp/wire-cases.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9: valid and invalid wire fixtures covering all 75 tools",
+      "destination_sha256": "908dccc64d01668ba3237475769f82e9b16eb1a1f5db608c48d5be1dbbf91465"
+    },
+    {
       "path": "testdata/output/arbitrary.bin",
       "classification": "new",
       "source_repository": null,
@@ -5106,7 +5299,8 @@
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
-        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
+        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
