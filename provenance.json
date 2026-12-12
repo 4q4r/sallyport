@@ -214,8 +214,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect.",
-        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
+        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode."
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
       "destination_sha256": "8497551059c92cd4b65357a7c8431ae56cb185a86231101e775b8bc449c8600d"
@@ -227,9 +226,7 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
-      ],
+      "modifications": [],
       "reason": "W2/W12: pin that a bounded access denial declares its contract code so the MCP boundary keeps not_found instead of outcome_unknown",
       "destination_sha256": "96623c8b2cf0a3e3cc55d7ecad7be895ffc1f5a57f54951a53569b7a9c06ac73"
     },
@@ -2420,8 +2417,7 @@
       "modifications": [
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect.",
-        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
+        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode."
       ],
       "reason": "W9: single dispatch path for 45 preserved RDP capabilities and 30 lifecycle tools",
       "destination_sha256": "43feb5bf4f5d181592d3fbb190cea19009441df14b68a1c15cdbaa176cefe27f"
@@ -2478,9 +2474,7 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
-      ],
+      "modifications": [],
       "reason": "W9/W12: facade fault mapping and unknown local target dispatch regression, fail-closed for unclassified errors",
       "destination_sha256": "4ff8cdeb35988e56873e3c80748ebb745422466fba9a8926867a6a5163040732"
     },
@@ -4320,7 +4314,7 @@
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
-        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
+        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode."
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
       "destination_sha256": "7998b07332f3233d525aed8903e6b720da62d63213cc4a06372b659e24c923a6"
@@ -4359,7 +4353,7 @@
       "modifications": [
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
+        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode."
       ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
       "destination_sha256": "d22012051c4563e87c751e18a2af3fcaca401d046dae0abc79eb1aaba407a60a"
@@ -4663,10 +4657,22 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "5015f912da49ee66c50b546bb06670ed74d0f30474933b7fc89aaabf07313929"
+      "destination_sha256": "ed96ba43a0a7ef00cfeead3c13b84089c0f5b87318de76610fc07418d692db2a"
+    },
+    {
+      "path": "internal/rdp/uploads_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test for the standalone local destination begin",
+      "destination_sha256": "094d979d17dd4e6471c5b216a750f62cfd9b3f786ee5220598c4a8ab6135fbc8"
     },
     {
       "path": "internal/rdp/win-rdp-mcp.example.toml",
@@ -5979,8 +5985,8 @@
         "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
         "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
         "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget.",
-        "2026-12-13: W12 product gap 3: the MCP boundary preserves a backend-declared contract code, so an unknown or foreign target answers the bounded not_found fault with no effect.",
-        "2026-12-13: W12 product gap 3 fix round: the stale-cursor declaration uses the shared ErrorCode spelling so cursor_reclaimed reaches the wire, the access code declaration tolerates a nil receiver, and the adapter stays fail-closed for typed-nil faults."
+        "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation",
+        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
