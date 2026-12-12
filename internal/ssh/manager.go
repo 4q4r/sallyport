@@ -50,7 +50,7 @@ func NewManager(life context.Context, opts Options, deps Dependencies) (*Manager
 		conns:      make(map[contract.ConnectionID]*connRecord),
 		jobs:       make(map[contract.JobID]*jobRecord),
 		revoked:    make(map[contract.PrincipalID]struct{}),
-		trust:      make(map[string]*trustStore),
+		trust:      seedTrustStores(deps.TrustTargets),
 	}, nil
 }
 
@@ -63,13 +63,18 @@ func (m *Manager) newID() (string, error) {
 	return raw, nil
 }
 
+// trustKey identifies one shared operator trust pair.
+func trustKey(store *trustStore) string {
+	return store.knownHosts + "\x00" + store.pending
+}
+
 // trustStoreFor returns the shared operator trust pair for a destination.
 func (m *Manager) trustStoreFor(target contract.Target) (*trustStore, error) {
 	store, err := newTrustStore(target)
 	if err != nil {
 		return nil, err
 	}
-	key := store.knownHosts + "\x00" + store.pending
+	key := trustKey(store)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if existing := m.trust[key]; existing != nil {
@@ -77,6 +82,26 @@ func (m *Manager) trustStoreFor(target contract.Target) (*trustStore, error) {
 	}
 	m.trust[key] = store
 	return store, nil
+}
+
+// seedTrustStores installs the configured operator trust pairs. A destination
+// without a known-hosts destination or a pending file cannot hold pending keys,
+// so it is skipped instead of failing construction; the first declaration of a
+// shared pair wins so one mutex guards one operator trust pair.
+func seedTrustStores(targets []contract.Target) map[string]*trustStore {
+	stores := make(map[string]*trustStore)
+	for _, target := range targets {
+		store, err := newTrustStore(target)
+		if err != nil || store.pending == "" {
+			continue
+		}
+		key := trustKey(store)
+		if _, exists := stores[key]; exists {
+			continue
+		}
+		stores[key] = store
+	}
+	return stores
 }
 
 // Connect authorizes the destination and credential, establishes one bounded

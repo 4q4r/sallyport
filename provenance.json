@@ -284,9 +284,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: fix(ssh): seed configured operator trust pairs so local trust pending/approve needs no prior connection."
+      ],
       "reason": "W11: compose the unified Launch/Runtime surface and stdio/HTTP lifecycle.",
-      "destination_sha256": "d61be0221332825e079e3acfb43596012b4ac6a139e6ca37f8a7e28284ad3b94"
+      "destination_sha256": "61d94b41e49e3554ba765c353772086f55bed84f81d21ebf0951e05bac8712d8"
     },
     {
       "path": "internal/app/app_test.go",
@@ -388,6 +390,17 @@
       ],
       "reason": "W11: fixture-only tests for the agent/rdpvc production route under a controlled opener.",
       "destination_sha256": "9d4ed533ab96fe5280cb80a0e3bb84280cadfd13e1aaa27f410bcd878b121389"
+    },
+    {
+      "path": "internal/app/trust_action_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Process wiring test proving trust pending/approve use the configured targets.",
+      "destination_sha256": "2906bfa892785c4f52c9b8badfa4f844a7507f399aea05c184894e83c4067f85"
     },
     {
       "path": "internal/config/config.go",
@@ -4885,10 +4898,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
+        "2026-12-13: fix(ssh): seed configured operator trust pairs so local trust pending/approve needs no prior connection."
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "fca2faee8a31b14815734c67ae149c810749f0dae2bfbd2745bce8f5167cac81"
+      "destination_sha256": "aeab8e0dafd712a4a2a6a188ddb64c831b71e2e565879ba1b4127accf9e5ca07"
     },
     {
       "path": "internal/ssh/ids.go",
@@ -4920,10 +4934,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2)."
+        "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
+        "2026-12-13: fix(ssh): seed configured operator trust pairs so local trust pending/approve needs no prior connection."
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "ece18771f13da34a933722cf3ea23157a718d27432468d9a603198d1bbe73da9"
+      "destination_sha256": "3bad3ca333372c981a061a97240995f4f31c37ca20cabf205330b21f54ef0892"
     },
     {
       "path": "internal/ssh/manager_test.go",
@@ -5033,15 +5048,28 @@
       "destination_sha256": "a3589effd612eda5c34f8621b90ff10422fcf5179226674429ec6271271e5a92"
     },
     {
-      "path": "internal/ssh/types.go",
+      "path": "internal/ssh/trust_approval_test.go",
       "classification": "new",
       "source_repository": null,
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
+      "reason": "Local trust management without a connection: pending listing, approval, bound and skip regression tests.",
+      "destination_sha256": "03d7df925eca3b12c4d6a7823eeb3ac6e34dbe9857ed2d4241f9b1f0f9505eba"
+    },
+    {
+      "path": "internal/ssh/types.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: fix(ssh): seed configured operator trust pairs so local trust pending/approve needs no prior connection."
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "227fb0bc1d75cbfd99225dc8897f14ec728f69d3a8c9778692fd1ae62e6623c6"
+      "destination_sha256": "559bd5781147eea88569557468fe726abbd412a01dd3a88d8750abed7d401be6"
     },
     {
       "path": "internal/ssh/upload.go",
@@ -5958,7 +5986,8 @@
         "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
         "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
         "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget.",
-        "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation"
+        "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation",
+        "2026-12-13: fix(ssh): seed configured operator trust pairs so local trust pending/approve needs no prior connection."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
