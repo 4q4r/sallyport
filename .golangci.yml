@@ -1,0 +1,48 @@
+# One whole-tree lint contract for the unified Sallyport module.
+#
+# Baseline categories are the W0 reviewed default set (errcheck, govet,
+# ineffassign, staticcheck, unused) plus four selected checks that are clean on
+# the whole tree today. Reporting caps are disabled on purpose: an accepted
+# tree must have zero issues and zero warnings, including inherited code and
+# tests, and a new finding may never hide behind a duplicate-issue cap.
+#
+# There is no exclusion, no new-only revision filter, no warn-only severity and
+# no broad analyzer switch-off. One narrow Windows unsafe-pointer exception was
+# carried by the W0 baseline; W7 removed the underlying uintptr-to-unsafe
+# conversion, so raw Windows vet is clean and no exception is configured here.
+version: "2"
+
+run:
+  tests: true
+  relative-path-mode: gomod
+
+linters:
+  default: none
+  enable:
+    - asasalint
+    - durationcheck
+    - errcheck
+    - gocheckcompilerdirectives
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - usestdlibvars
+  settings:
+    errcheck:
+      check-type-assertions: false
+      check-blank: false
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/4q4r/sallyport
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
