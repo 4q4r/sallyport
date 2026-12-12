@@ -12,7 +12,6 @@ require (
 	github.com/lunixbochs/struc v0.0.0-20241101090106-8d528fa2c543
 	github.com/modelcontextprotocol/go-sdk v1.9.0
 	github.com/shirou/gopsutil/v4 v4.26.11
-	github.com/spf13/pflag v1.1.0
 	golang.org/x/crypto v0.59.0
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.63.0
