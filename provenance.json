@@ -4907,9 +4907,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2)."
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "9f80aa32befca8d2999283d4838d0f38bc852b4de2f56020c08a46e3e4de3645"
+      "destination_sha256": "ece18771f13da34a933722cf3ea23157a718d27432468d9a603198d1bbe73da9"
     },
     {
       "path": "internal/ssh/manager_test.go",
@@ -4982,6 +4984,19 @@
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "6493993a759ca3ac25905ce41a4fe1dd5fcb6bd35de3b429836956f12fef2bf7"
+    },
+    {
+      "path": "internal/ssh/target_ref_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget."
+      ],
+      "reason": "Regression tests for the IF-1 server-issued target_ref installed by SSH Connect (W12 gap 2).",
+      "destination_sha256": "a7f8149a92713030fda17c98844461ee9dec860d85f29bb1b40b5e722784529e"
     },
     {
       "path": "internal/ssh/testdata/fuzz/FuzzVettedAddress/dcebfe8fd04b1aff",
@@ -5928,7 +5943,9 @@
         "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
         "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths",
         "2026-12-12: fix(cli): answer help tokens with the root usage instead of recursing; add the subprocess regression test",
-        "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits"
+        "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
+        "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
+        "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
