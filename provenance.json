@@ -4623,9 +4623,12 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
+      ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "8eaee3a468c39537a2517fcad3ff5676c06c2a1b2bec035385a1f029cab4d770"
+      "destination_sha256": "7a33dfe4ae34089568f3ea22fa735c214e29ca80a28c4952aab7006233ef17e1"
     },
     {
       "path": "internal/ssh/dial.go",
@@ -4634,9 +4637,12 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "bbad9dc051d4e8f1238c9b81b71fdcc215c7116f02e55ad9c7a0b90f2288b0f8"
+      "destination_sha256": "4a033055f3a01f3958ade08b2cfabefbae018e86539b3c92a3f058448c06cd0c"
     },
     {
       "path": "internal/ssh/doc.go",
@@ -4780,10 +4786,12 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
+        "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "794d71166e171b47ff6c2b631ece270e2e4da3b27581dfc6717e1a14ad4a7326"
+      "destination_sha256": "37f14235a92edf353f888bb0f47022a02cf55677d648b962a66f15485b474a27"
     },
     {
       "path": "internal/ssh/surface_test.go",
@@ -4797,6 +4805,17 @@
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "6493993a759ca3ac25905ce41a4fe1dd5fcb6bd35de3b429836956f12fef2bf7"
+    },
+    {
+      "path": "internal/ssh/testdata/fuzz/FuzzVettedAddress/dcebfe8fd04b1aff",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Retained FuzzVettedAddress seed reproducing zoned unspecified-address selection",
+      "destination_sha256": "dcebfe8fd04b1affe371981fb02af792080a3f2801cb1f1eeef63a4e712e0fa0"
     },
     {
       "path": "internal/ssh/trust.go",
@@ -5536,7 +5555,9 @@
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
         "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
-        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string.",
+        "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

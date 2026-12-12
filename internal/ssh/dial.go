@@ -43,12 +43,24 @@ func vettedAddress(resolved []netip.Addr, allowed []netip.Addr) (netip.Addr, err
 	}
 	var chosen netip.Addr
 	for _, candidate := range resolved {
+		// A zone names a local interface, not an identity, and must never
+		// reach the unspecified check or the returned dial target: "::%0"
+		// carries 16 zero bytes like "::" but is not reported unspecified
+		// until its zone is removed.
+		candidate = candidate.WithZone("")
 		if !candidate.IsValid() || candidate.IsUnspecified() {
 			continue
 		}
 		candidate = candidate.Unmap()
+		if candidate.IsUnspecified() {
+			// Unmap turns an IPv4-mapped unspecified address such as
+			// "::ffff:0.0.0.0" into 0.0.0.0; it is still unspecified and
+			// must be skipped instead of becoming a dial target.
+			continue
+		}
 		permitted := false
 		for _, allowedAddr := range allowed {
+			allowedAddr = allowedAddr.WithZone("")
 			if !allowedAddr.IsValid() {
 				continue
 			}
