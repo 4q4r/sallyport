@@ -55,7 +55,7 @@ func TestAgentGenerationBackfillsARunningTask(t *testing.T) {
 	if got, ok := m.get("alice", after[0].ID); !ok || got.Binding.AgentGeneration != "build-2" {
 		t.Fatalf("get after attach = %+v, %v", got, ok)
 	}
-	cancelled, err := m.cancelTask("alice", after[0].ID)
+	cancelled, err := m.cancelTask(allowEffect, "alice", after[0].ID)
 	if err != nil {
 		t.Fatal(err)
 	}

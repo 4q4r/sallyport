@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/4q4r/sallyport/internal/contract"
 	"github.com/4q4r/sallyport/internal/grdp"
 	"github.com/4q4r/sallyport/internal/grdp/core"
 	"github.com/4q4r/sallyport/internal/grdp/plugin/cliprdr"
@@ -351,13 +352,20 @@ func (s *rdpSession) wake(ctx context.Context) error {
 
 var errReconnectRequested = errors.New("a reconnect was requested")
 
-func (s *rdpSession) reconnect(ctx context.Context, force bool) (toolResult, error) {
+// reconnect replaces the live RDP transport. The gate runs under the session
+// lock immediately before the connection is dropped, so a denied reconnect
+// leaves the existing session untouched.
+func (s *rdpSession) reconnect(ctx context.Context, gate effectCheck, candidate contract.ConnectionInfo, force bool) (toolResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.conn != nil && s.conn.alive() {
-		if !force {
-			return textResult("The RDP session to %s is connected; pass force to reconnect anyway", s.host), nil
-		}
+	alive := s.conn != nil && s.conn.alive()
+	if alive && !force {
+		return textResult("The RDP session to %s is connected; pass force to reconnect anyway", s.host), nil
+	}
+	if err := checkGate(gate, "connection", candidate); err != nil {
+		return toolResult{}, err
+	}
+	if alive {
 		s.lost(s.conn, errReconnectRequested)
 		s.conn.client.Close()
 	}

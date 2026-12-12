@@ -145,7 +145,7 @@ func taskPageReply(page contract.TaskPage) contract.RDPReply {
 // localDesktop routes the controller-local desktop tools for one remote
 // endpoint. It never touches a package global; the element store belongs to
 // this endpoint and the session lock guards its own connection.
-func (ep *endpoint) localDesktop(ctx context.Context, name string, args arguments) (toolResult, error) {
+func (ep *endpoint) localDesktop(ctx context.Context, gate effectCheck, name string, args arguments) (toolResult, error) {
 	sess := ep.session
 	if sess == nil {
 		return toolResult{}, fmt.Errorf("%s needs a remote RDP session", name)
@@ -157,7 +157,7 @@ func (ep *endpoint) localDesktop(ctx context.Context, name string, args argument
 	case "Wait":
 		return waitTool(ctx, args)
 	case "ReconnectSession":
-		result, err := sess.reconnect(ctx, args.boolOr("force", false))
+		result, err := sess.reconnect(ctx, gate, connectionInfo(ep), args.boolOr("force", false))
 		if err == nil {
 			ep.elements.reset()
 		}

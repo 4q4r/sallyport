@@ -177,7 +177,7 @@ func TestOpenLocalTargetCarriesNoRemoteIdentity(t *testing.T) {
 		map[contract.PrincipalID]map[contract.ToolName]bool{
 			"alice": {"rdp_wait": true, "rdp_get_system_info": true},
 		})
-	call := contract.Call{Owner: ownerOf("alice")}
+	call := callFor(ownerOf("alice"))
 
 	info, err := svc.OpenLocalTarget(context.Background(), call, "local-1")
 	if err != nil {
@@ -242,7 +242,7 @@ func TestConnectSelectsTheRemoteProfileAndRoutesCapabilities(t *testing.T) {
 			"alice": {"rdp_wait": true, "rdp_shell": true},
 			"bob":   {"rdp_wait": true},
 		})
-	call := contract.Call{Owner: ownerOf("alice")}
+	call := callFor(ownerOf("alice"))
 
 	info, err := svc.Connect(context.Background(), call, "remote-1")
 	if err != nil {
@@ -265,7 +265,7 @@ func TestConnectSelectsTheRemoteProfileAndRoutesCapabilities(t *testing.T) {
 	if other, err := svc.Connections(context.Background(), ownerOf("bob"), contract.ListQuery{}); err != nil || len(other.Items) != 0 {
 		t.Fatalf("another principal saw connections: %+v, %v", other, err)
 	}
-	if _, err := svc.CloseConnection(context.Background(), contract.Call{Owner: ownerOf("bob")}, info.ID); err == nil {
+	if _, err := svc.CloseConnection(context.Background(), callFor(ownerOf("bob")), info.ID); err == nil {
 		t.Fatal("a foreign principal closed the connection")
 	}
 
@@ -306,8 +306,8 @@ func TestTwoPrincipalsSeeOnlyTheirOwnTasks(t *testing.T) {
 			"alice": {"rdp_wait": true},
 			"bob":   {"rdp_wait": true},
 		})
-	alice := contract.Call{Owner: ownerOf("alice")}
-	bob := contract.Call{Owner: ownerOf("bob")}
+	alice := callFor(ownerOf("alice"))
+	bob := callFor(ownerOf("bob"))
 
 	aliceInfo, err := svc.Connect(context.Background(), alice, "remote-1")
 	if err != nil {
@@ -421,7 +421,7 @@ func TestPaginateTasksRejectsAnUnknownCursor(t *testing.T) {
 
 func TestInvokeValidatesBeforeAnyEndpointOrSecret(t *testing.T) {
 	svc, _, credentials := newFacade(t, nil, nil)
-	call := contract.Call{Owner: ownerOf("alice")}
+	call := callFor(ownerOf("alice"))
 
 	for name, req := range map[string]toolargs.RDPRequest{
 		"unknown name":     {Name: "rdp_nope", Arguments: toolargs.EmptyArgs{}},
@@ -449,7 +449,7 @@ func TestServiceCloseCancelsAnActiveTask(t *testing.T) {
 	svc, _, _ := newFacade(t,
 		[]contract.Target{remoteTestTarget("remote-1", "rdp_wait")},
 		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_wait": true}})
-	call := contract.Call{Owner: ownerOf("alice")}
+	call := callFor(ownerOf("alice"))
 	info, err := svc.Connect(context.Background(), call, "remote-1")
 	if err != nil {
 		t.Fatal(err)
@@ -528,7 +528,7 @@ func TestAgentEndpointBindsStateToItsChannel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, task, err := ep.invoke(context.Background(), "rdp_wait", "Wait", arguments{"seconds": 0.001}, 0)
+	_, task, err := ep.invoke(context.Background(), allowEffect, "rdp_wait", "Wait", arguments{"seconds": 0.001}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -556,8 +556,8 @@ func TestCancelTaskUnblocksAQueuedDesktopTask(t *testing.T) {
 			"alice": {"rdp_wait": true},
 			"bob":   {"rdp_wait": true},
 		})
-	alice := contract.Call{Owner: ownerOf("alice")}
-	bob := contract.Call{Owner: ownerOf("bob")}
+	alice := callFor(ownerOf("alice"))
+	bob := callFor(ownerOf("bob"))
 	aliceInfo, err := svc.Connect(context.Background(), alice, "remote-1")
 	if err != nil {
 		t.Fatal(err)
@@ -631,8 +631,8 @@ func TestConnectionAdmissionIsBounded(t *testing.T) {
 			"alice": {"rdp_wait": true},
 			"bob":   {"rdp_wait": true},
 		}, contract.RDPLimits{MaxConnections: 1, MaxPendingTasks: 8, MaxTaskHistory: 16, ToolTimeoutMax: time.Second})
-	alice := contract.Call{Owner: ownerOf("alice")}
-	bob := contract.Call{Owner: ownerOf("bob")}
+	alice := callFor(ownerOf("alice"))
+	bob := callFor(ownerOf("bob"))
 
 	first, err := svc.Connect(context.Background(), alice, "remote-1")
 	if err != nil {

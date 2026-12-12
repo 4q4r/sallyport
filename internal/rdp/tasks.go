@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -224,7 +225,7 @@ func newTaskID() (string, error) {
 // it on controller-local desktop operations so two connections never fight
 // over the same physical mouse, while their agent-side work stays concurrent.
 func (m *taskManager) run(ctx context.Context, tool contract.ToolName, source string, timeout time.Duration, sharedLock chan struct{}, fn func(context.Context) (toolResult, error)) (toolResult, contract.TaskInfo, error) {
-	task, runCtx, cancel, err := m.admit(ctx, tool, source, timeout)
+	task, runCtx, cancel, err := m.admit(ctx, nil, tool, source, timeout)
 	if err != nil {
 		return toolResult{}, contract.TaskInfo{}, err
 	}
@@ -249,8 +250,8 @@ type taskRun struct {
 // launch admits one task and starts it without waiting. Managed operations use
 // it so a handler return is never mistaken for task completion: the task stays
 // running until the transfer/integrity worker actually ends.
-func (m *taskManager) launch(ctx context.Context, tool contract.ToolName, source string, timeout time.Duration, sharedLock chan struct{}, fn func(context.Context) (toolResult, error)) (*taskRun, contract.TaskInfo, error) {
-	task, runCtx, cancel, err := m.admit(ctx, tool, source, timeout)
+func (m *taskManager) launch(ctx context.Context, gate effectCheck, tool contract.ToolName, source string, timeout time.Duration, sharedLock chan struct{}, fn func(context.Context) (toolResult, error)) (*taskRun, contract.TaskInfo, error) {
+	task, runCtx, cancel, err := m.admit(ctx, gate, tool, source, timeout)
 	if err != nil {
 		return nil, contract.TaskInfo{}, err
 	}
@@ -266,8 +267,12 @@ func (m *taskManager) launch(ctx context.Context, tool contract.ToolName, source
 
 // admit creates and publishes one task under the registry lock, copying the
 // endpoint identity and installing the cancel hook in the same critical
-// section so no cancel can miss the insert.
-func (m *taskManager) admit(ctx context.Context, tool contract.ToolName, source string, timeout time.Duration) (*taskInfo, context.Context, context.CancelFunc, error) {
+// section so no cancel can miss the insert. A gate is required only where the
+// published task is a public effect in its own right (managed admission); the
+// request-owned path passes nil because its task record is incidental
+// bookkeeping for a reply that is gated elsewhere, and the served agent has no
+// controller Call at all.
+func (m *taskManager) admit(ctx context.Context, gate effectCheck, tool contract.ToolName, source string, timeout time.Duration) (*taskInfo, context.Context, context.CancelFunc, error) {
 	cat := categoryFor(source)
 	rawID, err := m.newID()
 	if err != nil {
@@ -297,6 +302,13 @@ func (m *taskManager) admit(ctx context.Context, tool contract.ToolName, source 
 	// Install the cancel hook in the same critical section that publishes the
 	// task, so a cancel that races the insert can never miss it.
 	task.cancel = cancel
+	if gate != nil {
+		if err := gate("task", task.snapshot().toContract()); err != nil {
+			m.mu.Unlock()
+			cancel()
+			return nil, nil, nil, err
+		}
+	}
 	m.tasks[task.ID] = task
 	m.pruneLocked()
 	m.mu.Unlock()
@@ -413,15 +425,29 @@ func (m *taskManager) pendingLocked() int {
 	return count
 }
 
-func (m *taskManager) cancelTask(owner contract.PrincipalID, id contract.TaskID) (contract.TaskInfo, error) {
+// errTaskNotFound marks an id that this registry does not own, so the facade
+// can keep searching other endpoints without mistaking a denied gate for a
+// foreign task.
+var errTaskNotFound = errors.New("rdp: task not found")
+
+// cancelTask stops one live task. The gate runs under the registry lock
+// immediately before the status mutation; a denied gate leaves the task
+// running and is returned to the caller unchanged.
+func (m *taskManager) cancelTask(gate effectCheck, owner contract.PrincipalID, id contract.TaskID) (contract.TaskInfo, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	task, ok := m.tasks[id]
 	if !ok || task.Public.ServerGeneration == "" || task.Binding.Owner.Principal != owner {
-		return contract.TaskInfo{}, fmt.Errorf("task %s not found", id)
+		return contract.TaskInfo{}, fmt.Errorf("%w: %s", errTaskNotFound, id)
 	}
 	if task.Status != statusPending && task.Status != statusRunning {
 		return contract.TaskInfo{}, fmt.Errorf("task %s is already %s", id, task.Status)
+	}
+	if gate != nil {
+		receipt := contract.CancelReceipt{Reference: string(id), State: "cancelled"}
+		if err := gate("cancel", receipt); err != nil {
+			return contract.TaskInfo{}, err
+		}
 	}
 	task.Status = statusCancelled
 	task.completedAt = m.now()

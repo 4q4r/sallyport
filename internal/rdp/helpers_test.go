@@ -160,6 +160,16 @@ func testBinding() contract.Binding {
 	}
 }
 
+// allowEffect authorizes every effect. Tests that prove a facade refuses an
+// unauthorized mutation build their own rejecting gate instead.
+func allowEffect(contract.ReceiptKind, any) error { return nil }
+
+// callFor builds a contract.Call whose gate allows every effect, so tests that
+// are not about gating keep exercising the state machine itself.
+func callFor(owner contract.Owner) contract.Call {
+	return contract.Call{Owner: owner, BeforeEffect: allowEffect}
+}
+
 func newTestTaskManager(t *testing.T) *taskManager {
 	t.Helper()
 	return newTaskManager(contract.Limits{RDP: contract.RDPLimits{MaxPendingTasks: 16, MaxTaskHistory: 5}},
@@ -257,7 +267,7 @@ func TestCancelTask(t *testing.T) {
 	}()
 
 	id := <-started
-	if _, err := m.cancelTask("alice", id); err != nil {
+	if _, err := m.cancelTask(allowEffect, "alice", id); err != nil {
 		t.Fatalf("cancelling a running task: %v", err)
 	}
 	<-done
@@ -267,14 +277,14 @@ func TestCancelTask(t *testing.T) {
 		t.Fatalf("task state = %+v, want cancelled", task)
 	}
 	// Cancelling twice is a mistake worth reporting, not a silent no-op.
-	if _, err := m.cancelTask("alice", id); err == nil {
+	if _, err := m.cancelTask(allowEffect, "alice", id); err == nil {
 		t.Error("cancelling an already-cancelled task should fail")
 	}
-	if _, err := m.cancelTask("alice", "nosuchtask"); err == nil {
+	if _, err := m.cancelTask(allowEffect, "alice", "nosuchtask"); err == nil {
 		t.Error("cancelling an unknown task should fail")
 	}
 	// A different principal must never reach another owner's task.
-	if _, err := m.cancelTask("bob", id); err == nil {
+	if _, err := m.cancelTask(allowEffect, "bob", id); err == nil {
 		t.Error("cancelling another principal's task should fail")
 	}
 }

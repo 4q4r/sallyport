@@ -424,10 +424,16 @@ func (s *Service) Connect(ctx context.Context, call contract.Call, target contra
 		sess.stop()
 		return connectionInfo(old), nil
 	}
+	info := connectionInfo(ep)
+	if err := contract.CheckEffect(call, "connection", info); err != nil {
+		s.mu.Unlock()
+		sess.stop()
+		return contract.ConnectionInfo{}, err
+	}
 	s.endpoints[contract.Endpoint{ConnectionID: binding.ConnectionID}] = ep
 	s.byConnection[binding.ConnectionID] = ep
 	s.mu.Unlock()
-	return connectionInfo(ep), nil
+	return info, nil
 }
 
 func (s *Service) acquirePassword(ctx context.Context, owner contract.Owner, target contract.Target) (SecretLease, error) {
@@ -557,7 +563,7 @@ func (s *Service) Reconnect(ctx context.Context, call contract.Call, id contract
 	if ep.session == nil {
 		return contract.ConnectionInfo{}, errors.New("rdp: local targets have no remote session to reconnect")
 	}
-	if _, err := ep.session.reconnect(ctx, true); err != nil {
+	if _, err := ep.session.reconnect(ctx, gateFor(call), connectionInfo(ep), true); err != nil {
 		return contract.ConnectionInfo{}, err
 	}
 	ep.elements.reset()
@@ -575,11 +581,17 @@ func (s *Service) CloseConnection(ctx context.Context, call contract.Call, id co
 		s.mu.Unlock()
 		return contract.ConnectionInfo{}, fmt.Errorf("rdp: connection %q not found", id)
 	}
+	info := connectionInfo(ep)
+	info.State = contract.State("closed")
+	// The gate runs under the registry lock immediately before the association
+	// is removed, so a denied close leaves the endpoint untouched.
+	if err := contract.CheckEffect(call, "connection", info); err != nil {
+		s.mu.Unlock()
+		return contract.ConnectionInfo{}, err
+	}
 	delete(s.byConnection, id)
 	delete(s.endpoints, contract.Endpoint{ConnectionID: id})
 	s.mu.Unlock()
-
-	info := connectionInfo(ep)
 	// The association is dead from this point: live managed operations are
 	// marked cancelled, their task contexts are cancelled and only then is the
 	// endpoint joined, so no transfer keeps writing into a closed connection.
@@ -681,20 +693,25 @@ func (s *Service) OpenLocalTarget(ctx context.Context, call contract.Call, targe
 	}
 	ep.manager = s.newManager(binding, s.desktop)
 
+	info := contract.LocalTargetInfo{
+		Ref:          binding.LocalTargetRef,
+		Binding:      ep.publicSnapshot(),
+		Capabilities: cfg.Tools,
+	}
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
 		return contract.LocalTargetInfo{}, errors.New("rdp: service is closed")
 	}
+	if err := contract.CheckEffect(call, "local_target", info); err != nil {
+		s.mu.Unlock()
+		return contract.LocalTargetInfo{}, err
+	}
 	s.endpoints[contract.Endpoint{LocalTargetRef: binding.LocalTargetRef}] = ep
 	s.byLocal[binding.LocalTargetRef] = ep
 	s.mu.Unlock()
 
-	return contract.LocalTargetInfo{
-		Ref:          binding.LocalTargetRef,
-		Binding:      ep.publicSnapshot(),
-		Capabilities: cfg.Tools,
-	}, nil
+	return info, nil
 }
 
 func (s *Service) newManager(binding contract.Binding, sharedDesktop chan struct{}) *taskManager {
@@ -803,7 +820,7 @@ func (s *Service) Invoke(ctx context.Context, call contract.Call, req toolargs.R
 			return reply, err
 		}
 	}
-	result, task, err := ep.invoke(ctx, req.Name, source, args, timeout)
+	result, task, err := ep.invoke(ctx, gateFor(call), req.Name, source, args, timeout)
 	if err != nil {
 		return contract.RDPReply{}, err
 	}
@@ -901,7 +918,7 @@ func (s *Service) replyFor(result toolResult, task contract.TaskInfo) (contract.
 	return reply, nil
 }
 
-func (ep *endpoint) invoke(ctx context.Context, tool contract.ToolName, source string, args arguments, timeout time.Duration) (toolResult, contract.TaskInfo, error) {
+func (ep *endpoint) invoke(ctx context.Context, gate effectCheck, tool contract.ToolName, source string, args arguments, timeout time.Duration) (toolResult, contract.TaskInfo, error) {
 	var sharedLock chan struct{}
 	if ep.mode == modeRemote && desktopTools[source] {
 		sharedLock = ep.svc.desktop
@@ -911,7 +928,7 @@ func (ep *endpoint) invoke(ctx context.Context, tool contract.ToolName, source s
 		case modeLocal, modeAgent:
 			return ep.invokeLocal(ctx, source, args)
 		case modeRemote:
-			return ep.invokeRemote(ctx, source, args)
+			return ep.invokeRemote(ctx, gate, source, args)
 		default:
 			return toolResult{}, errors.New("rdp: unknown endpoint mode")
 		}
@@ -932,9 +949,9 @@ func (ep *endpoint) invokeLocal(ctx context.Context, source string, args argumen
 	return result, nil
 }
 
-func (ep *endpoint) invokeRemote(ctx context.Context, source string, args arguments) (toolResult, error) {
+func (ep *endpoint) invokeRemote(ctx context.Context, gate effectCheck, source string, args arguments) (toolResult, error) {
 	if desktopTools[source] {
-		return ep.localDesktop(ctx, source, args)
+		return ep.localDesktop(ctx, gate, source, args)
 	}
 	if ep.proxy == nil {
 		return toolResult{}, fmt.Errorf("%s needs the in-session agent, which is disabled or has no binary", source)
@@ -974,9 +991,14 @@ func (s *Service) CancelTask(ctx context.Context, call contract.Call, id contrac
 		if ep.binding.Owner.Principal != call.Owner.Principal {
 			continue
 		}
-		info, err := ep.manager.cancelTask(call.Owner.Principal, id)
+		info, err := ep.manager.cancelTask(gateFor(call), call.Owner.Principal, id)
 		if err == nil {
 			return contract.CancelReceipt{Reference: string(id), State: contract.State(info.State)}, nil
+		}
+		if !errors.Is(err, errTaskNotFound) {
+			// A denied gate is a real answer for the owning endpoint; only a
+			// foreign id keeps the search going.
+			return contract.CancelReceipt{}, err
 		}
 	}
 	return contract.CancelReceipt{}, fmt.Errorf("rdp: task %q not found", id)

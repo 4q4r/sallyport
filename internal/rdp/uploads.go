@@ -51,10 +51,12 @@ func terminalUploadState(state contract.State) bool {
 	return false
 }
 
-// registerUpload adds one admitted stage to the controller registry. The
-// controller keeps terminal receipts for status reads, but its retained set is
-// bounded: an active stage is never evicted and a full window rejects the new
-// stage instead of growing without limit.
+// registerUpload adds one admitted stage to the controller registry. The begin
+// effect was gated before the target stage started, so publication here is the
+// bookkeeping tail of an already-authorized effect. The controller keeps
+// terminal receipts for status reads, but its retained set is bounded: an
+// active stage is never evicted and a full window rejects the new stage
+// instead of growing without limit.
 func (s *Service) registerUpload(owner contract.PrincipalID, ep *endpoint, client *wireClient, info contract.UploadInfo) error {
 	record := &managedUpload{id: info.ID, owner: owner, ep: ep, client: client, created: s.deps.Clock.Now(), info: info}
 	s.uploadsMu.Lock()
@@ -114,6 +116,10 @@ func (s *Service) BeginUpload(ctx context.Context, call contract.Call, endpoint 
 		if err != nil {
 			return contract.UploadInfo{}, fmt.Errorf("rdp: a staged upload needs the in-session v1 agent: %w", err)
 		}
+		candidate := contract.UploadInfo{Binding: publicBinding(ep.binding), SizeBytes: size, State: "pending"}
+		if err := contract.CheckEffect(call, "upload_begin", candidate); err != nil {
+			return contract.UploadInfo{}, err
+		}
 		info, err := wire.beginUpload(ctx, contract.UploadBegin{
 			Binding: ep.binding, Path: path, SizeBytes: size, SHA256: digest,
 		})
@@ -128,6 +134,10 @@ func (s *Service) BeginUpload(ctx context.Context, call contract.Call, endpoint 
 	}
 	if s.deps.Uploads == nil {
 		return contract.UploadInfo{}, errors.New("rdp: staged uploads are not configured for this process")
+	}
+	candidate := contract.UploadInfo{Binding: publicBinding(ep.binding), SizeBytes: size, State: "pending"}
+	if err := contract.CheckEffect(call, "upload_begin", candidate); err != nil {
+		return contract.UploadInfo{}, err
 	}
 	return s.deps.Uploads.Begin(ctx, call, contract.UploadBegin{
 		Binding: ep.binding, Path: path, SizeBytes: size, SHA256: digest,
@@ -145,6 +155,12 @@ func (s *Service) UploadChunk(ctx context.Context, call contract.Call, chunk con
 		if record.client.isClosed() {
 			return contract.ChunkReceipt{}, errors.New("rdp: the agent channel closed; the staged upload is unknown")
 		}
+		record.mu.Lock()
+		candidate := contract.ChunkReceipt{Upload: record.info, Offset: chunk.Offset, Length: int64(len(chunk.Data))}
+		record.mu.Unlock()
+		if err := contract.CheckEffect(call, "upload_chunk", candidate); err != nil {
+			return contract.ChunkReceipt{}, err
+		}
 		receipt, err := record.client.uploadChunk(ctx, chunk)
 		if err != nil {
 			return contract.ChunkReceipt{}, err
@@ -154,6 +170,10 @@ func (s *Service) UploadChunk(ctx context.Context, call contract.Call, chunk con
 	}
 	if s.deps.Uploads == nil {
 		return contract.ChunkReceipt{}, fmt.Errorf("rdp: upload %q is not open", chunk.ID)
+	}
+	candidate := contract.ChunkReceipt{Upload: contract.UploadInfo{ID: chunk.ID}, Offset: chunk.Offset, Length: int64(len(chunk.Data))}
+	if err := contract.CheckEffect(call, "upload_chunk", candidate); err != nil {
+		return contract.ChunkReceipt{}, err
 	}
 	return s.deps.Uploads.Chunk(ctx, call, chunk)
 }
@@ -166,6 +186,9 @@ func (s *Service) CommitUpload(ctx context.Context, call contract.Call, id contr
 		return contract.UploadInfo{}, err
 	}
 	if record := s.findUpload(call.Owner.Principal, id); record != nil {
+		if err := contract.CheckEffect(call, "upload_commit", record.snapshot()); err != nil {
+			return contract.UploadInfo{}, err
+		}
 		info, err := record.client.commitUpload(ctx, id)
 		record.update(info)
 		if err != nil {
@@ -175,6 +198,9 @@ func (s *Service) CommitUpload(ctx context.Context, call contract.Call, id contr
 	}
 	if s.deps.Uploads == nil {
 		return contract.UploadInfo{}, fmt.Errorf("rdp: upload %q is not open", id)
+	}
+	if err := contract.CheckEffect(call, "upload_commit", contract.UploadInfo{ID: id}); err != nil {
+		return contract.UploadInfo{}, err
 	}
 	return s.deps.Uploads.Commit(ctx, call, id)
 }
@@ -186,6 +212,9 @@ func (s *Service) AbortUpload(ctx context.Context, call contract.Call, id contra
 		return contract.UploadInfo{}, err
 	}
 	if record := s.findUpload(call.Owner.Principal, id); record != nil {
+		if err := contract.CheckEffect(call, "upload_abort", record.snapshot()); err != nil {
+			return contract.UploadInfo{}, err
+		}
 		info, err := record.client.abortUpload(ctx, id)
 		record.update(info)
 		if err != nil {
@@ -195,6 +224,9 @@ func (s *Service) AbortUpload(ctx context.Context, call contract.Call, id contra
 	}
 	if s.deps.Uploads == nil {
 		return contract.UploadInfo{}, fmt.Errorf("rdp: upload %q is not open", id)
+	}
+	if err := contract.CheckEffect(call, "upload_abort", contract.UploadInfo{ID: id}); err != nil {
+		return contract.UploadInfo{}, err
 	}
 	return s.deps.Uploads.Abort(ctx, call, id)
 }
