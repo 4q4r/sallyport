@@ -78,16 +78,17 @@ func TestCanonicalHostPort(t *testing.T) {
 	}
 }
 
-func TestCanonicalOriginNormalizesDefaultPortsAndCase(t *testing.T) {
+func TestCanonicalOriginNormalizesCaseAndValidates(t *testing.T) {
 	for _, tc := range []struct {
 		raw  string
 		want string
 		ok   bool
 	}{
 		{"https://app.example.test", "https://app.example.test", true},
-		{"https://app.example.test:443", "https://app.example.test", true},
+		{"https://app.example.test:443", "https://app.example.test:443", true},
 		{"HTTPS://APP.EXAMPLE.TEST", "https://app.example.test", true},
-		{"http://app.example.test:80", "http://app.example.test", true},
+		{"https://app.example.test:0443", "https://app.example.test:443", true},
+		{"http://app.example.test:80", "http://app.example.test:80", true},
 		{"http://app.example.test:8080", "http://app.example.test:8080", true},
 		{"https://app.example.test/", "https://app.example.test", true},
 		{"https://app.example.test/path", "", false},

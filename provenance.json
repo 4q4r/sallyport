@@ -2275,6 +2275,28 @@
       "destination_sha256": "aefb4dad00ec0c30c703491b3b6f8802231328dfab6f0f34170c4bdc151e149c"
     },
     {
+      "path": "internal/mcpserver/envelope.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 bounded JSON-RPC admission and exact serializer feasibility.",
+      "destination_sha256": "249d12fc408af457a6aac8578cc58283e13ef7096b18f6476f44651ceaa1e8a7"
+    },
+    {
+      "path": "internal/mcpserver/envelope_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 admission and serializer feasibility tests.",
+      "destination_sha256": "b76a9df539b16cec69df2a443e07140832e131917557586739f29167fa684645"
+    },
+    {
       "path": "internal/mcpserver/helpers_test.go",
       "classification": "new",
       "source_repository": null,
@@ -2286,6 +2308,50 @@
       ],
       "reason": "W9: in-memory fake ports and protocol test harness",
       "destination_sha256": "edb69228f552b38b1c19d2ba5be0f1eb877cfeeec532d7c96038261823b16514"
+    },
+    {
+      "path": "internal/mcpserver/http.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 stateless Streamable HTTP handler with OAuth and body policy.",
+      "destination_sha256": "0dddebd1d91c031ff184bf78d4ea5aeef40fdee21c65eee23d8a69c5a3adf67e"
+    },
+    {
+      "path": "internal/mcpserver/http_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 stateless HTTP, body-bound and policy matrix tests.",
+      "destination_sha256": "aba18586189cf25c24d08458add287885599b93e4326f61703d6b7c1b8978251"
+    },
+    {
+      "path": "internal/mcpserver/oauth.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 stdlib JWT/JWKS verifier with issuer+subject mapping.",
+      "destination_sha256": "a67f873fcf2fd9ce524381add3c4e28e0a1936ee4751e1016529b8ef6933f2fc"
+    },
+    {
+      "path": "internal/mcpserver/oauth_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 runtime-key OAuth verifier security tests.",
+      "destination_sha256": "2f9df0245f86fef726edae54a38d3009903143e03e26eba48dd07a398920041b"
     },
     {
       "path": "internal/mcpserver/output-schemas.json",
@@ -2421,6 +2487,50 @@
       "modifications": [],
       "reason": "W9: Options, Dependencies and NewServer registering the 75-tool surface",
       "destination_sha256": "77e89391a4091a3c9df708de6a3187c03c0f3c8ca74eb9453eb98d7a5bee4407"
+    },
+    {
+      "path": "internal/mcpserver/stdio.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 bounded newline-delimited stdio transport.",
+      "destination_sha256": "ae2f4480338187e4f5b6f1a32489fa3aea94c6c2ea6e7b48a94ac50341c385ca"
+    },
+    {
+      "path": "internal/mcpserver/stdio_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 bounded stdio and shutdown cancellation tests.",
+      "destination_sha256": "14b0c15d62db6268db4c6ddfb43d3e93b89d40ee9690522c1e99a76bcd5a4ebc"
+    },
+    {
+      "path": "internal/mcpserver/transport.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 Host/Origin/peer policy and per-principal tool clones.",
+      "destination_sha256": "963fef56edf37a1e8f8c242f7d542ad5487453382dbdc6628f1242033c28248f"
+    },
+    {
+      "path": "internal/mcpserver/transport_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W10 Host/Origin/peer policy tests.",
+      "destination_sha256": "bd59223987f129b314d495460ac8db3a62888a90687a2f150e3b94e6821e83b8"
     },
     {
       "path": "internal/output/cursor.go",
