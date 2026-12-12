@@ -2447,9 +2447,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W10: retire the W9 slice guards for the leased W10 files and the jsonrpc SDK import (test-only)."
+      ],
       "reason": "W9: registry inventory, schema equality, annotations and import-lease tests",
-      "destination_sha256": "55f0fa27a1417fc99997481f587fe0c0164bafefc747c695e8b6a84ea55df550"
+      "destination_sha256": "b015882c799a8e84b536f9f1e76f1499cac7d7074e4c8ea6c8e0fe62e49530f1"
     },
     {
       "path": "internal/mcpserver/results.go",
@@ -5498,7 +5500,8 @@
         "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities",
         "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-12: W10: assert zero verifier/backend effects for each rejected bearer state."
+        "2026-12-12: W10: assert zero verifier/backend effects for each rejected bearer state.",
+        "2026-12-12: W10: retire the W9 slice guards for the leased W10 files and the jsonrpc SDK import (test-only)."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

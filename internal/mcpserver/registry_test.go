@@ -190,6 +190,10 @@ func TestAdapterImportsStayInsideTheLease(t *testing.T) {
 		t.Fatalf("glob package files: %v", err)
 	}
 	allowedSallyport := map[string]bool{"internal/contract": true, "internal/toolargs": true}
+	allowedSDK := map[string]bool{
+		"github.com/modelcontextprotocol/go-sdk/mcp":     true,
+		"github.com/modelcontextprotocol/go-sdk/jsonrpc": true,
+	}
 	parsed := 0
 	for _, file := range files {
 		if strings.HasSuffix(file, "_test.go") {
@@ -207,7 +211,7 @@ func TestAdapterImportsStayInsideTheLease(t *testing.T) {
 				if !allowedSallyport[strings.TrimPrefix(path, "github.com/4q4r/sallyport/")] {
 					t.Fatalf("%s imports forbidden package %q", file, path)
 				}
-			case path == "github.com/modelcontextprotocol/go-sdk/mcp":
+			case allowedSDK[path]:
 			case strings.Contains(strings.Split(path, "/")[0], "."):
 				t.Fatalf("%s imports unexpected third-party package %q", file, path)
 			}
@@ -215,15 +219,6 @@ func TestAdapterImportsStayInsideTheLease(t *testing.T) {
 	}
 	if parsed == 0 {
 		t.Fatal("no non-test package files were inspected")
-	}
-	for _, reserved := range []string{"transport", "http", "stdio", "envelope", "oauth"} {
-		matches, err := filepath.Glob(reserved + "*.go")
-		if err != nil {
-			t.Fatalf("glob %s: %v", reserved, err)
-		}
-		if len(matches) != 0 {
-			t.Fatalf("W10-reserved files exist in the W9 slice: %v", matches)
-		}
 	}
 }
 
@@ -326,8 +321,10 @@ func TestNoBackendFilesOutsideLease(t *testing.T) {
 	}
 	slices.Sort(names)
 	allowed := map[string]bool{
-		"ports.go": true, "registry.go": true, "server.go": true, "dispatch.go": true,
-		"results.go": true, "receipts.go": true, "progress.go": true, "output-schemas.json": true,
+		"dispatch.go": true, "envelope.go": true, "http.go": true, "oauth.go": true,
+		"output-schemas.json": true, "ports.go": true, "progress.go": true,
+		"receipts.go": true, "registry.go": true, "results.go": true, "server.go": true,
+		"stdio.go": true, "transport.go": true,
 	}
 	for _, name := range names {
 		if strings.HasSuffix(name, "_test.go") || strings.HasSuffix(name, ".json") {
