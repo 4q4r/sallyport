@@ -281,3 +281,48 @@ func contentText(result *mcp.CallToolResult) string {
 	}
 	return "<non-text content>"
 }
+
+// TestEveryPreservedCapabilityRejectsUnknownProperties proves strict argument
+// validation for all 45 preserved names, not just the representative invalid
+// fixtures: each valid base case gains one unknown property and must fail
+// before any backend effect.
+func TestEveryPreservedCapabilityRejectsUnknownProperties(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	_, session := newTestServer(t, backend, nil)
+	valid, _ := loadWireCases(t)
+	base := map[string]json.RawMessage{}
+	for _, tc := range valid {
+		base[tc.Tool] = tc.Arguments
+	}
+	for name := range preservedRDP {
+		raw, ok := base[string(name)]
+		if !ok {
+			t.Fatalf("preserved capability %q has no valid base case", name)
+		}
+		var args map[string]any
+		if err := json.Unmarshal(raw, &args); err != nil {
+			t.Fatalf("%s: decode base arguments: %v", name, err)
+		}
+		args["unexpected_property"] = true
+		mutated, err := json.Marshal(args)
+		if err != nil {
+			t.Fatalf("%s: encode arguments: %v", name, err)
+		}
+		result, err := session.CallTool(t.Context(), &mcp.CallToolParams{
+			Name:      string(name),
+			Arguments: json.RawMessage(mutated),
+		})
+		if err != nil {
+			t.Fatalf("%s: call: %v", name, err)
+		}
+		if !result.IsError {
+			t.Fatalf("%s accepted an unknown property", name)
+		}
+		if code := decodeFaultText(t, result).Code; code != "invalid_argument" {
+			t.Fatalf("%s fault code is %q, want invalid_argument", name, code)
+		}
+	}
+	if got := backend.effectCount(); got != 0 {
+		t.Fatalf("%d effects ran for rejected arguments", got)
+	}
+}

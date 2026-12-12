@@ -2262,9 +2262,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities"
+      ],
       "reason": "W9: every-tool valid and invalid wire case tests",
-      "destination_sha256": "066b4b9d78393957bbdbfb2180df53abe5305dbcda171c99ddd5c769f816d599"
+      "destination_sha256": "ee8379fa7fcfe293edb279727fe265f076a5786f333c8e16291156db254cf313"
     },
     {
       "path": "internal/mcpserver/helpers_test.go",
@@ -5300,7 +5302,8 @@
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
-        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface"
+        "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
+        "2026-12-12: W9: strict unknown-property rejection for all 45 preserved capabilities"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
