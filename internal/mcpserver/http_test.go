@@ -1202,3 +1202,142 @@ func TestProtocolHeaderEchoMeasuresDecodedBase64Name(t *testing.T) {
 		t.Fatalf("decoded width %d did not dominate the raw width", total)
 	}
 }
+
+// TestHTTPNotificationProtocolReserveBoundsSDKEcho closes the notification gap
+// in the echo reserve: admission reserved protocol errors only for calls, but
+// the SDK validates MCP headers on notifications too and answers a mismatch
+// with a -32020 body that echoes the admitted header and _meta.protocolVersion
+// values. A notification that cannot fit that body must be rejected opaquely,
+// because a notification has no identifier to answer.
+func TestHTTPNotificationProtocolReserveBoundsSDKEcho(t *testing.T) {
+	const notification = `{"jsonrpc":"2.0","method":"notifications/initialized"}`
+	reject := func(t *testing.T, req *http.Request, backend *fakeBackend) {
+		t.Helper()
+		handler := httpBudgetHandler(t, backend, 4200, 64)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusRequestEntityTooLarge {
+			t.Fatalf("status = %d, want 413 (body %d bytes)", rec.Code, rec.Body.Len())
+		}
+		if rec.Body.Len() != 0 {
+			t.Fatalf("notification rejection body = %d bytes, want empty", rec.Body.Len())
+		}
+		if backend.effectCount() != 0 {
+			t.Fatalf("backend effects = %d for a rejected notification", backend.effectCount())
+		}
+	}
+	t.Run("control bytes in Mcp-Method", func(t *testing.T) {
+		backend := &fakeBackend{t: t}
+		req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", notification)
+		req.Header.Set("Mcp-Method", strings.Repeat("\x01", 700))
+		reject(t, req, backend)
+	})
+	t.Run("control bytes in _meta protocol version", func(t *testing.T) {
+		backend := &fakeBackend{t: t}
+		body := `{"jsonrpc":"2.0","method":"notifications/initialized","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"` +
+			strings.Repeat(`\u0001`, 1000) + `"}}}`
+		req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", body)
+		reject(t, req, backend)
+	})
+	t.Run("within budget mismatch is admitted", func(t *testing.T) {
+		backend := &fakeBackend{t: t}
+		handler := httpBudgetHandler(t, backend, 4200, 64)
+		req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", notification)
+		req.Header.Set("Mcp-Method", "ping")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("status = %d, want the SDK mismatch 400: %.200s", rec.Code, rec.Body)
+		}
+		if int64(rec.Body.Len()) > 4200 {
+			t.Fatalf("mismatch body = %d bytes, above the 4200-byte budget", rec.Body.Len())
+		}
+		errorBody, ok := decodeBody(t, rec.Body.Bytes())["error"].(map[string]any)
+		if !ok {
+			t.Fatalf("admitted notification mismatch has no error object: %s", rec.Body)
+		}
+		if code, _ := errorBody["code"].(float64); code != -32020 {
+			t.Fatalf("admitted notification mismatch code = %v, want -32020", errorBody["code"])
+		}
+		t.Logf("admitted notification mismatch: status %d, body %d bytes", rec.Code, rec.Body.Len())
+		if backend.effectCount() != 0 {
+			t.Fatalf("backend effects = %d for a notification mismatch", backend.effectCount())
+		}
+	})
+}
+
+// TestHTTPNotificationUnknownMethodIsBounded proves the SDK plain-text paths
+// that embed client strings are bounded at admission: the unknown-method check
+// writes http.Error with the %q-quoted method, and a malformed payload writes
+// the version-tag error with the %q-quoted tag. The method cap rejects the
+// first and the tag bound rejects the second before the SDK can echo either.
+func TestHTTPNotificationUnknownMethodIsBounded(t *testing.T) {
+	const budget = 4200
+	reject := func(t *testing.T, body string) {
+		t.Helper()
+		backend := &fakeBackend{t: t}
+		handler := httpBudgetHandler(t, backend, budget, 64)
+		req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", body)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusRequestEntityTooLarge {
+			t.Fatalf("status = %d, want 413 (body %d bytes)", rec.Code, rec.Body.Len())
+		}
+		if rec.Body.Len() != 0 {
+			t.Fatalf("bound rejection body = %d bytes, want empty", rec.Body.Len())
+		}
+		if backend.effectCount() != 0 {
+			t.Fatalf("backend effects = %d for a bounded rejection", backend.effectCount())
+		}
+	}
+	t.Run("oversized method", func(t *testing.T) {
+		reject(t, `{"jsonrpc":"2.0","method":"`+strings.Repeat("m", 100000)+`"}`)
+	})
+	t.Run("oversized jsonrpc tag", func(t *testing.T) {
+		reject(t, `{"jsonrpc":"`+strings.Repeat("v", 100000)+`","method":"ping"}`)
+	})
+	t.Run("short invalid tag still reaches the SDK", func(t *testing.T) {
+		backend := &fakeBackend{t: t}
+		handler := httpBudgetHandler(t, backend, budget, 64)
+		req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", `{"jsonrpc":"1.0","method":"ping"}`)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("short invalid tag status = %d, want the SDK 400: %.200s", rec.Code, rec.Body)
+		}
+		if rec.Body.Len() > budget {
+			t.Fatalf("short invalid tag body = %d bytes, above the budget", rec.Body.Len())
+		}
+		if backend.effectCount() != 0 {
+			t.Fatalf("backend effects = %d for an invalid tag", backend.effectCount())
+		}
+	})
+}
+
+// TestHTTPMethodCapBoundaryIsExact proves the method cap admits the boundary
+// value and rejects one byte more on the HTTP admission path.
+func TestHTTPMethodCapBoundaryIsExact(t *testing.T) {
+	atCap := strings.Repeat("m", maxJSONRPCMethodBytes)
+	backend := &fakeBackend{t: t}
+	handler := httpBudgetHandler(t, backend, 4200, 64)
+	req := newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", `{"jsonrpc":"2.0","method":"`+atCap+`"}`)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code == http.StatusRequestEntityTooLarge {
+		t.Fatalf("method at the %d-byte cap was rejected: %.200s", maxJSONRPCMethodBytes, rec.Body)
+	}
+	if rec.Body.Len() > 4200 {
+		t.Fatalf("at-cap method response = %d bytes, above the budget", rec.Body.Len())
+	}
+	t.Logf("method at cap: status %d, body %d bytes", rec.Code, rec.Body.Len())
+	over := strings.Repeat("m", maxJSONRPCMethodBytes+1)
+	req = newStatelessRequest(t, http.MethodPost, "http://127.0.0.1:8080/mcp", `{"jsonrpc":"2.0","method":"`+over+`"}`)
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusRequestEntityTooLarge || rec.Body.Len() != 0 {
+		t.Fatalf("method one byte over the cap: status = %d, body %d bytes, want 413 empty", rec.Code, rec.Body.Len())
+	}
+	if backend.effectCount() != 0 {
+		t.Fatalf("backend effects = %d for method-cap cases", backend.effectCount())
+	}
+}

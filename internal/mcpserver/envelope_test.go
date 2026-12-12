@@ -419,3 +419,34 @@ func TestAdmissionReservesProtocolErrorsThatEchoAdmittedValues(t *testing.T) {
 		t.Fatalf("unknown tool echo verdict %v, want a pre-dispatch rejection", got)
 	}
 }
+
+// TestJSONRPCMethodAdmissionCapIsExact proves the shared cap on the JSON-RPC
+// method string, the value the SDK embeds with %q in its plain-text
+// unsupported-method error. The cap runs inside admission, so it covers calls
+// and notifications and both transports; the rejection detail is fixed and
+// never echoes the method.
+func TestJSONRPCMethodAdmissionCapIsExact(t *testing.T) {
+	server := admissionTestServer(t, testLimits().Output.MaxResponseBytes, 64, 128)
+	frame := func(method string, call bool) []byte {
+		if call {
+			return []byte(`{"jsonrpc":"2.0","id":1,"method":"` + method + `"}`)
+		}
+		return []byte(`{"jsonrpc":"2.0","method":"` + method + `"}`)
+	}
+	atCap := strings.Repeat("m", maxJSONRPCMethodBytes)
+	for _, call := range []bool{false, true} {
+		if got := server.admitFrame(frame(atCap, call)); got.kind != frameAdmit {
+			t.Fatalf("method at the %d-byte cap (call=%v) verdict = %v, want admission", maxJSONRPCMethodBytes, call, got.kind)
+		}
+	}
+	over := strings.Repeat("m", maxJSONRPCMethodBytes+1)
+	for _, call := range []bool{false, true} {
+		got := server.admitFrame(frame(over, call))
+		if got.kind != frameRejectOpaque {
+			t.Fatalf("method one byte over the cap (call=%v) verdict = %v, want an opaque rejection", call, got.kind)
+		}
+		if strings.Contains(got.detail, over) {
+			t.Fatalf("over-cap method rejection echoes the method: %q", got.detail)
+		}
+	}
+}

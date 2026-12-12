@@ -41,6 +41,20 @@ const appCodeResponseBudget = 1001
 // metadata never reaches a response.
 const maxProgressMessageBytes = 64
 
+// maxJSONRPCMethodBytes bounds the JSON-RPC method string at admission. The SDK
+// embeds an unsupported method with %q in a plain-text http.Error for
+// non-call frames, so the bound is what keeps that body small; every MCP
+// method name is far shorter. Notifications are capped too because the SDK
+// validates them as well.
+const maxJSONRPCMethodBytes = 256
+
+// maxJSONRPCVersionTagBytes bounds the raw width of the jsonrpc version-tag
+// value the SDK embeds with %q in its plain-text malformed-payload error. A
+// valid tag is 5 bytes ("2.0"); the bound only rejects tags far outside any
+// real encoding, and a frame whose tag is short still reaches the SDK
+// unchanged.
+const maxJSONRPCVersionTagBytes = 64
+
 var (
 	errInvalidProgressToken = errors.New("invalid progress token")
 	errFrameTooLarge        = errors.New("stdio request exceeds the configured bound")
@@ -136,6 +150,20 @@ func requestMetaMap(params json.RawMessage) (map[string]json.RawMessage, bool) {
 	return wrapper.Meta, true
 }
 
+// jsonrpcVersionTagWithinBound reports whether the raw jsonrpc version-tag
+// value in frame is within the admission bound. Frames that do not unmarshal
+// as a JSON object are left to the SDK: its syntax and type errors quote at
+// most a single character, never a long payload string.
+func jsonrpcVersionTagWithinBound(frame []byte) bool {
+	var envelope struct {
+		VersionTag json.RawMessage `json:"jsonrpc"`
+	}
+	if json.Unmarshal(frame, &envelope) != nil {
+		return true
+	}
+	return len(envelope.VersionTag) <= maxJSONRPCVersionTagBytes
+}
+
 // admitFrame performs the exact P2 envelope admission for one transport frame
 // before the SDK sees it. It decodes the identifier with the same coercion the
 // outgoing serializer uses, so a rejection carries the exact ID value rather
@@ -165,15 +193,30 @@ func (s *Server) admitFrameWithEcho(frame []byte, headerEcho int64) frameAdmissi
 	}
 	message, err := jsonrpc.DecodeMessage(frame)
 	if err != nil {
+		if !jsonrpcVersionTagWithinBound(frame) {
+			return frameAdmission{kind: frameRejectOpaque, detail: "jsonrpc version tag exceeds the admit cap"}
+		}
 		return frameAdmission{kind: framePassThrough}
 	}
 	request, ok := message.(*jsonrpc.Request)
-	if !ok || !request.IsCall() {
-		// Notifications and non-request frames need no response reservation.
-		if ok {
-			return frameAdmission{kind: frameAdmit, request: request}
-		}
+	if !ok {
 		return frameAdmission{kind: framePassThrough}
+	}
+	if len(request.Method) > maxJSONRPCMethodBytes {
+		return frameAdmission{kind: frameRejectOpaque, detail: "jsonrpc method exceeds the admit cap"}
+	}
+	if !request.IsCall() {
+		// Notifications still reach the SDK's header validation, which writes a
+		// -32020 body echoing admitted header and _meta values even though a
+		// notification has no identifier to answer. Reserve that body; when it
+		// cannot fit, the only bounded rejection is opaque.
+		if headerEcho > 0 {
+			protocolBytes, err := s.protocolErrorReserveBytes(request, headerEcho, protocolMetaEcho(request.Params))
+			if err != nil || !fitsLine(protocolBytes, s.limits.Output.MaxResponseBytes) {
+				return frameAdmission{kind: frameRejectOpaque, detail: "notification protocol error cannot fit the response budget"}
+			}
+		}
+		return frameAdmission{kind: frameAdmit, request: request}
 	}
 	token, tokenPresent, err := progressTokenOf(request.Params)
 	if err != nil {

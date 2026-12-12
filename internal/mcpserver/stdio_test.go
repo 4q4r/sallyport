@@ -236,6 +236,38 @@ func TestStdioMatchingBudgetRejectionUsesExactID(t *testing.T) {
 	}
 }
 
+// TestStdioMethodCapRejectsWithoutEcho proves the method cap closes the stdio
+// path with a fixed diagnostic that never embeds the offending method.
+func TestStdioMethodCapRejectsWithoutEcho(t *testing.T) {
+	backend := &fakeBackend{t: t}
+	server := stdioServer(t, backend, nil)
+	harness := startStdioHarness(t, server, backend, 1<<20)
+	harness.initialize(t)
+	method := strings.Repeat("m", maxJSONRPCMethodBytes+1)
+	frame := `{"jsonrpc":"2.0","method":"` + method + `"}`
+	if _, err := io.WriteString(harness.stdin, frame+"\n"); err != nil {
+		t.Fatalf("write over-cap method frame: %v", err)
+	}
+	var runErr error
+	select {
+	case runErr = <-harness.done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("ServeStdio did not terminate on an over-cap method")
+	}
+	if runErr == nil {
+		t.Fatal("ServeStdio accepted an over-cap method")
+	}
+	if !strings.Contains(harness.stderr.String(), "jsonrpc method exceeds the admit cap") {
+		t.Fatalf("missing bounded diagnostic: %.300q", harness.stderr.String())
+	}
+	if strings.Contains(harness.stdout.String(), method) || strings.Contains(harness.stderr.String(), method) {
+		t.Fatal("over-cap rejection echoed the method")
+	}
+	if backend.effectCount() != 0 {
+		t.Fatalf("effects = %d, want 0", backend.effectCount())
+	}
+}
+
 type blockingRDP struct {
 	RDP
 	started  chan struct{}
