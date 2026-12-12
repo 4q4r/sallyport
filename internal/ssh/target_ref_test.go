@@ -2,6 +2,7 @@ package ssh
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	"github.com/4q4r/sallyport/internal/contract"
@@ -69,6 +70,38 @@ func TestConnectAssignsTargetRefToRawEndpoint(t *testing.T) {
 	checks := f.checkedBindings()
 	if len(checks) != 1 || checks[0].TargetRef != info.Binding.TargetRef || checks[0].Target.Ref != info.Binding.TargetRef {
 		t.Fatalf("raw binding refs disagree: %+v public=%q", checks, info.Binding.TargetRef)
+	}
+}
+
+// TestConfiguredTargetWithoutProfileIDFailsClosed pins the configured-profile
+// discriminator in validateTarget: a selection that names a registered profile
+// must be rejected when the authorizer returns that target without its
+// registered ID, even though the manager had installed a fresh issued ref. The
+// rejection happens before any authorization check, credential, DNS, dial or
+// trust work, so the guard stays fail-closed defense in depth behind the
+// policy lookup.
+func TestConfiguredTargetWithoutProfileIDFailsClosed(t *testing.T) {
+	f := newFixture(t, func(f *fixture) {
+		f.target.ID = ""
+		f.target.Ref = ""
+		f.seedTrust = false
+	})
+	_, err := f.mgr.Connect(context.Background(), f.call(), contract.TargetSelection{TargetID: "pi"})
+	fault := mustFault(t, err, "invalid_argument")
+	if fault.Field != "target_id" {
+		t.Fatalf("fault field = %q, want %q", fault.Field, "target_id")
+	}
+	if checks := f.checkedBindings(); len(checks) != 0 {
+		t.Fatalf("authorization checks = %d, want none before the rejection", len(checks))
+	}
+	for _, event := range f.log.snapshot() {
+		switch event {
+		case "check", "credential", "acquire", "dns", "dial":
+			t.Fatalf("unexpected %q work before the rejection: %v", event, f.log.snapshot())
+		}
+	}
+	if _, statErr := os.Stat(f.pending); !os.IsNotExist(statErr) {
+		t.Fatalf("pending trust file was touched before the rejection: %v", statErr)
 	}
 }
 

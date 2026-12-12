@@ -4992,9 +4992,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget."
+      ],
       "reason": "Regression tests for the IF-1 server-issued target_ref installed by SSH Connect (W12 gap 2).",
-      "destination_sha256": "10bd5925b840fae5e2e0ae2c2ecab16667e909f8cd5f0a9a11c8c5c2b1ba63ca"
+      "destination_sha256": "a7f8149a92713030fda17c98844461ee9dec860d85f29bb1b40b5e722784529e"
     },
     {
       "path": "internal/ssh/testdata/fuzz/FuzzVettedAddress/dcebfe8fd04b1aff",
@@ -5942,7 +5944,8 @@
         "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths",
         "2026-12-12: fix(cli): answer help tokens with the root usage instead of recursing; add the subprocess regression test",
         "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
-        "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2)."
+        "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
+        "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
