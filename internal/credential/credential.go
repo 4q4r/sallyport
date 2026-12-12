@@ -165,7 +165,7 @@ func (s *Store) Acquire(ctx context.Context, source contract.CredentialSource) (
 	}
 }
 
-func readSourceFile(ctx context.Context, path string, limit int64) ([]byte, error) {
+func readSourceFile(ctx context.Context, path string, limit int64) (data []byte, err error) {
 	if err := ctx.Err(); err != nil {
 		return nil, fail("read_source", err)
 	}
@@ -190,7 +190,15 @@ func readSourceFile(ctx context.Context, path string, limit int64) ([]byte, erro
 	if err != nil {
 		return nil, wrap("read_source", err)
 	}
-	defer file.Close()
+	defer func() {
+		if closeErr := file.Close(); closeErr != nil {
+			zero(data)
+			data = nil
+			if err == nil {
+				err = wrap("read_source", closeErr)
+			}
+		}
+	}()
 
 	opened, err := file.Stat()
 	if err != nil {
@@ -208,7 +216,7 @@ func readSourceFile(ctx context.Context, path string, limit int64) ([]byte, erro
 	if err := ctx.Err(); err != nil {
 		return nil, fail("read_source", err)
 	}
-	data, err := io.ReadAll(io.LimitReader(file, limit+1))
+	data, err = io.ReadAll(io.LimitReader(file, limit+1))
 	if err != nil {
 		zero(data)
 		return nil, wrap("read_source", err)

@@ -328,7 +328,10 @@ func TestStdioShutdownCancelsAdmittedWork(t *testing.T) {
 		t.Fatal("transport shutdown did not cancel the admitted call")
 	}
 	select {
-	case <-done:
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("ServeStdio error = %v, want context.Canceled", err)
+		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("ServeStdio did not join after shutdown")
 	}

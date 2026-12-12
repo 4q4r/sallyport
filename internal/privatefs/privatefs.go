@@ -38,7 +38,6 @@ var (
 	errCrossVolume    = errors.New("destination is not on the staging volume")
 	errUnsupportedFS  = errors.New("filesystem does not support atomic replacement")
 	errAlreadyTried   = errors.New("atomic replacement was already attempted")
-	errAborted        = errors.New("atomic target was aborted")
 	errUnknownOutcome = errors.New("atomic replacement outcome is unknown")
 )
 

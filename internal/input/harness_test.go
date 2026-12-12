@@ -96,15 +96,6 @@ func (g *fakeGate) count(kind contract.ReceiptKind) int {
 	return n
 }
 
-func (g *fakeGate) last() (gateCall, bool) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if len(g.calls) == 0 {
-		return gateCall{}, false
-	}
-	return g.calls[len(g.calls)-1], true
-}
-
 type authCall struct {
 	owner   contract.Owner
 	binding contract.Binding
@@ -129,16 +120,6 @@ func (a *fakeAuthorizer) Check(ctx context.Context, owner contract.Owner, bindin
 		return errors.New("denied")
 	}
 	return nil
-}
-
-func (a *fakeAuthorizer) tools() []contract.ToolName {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	out := make([]contract.ToolName, 0, len(a.calls))
-	for _, call := range a.calls {
-		out = append(out, call.tool)
-	}
-	return out
 }
 
 type depsHarness struct {
@@ -343,12 +324,6 @@ func (a *fakeAtomic) calls() (commit, abort int) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.commitCalls, a.abortCalls
-}
-
-func (a *fakeAtomic) state() contract.CommitOutcome {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.outcome
 }
 
 type harness struct {

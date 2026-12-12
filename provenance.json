@@ -408,10 +408,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "c84569440982b13791e46f5fe5386094d247f8da2e7772be8c7c0648358a530b"
+      "destination_sha256": "ee09c4ae3cfac85761c02af3425dfd68a782eb7d4c0fd340d7670d41097cd505"
     },
     {
       "path": "internal/config/http.go",
@@ -628,9 +629,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+      ],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "6931516a307083a79e15eaf872f444b775c44ba4e12e605de8af68ae01133731"
+      "destination_sha256": "3c7e48e033dcd75d740ab002800132bdec355c474e76b106da60901b81ce3dd5"
     },
     {
       "path": "internal/credential/credential.go",
@@ -639,9 +642,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+      ],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "6843e59eb34534a5036c1b91e455cd71e987476fd8a6dab5c9b815a2390f16c9"
+      "destination_sha256": "17fca885b06d8ed4b58ed41d8e2fbd52299f55f900e85afebc3614052206437f"
     },
     {
       "path": "internal/credential/credential_platform_unix.go",
@@ -675,9 +680,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+      ],
       "reason": "W3 explicit credential source lease with private-file and native agent endpoint validation.",
-      "destination_sha256": "d688b7365399d5c84a1933a96c7e6b1437452c376f22be22c97b315500af8046"
+      "destination_sha256": "3988216aee412a027092eca7bc1ea6590ef13cf3d2befdd8edd1e8b9a994ef80"
     },
     {
       "path": "internal/credential/dacl_principals.go",
@@ -817,10 +824,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
       ],
       "reason": "W3 bounded redacted diagnostics logger with finite rotation and observable failures.",
-      "destination_sha256": "23410a8abd2aa5beaa7e4d87aa23853ecbca76de7252d4d0dc0ebb0d7f8381fa"
+      "destination_sha256": "4c50e9dcc3e9cd701be1e5b3791171dd06211d0e5b03b881ed94dc503ce91bf5"
     },
     {
       "path": "internal/grdp/LICENSE",
@@ -2339,10 +2347,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage"
+        "2026-12-11: fix(input): close W5 P3 review findings 1-8 with regression coverage",
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
       ],
       "reason": "Shared input test harness with fake clock, receipt gate, authorizer, stage/atomic dependencies and a W3 privatefs bridge.",
-      "destination_sha256": "150b4996ddb3c490916f487acc4934e0faf363e2907448a4c906ba44ab9164f9"
+      "destination_sha256": "0f92fcd911761201fccd7d85430f86cd79a2874729d3bf6a8f5648441c1c0162"
     },
     {
       "path": "internal/input/input.go",
@@ -2676,10 +2685,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string.",
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
       ],
       "reason": "W10 bounded stdio and shutdown cancellation tests.",
-      "destination_sha256": "d47c2a507764046b252d06134d5173fdecc98b8be0ca048ee731c687eefd2db5"
+      "destination_sha256": "03bfe9c7ed580a08418d99508253fa85ac3a45a86970e5f27c404fd15b12b480"
     },
     {
       "path": "internal/mcpserver/transport.go",
@@ -2831,9 +2841,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "156740e78349ecc941c15416bc717bbcea6989e1984fca4a60638e2a97999e54"
+      "destination_sha256": "cbe76cceb337b9e445c5081dc250463f3242aecaaa5027f87d70f3cfdc259e8e"
     },
     {
       "path": "internal/privatefs/acl_windows_test.go",
@@ -2871,10 +2883,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
-        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence."
+        "2026-12-11: Residual W3 re-review fixes: SYSTEM-token DACL principal accounting and executable RENAME_NOREPLACE flag-ignored probe evidence.",
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
       ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "288b51cb3313e822e3f15d88b1fb525f59632f9283b36acfd1f2ce8954913e7d"
+      "destination_sha256": "db8ad11130b16ba050a7e4938cf54b5460e6484bb89a635f73347c50527ab38f"
     },
     {
       "path": "internal/privatefs/dacl_principals.go",
@@ -2968,10 +2981,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
       ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "523b99161c399deaee90b8ab15d3aa4ce8ac9c25d9440595e216cc6caebae6d5"
+      "destination_sha256": "e978899ec26b62a50ac37c48c4c93e6fe96d1c484a4e5ba6cd08c25928c645ff"
     },
     {
       "path": "internal/privatefs/platform_windows.go",
@@ -2995,10 +3009,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome."
+        "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
       ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "76ea7dca92b865c185e96ddf6f54c58a37910b40f167f1e6f71b26b71d305841"
+      "destination_sha256": "bca6bda28c2a767fa4bf62d28699f0081224364d9720513240ba521d1680550d"
     },
     {
       "path": "internal/privatefs/privatefs_acl_linux_test.go",
@@ -3018,9 +3033,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+      ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "4d230ca1d70b4363375b586315fa640246eae56d859ddf6cc66e373334a28c86"
+      "destination_sha256": "b8ee9f0620d864697286542448ac76161cd637e4146cc4a466328f58dd830662"
     },
     {
       "path": "internal/privatefs/replace_error.go",
@@ -3112,10 +3129,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
-        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write."
+        "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
       ],
       "reason": "verify, refresh and add command surface with consistent flags, JSON output and 0/1/2 exit codes.",
-      "destination_sha256": "0d09ef6a452ac5e9aa41f877946f87b9bafd125270cc9b97436f13313edc8b04"
+      "destination_sha256": "cbf0e8cdab8c1d7315e6fb1cc6fbd894b51c7fb43e42017887a150c2d9b6f4fe"
     },
     {
       "path": "internal/provenance/cli_test.go",
@@ -3235,10 +3253,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add."
+        "2026-12-11: R5 review fix: enforce the self-record shape and imported-class byte semantics in verify and add.",
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
       ],
       "reason": "Structural verification: schema, record order, self record, classifications, snapshot pins, W1 paths and notices.",
-      "destination_sha256": "bd939b34237af10bca61ae650d795848beba934621ab3dc683c521fa9272ace4"
+      "destination_sha256": "6757c9811753dcd73f10b2ef491c38c9be4ef1c18bd1d6ff23291b1825f16793"
     },
     {
       "path": "internal/provenance/validate_test.go",
@@ -5895,7 +5914,8 @@
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
         "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
-        "2026-12-12: W11 second round: add the app-level bounded-shutdown regressions (TestReviewRuntimeCloseIsBoundedWhenAnAgentOpenHangs, TestReviewMainExitsTruthfullyWhenAnAgentOpenHangs) and require them in the fixture gate."
+        "2026-12-12: W11 second round: add the app-level bounded-shutdown regressions (TestReviewRuntimeCloseIsBoundedWhenAnAgentOpenHangs, TestReviewMainExitsTruthfullyWhenAnAgentOpenHangs) and require them in the fixture gate.",
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

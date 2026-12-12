@@ -20,7 +20,7 @@ func TestRootOpenRejectsExtendedPOSIXACL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Close()
+	_ = f.Close() // best-effort: the test asserts that Open refuses the ACL below
 	target := filepath.Join(root.dir, "acl-file")
 	if out, err := exec.Command(setfacl, "-m", "u:nobody:r", target).CombinedOutput(); err != nil {
 		t.Skipf("setfacl failed: %v (%s)", err, out)

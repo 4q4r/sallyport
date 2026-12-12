@@ -146,6 +146,37 @@ Examples:
       --source-url https://github.com/stubbedev/win-rdp-mcp --license-basis "MIT"
 `
 
+// writeFailure records the first failed report or diagnostic write. Call sites
+// do not branch on every fmt return; Main turns a recorded write failure into a
+// non-zero exit so lost output never reads as success.
+type writeFailure struct {
+	writer io.Writer
+	err    error
+}
+
+func (w *writeFailure) Write(p []byte) (int, error) {
+	if w.err != nil {
+		return 0, w.err
+	}
+	n, err := w.writer.Write(p)
+	if err != nil {
+		w.err = err
+	}
+	return n, err
+}
+
+func (w *writeFailure) print(text string) {
+	_, _ = fmt.Fprint(w, text)
+}
+
+func (w *writeFailure) printf(format string, args ...any) {
+	_, _ = fmt.Fprintf(w, format, args...)
+}
+
+func (w *writeFailure) println(text string) {
+	_, _ = fmt.Fprintln(w, text)
+}
+
 // Main runs the provenance command and returns its exit code.
 func Main(args []string, stdout, stderr io.Writer) int {
 	if stdout == nil {
@@ -154,8 +185,18 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	if stderr == nil {
 		stderr = io.Discard
 	}
+	out := &writeFailure{writer: stdout}
+	errOut := &writeFailure{writer: stderr}
+	code := run(args, out, errOut)
+	if code == ExitOK && (out.err != nil || errOut.err != nil) {
+		return ExitFailure
+	}
+	return code
+}
+
+func run(args []string, stdout, stderr *writeFailure) int {
 	if len(args) == 0 {
-		fmt.Fprint(stdout, rootUsage)
+		stdout.print(rootUsage)
 		return ExitOK
 	}
 	ctx := context.Background()
@@ -168,21 +209,21 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return runAdd(ctx, args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		if len(args) == 1 {
-			fmt.Fprint(stdout, rootUsage)
+			stdout.print(rootUsage)
 			return ExitOK
 		}
-		return Main([]string{args[1], "--help"}, stdout, stderr)
+		return run([]string{args[1], "--help"}, stdout, stderr)
 	default:
-		fmt.Fprintf(stderr, "provenance: unknown command %q\n\n", args[0])
-		fmt.Fprint(stderr, rootUsage)
+		stderr.printf("provenance: unknown command %q\n\n", args[0])
+		stderr.print(rootUsage)
 		return ExitUsage
 	}
 }
 
-func runVerify(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+func runVerify(ctx context.Context, args []string, stdout, stderr *writeFailure) int {
 	flags := flag.NewFlagSet("verify", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	flags.Usage = func() { fmt.Fprint(stdout, verifyUsage) }
+	flags.Usage = func() { stdout.print(verifyUsage) }
 	var (
 		root    string
 		asJSON  bool
@@ -199,25 +240,25 @@ func runVerify(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	}
 	resolvedRoot, err := resolveRoot(root)
 	if err != nil {
-		fmt.Fprintf(stderr, "provenance verify: %v\n", err)
+		stderr.printf("provenance verify: %v\n", err)
 		return ExitFailure
 	}
 	checkouts, err := sources.resolve()
 	if err != nil {
-		fmt.Fprintf(stderr, "provenance verify: %v\n", err)
+		stderr.printf("provenance verify: %v\n", err)
 		return ExitFailure
 	}
 	report := Verify(ctx, ExecGit{}, VerifyOptions{Root: resolvedRoot, Sources: checkouts})
 	if asJSON {
 		if err := writeJSON(stdout, report); err != nil {
-			fmt.Fprintf(stderr, "provenance verify: write JSON: %v\n", err)
+			stderr.printf("provenance verify: write JSON: %v\n", err)
 			return ExitFailure
 		}
 	} else {
-		fmt.Fprintln(stdout, report.Summary())
+		stdout.println(report.Summary())
 		printCounts(stdout, report)
 		for _, failure := range report.Failures {
-			fmt.Fprintf(stderr, "FAIL %s\n", failure)
+			stderr.printf("FAIL %s\n", failure)
 		}
 	}
 	if report.Pass {
@@ -226,10 +267,10 @@ func runVerify(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	return ExitFailure
 }
 
-func runRefresh(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+func runRefresh(ctx context.Context, args []string, stdout, stderr *writeFailure) int {
 	flags := flag.NewFlagSet("refresh", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	flags.Usage = func() { fmt.Fprint(stdout, refreshUsage) }
+	flags.Usage = func() { stdout.print(refreshUsage) }
 	var (
 		root   string
 		date   string
@@ -262,7 +303,7 @@ func runRefresh(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	}
 	resolvedRoot, err := resolveRoot(root)
 	if err != nil {
-		fmt.Fprintf(stderr, "provenance refresh: %v\n", err)
+		stderr.printf("provenance refresh: %v\n", err)
 		return ExitFailure
 	}
 	result, err := Refresh(ctx, ExecGit{}, RefreshOptions{
@@ -272,45 +313,45 @@ func runRefresh(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		DryRun: dryRun,
 	})
 	if err != nil {
-		fmt.Fprintf(stderr, "provenance refresh: %v\n", err)
+		stderr.printf("provenance refresh: %v\n", err)
 		return ExitFailure
 	}
 	if asJSON {
 		if err := writeJSON(stdout, result); err != nil {
-			fmt.Fprintf(stderr, "provenance refresh: write JSON: %v\n", err)
+			stderr.printf("provenance refresh: write JSON: %v\n", err)
 			return ExitFailure
 		}
 	} else if len(result.Failures) > 0 {
 		if result.Saved {
-			fmt.Fprintf(stdout, "refreshed %d record(s); appended the note to the self record; saved provenance.json\n", len(result.Changed))
+			stdout.printf("refreshed %d record(s); appended the note to the self record; saved provenance.json\n", len(result.Changed))
 		} else if len(result.Changed) == 0 {
 			if result.DryRun {
-				fmt.Fprintln(stderr, "dry-run: the manifest fails verification; no changes are pending and no files were written")
+				stderr.println("dry-run: the manifest fails verification; no changes are pending and no files were written")
 			} else {
-				fmt.Fprintln(stderr, "refresh: the manifest fails verification; no changes were pending and provenance.json is unchanged")
+				stderr.println("refresh: the manifest fails verification; no changes were pending and provenance.json is unchanged")
 			}
 		} else if result.DryRun {
-			fmt.Fprintln(stderr, "dry-run: the prospective manifest fails verification; no files written")
+			stderr.println("dry-run: the prospective manifest fails verification; no files written")
 		} else {
-			fmt.Fprintln(stderr, "refresh: refusing to save: the prospective manifest fails verification; provenance.json is unchanged")
+			stderr.println("refresh: refusing to save: the prospective manifest fails verification; provenance.json is unchanged")
 		}
 		printChanged(stdout, result.Changed)
 		for _, failure := range result.Failures {
-			fmt.Fprintf(stderr, "FAIL %s\n", failure)
+			stderr.printf("FAIL %s\n", failure)
 		}
 	} else {
 		switch {
 		case len(result.Changed) == 0:
-			fmt.Fprintln(stdout, "manifest is in sync; nothing to refresh")
+			stdout.println("manifest is in sync; nothing to refresh")
 		case result.DryRun:
-			fmt.Fprintf(stdout, "dry-run: would refresh %d record(s) and append the note to the self record; no files written\n", len(result.Changed))
+			stdout.printf("dry-run: would refresh %d record(s) and append the note to the self record; no files written\n", len(result.Changed))
 			printChanged(stdout, result.Changed)
 		default:
-			fmt.Fprintf(stdout, "refreshed %d record(s); appended the note to the self record; saved provenance.json\n", len(result.Changed))
+			stdout.printf("refreshed %d record(s); appended the note to the self record; saved provenance.json\n", len(result.Changed))
 			printChanged(stdout, result.Changed)
 		}
 		if result.Saved {
-			fmt.Fprintln(stdout, "re-verified: PASS (structure, path set, destination hashes; source pins unchanged)")
+			stdout.println("re-verified: PASS (structure, path set, destination hashes; source pins unchanged)")
 		}
 	}
 	if len(result.Failures) > 0 {
@@ -319,10 +360,10 @@ func runRefresh(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	return ExitOK
 }
 
-func runAdd(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+func runAdd(ctx context.Context, args []string, stdout, stderr *writeFailure) int {
 	flags := flag.NewFlagSet("add", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	flags.Usage = func() { fmt.Fprint(stdout, addUsage) }
+	flags.Usage = func() { stdout.print(addUsage) }
 	var (
 		root           string
 		path           string
@@ -389,13 +430,13 @@ func runAdd(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	resolvedRoot, err := resolveRoot(root)
 	if err != nil {
-		fmt.Fprintf(stderr, "provenance add: %v\n", err)
+		stderr.printf("provenance add: %v\n", err)
 		return ExitFailure
 	}
 	if hasSource {
 		info, err := os.Stat(dir)
 		if err != nil || !info.IsDir() {
-			fmt.Fprintf(stderr, "provenance add: source checkout for %q is not a directory: %s\n", repo, dir)
+			stderr.printf("provenance add: source checkout for %q is not a directory: %s\n", repo, dir)
 			return ExitFailure
 		}
 	}
@@ -411,40 +452,40 @@ func runAdd(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		LicenseBasis:     licenseBasis,
 	})
 	if err != nil {
-		fmt.Fprintf(stderr, "provenance add: %v\n", err)
+		stderr.printf("provenance add: %v\n", err)
 		return ExitFailure
 	}
 	if asJSON {
 		if err := writeJSON(stdout, result); err != nil {
-			fmt.Fprintf(stderr, "provenance add: write JSON: %v\n", err)
+			stderr.printf("provenance add: write JSON: %v\n", err)
 			return ExitFailure
 		}
 	} else {
-		fmt.Fprintf(stdout, "registered %s (%s); %d records total\n", result.Record.Path, result.Record.Classification, result.Records)
+		stdout.printf("registered %s (%s); %d records total\n", result.Record.Path, result.Record.Classification, result.Records)
 		if result.Record.DestinationSHA256 != nil {
-			fmt.Fprintf(stdout, "  destination sha256: %s\n", *result.Record.DestinationSHA256)
+			stdout.printf("  destination sha256: %s\n", *result.Record.DestinationSHA256)
 		}
 		if result.Record.SourceRepository != nil && result.Record.SourceCommit != nil && result.Record.SourcePath != nil {
-			fmt.Fprintf(stdout, "  source: %s@%s %s\n", *result.Record.SourceRepository, *result.Record.SourceCommit, *result.Record.SourcePath)
+			stdout.printf("  source: %s@%s %s\n", *result.Record.SourceRepository, *result.Record.SourceCommit, *result.Record.SourcePath)
 		}
 	}
 	return ExitOK
 }
 
-func parseFlags(flags *flag.FlagSet, args []string, stderr io.Writer) (code int, done bool) {
+func parseFlags(flags *flag.FlagSet, args []string, stderr *writeFailure) (code int, done bool) {
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return ExitOK, true
 		}
-		fmt.Fprintf(stderr, "run \"provenance %s --help\" for usage\n", flags.Name())
+		stderr.printf("run \"provenance %s --help\" for usage\n", flags.Name())
 		return ExitUsage, true
 	}
 	return ExitOK, false
 }
 
-func usageError(stderr io.Writer, command, message string) int {
-	fmt.Fprintf(stderr, "provenance %s: %s\n", command, message)
-	fmt.Fprintf(stderr, "run \"provenance %s --help\" for usage\n", command)
+func usageError(stderr *writeFailure, command, message string) int {
+	stderr.printf("provenance %s: %s\n", command, message)
+	stderr.printf("run \"provenance %s --help\" for usage\n", command)
 	return ExitUsage
 }
 
@@ -548,7 +589,7 @@ func (s *sourceMap) resolve() (map[string]string, error) {
 	return resolved, nil
 }
 
-func printCounts(stdout io.Writer, report *Report) {
+func printCounts(stdout *writeFailure, report *Report) {
 	if len(report.ClassCounts) > 0 {
 		keys := make([]string, 0, len(report.ClassCounts))
 		for key := range report.ClassCounts {
@@ -559,7 +600,7 @@ func printCounts(stdout io.Writer, report *Report) {
 		for _, key := range keys {
 			parts = append(parts, fmt.Sprintf("%s=%d", key, report.ClassCounts[key]))
 		}
-		fmt.Fprintf(stdout, "classes: %s\n", strings.Join(parts, " "))
+		stdout.printf("classes: %s\n", strings.Join(parts, " "))
 	}
 	if len(report.SnapshotPins) > 0 {
 		keys := make([]string, 0, len(report.SnapshotPins))
@@ -571,13 +612,13 @@ func printCounts(stdout io.Writer, report *Report) {
 		for _, key := range keys {
 			parts = append(parts, key+"="+report.SnapshotPins[key])
 		}
-		fmt.Fprintf(stdout, "pins: %s\n", strings.Join(parts, " "))
+		stdout.printf("pins: %s\n", strings.Join(parts, " "))
 	}
 }
 
-func printChanged(stdout io.Writer, changes []Change) {
+func printChanged(stdout *writeFailure, changes []Change) {
 	for _, change := range changes {
-		fmt.Fprintf(stdout, "  %s\n", change.Path)
+		stdout.printf("  %s\n", change.Path)
 	}
 }
 

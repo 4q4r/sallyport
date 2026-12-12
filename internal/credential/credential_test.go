@@ -65,7 +65,7 @@ func TestAcquireSSHPassword(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Acquire: %v", err)
 	}
-	defer lease.Close()
+	defer func() { _ = lease.Close() }() // best-effort teardown: Lease.Close only zeroes memory
 	material := lease.Material()
 	if material.Kind != "ssh_password" {
 		t.Fatalf("kind = %q", material.Kind)
@@ -89,7 +89,7 @@ func TestAcquireSSHKeyAndPassphrase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Acquire: %v", err)
 	}
-	defer lease.Close()
+	defer func() { _ = lease.Close() }() // best-effort teardown: Lease.Close only zeroes memory
 	material := lease.Material()
 	if material.Kind != "ssh_key" || string(material.PrivateKey) != "PRIVATE-KEY-BYTES" {
 		t.Fatalf("key material mismatch: %+v", material)
@@ -108,7 +108,7 @@ func TestAcquireRDPPassword(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Acquire: %v", err)
 	}
-	defer lease.Close()
+	defer func() { _ = lease.Close() }() // best-effort teardown: Lease.Close only zeroes memory
 	if got := string(lease.Material().Password); got != "rdp-password" {
 		t.Fatalf("password = %q", got)
 	}
@@ -165,7 +165,7 @@ func TestAcquireRejectsOversizeSource(t *testing.T) {
 	if lease, err := store.Acquire(context.Background(), contract.CredentialSource{Kind: "ssh_password", PasswordFile: exact}); err != nil {
 		t.Fatalf("exact bound rejected: %v", err)
 	} else {
-		lease.Close()
+		_ = lease.Close() // best-effort teardown: Lease.Close only zeroes memory
 	}
 	over := privateFixture(t, "over", []byte("12345"))
 	if _, err := store.Acquire(context.Background(), contract.CredentialSource{Kind: "ssh_password", PasswordFile: over}); err == nil {
@@ -272,7 +272,7 @@ func TestLeaseMaterialFormattingAndSerializationAreRedacted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer lease.Close()
+	defer func() { _ = lease.Close() }() // best-effort teardown: Lease.Close only zeroes memory
 	material := lease.Material()
 	formatted := fmt.Sprintf("%v %+v", material, material)
 	if strings.Contains(formatted, "s3cret-value") {

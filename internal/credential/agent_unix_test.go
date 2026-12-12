@@ -17,13 +17,13 @@ func TestAcquireSSHAgentUsesExplicitNativeEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("short temp dir: %v", err)
 	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	t.Cleanup(func() { _ = os.RemoveAll(dir) }) // best-effort teardown: assertions do not depend on removing the temp tree
 	socket := filepath.Join(dir, "agent.sock")
 	listener, err := net.Listen("unix", socket)
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
-	defer listener.Close()
+	defer func() { _ = listener.Close() }() // best-effort teardown: the test asserts the acquired material, not socket close
 	if err := os.Chmod(socket, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestAcquireSSHAgentUsesExplicitNativeEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Acquire: %v", err)
 	}
-	defer lease.Close()
+	defer func() { _ = lease.Close() }() // best-effort teardown: Lease.Close only zeroes memory
 	material := lease.Material()
 	if material.Kind != "ssh_agent" || material.AgentEndpoint != socket {
 		t.Fatalf("agent material = %+v", material)
