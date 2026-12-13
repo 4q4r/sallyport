@@ -4333,10 +4333,11 @@
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
         "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
-        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture"
+        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture",
+        "2026-12-13: merge of main (53f8ad3) into the local-generation fix after review; the merged tree keeps main's target_ref issuance and upload purpose and this branch's standalone agent generation"
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "9b8d65b80de029e0c944a036d840f0a44729dcc6a488c8409aa59692c35a050a"
+      "destination_sha256": "ba337da8eb3d4a8c4d8ce2bc6d960e428a805900cf462c2807ba4e3d4bfdb19f"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -4373,10 +4374,11 @@
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
-        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture"
+        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture",
+        "2026-12-13: merge of main (53f8ad3) into the local-generation fix after review; the merged tree keeps main's target_ref issuance and upload purpose and this branch's standalone agent generation"
       ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
-      "destination_sha256": "cfe270eeb092e8c6568014f594003158fd89cf73028707911d89dd12bcf2a21e"
+      "destination_sha256": "dc7f23887ec6fc6ef2b696c4e6f4d87fa8d1823e69d0c14d3535fdaa16a5268b"
     },
     {
       "path": "internal/rdp/smoke_test.go",
@@ -6038,7 +6040,8 @@
         "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest",
         "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture",
         "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose",
-        "2026-12-13: review minors closed: the ssh_command rejection case, the absent-destination proof, and the purposeRDPFile constant reuse in the local arm"
+        "2026-12-13: review minors closed: the ssh_command rejection case, the absent-destination proof, and the purposeRDPFile constant reuse in the local arm",
+        "2026-12-13: merge of main (53f8ad3) into the local-generation fix after review; the merged tree keeps main's target_ref issuance and upload purpose and this branch's standalone agent generation"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -251,6 +252,93 @@ func TestOpenLocalTargetCarriesNoRemoteIdentity(t *testing.T) {
 	}
 	if _, err := svc.OpenLocalTarget(context.Background(), call, "missing"); err == nil {
 		t.Fatal("a missing target was accepted")
+	}
+}
+
+// A local target is the standalone case of IF-1: the process has one actual
+// generation, so its public binding carries that generation as both the
+// controller's and the agent's. The projection a client receives is the one
+// under test, not the private binding it was built from.
+func TestLocalTargetBindingPublishesTheStandaloneGeneration(t *testing.T) {
+	svc, _, _ := newFacade(t,
+		[]contract.Target{localTestTarget("local-1", "rdp_wait")},
+		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_wait": true}})
+	call := callFor(ownerOf("alice"))
+	generation := string(svc.opts.Generation)
+
+	info, err := svc.OpenLocalTarget(context.Background(), call, "local-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Binding.ServerGeneration != svc.opts.Generation || info.Binding.AgentGeneration != svc.opts.Generation {
+		t.Fatalf("local binding generations = (server %q, agent %q), want both %q",
+			info.Binding.ServerGeneration, info.Binding.AgentGeneration, generation)
+	}
+	raw, err := json.Marshal(info.Binding)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var published struct {
+		Server string `json:"server_generation"`
+		Agent  string `json:"agent_generation"`
+	}
+	if err := json.Unmarshal(raw, &published); err != nil {
+		t.Fatal(err)
+	}
+	if published.Server != generation || published.Agent != generation {
+		t.Fatalf("published generations = (server %q, agent %q), want both %q (json %s)",
+			published.Server, published.Agent, generation, raw)
+	}
+
+	// A task created after the open copies the endpoint binding, so the pair
+	// survives into inline replies and task-status pages.
+	reply, err := svc.Invoke(context.Background(), call, toolargs.RDPRequest{
+		Name:      "rdp_wait",
+		Endpoint:  contract.Endpoint{LocalTargetRef: info.Ref},
+		Arguments: waitArgs(0.001),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply.Task == nil {
+		t.Fatal("a local wait returned no task")
+	}
+	if reply.Task.Binding.ServerGeneration != svc.opts.Generation || reply.Task.Binding.AgentGeneration != svc.opts.Generation {
+		t.Fatalf("inline task generations = (server %q, agent %q), want both %q",
+			reply.Task.Binding.ServerGeneration, reply.Task.Binding.AgentGeneration, generation)
+	}
+	page, err := svc.TaskStatus(context.Background(), call.Owner, contract.TaskQuery{
+		Endpoint: contract.Endpoint{LocalTargetRef: info.Ref},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Items) != 1 {
+		t.Fatalf("task history = %+v", page.Items)
+	}
+	if page.Items[0].Binding.ServerGeneration != svc.opts.Generation || page.Items[0].Binding.AgentGeneration != svc.opts.Generation {
+		t.Fatalf("status task generations = (server %q, agent %q), want both %q",
+			page.Items[0].Binding.ServerGeneration, page.Items[0].Binding.AgentGeneration, generation)
+	}
+}
+
+// A remote connection has no agent until one attaches, so its agent generation
+// must stay empty while the controller generation is already known.
+func TestConnectLeavesAgentGenerationEmptyUntilAnAgentAttaches(t *testing.T) {
+	svc, _, _ := newFacade(t,
+		[]contract.Target{remoteTestTarget("remote-1", "rdp_wait")},
+		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_wait": true}})
+	call := callFor(ownerOf("alice"))
+
+	info, err := svc.Connect(context.Background(), call, "remote-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Binding.ServerGeneration != svc.opts.Generation {
+		t.Fatalf("remote server generation = %q, want %q", info.Binding.ServerGeneration, svc.opts.Generation)
+	}
+	if info.Binding.AgentGeneration != "" {
+		t.Fatalf("remote agent generation = %q, want empty until an agent attaches", info.Binding.AgentGeneration)
 	}
 }
 
