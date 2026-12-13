@@ -2431,10 +2431,11 @@
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
-        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages."
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
+        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests."
       ],
       "reason": "W9: single dispatch path for 45 preserved RDP capabilities and 30 lifecycle tools",
-      "destination_sha256": "01815e116ccc5938ce2284180e5678aef01774ae102037fa8adc8d8ce8180cfa"
+      "destination_sha256": "811f6d3b6b121b9e2e212ae3b118880e3e61f93a1268d3c045124a48124f6b8d"
     },
     {
       "path": "internal/mcpserver/dispatch_test.go",
@@ -2546,6 +2547,17 @@
       "modifications": [],
       "reason": "W13: oracle equality test pinning the memoized response measurement to the pre-change marshalWire computation.",
       "destination_sha256": "3a93acf51d783b51cac9f1228c4f2f6c81f7b7f920e2503cb3e42b2fe7f8d344"
+    },
+    {
+      "path": "internal/mcpserver/measure_reuse_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W13 fix-round regression tests: memo-hit serverInfo equality and shared synthetic-cache concurrency.",
+      "destination_sha256": "31736ccb7b65f45c836d825f7999ecd6a0e42603a1a95f20c2e164dd99344f6d"
     },
     {
       "path": "internal/mcpserver/oauth.go",
@@ -2685,10 +2697,11 @@
         "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages."
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
+        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests."
       ],
       "reason": "W9: bounded success and fault results with exact wire measurement",
-      "destination_sha256": "0902917e32e6699f067ec9e94756123e7b22a794771dea1a4e0f1a12208bc10b"
+      "destination_sha256": "9e0aa6c29314d0adb30961ada5995e620fe206ba2c03ba2ff6a80e7806843e8f"
     },
     {
       "path": "internal/mcpserver/results_test.go",
@@ -2714,10 +2727,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages."
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
+        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests."
       ],
       "reason": "W9: Options, Dependencies and NewServer registering the 75-tool surface",
-      "destination_sha256": "3062b3a5a229868905178cb9e88e521cb664b58ddf277baa5624a54425062ed3"
+      "destination_sha256": "602b69097a1d58a54dfb52dc5f73433a05f893278cf3358ba0df1be83c739128"
     },
     {
       "path": "internal/mcpserver/stdio.go",
@@ -6485,7 +6499,8 @@
         "2026-12-13: tests: pin the trust-gate refusal and the IF-1 local target handles, and refresh three stale ledger notes",
         "2026-12-13: W12 runner: fail empty selections and malformed rows, reject skipped/no-test rows, record tree/build/toolchain, exact --match, add sshlive gate.",
         "2026-12-13: Merge w12-stale-expectations: union the per-file notes, then re-hash.",
-        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages."
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
+        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
