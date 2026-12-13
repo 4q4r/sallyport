@@ -300,6 +300,13 @@ type jobOutcome struct {
 // runWorker owns the connection's FIFO and shell lifetime. It never runs more
 // than one command at a time and exits only when the connection or manager is
 // closed.
+//
+// The shell is shared across jobs on both transports, so output produced by a
+// command's background descendants after its completion marker can be
+// attributed to a later job's stream. A backgrounded child inherits the shell's
+// output descriptor, so process grouping cannot separate the two streams; a
+// fresh shell per job would isolate them, and the persistent-working-directory
+// requirement forbids that.
 func (m *Manager) runWorker(conn *connRecord) {
 	defer m.wg.Done()
 	defer close(conn.workerDone)
@@ -614,7 +621,7 @@ func (m *Manager) writeCommand(shell *shellSession, job *jobRecord, body io.Read
 			return fault("invalid_argument")
 		}
 	}
-	if _, err := io.WriteString(shell.stdin, commandEpilogue(job.marker, job.loginShell)); err != nil {
+	if _, err := io.WriteString(shell.stdin, commandEpilogue(job.marker, job.loginShell, shell.pty)); err != nil {
 		shell.deactivate(job)
 		return fault("connection_lost")
 	}
@@ -646,7 +653,11 @@ func (m *Manager) waitCompletion(conn *connRecord, shell *shellSession, job *job
 		ticker = time.NewTicker(50 * time.Millisecond)
 		tick = ticker.C
 	}
-	for !haveExit || !stderrOK {
+	// A PTY multiplexes the command's standard error into the single channel
+	// stream, so its stderr half is not separately observable. The stream
+	// that carried the exit marker is authoritative for the whole PTY job;
+	// pipe sessions still require their separate stderr marker.
+	for !haveExit || (!stderrOK && !shell.pty) {
 		select {
 		case code := <-job.stdoutOK:
 			if !haveExit {

@@ -4913,9 +4913,14 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race",
+        "2026-12-13: ssh: correct the late-child rationale; process grouping cannot isolate shared output descriptors, a fresh shell per job is what persistent cwd forbids."
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "6eb07e2392da0a67b6f544670564604d352e0293fcb177151c84e89fd343179b"
+      "destination_sha256": "25b0df1fbfc92d380f40857716eb4a57c95de6ee1e06ca105e6c1a0a40ab7ffe"
     },
     {
       "path": "internal/ssh/execute_test.go",
@@ -5007,9 +5012,13 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: merge of main (e70e68b) into the PTY marker and history-suppression fix; the merged tree keeps main's RDP target_ref, upload purpose and local generation and this branch's CRLF marker acceptance",
+        "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+      ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "484c9a2f30a2d2150fdb2e023be55411927231e0e474952a9dfb270454a9f7fc"
+      "destination_sha256": "e8f9e8239f284c01d2ff20c54afa0793bf13e2a4122f2734b0b04cefdb6d5184"
     },
     {
       "path": "internal/ssh/shell.go",
@@ -5018,9 +5027,14 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: merge of main (e70e68b) into the PTY marker and history-suppression fix; the merged tree keeps main's RDP target_ref, upload purpose and local generation and this branch's CRLF marker acceptance",
+        "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race"
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "ab75b26b1c1592a79735bec509c044f1b53cb8330a741c5affec7e6588354f1d"
+      "destination_sha256": "3890d4579f35f42b6371eba0d0ed3c8c1d2bcaadcf932cdb3766993cf2a688ef"
     },
     {
       "path": "internal/ssh/shell_test.go",
@@ -5032,10 +5046,39 @@
       "modifications": [
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
-        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
+        "2026-12-13: merge of main (e70e68b) into the PTY marker and history-suppression fix; the merged tree keeps main's RDP target_ref, upload purpose and local generation and this branch's CRLF marker acceptance",
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "37f14235a92edf353f888bb0f47022a02cf55677d648b962a66f15485b474a27"
+      "destination_sha256": "a0a4a92f741ed5cd2eb6aa640535e16ecf5b1394106f306a9d2af0bf45f158b2"
+    },
+    {
+      "path": "internal/ssh/sshd_live_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+      ],
+      "reason": "Real-sshd PTY completion and history-preservation tests for the two fixed defects.",
+      "destination_sha256": "bbab40fd793f8c994d28938e2116bc021502f6b761ae3bed7e9c11a81fa8df0c"
+    },
+    {
+      "path": "internal/ssh/streams_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+      ],
+      "reason": "Non-PTY stream separation and missing-stderr-marker regression tests.",
+      "destination_sha256": "b7af02cc71dbd9f704d9b5bbc187e00acd883d18a7344c51f8c5b2ada4f31982"
     },
     {
       "path": "internal/ssh/surface_test.go",
@@ -5314,9 +5357,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+      ],
       "reason": "W11: fail-closed runner for the complete gate suite.",
-      "destination_sha256": "0e7d5c6b32a94cd044df620ef2dbb6324421dd0a91bf4384ac81c7ae3f96faca"
+      "destination_sha256": "3fd90280ea29cef40a94f29a9b65954fc0e6dcb81a268edd7c61a3ecdd15afca"
     },
     {
       "path": "scripts/gates/crossplatform.sh",
@@ -5446,6 +5491,19 @@
       ],
       "reason": "W11: G6 govulncheck, module graph, license and secret-pattern gate.",
       "destination_sha256": "652bb94da477ae6ddca9c4c32e8b2a874f0f92660d63060713096e64b2139dec"
+    },
+    {
+      "path": "scripts/gates/sshlive.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race"
+      ],
+      "reason": "G11: real-sshd gate stage covering PTY marker leakage, completion ordering, login semantics and history protection.",
+      "destination_sha256": "fdec2312cfa3f7d910e1f3b38223514c05e6b0fedf3caec1dabb6a929cd68088"
     },
     {
       "path": "scripts/gates/unit.sh",
@@ -6041,7 +6099,13 @@
         "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture",
         "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose",
         "2026-12-13: review minors closed: the ssh_command rejection case, the absent-destination proof, and the purposeRDPFile constant reuse in the local arm",
-        "2026-12-13: merge of main (53f8ad3) into the local-generation fix after review; the merged tree keeps main's target_ref issuance and upload purpose and this branch's standalone agent generation"
+        "2026-12-13: merge of main (53f8ad3) into the local-generation fix after review; the merged tree keeps main's target_ref issuance and upload purpose and this branch's standalone agent generation",
+        "2026-12-13: merge of main (e70e68b) into the PTY marker and history-suppression fix; the merged tree keeps main's RDP target_ref, upload purpose and local generation and this branch's CRLF marker acceptance",
+        "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race",
+        "2026-12-13: ssh: correct the late-child rationale; process grouping cannot isolate shared output descriptors, a fresh shell per job is what persistent cwd forbids."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
