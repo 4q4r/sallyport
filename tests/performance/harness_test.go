@@ -220,7 +220,10 @@ destination = "stderr"
 		lim.unreadPerResult,
 		lim.initialPerStream,
 		staging,
-		1<<20,
+		// chunk_bytes is the fixed chunk size: the product requires every
+		// ssh_upload_chunk offset to be a multiple of it, so the harness uses
+		// the same constant. 16 KiB forces several chunks for the 60 KiB body.
+		16<<10,
 		4<<20,
 		16<<20,
 		4,

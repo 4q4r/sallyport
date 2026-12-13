@@ -82,11 +82,6 @@ func TestWorkloadFlow(t *testing.T) {
 	record("page=64KiB", printCommand(1<<20), 1<<20, 64<<10, nil)
 	record("page=1MiB", printCommand(1<<20), 1<<20, 1<<20, nil)
 
-	// PTY command flow (the fixture accepts the PTY request; both descriptors
-	// are pipes, so the payload stays on stdout).
-	record("pty=64KiB", printCommand(64<<10), 64<<10, 64<<10,
-		map[string]any{"enable_pty": true, "pty_cols": 120, "pty_rows": 40})
-
 	// Worker sweep: 1, 2 and 4 concurrent jobs on one connection. The shipped
 	// defaults allow 50 jobs per connection, so 4 is well inside the cap and
 	// the point measures scheduling, not admission rejection.
@@ -144,54 +139,73 @@ func TestWorkloadFlow(t *testing.T) {
 	t.Logf("upload=64KiB: bytes=%d pages=%d wall=%.3fms load_before=%q load_after=%q",
 		uploaded.bytes, uploaded.pages, float64(elapsed.Microseconds())/1000, before, after)
 
-	// Cancellation control: a running command is cancelled, and the terminal
-	// state plus the wall clock are recorded. Not a performance claim on its
-	// own; it proves the cancellation path terminates under a profile.
-	before = loadAverage()
-	start = time.Now()
-	info := f.session.must("ssh_execute", map[string]any{"connection_id": connectionID, "command": "sleep 5"})
-	cancelJobID := requireString(t, info, "id")
-	time.Sleep(50 * time.Millisecond)
-	if _, err := f.session.call("ssh_job_cancel", map[string]any{"job_id": cancelJobID}); err != nil {
-		t.Logf("cancel: tool rejected cancellation: %v", err)
-	}
-	cancelled := f.session.waitJob(cancelJobID)
-	elapsed = time.Since(start)
-	after = loadAverage()
-	samples = append(samples, flowSample{
-		Name: "cancel", State: stringValue(cancelled, "state"),
-		WallMillis: float64(elapsed.Microseconds()) / 1000, LoadBefore: before, LoadAfter: after,
-		Note: "sleep 5 cancelled 50 ms after launch",
-	})
-	t.Logf("cancel: state=%v wall=%.3fms load_before=%q load_after=%q",
-		cancelled["state"], float64(elapsed.Microseconds())/1000, before, after)
-
-	// Endpoint restart: the fixture endpoint is closed and rebound on the same
-	// port. The old connection is dead; a fresh connect plus one command
-	// proves the client recovers without changing configuration.
-	before = loadAverage()
-	start = time.Now()
-	f.server.Close()
-	reconnectStart := time.Now()
-	f.server.Restart(t)
-	newConnectionID := f.session.connect()
-	recovered := f.session.runCommand(newConnectionID, printCommand(4<<10), 4<<10, nil)
-	elapsed = time.Since(start)
-	after = loadAverage()
-	if recovered.state != "completed" || recovered.bytes != 4<<10 {
-		t.Fatalf("restart flow: state=%q bytes=%d", recovered.state, recovered.bytes)
-	}
-	samples = append(samples, flowSample{
-		Name: "endpoint-restart", State: recovered.state, Bytes: recovered.bytes, Pages: recovered.pages,
-		WallMillis: float64(elapsed.Microseconds()) / 1000, LoadBefore: before, LoadAfter: after,
-		Note: fmt.Sprintf("rebind %v + connect + 4 KiB command", time.Since(reconnectStart)),
-	})
-	t.Logf("endpoint-restart: bytes=%d wall=%.3fms load_before=%q load_after=%q",
-		recovered.bytes, float64(elapsed.Microseconds())/1000, before, after)
-
 	if path := os.Getenv("SALLYPORT_PERF_OUT"); path != "" {
 		writeJSON(t, path, map[string]any{"environment": manifest, "samples": samples})
 		t.Logf("evidence written to %s", path)
+	}
+}
+
+// TestWorkloadPTY records one PTY command flow: the fixture accepts the
+// pty-req, both descriptors stay pipes, and the payload stays on stdout.
+func TestWorkloadPTY(t *testing.T) {
+	f := newFixture(t, standardLimits())
+	connectionID := f.session.connect()
+	before := loadAverage()
+	start := time.Now()
+	result := f.session.runCommand(connectionID, printCommand(64<<10), 64<<10, map[string]any{
+		"enable_pty": true,
+		"pty_cols":   120,
+		"pty_rows":   40,
+	})
+	elapsed := time.Since(start)
+	t.Logf("pty=64KiB: state=%q bytes=%d pages=%d wall=%.3fms load_before=%q load_after=%q",
+		result.state, result.bytes, result.pages, float64(elapsed.Microseconds())/1000, before, loadAverage())
+	if result.state != "completed" || result.bytes != 64<<10 {
+		t.Fatalf("pty flow: state=%q bytes=%d", result.state, result.bytes)
+	}
+}
+
+// TestWorkloadCancel records the cancellation control: a running command is
+// cancelled and must reach a terminal state promptly.
+func TestWorkloadCancel(t *testing.T) {
+	f := newFixture(t, standardLimits())
+	connectionID := f.session.connect()
+	before := loadAverage()
+	start := time.Now()
+	info := f.session.must("ssh_execute", map[string]any{"connection_id": connectionID, "command": "sleep 5"})
+	jobID := requireString(t, info, "id")
+	time.Sleep(50 * time.Millisecond)
+	if _, err := f.session.call("ssh_job_cancel", map[string]any{"job_id": jobID}); err != nil {
+		t.Logf("cancel: tool rejected cancellation: %v", err)
+	}
+	job := f.session.waitJob(jobID)
+	elapsed := time.Since(start)
+	t.Logf("cancel: state=%q wall=%.3fms load_before=%q load_after=%q",
+		stringValue(job, "state"), float64(elapsed.Microseconds())/1000, before, loadAverage())
+	if state := stringValue(job, "state"); state == "running" {
+		t.Fatalf("cancelled job is still running")
+	}
+}
+
+// TestWorkloadRestart closes the fixture endpoint, rebinds the same port and
+// proves the client reconnects and runs a command without configuration
+// changes.
+func TestWorkloadRestart(t *testing.T) {
+	f := newFixture(t, standardLimits())
+	_ = f.session.connect()
+	before := loadAverage()
+	start := time.Now()
+	f.server.Close()
+	rebindStart := time.Now()
+	f.server.Restart(t)
+	rebind := time.Since(rebindStart)
+	connectionID := f.session.connect()
+	recovered := f.session.runCommand(connectionID, printCommand(4<<10), 4<<10, nil)
+	elapsed := time.Since(start)
+	t.Logf("endpoint-restart: state=%q bytes=%d rebind=%v wall=%.3fms load_before=%q load_after=%q",
+		recovered.state, recovered.bytes, rebind, float64(elapsed.Microseconds())/1000, before, loadAverage())
+	if recovered.state != "completed" || recovered.bytes != 4<<10 {
+		t.Fatalf("restart flow: state=%q bytes=%d", recovered.state, recovered.bytes)
 	}
 }
 
