@@ -386,6 +386,14 @@ func (s *Service) Connect(ctx context.Context, call contract.Call, target contra
 	if err != nil {
 		return contract.ConnectionInfo{}, err
 	}
+	// IF-1: target_ref is a server-issued opaque handle, never configuration.
+	// The policy returns the configured profile without one, so the owning
+	// manager installs it in the accepted binding snapshot.
+	targetRef, err := s.newPublicID()
+	if err != nil {
+		return contract.ConnectionInfo{}, err
+	}
+	cfg.Ref = contract.TargetRef(targetRef)
 	binding := contract.Binding{
 		Owner:        call.Owner,
 		TargetID:     cfg.ID,
@@ -690,12 +698,24 @@ func (s *Service) OpenLocalTarget(ctx context.Context, call contract.Call, targe
 	if err != nil {
 		return contract.LocalTargetInfo{}, err
 	}
+	// IF-1: the accepted snapshot's target_ref is issued by the owning manager,
+	// distinct from the acquired endpoint's local_target_ref.
+	targetRef, err := s.newPublicID()
+	if err != nil {
+		return contract.LocalTargetInfo{}, err
+	}
+	cfg.Ref = contract.TargetRef(targetRef)
 	binding := contract.Binding{
 		Owner:          call.Owner,
 		TargetID:       cfg.ID,
 		TargetRef:      cfg.Ref,
 		LocalTargetRef: contract.LocalTargetRef(ref),
-		Target:         cfg,
+		// A local target is the standalone case: this process is both the
+		// controller and the agent, so its one actual generation is published
+		// as both (IF-1). SSH command stages leave this empty; a remote
+		// endpoint stays empty until an agent attaches.
+		AgentGeneration: s.opts.Generation,
+		Target:          cfg,
 	}
 	ep := &endpoint{
 		svc:      s,
@@ -1121,9 +1141,10 @@ func (e *staleCursorError) Error() string {
 	return fmt.Sprintf("rdp: cursor %q is stale or unknown; request the first page again", e.cursor)
 }
 
-// Code exposes the machine-readable contract code without binding the facade
-// to a transport-specific error type.
-func (e *staleCursorError) Code() contract.ErrorCode { return "cursor_reclaimed" }
+// ErrorCode exposes the machine-readable contract code without binding the
+// facade to a transport-specific error type, so the bounded cursor_reclaimed
+// fault reaches the caller instead of a generic unknown outcome.
+func (e *staleCursorError) ErrorCode() contract.ErrorCode { return "cursor_reclaimed" }
 
 func paginateTasks(items []contract.TaskInfo, q contract.ListQuery) (contract.TaskPage, error) {
 	if q.Limit < 0 {

@@ -213,9 +213,22 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+      ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "e3302ebfd24ee0fea9020bc6c45581f4f870fd652dd3f8e9b8b8539d412a1dde"
+      "destination_sha256": "8497551059c92cd4b65357a7c8431ae56cb185a86231101e775b8bc449c8600d"
+    },
+    {
+      "path": "internal/access/errors_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W2/W12: pin that a bounded access denial declares its contract code so the MCP boundary keeps not_found instead of outcome_unknown",
+      "destination_sha256": "96623c8b2cf0a3e3cc55d7ecad7be895ffc1f5a57f54951a53569b7a9c06ac73"
     },
     {
       "path": "internal/access/host.go",
@@ -284,9 +297,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+      ],
       "reason": "W11: compose the unified Launch/Runtime surface and stdio/HTTP lifecycle.",
-      "destination_sha256": "d61be0221332825e079e3acfb43596012b4ac6a139e6ca37f8a7e28284ad3b94"
+      "destination_sha256": "61d94b41e49e3554ba765c353772086f55bed84f81d21ebf0951e05bac8712d8"
     },
     {
       "path": "internal/app/app_test.go",
@@ -388,6 +403,17 @@
       ],
       "reason": "W11: fixture-only tests for the agent/rdpvc production route under a controlled opener.",
       "destination_sha256": "9d4ed533ab96fe5280cb80a0e3bb84280cadfd13e1aaa27f410bcd878b121389"
+    },
+    {
+      "path": "internal/app/trust_action_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test covering the app trust action against operator trust pairs seeded at construction",
+      "destination_sha256": "2906bfa892785c4f52c9b8badfa4f844a7507f399aea05c184894e83c4067f85"
     },
     {
       "path": "internal/config/config.go",
@@ -2403,10 +2429,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
-        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W9: single dispatch path for 45 preserved RDP capabilities and 30 lifecycle tools",
-      "destination_sha256": "c230ad5f951b9e066e56303f6cd0ddf185a13715fa82efd3431aa96d551b6774"
+      "destination_sha256": "43feb5bf4f5d181592d3fbb190cea19009441df14b68a1c15cdbaa176cefe27f"
     },
     {
       "path": "internal/mcpserver/dispatch_test.go",
@@ -2452,6 +2479,17 @@
       ],
       "reason": "W10 admission and serializer feasibility tests.",
       "destination_sha256": "343c3ce207d07bd1f7212e8de3549bdad7a61ae1611722caeb8e0e894f0ef73d"
+    },
+    {
+      "path": "internal/mcpserver/fault_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W9/W12: facade fault mapping and unknown local target dispatch regression, fail-closed for unclassified errors",
+      "destination_sha256": "4ff8cdeb35988e56873e3c80748ebb745422466fba9a8926867a6a5163040732"
     },
     {
       "path": "internal/mcpserver/helpers_test.go",
@@ -3863,10 +3901,11 @@
       "modifications": [
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "0645ed3d349c9e2a757821391f70eb1608fb9fd3f079318007b3da3d21a59250"
+      "destination_sha256": "b5e8c846434528b150ccb5a3c3ad7b2d9d7e04418f0835aad7f454cbd7df8bbf"
     },
     {
       "path": "internal/rdp/oauth.go",
@@ -4038,10 +4077,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "fb8ab3f65404a47650c9896f22e54ab1c69eaaf1f1dfbb4298dcf158de74b302"
+      "destination_sha256": "31667884b857476f57532114775ba9aed25c02de480d39f66e5f2a92c3db6882"
     },
     {
       "path": "internal/rdp/rdpvc_controller.go",
@@ -4063,9 +4103,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+      ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "2f0dade429cc596ffc362c46c193418392d8b7adef972f6fa61384b9cacfb2dc"
+      "destination_sha256": "adf2b5282faa8503a84721e1e967f66568ccd5cd22617b6e898f7da7b7f4c086"
     },
     {
       "path": "internal/rdp/registry_other.go",
@@ -4288,10 +4330,11 @@
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once."
+        "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "3062c4f2bb42ef2952fd0bbf00b3821aec911607c57527759f1668adee0049a5"
+      "destination_sha256": "ba337da8eb3d4a8c4d8ce2bc6d960e428a805900cf462c2807ba4e3d4bfdb19f"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -4326,10 +4369,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
-      "destination_sha256": "7e51aa73d392619dae75c921f3110c474d47b496f580f652cd77de87eeff411e"
+      "destination_sha256": "dc7f23887ec6fc6ef2b696c4e6f4d87fa8d1823e69d0c14d3535fdaa16a5268b"
     },
     {
       "path": "internal/rdp/smoke_test.go",
@@ -4630,10 +4674,22 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "5015f912da49ee66c50b546bb06670ed74d0f30474933b7fc89aaabf07313929"
+      "destination_sha256": "a34e17a9e8c41182e1afea274f982e1b1d4ec7a5ca7bc63c92758f9e739a43fd"
+    },
+    {
+      "path": "internal/rdp/uploads_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test for the standalone local destination begin",
+      "destination_sha256": "094d979d17dd4e6471c5b216a750f62cfd9b3f786ee5220598c4a8ab6135fbc8"
     },
     {
       "path": "internal/rdp/win-rdp-mcp.example.toml",
@@ -4850,9 +4906,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "6eb07e2392da0a67b6f544670564604d352e0293fcb177151c84e89fd343179b"
+      "destination_sha256": "25b0df1fbfc92d380f40857716eb4a57c95de6ee1e06ca105e6c1a0a40ab7ffe"
     },
     {
       "path": "internal/ssh/execute_test.go",
@@ -4873,10 +4931,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "fca2faee8a31b14815734c67ae149c810749f0dae2bfbd2745bce8f5167cac81"
+      "destination_sha256": "aeab8e0dafd712a4a2a6a188ddb64c831b71e2e565879ba1b4127accf9e5ca07"
     },
     {
       "path": "internal/ssh/ids.go",
@@ -4907,9 +4966,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "9f80aa32befca8d2999283d4838d0f38bc852b4de2f56020c08a46e3e4de3645"
+      "destination_sha256": "3bad3ca333372c981a061a97240995f4f31c37ca20cabf205330b21f54ef0892"
     },
     {
       "path": "internal/ssh/manager_test.go",
@@ -4940,9 +5001,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+      ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "484c9a2f30a2d2150fdb2e023be55411927231e0e474952a9dfb270454a9f7fc"
+      "destination_sha256": "e8f9e8239f284c01d2ff20c54afa0793bf13e2a4122f2734b0b04cefdb6d5184"
     },
     {
       "path": "internal/ssh/shell.go",
@@ -4951,9 +5014,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "ab75b26b1c1592a79735bec509c044f1b53cb8330a741c5affec7e6588354f1d"
+      "destination_sha256": "3890d4579f35f42b6371eba0d0ed3c8c1d2bcaadcf932cdb3766993cf2a688ef"
     },
     {
       "path": "internal/ssh/shell_test.go",
@@ -4965,10 +5030,38 @@
       "modifications": [
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
-        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "37f14235a92edf353f888bb0f47022a02cf55677d648b962a66f15485b474a27"
+      "destination_sha256": "a0a4a92f741ed5cd2eb6aa640535e16ecf5b1394106f306a9d2af0bf45f158b2"
+    },
+    {
+      "path": "internal/ssh/sshd_live_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+      ],
+      "reason": "Real-sshd PTY completion and history-preservation tests for the two fixed defects.",
+      "destination_sha256": "bbab40fd793f8c994d28938e2116bc021502f6b761ae3bed7e9c11a81fa8df0c"
+    },
+    {
+      "path": "internal/ssh/streams_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+      ],
+      "reason": "Non-PTY stream separation and missing-stderr-marker regression tests.",
+      "destination_sha256": "b7af02cc71dbd9f704d9b5bbc187e00acd883d18a7344c51f8c5b2ada4f31982"
     },
     {
       "path": "internal/ssh/surface_test.go",
@@ -4982,6 +5075,19 @@
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "6493993a759ca3ac25905ce41a4fe1dd5fcb6bd35de3b429836956f12fef2bf7"
+    },
+    {
+      "path": "internal/ssh/target_ref_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget."
+      ],
+      "reason": "Regression tests for the IF-1 server-issued target_ref installed by SSH Connect (W12 gap 2).",
+      "destination_sha256": "a7f8149a92713030fda17c98844461ee9dec860d85f29bb1b40b5e722784529e"
     },
     {
       "path": "internal/ssh/testdata/fuzz/FuzzVettedAddress/dcebfe8fd04b1aff",
@@ -5006,15 +5112,39 @@
       "destination_sha256": "a3589effd612eda5c34f8621b90ff10422fcf5179226674429ec6271271e5a92"
     },
     {
-      "path": "internal/ssh/types.go",
+      "path": "internal/ssh/trust_approval_test.go",
       "classification": "new",
       "source_repository": null,
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
+      "reason": "Regression test pinning operator trust-pair approval seeded at construction by the trust fix",
+      "destination_sha256": "572ce8d3c989872e505ef59b941626d0cf8d937a04d08df3b8b32e7d310fe131"
+    },
+    {
+      "path": "internal/ssh/trust_seed_io_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test pinning seeded trust-pair identity and construction-time no-I/O behaviour",
+      "destination_sha256": "5a6e749473185e849788df932abe9ede53be70d72ff8c521ebbdaeec0b801b29"
+    },
+    {
+      "path": "internal/ssh/types.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "227fb0bc1d75cbfd99225dc8897f14ec728f69d3a8c9778692fd1ae62e6623c6"
+      "destination_sha256": "559bd5781147eea88569557468fe726abbd412a01dd3a88d8750abed7d401be6"
     },
     {
       "path": "internal/ssh/upload.go",
@@ -5210,9 +5340,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+      ],
       "reason": "W11: fail-closed runner for the complete gate suite.",
-      "destination_sha256": "0e7d5c6b32a94cd044df620ef2dbb6324421dd0a91bf4384ac81c7ae3f96faca"
+      "destination_sha256": "3fd90280ea29cef40a94f29a9b65954fc0e6dcb81a268edd7c61a3ecdd15afca"
     },
     {
       "path": "scripts/gates/crossplatform.sh",
@@ -5342,6 +5474,19 @@
       ],
       "reason": "W11: G6 govulncheck, module graph, license and secret-pattern gate.",
       "destination_sha256": "652bb94da477ae6ddca9c4c32e8b2a874f0f92660d63060713096e64b2139dec"
+    },
+    {
+      "path": "scripts/gates/sshlive.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race"
+      ],
+      "reason": "G11: real-sshd gate stage covering PTY marker leakage, completion ordering, login semantics and history protection.",
+      "destination_sha256": "fdec2312cfa3f7d910e1f3b38223514c05e6b0fedf3caec1dabb6a929cd68088"
     },
     {
       "path": "scripts/gates/unit.sh",
@@ -6216,7 +6361,8 @@
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
         "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
-        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window"
+        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window",
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

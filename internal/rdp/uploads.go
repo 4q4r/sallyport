@@ -10,6 +10,12 @@ import (
 	"github.com/4q4r/sallyport/internal/contract"
 )
 
+// purposeRDPFile is the one contract purpose this package's staged file
+// receiver accepts. The closed set is ssh_command | rdp_file (IF-1 §7); the
+// RDP channel only carries rdp_file, and internal/input keeps its own
+// unexported copy for the shared store.
+const purposeRDPFile = contract.UploadPurpose("rdp_file")
+
 // managedUpload is one controller-owned stage driven over the IF-1 wire. The
 // receiver ID is the private transfer id, not a second public task: status and
 // commit answer from this record and the target's retained state, never from a
@@ -121,7 +127,7 @@ func (s *Service) BeginUpload(ctx context.Context, call contract.Call, endpoint 
 			return contract.UploadInfo{}, err
 		}
 		info, err := wire.beginUpload(ctx, contract.UploadBegin{
-			Binding: ep.binding, Path: path, SizeBytes: size, SHA256: digest,
+			Binding: ep.binding, Purpose: purposeRDPFile, Path: path, SizeBytes: size, SHA256: digest,
 		})
 		if err != nil {
 			return contract.UploadInfo{}, err
@@ -139,9 +145,20 @@ func (s *Service) BeginUpload(ctx context.Context, call contract.Call, endpoint 
 	if err := contract.CheckEffect(call, "upload_begin", candidate); err != nil {
 		return contract.UploadInfo{}, err
 	}
-	return s.deps.Uploads.Begin(ctx, call, contract.UploadBegin{
-		Binding: ep.binding, Path: path, SizeBytes: size, SHA256: digest,
-	})
+	// IF-1 §7: the local store is this process's one actual receiver, so the
+	// stage is the destination role that owns the atomic replacement, and the
+	// standalone binding carries that same one generation as its agent
+	// generation. A relay role there would be a controller transit stage.
+	begin := contract.UploadBegin{
+		Binding:   ep.binding,
+		Purpose:   purposeRDPFile,
+		Role:      contract.StageRole("destination"),
+		Path:      path,
+		SizeBytes: size,
+		SHA256:    digest,
+	}
+	begin.Binding.AgentGeneration = s.opts.Generation
+	return s.deps.Uploads.Begin(ctx, call, begin)
 }
 
 // UploadChunk appends one ordered piece to the owning receiver. A duplicate

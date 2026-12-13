@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -48,16 +49,23 @@ func commandPrologue(loginShell bool) string {
 	return "{\n"
 }
 
-// commandEpilogue closes the group, captures its status and prints the stderr
-// and stdout completion markers with no injected newline before them, so
-// payload bytes remain exact even without a trailing newline.
-func commandEpilogue(token string, loginShell bool) string {
+// commandEpilogue closes the group, captures its status and prints the
+// completion markers with no injected newline before them, so payload bytes
+// remain exact even without a trailing newline. A pipe session gets one marker
+// per stream. A PTY merges both descriptors into the single channel stream, so
+// it gets exactly one marker, and that marker is the last thing its command
+// group prints; completion is published only after every marker byte has been
+// consumed.
+func commandEpilogue(token string, loginShell, pty bool) string {
 	closeGroup := "\n} </dev/null\n"
 	if loginShell {
 		closeGroup = "'\n} </dev/null\n"
 	}
-	return closeGroup +
-		"__sallyport_ec=$?\n" +
+	epilogue := closeGroup + "__sallyport_ec=$?\n"
+	if pty {
+		return epilogue + markerPrintf(token, "$__sallyport_ec", "") + "\n"
+	}
+	return epilogue +
 		markerPrintf(token, "$__sallyport_ec", " >&2") + "\n" +
 		markerPrintf(token, "$__sallyport_ec", "") + "\n"
 }
@@ -66,9 +74,13 @@ func commandEpilogue(token string, loginShell bool) string {
 type shellSession struct {
 	session *xssh.Session
 	stdin   io.WriteCloser
-	pty     bool
-	cols    int
-	rows    int
+	// pty is written by startShell before the shell is published and by
+	// requestPTY, and read by writeCommand and waitCompletion. Every one of
+	// those calls runs on the connection's single runWorker goroutine, so the
+	// flag needs no mutex; the lifetime pumps never touch it.
+	pty  bool
+	cols int
+	rows int
 
 	readyToken string
 	ready      chan struct{}
@@ -85,6 +97,54 @@ type shellSession struct {
 	closeOnce sync.Once
 	pumps     sync.WaitGroup
 }
+
+// shellInitLines returns the exact input sent to a new persistent shell before
+// its ready marker: terminal quieting plus history suppression. History comes
+// first so the assignment takes effect before any later line can be recorded:
+// an automation shell must never write into the operator's history file, where
+// a long HISTFILESIZE trim can destroy the operator's own older history. Each
+// line is guarded so a non-bash sh ignores what it does not understand.
+//
+// Scope of the protection, stated honestly: bash honours both variables and is
+// the case this protection was built and tested against. dash and ash have no
+// history implementation to suppress; fish, csh and tcsh never consult these
+// variables; a profile that reassigns HISTFILE defeats the environment
+// protection (observed: a 4000-line history trimmed to zero); zsh behaviour
+// here is unproven. The caller-visible contract stops at launching the account
+// shell with its history pointed away from the operator file.
+func shellInitLines() []string {
+	return []string{
+		"HISTFILE=/dev/null; export HISTFILE 2>/dev/null || true",
+		"set +o history 2>/dev/null || true",
+		"stty -echo >/dev/null 2>&1 || true",
+		"export PS1='' 2>/dev/null || true",
+		"unset PROMPT_COMMAND 2>/dev/null || true",
+		"set +o vi 2>/dev/null || true",
+	}
+}
+
+// shellInit renders the complete startup input of a new shell, ending with the
+// ready-marker print. It is the only writer of that input.
+func shellInit(token string) string {
+	return strings.Join(shellInitLines(), "\n") + "\n" + markerPrintf(token, "0", "") + "\n"
+}
+
+// shellLaunch starts the persistent shell through a wrapper that exports the
+// history suppression into the shell's environment before it executes. Bash
+// applies its history limits while reading the history file during startup,
+// before any input line can run, so shellInitLines alone is too late to stop a
+// long HISTFILESIZE from trimming the operator's own history. The wrapper is
+// the command of an exec request: it runs without creating a login shell of
+// its own, and then execs the account shell with the login flag for the shells
+// that accept one.
+//
+// The case arm is a basename glob, not a shell taxonomy: *sh also matches
+// pwsh, elvish and xonsh, and those shells take the login arm here. This
+// project supports POSIX-family shells only: shellInitLines and the command
+// prologue/epilogue are POSIX sh syntax, so a non-POSIX account shell is
+// outside the contract regardless of this arm. The bare * arm covers everything
+// else, for example nu.
+const shellLaunch = `shell=${SHELL:-/bin/sh}; case ${shell##*/} in *sh|fish|tcsh) exec env HISTFILE=/dev/null HISTSIZE=0 "$shell" -l;; *) exec env HISTFILE=/dev/null HISTSIZE=0 "$shell";; esac`
 
 // startShell opens one session, optionally requests a PTY before the shell
 // starts, launches exactly one pump per stream and waits for the ready
@@ -123,7 +183,7 @@ func startShell(ctx context.Context, client *xssh.Client, pty bool, cols, rows i
 			return nil, fault("invalid_argument")
 		}
 	}
-	if err := session.Shell(); err != nil {
+	if err := session.Start(shellLaunch); err != nil {
 		_ = session.Close()
 		return nil, fault("connection_lost")
 	}
@@ -140,12 +200,7 @@ func startShell(ctx context.Context, client *xssh.Client, pty bool, cols, rows i
 	shell.pumps.Add(2)
 	go shell.pump(1, stdoutPipe, 0)
 	go shell.pump(2, stderrPipe, 1)
-	init := "stty -echo >/dev/null 2>&1 || true\n" +
-		"export PS1='' 2>/dev/null || true\n" +
-		"unset PROMPT_COMMAND 2>/dev/null || true\n" +
-		"set +o vi 2>/dev/null || true\n" +
-		markerPrintf(readyToken, "0", "") + "\n"
-	if _, err := io.WriteString(shell.stdin, init); err != nil {
+	if _, err := io.WriteString(shell.stdin, shellInit(readyToken)); err != nil {
 		shell.close()
 		return nil, fault("connection_lost")
 	}
@@ -166,9 +221,12 @@ func startShell(ctx context.Context, client *xssh.Client, pty bool, cols, rows i
 	}
 }
 
-// requestPTY attaches a PTY to a shell that has not carried a command yet.
-// An existing PTY is never resized or recreated by later parameters; the
-// dimensions of the first PTY command own the session.
+// requestPTY sends a late pty-req to a shell that is already started, matching
+// the upstream attach attempt. OpenSSH refuses a pty-req after Start, so on a
+// real server this always fails and the caller discards the shell and recreates
+// it with a PTY before start; the in-process fixture accepts the request, which
+// exercises the accepted path. An existing PTY is never resized or recreated by
+// later parameters; the dimensions of the first accepted PTY own the session.
 func (s *shellSession) requestPTY(cols, rows int) error {
 	if s.pty {
 		return nil
@@ -370,7 +428,7 @@ func (s *markerScanner) feed(data []byte, token string, emit func([]byte) error,
 		}
 		newline := bytes.IndexByte(rest, '\n')
 		if newline < 0 {
-			if len(rest) <= 1+markerMaxCode {
+			if len(rest) <= 1+markerMaxCode+1 {
 				return nil
 			}
 			if err := emit(s.carry[:1]); err != nil {
@@ -380,6 +438,13 @@ func (s *markerScanner) feed(data []byte, token string, emit func([]byte) error,
 			continue
 		}
 		digits := rest[1:newline]
+		if n := len(digits); n > 0 && digits[n-1] == '\r' {
+			// A PTY's ONLCR rewrites the marker's terminating newline as
+			// CRLF. The carriage return belongs to the marker, and the whole
+			// marker span — CR and LF included — is consumed below; payload
+			// bytes are never part of a span that starts with the token.
+			digits = digits[:n-1]
+		}
 		if !decimal(digits) {
 			if err := emit(s.carry[:1]); err != nil {
 				return err

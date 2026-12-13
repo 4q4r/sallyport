@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	xssh "golang.org/x/crypto/ssh"
@@ -47,7 +48,8 @@ type serverStats struct {
 	PublicKeyAuths int
 	Commands       []string
 	PTY            []ptyObservation
-	LastBodyLen    int
+	Init           []string
+	Launch         string
 	LastBody       string
 	LastLogin      bool
 	SessionCwds    []string
@@ -72,6 +74,8 @@ type testSSHServer struct {
 	publicKeyAuths int
 	commands       []string
 	pty            []ptyObservation
+	init           []string
+	launch         string
 	lastBody       string
 	lastLogin      bool
 	conns          []*xssh.ServerConn
@@ -180,7 +184,8 @@ func (s *testSSHServer) stats() serverStats {
 		PublicKeyAuths: s.publicKeyAuths,
 		Commands:       append([]string(nil), s.commands...),
 		PTY:            append([]ptyObservation(nil), s.pty...),
-		LastBodyLen:    len(s.lastBody),
+		Init:           append([]string(nil), s.init...),
+		Launch:         s.launch,
 		LastBody:       s.lastBody,
 		LastLogin:      s.lastLogin,
 	}
@@ -189,6 +194,21 @@ func (s *testSSHServer) stats() serverStats {
 func (s *testSSHServer) recordPTY(observation ptyObservation) {
 	s.mu.Lock()
 	s.pty = append(s.pty, observation)
+	s.mu.Unlock()
+}
+
+func (s *testSSHServer) recordInit(lines []string) {
+	s.mu.Lock()
+	s.init = append([]string(nil), lines...)
+	s.mu.Unlock()
+}
+
+// recordLaunch keeps the exact exec command the client used to start the
+// persistent shell, so a test can execute it instead of comparing the payload
+// against the same constant the client copied it from.
+func (s *testSSHServer) recordLaunch(command string) {
+	s.mu.Lock()
+	s.launch = command
 	s.mu.Unlock()
 }
 
@@ -217,6 +237,10 @@ type serverSession struct {
 	channel xssh.Channel
 	cwd     string
 	env     map[string]string
+	// pty flips when a pty-req is accepted. The command epilogue shrinks to
+	// one marker line over a PTY because both descriptors are merged, and the
+	// fixture must read exactly the bytes the client wrote.
+	pty atomic.Bool
 }
 
 func (s *serverSession) handle(requests <-chan *xssh.Request) {
@@ -229,8 +253,23 @@ func (s *serverSession) handle(requests <-chan *xssh.Request) {
 				continue
 			}
 			s.server.recordPTY(ptyObservation{Term: payload.Term, Cols: payload.Cols, Rows: payload.Rows, Width: payload.Width, Height: payload.Height})
+			s.pty.Store(true)
 			_ = request.Reply(true, nil)
 		case "shell":
+			_ = request.Reply(true, nil)
+			s.server.noteShellStart()
+			go s.runShell()
+		case "exec":
+			var payload struct{ Command string }
+			if err := xssh.Unmarshal(request.Payload, &payload); err != nil || payload.Command == "" {
+				_ = request.Reply(false, nil)
+				continue
+			}
+			// Record the launch verbatim. The server never runs it; the
+			// wrapper is executed for real by the unit test that reads this
+			// observation, so a wrapper regression cannot hide behind a
+			// comparison of the payload against the constant it came from.
+			s.server.recordLaunch(payload.Command)
 			_ = request.Reply(true, nil)
 			s.server.noteShellStart()
 			go s.runShell()
@@ -243,11 +282,15 @@ func (s *serverSession) handle(requests <-chan *xssh.Request) {
 func (s *serverSession) runShell() {
 	defer func() { _ = s.channel.Close() }()
 	reader := bufio.NewReader(s.channel)
-	for range 4 {
-		if _, err := reader.ReadString('\n'); err != nil {
+	init := make([]string, 0, len(shellInitLines()))
+	for range shellInitLines() {
+		line, err := reader.ReadString('\n')
+		if err != nil {
 			return
 		}
+		init = append(init, strings.TrimSuffix(line, "\n"))
 	}
+	s.server.recordInit(init)
 	readyLine, err := reader.ReadString('\n')
 	if err != nil {
 		return
@@ -296,7 +339,11 @@ func (s *serverSession) runShell() {
 		}
 		s.server.recordBody(body, login)
 		var markerLine string
-		for index := range 3 {
+		epilogueLines := 3
+		if s.pty.Load() {
+			epilogueLines = 2
+		}
+		for index := range epilogueLines {
 			epilogueLine, readErr := reader.ReadString('\n')
 			if readErr != nil {
 				return
@@ -312,6 +359,27 @@ func (s *serverSession) runShell() {
 		stdout, stderr, code, mode, closeShell := s.runCommand(body)
 		if closeShell {
 			return
+		}
+		if s.pty.Load() {
+			// A real PTY merges both descriptors into the channel stream, so
+			// standard error travels on the channel itself and one marker
+			// line closes the job.
+			if len(stderr) > 0 {
+				if _, err := s.channel.Write(stderr); err != nil {
+					return
+				}
+			}
+			if len(stdout) > 0 {
+				if _, err := s.channel.Write(stdout); err != nil {
+					return
+				}
+			}
+			if mode == markersStdoutOnly || mode == markersBoth {
+				if _, err := io.WriteString(s.channel, token+":"+strconv.Itoa(code)+"\n"); err != nil {
+					return
+				}
+			}
+			continue
 		}
 		if len(stderr) > 0 {
 			if _, err := s.channel.Stderr().Write(stderr); err != nil {

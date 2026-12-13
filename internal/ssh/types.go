@@ -97,6 +97,10 @@ type Dependencies struct {
 	Clock       contract.Clock
 	NewID       contract.NewID
 	Jitter      func(time.Duration) time.Duration
+	// TrustTargets is the configured target set whose operator trust files are
+	// seeded at construction, so local trust management does not need a prior
+	// connection to learn which pending files exist.
+	TrustTargets []contract.Target
 }
 
 // PendingTrust is one first-seen host key awaiting explicit local approval.
