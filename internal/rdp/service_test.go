@@ -652,3 +652,77 @@ func TestConnectionAdmissionIsBounded(t *testing.T) {
 		t.Fatalf("connect after release = %v", err)
 	}
 }
+
+// IF-1: target_ref is an opaque handle issued by the owning manager after
+// authorization, never configuration. The policy returns the configured profile
+// without one, so both RDP binding paths install their own handle before the
+// snapshot is published.
+func TestRDPBindingsCarryAnIssuedTargetRef(t *testing.T) {
+	// The policy answers with the configured profile and no handle at all.
+	remoteOne := remoteTestTarget("remote-1", "rdp_wait")
+	remoteOne.Ref = ""
+	// A profile may still carry a configured ref; it is not a server handle.
+	remoteTwo := remoteTestTarget("remote-2", "rdp_wait")
+	local := localTestTarget("local-1", "rdp_wait")
+	svc, _, _ := newFacade(t, []contract.Target{remoteOne, remoteTwo, local},
+		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_wait": true}})
+	call := callFor(ownerOf("alice"))
+
+	first, err := svc.Connect(context.Background(), call, "remote-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !validOpaqueID(string(first.Binding.TargetRef)) {
+		t.Fatalf("remote target_ref %q is not a server-issued handle", first.Binding.TargetRef)
+	}
+	if first.Binding.TargetRef == remoteOne.Ref {
+		t.Fatalf("remote target_ref %q echoed the configured ref", first.Binding.TargetRef)
+	}
+	second, err := svc.Connect(context.Background(), call, "remote-2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.Binding.TargetRef == first.Binding.TargetRef {
+		t.Fatalf("two connections shared target_ref %q", second.Binding.TargetRef)
+	}
+
+	localOne, err := svc.OpenLocalTarget(context.Background(), call, "local-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	localTwo, err := svc.OpenLocalTarget(context.Background(), call, "local-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, info := range []contract.LocalTargetInfo{localOne, localTwo} {
+		if !validOpaqueID(string(info.Binding.TargetRef)) {
+			t.Fatalf("local target_ref %q is not a server-issued handle", info.Binding.TargetRef)
+		}
+		if info.Binding.TargetRef == local.Ref {
+			t.Fatalf("local target_ref %q echoed the configured ref", info.Binding.TargetRef)
+		}
+		// target_ref names the accepted target snapshot; local_target_ref names
+		// the acquired endpoint. They are distinct handle namespaces.
+		if string(info.Binding.TargetRef) == string(info.Binding.LocalTargetRef) {
+			t.Fatalf("local target_ref %q reused the local endpoint handle", info.Binding.TargetRef)
+		}
+	}
+	if localOne.Binding.TargetRef == localTwo.Binding.TargetRef {
+		t.Fatalf("two local opens shared target_ref %q", localOne.Binding.TargetRef)
+	}
+
+	svc.mu.Lock()
+	snapshot := svc.byLocal[localOne.Ref].binding
+	svc.mu.Unlock()
+	if snapshot.TargetRef != localOne.Binding.TargetRef || snapshot.Target.Ref != snapshot.TargetRef {
+		t.Fatalf("binding snapshot %+v disagrees with published ref %q", snapshot, localOne.Binding.TargetRef)
+	}
+
+	if _, err := svc.Invoke(context.Background(), call, toolargs.RDPRequest{
+		Name:      "rdp_wait",
+		Endpoint:  contract.Endpoint{LocalTargetRef: contract.LocalTargetRef(strings.Repeat("a", 32))},
+		Arguments: waitArgs(0.001),
+	}); err == nil {
+		t.Fatal("an unknown local target handle was accepted")
+	}
+}
