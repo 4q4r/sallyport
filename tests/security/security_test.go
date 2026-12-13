@@ -165,6 +165,31 @@ file_path = %q
 		t.Fatalf("the tool fault exposed the credential material: %s", call)
 	}
 
+	// This profile declares no operator trust destination, so the connect stops
+	// fail-closed at the trust gate: no dial, no credential read, no handle. The
+	// refusal names only bounded, safe data.
+	if !strings.Contains(call, `\"code\":\"trust_required\"`) {
+		t.Fatalf("connect fault = %s, want the fail-closed trust refusal", call)
+	}
+	if strings.Contains(call, password) {
+		t.Fatalf("the trust refusal exposed the credential file path: %s", call)
+	}
+	send(`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"ssh_connections","arguments":{}}}`)
+	if connections := readUntilID("4"); !strings.Contains(connections, `\"items\":[]`) {
+		t.Fatalf("the refusal left a connection behind: %s", connections)
+	}
+	// A genuinely rejected selection still reaches the zero-effect argument
+	// rejection, so the safe reference stays diagnosable: a profile selection
+	// must not carry raw endpoint fields.
+	send(`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"ssh_connect","arguments":{"target_id":"remote","host":"192.0.2.10"}}}`)
+	rejected := readUntilID("5")
+	if !strings.Contains(rejected, `\"code\":\"invalid_argument\"`) || !strings.Contains(rejected, `\"field\":\"host\"`) {
+		t.Fatalf("mixed selection fault = %s, want the zero-effect argument rejection naming the field", rejected)
+	}
+	if strings.Contains(rejected, sentinel) {
+		t.Fatalf("the argument rejection exposed the credential material: %s", rejected)
+	}
+
 	_ = stdin.Close()
 	select {
 	case <-waitDone:
@@ -183,10 +208,5 @@ file_path = %q
 	}
 	if strings.Contains(stderr.String(), sentinel) {
 		t.Fatalf("stderr exposed the credential material: %s", stderr.String())
-	}
-
-	// The safe reference stays diagnosable while the material does not.
-	if !strings.Contains(call, `\"code\":\"invalid_argument\"`) {
-		t.Fatalf("connect fault = %s, want the zero-effect argument rejection", call)
 	}
 }
