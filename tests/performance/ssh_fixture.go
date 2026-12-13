@@ -33,13 +33,14 @@ import (
 // measures this host executing the command locally; it is not a measurement of
 // a remote network path, which is stated in the report.
 type fixtureSSH struct {
-	ln       net.Listener
-	cfg      *xssh.ServerConfig
-	dir      string
-	mu       sync.Mutex
-	conns    []*xssh.ServerConn
-	wg       sync.WaitGroup
-	closeOne sync.Once
+	ln     net.Listener
+	addr   string
+	cfg    *xssh.ServerConfig
+	dir    string
+	closed bool
+	mu     sync.Mutex
+	conns  []*xssh.ServerConn
+	wg     sync.WaitGroup
 
 	sessions atomic.Int64
 	execs    atomic.Int64
@@ -66,8 +67,8 @@ func startFixtureSSHWithSigner(tb testing.TB, dir string, hostKey xssh.Signer, c
 	if err != nil {
 		tb.Fatalf("performance fixture: listening on loopback: %v", err)
 	}
-	f := &fixtureSSH{ln: ln, cfg: cfg, dir: dir}
-	go f.serve()
+	f := &fixtureSSH{ln: ln, cfg: cfg, dir: dir, addr: ln.Addr().String()}
+	go f.serve(ln)
 	tb.Cleanup(f.Close)
 	return f
 }
@@ -76,9 +77,9 @@ func (f *fixtureSSH) port() int {
 	return f.ln.Addr().(*net.TCPAddr).Port
 }
 
-func (f *fixtureSSH) serve() {
+func (f *fixtureSSH) serve(ln net.Listener) {
 	for {
-		conn, err := f.ln.Accept()
+		conn, err := ln.Accept()
 		if err != nil {
 			return
 		}
@@ -191,17 +192,47 @@ func (w countingWriter) Write(p []byte) (int, error) {
 	return n, err
 }
 
+// Close stops the listener and every accepted connection. It is idempotent
+// and safe to call from a cleanup after an explicit Restart cycle.
 func (f *fixtureSSH) Close() {
-	f.closeOne.Do(func() {
-		_ = f.ln.Close()
-		f.mu.Lock()
-		conns := append([]*xssh.ServerConn(nil), f.conns...)
+	f.mu.Lock()
+	if f.closed {
 		f.mu.Unlock()
-		for _, conn := range conns {
-			_ = conn.Close()
-		}
-		f.wg.Wait()
-	})
+		return
+	}
+	f.closed = true
+	ln := f.ln
+	conns := append([]*xssh.ServerConn(nil), f.conns...)
+	f.mu.Unlock()
+	_ = ln.Close()
+	for _, conn := range conns {
+		_ = conn.Close()
+	}
+	f.wg.Wait()
+}
+
+// Restart stops nothing by itself: the caller closes the endpoint first. It
+// then binds the same loopback address again, which is the endpoint-restart
+// control the profiling plan asks for: the client's existing connection dies
+// and a fresh one is established against the same port.
+func (f *fixtureSSH) Restart(tb testing.TB) {
+	tb.Helper()
+	f.mu.Lock()
+	if !f.closed {
+		f.mu.Unlock()
+		tb.Fatalf("performance fixture: Restart requires a closed endpoint first")
+	}
+	addr := f.addr
+	f.mu.Unlock()
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		tb.Fatalf("performance fixture: restarting the endpoint on %s: %v", addr, err)
+	}
+	f.mu.Lock()
+	f.ln = ln
+	f.closed = false
+	f.mu.Unlock()
+	go f.serve(ln)
 }
 
 // newSigner derives one ephemeral ed25519 signer.

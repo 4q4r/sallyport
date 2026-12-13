@@ -358,15 +358,27 @@ func (s *session) connect() string {
 // waitJob polls the job projection until a terminal state is reported.
 func (s *session) waitJob(jobID string) map[string]any {
 	s.tb.Helper()
+	job, err := s.waitJobSoft(jobID)
+	if err != nil {
+		s.tb.Fatalf("performance harness: %v", err)
+	}
+	return job
+}
+
+// waitJobSoft is the goroutine-safe variant used by concurrent waves.
+func (s *session) waitJobSoft(jobID string) (map[string]any, error) {
 	deadline := time.Now().Add(240 * time.Second)
 	for {
-		job := s.must("ssh_job_status", map[string]any{"job_id": jobID})
+		job, err := s.call("ssh_job_status", map[string]any{"job_id": jobID})
+		if err != nil {
+			return nil, err
+		}
 		switch state, _ := job["state"].(string); state {
 		case "completed", "failed", "cancelled", "interrupted", "unknown":
-			return job
+			return job, nil
 		}
 		if time.Now().After(deadline) {
-			s.tb.Fatalf("performance harness: job %s did not terminate; last projection %v", jobID, job)
+			return nil, fmt.Errorf("job %s did not terminate; last projection %v", jobID, job)
 		}
 		time.Sleep(2 * time.Millisecond)
 	}
@@ -376,33 +388,73 @@ func (s *session) waitJob(jobID string) map[string]any {
 // and page count.
 func (s *session) drainStream(jobID, streamName string, pageBytes int64) (int64, int) {
 	s.tb.Helper()
-	cursor := "0"
+	total, pages, err := s.drainStreamSoft(jobID, streamName, pageBytes)
+	if err != nil {
+		s.tb.Fatalf("performance harness: %v", err)
+	}
+	return total, pages
+}
+
+// drainStreamSoft is the goroutine-safe drain used by concurrent waves. The
+// first cursor is the server-issued initial cursor of the requested stream;
+// cursors are opaque MACs and no client-side constant is accepted.
+func (s *session) drainStreamSoft(jobID, streamName string, pageBytes int64) (int64, int, error) {
+	job, err := s.call("ssh_job_status", map[string]any{"job_id": jobID})
+	if err != nil {
+		return 0, 0, err
+	}
+	cursor := initialCursor(job, streamName)
+	if cursor == "" {
+		return 0, 0, fmt.Errorf("stream %q publishes no initial cursor", streamName)
+	}
 	var total int64
 	for pages := 0; pages < 1<<20; pages++ {
-		page := s.must("ssh_output_read", map[string]any{
+		page, err := s.call("ssh_output_read", map[string]any{
 			"job_id":     jobID,
 			"stream":     streamName,
 			"cursor":     cursor,
 			"page_bytes": pageBytes,
 		})
+		if err != nil {
+			return 0, 0, err
+		}
 		if encoded, _ := page["data"].(string); encoded != "" {
-			raw, err := base64.StdEncoding.DecodeString(encoded)
-			if err != nil {
-				s.tb.Fatalf("performance harness: decoding page data: %v", err)
+			raw, decodeErr := base64.StdEncoding.DecodeString(encoded)
+			if decodeErr != nil {
+				return 0, 0, fmt.Errorf("decoding page data: %w", decodeErr)
 			}
 			total += int64(len(raw))
 		}
 		next, _ := page["next_cursor"].(string)
 		if eof, _ := page["eof"].(bool); eof {
-			return total, pages + 1
+			return total, pages + 1, nil
 		}
 		if next == "" || next == cursor {
-			s.tb.Fatalf("performance harness: cursor did not advance at page %d", pages)
+			return 0, 0, fmt.Errorf("cursor did not advance at page %d", pages)
 		}
 		cursor = next
 	}
-	s.tb.Fatalf("performance harness: drain exceeded the page cap")
-	return total, 0
+	return 0, 0, fmt.Errorf("drain exceeded the page cap")
+}
+
+// initialCursor extracts the server-issued first cursor of one stream from a
+// job projection.
+func initialCursor(job map[string]any, streamName string) string {
+	output, _ := job["output"].(map[string]any)
+	streams, _ := output["streams"].([]any)
+	for _, raw := range streams {
+		entry, _ := raw.(map[string]any)
+		if entry == nil {
+			continue
+		}
+		block, _ := entry["block"].(map[string]any)
+		if name, _ := block["stream"].(string); name != streamName {
+			continue
+		}
+		cursor, _ := entry["initial_cursor"].(string)
+		return cursor
+	}
+	return ""
 }
 
 // flowResult is the observable outcome of one complete command flow.
@@ -416,17 +468,38 @@ type flowResult struct {
 // runCommand executes one direct command and drains its stdout.
 func (s *session) runCommand(connectionID, command string, pageBytes int64, extra map[string]any) flowResult {
 	s.tb.Helper()
+	out, err := s.runCommandSoft(connectionID, command, pageBytes, extra)
+	if err != nil {
+		s.tb.Fatalf("performance harness: %v", err)
+	}
+	return out
+}
+
+// runCommandSoft is the goroutine-safe whole-flow variant.
+func (s *session) runCommandSoft(connectionID, command string, pageBytes int64, extra map[string]any) (flowResult, error) {
 	args := map[string]any{"connection_id": connectionID, "command": command}
 	for key, value := range extra {
 		args[key] = value
 	}
-	info := s.must("ssh_execute", args)
-	jobID := requireString(s.tb, info, "id")
-	job := s.waitJob(jobID)
+	info, err := s.call("ssh_execute", args)
+	if err != nil {
+		return flowResult{}, err
+	}
+	jobID, _ := info["id"].(string)
+	if jobID == "" {
+		return flowResult{}, fmt.Errorf("ssh_execute returned no job id: %v", info)
+	}
+	job, err := s.waitJobSoft(jobID)
+	if err != nil {
+		return flowResult{}, err
+	}
 	state, _ := job["state"].(string)
 	out := flowResult{jobID: jobID, state: state}
-	out.bytes, out.pages = s.drainStream(jobID, "stdout", pageBytes)
-	return out
+	out.bytes, out.pages, err = s.drainStreamSoft(jobID, "stdout", pageBytes)
+	if err != nil {
+		return out, err
+	}
+	return out, nil
 }
 
 // uploadExecute stages one command body in bounded chunks, commits it and
