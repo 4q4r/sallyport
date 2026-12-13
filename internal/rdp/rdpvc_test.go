@@ -463,13 +463,16 @@ func TestStagedUploadCommitsAtomically(t *testing.T) {
 	defer cancel()
 
 	info, err := pair.client.beginUpload(ctx, contract.UploadBegin{
-		Path: dest, SizeBytes: int64(len(content)), SHA256: sum, Purpose: "rdp_file_upload",
+		Path: dest, SizeBytes: int64(len(content)), SHA256: sum, Purpose: contract.UploadPurpose("rdp_file"),
 	})
 	if err != nil {
 		t.Fatalf("begin upload: %v", err)
 	}
 	if info.ID == "" || info.NextOffset != 0 || info.SizeBytes != int64(len(content)) {
 		t.Fatalf("reservation = %+v", info)
+	}
+	if info.Purpose != contract.UploadPurpose("rdp_file") {
+		t.Fatalf("begin purpose = %q, want the received contract value", info.Purpose)
 	}
 	for offset := 0; offset < len(content); offset += wireChunkBytes {
 		end := min(offset+wireChunkBytes, len(content))
@@ -501,6 +504,9 @@ func TestStagedUploadCommitsAtomically(t *testing.T) {
 	if committed.Outcome != "committed" || committed.State != "completed" {
 		t.Fatalf("commit outcome = %+v", committed)
 	}
+	if committed.Purpose != contract.UploadPurpose("rdp_file") {
+		t.Fatalf("commit purpose = %q, want the received contract value", committed.Purpose)
+	}
 	onDisk, err := os.ReadFile(dest)
 	if err != nil {
 		t.Fatal(err)
@@ -514,6 +520,49 @@ func TestStagedUploadCommitsAtomically(t *testing.T) {
 	}
 }
 
+// A staged upload's purpose is a closed contract set. The agent must reject a
+// missing or unknown purpose at begin time, before it reserves bytes or touches
+// the destination, so a caller can never receive a fabricated purpose back.
+func TestUploadBeginRejectsNonContractPurpose(t *testing.T) {
+	pair := newWirePair(t)
+	content := []byte("payload")
+	sum := sha256.Sum256(content)
+	cases := []struct {
+		name    string
+		purpose contract.UploadPurpose
+	}{
+		{"missing", ""},
+		{"fabricated", contract.UploadPurpose("rdp_file_upload")},
+		{"case variant", contract.UploadPurpose("RDP_FILE")},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			info, err := pair.client.beginUpload(ctx, contract.UploadBegin{
+				Path:      filepath.Join(dir, "payload.bin"),
+				SizeBytes: int64(len(content)),
+				SHA256:    sum,
+				Purpose:   tc.purpose,
+			})
+			if err == nil {
+				t.Fatalf("begin accepted purpose %q: %+v", tc.purpose, info)
+			}
+			if code := faultCodeOf(t, err); code != contract.ErrorCode("invalid_argument") {
+				t.Fatalf("fault = %q, want invalid_argument", code)
+			}
+			entries, readErr := os.ReadDir(dir)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			if len(entries) != 0 {
+				t.Fatalf("a rejected begin left %d stage entr(y/ies)", len(entries))
+			}
+		})
+	}
+}
+
 func TestUploadCommitUnknownWhenTheChannelDies(t *testing.T) {
 	pair := newWirePair(t)
 	dir := t.TempDir()
@@ -522,7 +571,9 @@ func TestUploadCommitUnknownWhenTheChannelDies(t *testing.T) {
 	sum := sha256.Sum256(content)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	info, err := pair.client.beginUpload(ctx, contract.UploadBegin{Path: dest, SizeBytes: int64(len(content)), SHA256: sum})
+	info, err := pair.client.beginUpload(ctx, contract.UploadBegin{
+		Path: dest, SizeBytes: int64(len(content)), SHA256: sum, Purpose: contract.UploadPurpose("rdp_file"),
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -553,7 +604,9 @@ func TestUncommittedUploadStageIsCleanedOnChannelClose(t *testing.T) {
 	sum := sha256.Sum256(content)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	info, err := pair.client.beginUpload(ctx, contract.UploadBegin{Path: dest, SizeBytes: int64(len(content)), SHA256: sum})
+	info, err := pair.client.beginUpload(ctx, contract.UploadBegin{
+		Path: dest, SizeBytes: int64(len(content)), SHA256: sum, Purpose: contract.UploadPurpose("rdp_file"),
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
