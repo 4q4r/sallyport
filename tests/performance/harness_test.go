@@ -156,8 +156,11 @@ var sshTools = []string{
 // writeConfig renders the single strict TOML file the real binary loads.
 func writeConfig(tb testing.TB, dir string, port int, keyFile, knownHosts, pending string, lim limits) string {
 	tb.Helper()
-	spool := ensureDir(tb, filepath.Join(dir, "spool"))
-	staging := ensureDir(tb, filepath.Join(dir, "staging"))
+	// The roots are deliberately not pre-created: the product creates them as
+	// owned private roots and removes them on Close, which is the cleanup
+	// baseline the profile evidence records.
+	spool := filepath.Join(dir, "spool")
+	staging := filepath.Join(dir, "staging")
 	quoted := make([]string, len(sshTools))
 	for i, tool := range sshTools {
 		quoted[i] = fmt.Sprintf("%q", tool)
