@@ -967,6 +967,9 @@ func TestManagedStagingReservesAndReleasesBudget(t *testing.T) {
 	if first.State != "receiving" {
 		t.Fatalf("first upload state = %q", first.State)
 	}
+	if first.Purpose != contract.UploadPurpose("rdp_file") {
+		t.Fatalf("first upload purpose = %q, want the contract rdp_file value", first.Purpose)
+	}
 	_, err = h.svc.BeginUpload(context.Background(), h.call(), endpoint, filepath.Join(t.TempDir(), "two.bin"), 4096, digest)
 	if err == nil || !strings.Contains(err.Error(), "staging_full") {
 		t.Fatalf("over-budget begin error = %v, want the staging_full refusal", err)
@@ -980,6 +983,9 @@ func TestManagedStagingReservesAndReleasesBudget(t *testing.T) {
 	}
 	if second.SizeBytes != 4096 {
 		t.Fatalf("second reservation = %+v", second)
+	}
+	if second.Purpose != contract.UploadPurpose("rdp_file") {
+		t.Fatalf("second upload purpose = %q, want the contract rdp_file value", second.Purpose)
 	}
 }
 
@@ -1000,6 +1006,9 @@ func TestManagedUploadRetransmitsALostChunkAck(t *testing.T) {
 	if err != nil {
 		t.Fatalf("begin upload: %v", err)
 	}
+	if info.Purpose != contract.UploadPurpose("rdp_file") {
+		t.Fatalf("begin purpose = %q, want the contract rdp_file value", info.Purpose)
+	}
 	receipt, err := h.svc.UploadChunk(ctx, h.call(), contract.UploadChunk{ID: info.ID, Offset: 0, Data: content})
 	if err != nil {
 		t.Fatalf("chunk: %v", err)
@@ -1017,6 +1026,9 @@ func TestManagedUploadRetransmitsALostChunkAck(t *testing.T) {
 	if committed.State != "completed" || committed.Outcome != "committed" {
 		t.Fatalf("commit info = %+v", committed)
 	}
+	if committed.Purpose != contract.UploadPurpose("rdp_file") {
+		t.Fatalf("commit purpose = %q, want the received contract value", committed.Purpose)
+	}
 	stored, err := os.ReadFile(dest)
 	if err != nil {
 		t.Fatalf("reading the committed file: %v", err)
@@ -1027,6 +1039,50 @@ func TestManagedUploadRetransmitsALostChunkAck(t *testing.T) {
 	stage := filepath.Join(filepath.Dir(dest), ".sallyport-upload-"+string(info.ID))
 	if _, err := os.Stat(stage); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("the committed stage %s still exists (err=%v)", stage, err)
+	}
+}
+
+// TestManagedUploadBeginSendsContractPurpose proves the remote begin populates
+// the existing wire purpose field with the contract value while every other key
+// and the v1 encoding order stay unchanged.
+func TestManagedUploadBeginSendsContractPurpose(t *testing.T) {
+	h := newManagedHarness(t, managedConfig{})
+	var (
+		mu      sync.Mutex
+		payload jsontext.Value
+	)
+	h.tap.mu.Lock()
+	h.tap.onFrame = func(msg wireMessage) {
+		if msg.Kind != wireUploadBegin {
+			return
+		}
+		mu.Lock()
+		payload = append(jsontext.Value(nil), msg.Arguments...)
+		mu.Unlock()
+	}
+	h.tap.mu.Unlock()
+
+	content := []byte("payload")
+	dest := filepath.Join(t.TempDir(), "incoming", "payload.bin")
+	sum := sha256.Sum256(content)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	info, err := h.svc.BeginUpload(ctx, h.call(), contract.Endpoint{ConnectionID: h.ep.binding.ConnectionID}, dest, int64(len(content)), sum)
+	if err != nil {
+		t.Fatalf("begin upload: %v", err)
+	}
+	if info.Purpose != contract.UploadPurpose("rdp_file") {
+		t.Fatalf("begin purpose = %q, want the contract rdp_file value", info.Purpose)
+	}
+	mu.Lock()
+	observed := append(jsontext.Value(nil), payload...)
+	mu.Unlock()
+	if len(observed) == 0 {
+		t.Fatal("the upload_begin frame was not observed")
+	}
+	want := fmt.Sprintf(`{"path":%s,"size_bytes":%d,"sha256":"%s","purpose":"rdp_file"}`, mustJSON(t, dest), len(content), sha256Hex(sum))
+	if string(observed) != want {
+		t.Fatalf("upload_begin payload = %s, want %s", observed, want)
 	}
 }
 

@@ -1039,6 +1039,9 @@ func (s *agentSession) onUploadBegin(msg wireMessage) error {
 	if err := decodeStrict(msg.Arguments, &begin); err != nil {
 		return s.fault(msg, "invalid_argument", err.Error())
 	}
+	if begin.Purpose != purposeRDPFile {
+		return s.fault(msg, "invalid_argument", fmt.Sprintf("the upload purpose %q is not the rdp_file contract value", begin.Purpose))
+	}
 	limits := s.ep.svc.opts.Limits
 	maxBytes := limits.Input.MaxUploadBytes
 	if maxBytes <= 0 {
@@ -1315,7 +1318,7 @@ func (u *agentUpload) info() *contract.UploadInfo {
 	defer u.mu.Unlock()
 	return &contract.UploadInfo{
 		ID:            contract.UploadID(u.id),
-		Purpose:       "rdp_file_upload",
+		Purpose:       u.purpose,
 		SizeBytes:     u.size,
 		AcceptedBytes: u.next,
 		NextOffset:    u.next,
@@ -1407,14 +1410,10 @@ func (u *agentUpload) commit() (*contract.UploadInfo, contract.ErrorCode, error)
 }
 
 func (u *agentUpload) infoLocked() *contract.UploadInfo {
-	purpose := u.purpose
-	if purpose == "" {
-		purpose = "rdp_file_upload"
-	}
 	return &contract.UploadInfo{
 		ID:            contract.UploadID(u.id),
 		Binding:       u.binding,
-		Purpose:       purpose,
+		Purpose:       u.purpose,
 		SizeBytes:     u.size,
 		AcceptedBytes: u.next,
 		NextOffset:    u.next,

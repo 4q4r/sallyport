@@ -3901,10 +3901,11 @@
       "modifications": [
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "0645ed3d349c9e2a757821391f70eb1608fb9fd3f079318007b3da3d21a59250"
+      "destination_sha256": "b5e8c846434528b150ccb5a3c3ad7b2d9d7e04418f0835aad7f454cbd7df8bbf"
     },
     {
       "path": "internal/rdp/oauth.go",
@@ -4076,10 +4077,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "fb8ab3f65404a47650c9896f22e54ab1c69eaaf1f1dfbb4298dcf158de74b302"
+      "destination_sha256": "31667884b857476f57532114775ba9aed25c02de480d39f66e5f2a92c3db6882"
     },
     {
       "path": "internal/rdp/rdpvc_controller.go",
@@ -4101,9 +4103,12 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose",
+        "2026-12-13: review minors closed: the ssh_command rejection case, the absent-destination proof, and the purposeRDPFile constant reuse in the local arm"
+      ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "2f0dade429cc596ffc362c46c193418392d8b7adef972f6fa61384b9cacfb2dc"
+      "destination_sha256": "adf2b5282faa8503a84721e1e967f66568ccd5cd22617b6e898f7da7b7f4c086"
     },
     {
       "path": "internal/rdp/registry_other.go",
@@ -4673,10 +4678,12 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation"
+        "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation",
+        "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose",
+        "2026-12-13: review minors closed: the ssh_command rejection case, the absent-destination proof, and the purposeRDPFile constant reuse in the local arm"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "ed96ba43a0a7ef00cfeead3c13b84089c0f5b87318de76610fc07418d692db2a"
+      "destination_sha256": "a34e17a9e8c41182e1afea274f982e1b1d4ec7a5ca7bc63c92758f9e739a43fd"
     },
     {
       "path": "internal/rdp/uploads_test.go",
@@ -6029,7 +6036,9 @@
         "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation",
         "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
         "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest",
-        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture"
+        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture",
+        "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose",
+        "2026-12-13: review minors closed: the ssh_command rejection case, the absent-destination proof, and the purposeRDPFile constant reuse in the local arm"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
