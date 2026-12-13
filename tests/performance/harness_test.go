@@ -165,6 +165,10 @@ func writeConfig(tb testing.TB, dir string, port int, keyFile, knownHosts, pendi
 	for i, tool := range sshTools {
 		quoted[i] = fmt.Sprintf("%q", tool)
 	}
+	passwordFile := filepath.Join(dir, "rdp.pass")
+	if err := os.WriteFile(passwordFile, []byte("w13-perf-only\n"), 0o600); err != nil {
+		tb.Fatalf("performance harness: writing the RDP credential fixture: %v", err)
+	}
 	body := fmt.Sprintf(`
 [ssh]
 allow_raw_targets = false
@@ -188,6 +192,23 @@ tools = [%s]
 [targets.perf.trust]
 known_hosts_file = %q
 pending_trust_file = %q
+
+# A remote RDP profile is loadable by the controller. Port 33999 is closed on
+# this host on purpose: the RDP attempt test records the transport fault as the
+# evidence that no RDP endpoint exists here, instead of claiming a measurement.
+[credentials.rdp-pass]
+kind = "rdp_password"
+password_file = %q
+
+[targets.win]
+protocol = "rdp"
+mode = "remote"
+host = "127.0.0.1"
+port = 33999
+username = "perf"
+credential_ref = "rdp-pass"
+label = "W13 RDP attempt target"
+tools = ["rdp_connect", "rdp_connections", "rdp_local_target_open", "rdp_snapshot", "rdp_file_upload", "rdp_file_download"]
 
 [output]
 spool_directory = %q
@@ -215,6 +236,7 @@ destination = "stderr"
 		strings.Join(quoted, ", "),
 		knownHosts,
 		pending,
+		passwordFile,
 		spool,
 		lim.maxResponse,
 		lim.pageDefault,
