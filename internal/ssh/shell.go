@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -86,6 +87,29 @@ type shellSession struct {
 	pumps     sync.WaitGroup
 }
 
+// shellInitLines returns the exact input sent to a new persistent shell before
+// its ready marker: terminal quieting plus history suppression. History comes
+// first so the assignment takes effect before any later line can be recorded:
+// an automation shell must never write into the operator's history file, where
+// a long HISTFILESIZE trim can destroy the operator's own older history. Each
+// line is guarded so a non-bash sh ignores what it does not understand.
+func shellInitLines() []string {
+	return []string{
+		"HISTFILE=/dev/null; export HISTFILE 2>/dev/null || true",
+		"set +o history 2>/dev/null || true",
+		"stty -echo >/dev/null 2>&1 || true",
+		"export PS1='' 2>/dev/null || true",
+		"unset PROMPT_COMMAND 2>/dev/null || true",
+		"set +o vi 2>/dev/null || true",
+	}
+}
+
+// shellInit renders the complete startup input of a new shell, ending with the
+// ready-marker print. It is the only writer of that input.
+func shellInit(token string) string {
+	return strings.Join(shellInitLines(), "\n") + "\n" + markerPrintf(token, "0", "") + "\n"
+}
+
 // startShell opens one session, optionally requests a PTY before the shell
 // starts, launches exactly one pump per stream and waits for the ready
 // marker. Initialization output and banners are discarded.
@@ -140,12 +164,7 @@ func startShell(ctx context.Context, client *xssh.Client, pty bool, cols, rows i
 	shell.pumps.Add(2)
 	go shell.pump(1, stdoutPipe, 0)
 	go shell.pump(2, stderrPipe, 1)
-	init := "stty -echo >/dev/null 2>&1 || true\n" +
-		"export PS1='' 2>/dev/null || true\n" +
-		"unset PROMPT_COMMAND 2>/dev/null || true\n" +
-		"set +o vi 2>/dev/null || true\n" +
-		markerPrintf(readyToken, "0", "") + "\n"
-	if _, err := io.WriteString(shell.stdin, init); err != nil {
+	if _, err := io.WriteString(shell.stdin, shellInit(readyToken)); err != nil {
 		shell.close()
 		return nil, fault("connection_lost")
 	}
@@ -370,7 +389,7 @@ func (s *markerScanner) feed(data []byte, token string, emit func([]byte) error,
 		}
 		newline := bytes.IndexByte(rest, '\n')
 		if newline < 0 {
-			if len(rest) <= 1+markerMaxCode {
+			if len(rest) <= 1+markerMaxCode+1 {
 				return nil
 			}
 			if err := emit(s.carry[:1]); err != nil {
@@ -380,6 +399,13 @@ func (s *markerScanner) feed(data []byte, token string, emit func([]byte) error,
 			continue
 		}
 		digits := rest[1:newline]
+		if n := len(digits); n > 0 && digits[n-1] == '\r' {
+			// A PTY's ONLCR rewrites the marker's terminating newline as
+			// CRLF. The carriage return belongs to the marker, and the whole
+			// marker span — CR and LF included — is consumed below; payload
+			// bytes are never part of a span that starts with the token.
+			digits = digits[:n-1]
+		}
 		if !decimal(digits) {
 			if err := emit(s.carry[:1]); err != nil {
 				return err

@@ -47,6 +47,7 @@ type serverStats struct {
 	PublicKeyAuths int
 	Commands       []string
 	PTY            []ptyObservation
+	Init           []string
 	LastBodyLen    int
 	LastBody       string
 	LastLogin      bool
@@ -72,6 +73,7 @@ type testSSHServer struct {
 	publicKeyAuths int
 	commands       []string
 	pty            []ptyObservation
+	init           []string
 	lastBody       string
 	lastLogin      bool
 	conns          []*xssh.ServerConn
@@ -180,6 +182,7 @@ func (s *testSSHServer) stats() serverStats {
 		PublicKeyAuths: s.publicKeyAuths,
 		Commands:       append([]string(nil), s.commands...),
 		PTY:            append([]ptyObservation(nil), s.pty...),
+		Init:           append([]string(nil), s.init...),
 		LastBodyLen:    len(s.lastBody),
 		LastBody:       s.lastBody,
 		LastLogin:      s.lastLogin,
@@ -189,6 +192,12 @@ func (s *testSSHServer) stats() serverStats {
 func (s *testSSHServer) recordPTY(observation ptyObservation) {
 	s.mu.Lock()
 	s.pty = append(s.pty, observation)
+	s.mu.Unlock()
+}
+
+func (s *testSSHServer) recordInit(lines []string) {
+	s.mu.Lock()
+	s.init = append([]string(nil), lines...)
 	s.mu.Unlock()
 }
 
@@ -243,11 +252,15 @@ func (s *serverSession) handle(requests <-chan *xssh.Request) {
 func (s *serverSession) runShell() {
 	defer func() { _ = s.channel.Close() }()
 	reader := bufio.NewReader(s.channel)
-	for range 4 {
-		if _, err := reader.ReadString('\n'); err != nil {
+	init := make([]string, 0, len(shellInitLines()))
+	for range shellInitLines() {
+		line, err := reader.ReadString('\n')
+		if err != nil {
 			return
 		}
+		init = append(init, strings.TrimSuffix(line, "\n"))
 	}
+	s.server.recordInit(init)
 	readyLine, err := reader.ReadString('\n')
 	if err != nil {
 		return
