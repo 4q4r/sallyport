@@ -386,6 +386,14 @@ func (s *Service) Connect(ctx context.Context, call contract.Call, target contra
 	if err != nil {
 		return contract.ConnectionInfo{}, err
 	}
+	// IF-1: target_ref is a server-issued opaque handle, never configuration.
+	// The policy returns the configured profile without one, so the owning
+	// manager installs it in the accepted binding snapshot.
+	targetRef, err := s.newPublicID()
+	if err != nil {
+		return contract.ConnectionInfo{}, err
+	}
+	cfg.Ref = contract.TargetRef(targetRef)
 	binding := contract.Binding{
 		Owner:        call.Owner,
 		TargetID:     cfg.ID,
@@ -690,6 +698,13 @@ func (s *Service) OpenLocalTarget(ctx context.Context, call contract.Call, targe
 	if err != nil {
 		return contract.LocalTargetInfo{}, err
 	}
+	// IF-1: the accepted snapshot's target_ref is issued by the owning manager,
+	// distinct from the acquired endpoint's local_target_ref.
+	targetRef, err := s.newPublicID()
+	if err != nil {
+		return contract.LocalTargetInfo{}, err
+	}
+	cfg.Ref = contract.TargetRef(targetRef)
 	binding := contract.Binding{
 		Owner:          call.Owner,
 		TargetID:       cfg.ID,
