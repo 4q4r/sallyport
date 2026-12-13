@@ -5580,10 +5580,11 @@
         "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
         "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
-        "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows"
+        "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows",
+        "2026-12-13: tests: pin the trust-gate refusal and the IF-1 local target handles, and refresh three stale ledger notes"
       ],
       "reason": "W12 acceptance: one executable row per CP checkbox and evidence sub-row",
-      "destination_sha256": "7c61e4ed9f41b629305ed396daf58454e50bf47f027e599f288a277bab58fa0b"
+      "destination_sha256": "b1d354b6a3528ba81ed22179dc176af990b6fe99ece886db839c5ceb531505eb"
     },
     {
       "path": "testdata/config/integrated.toml",
@@ -6125,10 +6126,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation."
+        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation.",
+        "2026-12-13: tests: pin the trust-gate refusal and the IF-1 local target handles, and refresh three stale ledger notes"
       ],
       "reason": "W12 acceptance: standalone explicit local target evidence",
-      "destination_sha256": "56552e3df155d8b630a03fc091caee46277285802c53307479be5d1fef3c9860"
+      "destination_sha256": "da3da5c56855184ccc649dd7074eac3cfcffbb0d2225595863db11d0806a7dcf"
     },
     {
       "path": "tests/integration/cp_a6_upload_test.go",
@@ -6308,9 +6310,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: tests: pin the trust-gate refusal and the IF-1 local target handles, and refresh three stale ledger notes"
+      ],
       "reason": "W12 acceptance: sentinel credential never exposed at the real boundary",
-      "destination_sha256": "086ecf10bef13218fb775414e5bf57fb8c05c5a8fe19da709ae98979a9fca69a"
+      "destination_sha256": "d67f80fd06e5ae50960ea474de2b9940ee2d8273ee5b080fa388eb2e4a5ff436"
     },
     {
       "path": "provenance.json",
@@ -6378,7 +6382,8 @@
         "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window",
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
         "2026-12-13: test(acceptance): reject out-of-vocabulary job declarations, carry the last observed state into poll timeouts, and print disjoint head/tail preview windows",
-        "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows"
+        "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows",
+        "2026-12-13: tests: pin the trust-gate refusal and the IF-1 local target handles, and refresh three stale ledger notes"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

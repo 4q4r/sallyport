@@ -51,10 +51,24 @@ func TestStandaloneExplicitLocalTarget(t *testing.T) {
 	if binding == nil {
 		t.Fatalf("the local target info has no binding: %v", opened)
 	}
-	for _, remote := range []string{"target_ref", "connection_id"} {
-		if value, present := binding[remote]; present && value != "" {
-			t.Fatalf("a local profile carries remote identity %s=%v", remote, value)
-		}
+	if value := mapString(binding, "connection_id"); value != "" {
+		t.Fatalf("a local profile carries a remote connection id: %v", value)
+	}
+	// IF-1 (internal/rdp/service.go:701-702): the accepted binding snapshot's
+	// target_ref is issued by the owning service and is distinct from the
+	// acquired endpoint's local_target_ref, so both handles must be present and
+	// different while the acquired ref stays the endpoint identity.
+	localTargetRef := mapString(binding, "local_target_ref")
+	if localTargetRef == "" || localTargetRef != ref {
+		t.Fatalf("local target ref = %q, opened ref = %q, want the acquired endpoint handle",
+			localTargetRef, ref)
+	}
+	targetRef := mapString(binding, "target_ref")
+	if targetRef == "" {
+		t.Fatalf("the local binding has no accepted target ref: %v", binding)
+	}
+	if targetRef == localTargetRef {
+		t.Fatalf("target ref and local target ref are the same handle %q, want distinct IF-1 handles", targetRef)
 	}
 	// IF-1 (docs/plans/implementation-interfaces.md:156-157): a local target is
 	// the standalone case, so the process publishes its one actual generation as
