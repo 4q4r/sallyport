@@ -4916,10 +4916,11 @@
       "modifications": [
         "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
         "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
-        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race"
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race",
+        "2026-12-13: ssh: correct the late-child rationale; process grouping cannot isolate shared output descriptors, a fresh shell per job is what persistent cwd forbids."
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "20739398ca120c9f369b7de20a9d5b88f14c3a7b74253006416d55aa3a69ad14"
+      "destination_sha256": "25b0df1fbfc92d380f40857716eb4a57c95de6ee1e06ca105e6c1a0a40ab7ffe"
     },
     {
       "path": "internal/ssh/execute_test.go",
@@ -6103,7 +6104,8 @@
         "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
         "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
         "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
-        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race"
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race",
+        "2026-12-13: ssh: correct the late-child rationale; process grouping cannot isolate shared output descriptors, a fresh shell per job is what persistent cwd forbids."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

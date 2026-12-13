@@ -303,9 +303,10 @@ type jobOutcome struct {
 //
 // The shell is shared across jobs on both transports, so output produced by a
 // command's background descendants after its completion marker can be
-// attributed to a later job's stream. Isolating that would require per-command
-// process groups or a fresh shell per job, which the persistent-cwd requirement
-// forbids.
+// attributed to a later job's stream. A backgrounded child inherits the shell's
+// output descriptor, so process grouping cannot separate the two streams; a
+// fresh shell per job would isolate them, and the persistent-working-directory
+// requirement forbids that.
 func (m *Manager) runWorker(conn *connRecord) {
 	defer m.wg.Done()
 	defer close(conn.workerDone)
