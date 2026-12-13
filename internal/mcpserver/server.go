@@ -32,6 +32,12 @@ type Server struct {
 	// adapter constructs for itself. Both pages are pure functions of their
 	// key, so a hit is exact; clones share the cache because the key alone
 	// determines the payload and every clone annotates with the same identity.
+	//
+	// It is a pointer on purpose: the cache embeds the mutex that guards its
+	// maps, and transport.go's principal clone copies the Server value
+	// (clone := *s). A value field would make that copy duplicate a lock,
+	// which go vet's copylocks check rejects. Sharing the pointee is also the
+	// intended semantics — one cache per server, across principal clones.
 	synthetic *syntheticPageCache
 	impl      *mcp.Implementation
 	mcp       *mcp.Server

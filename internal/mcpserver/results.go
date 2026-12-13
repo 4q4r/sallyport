@@ -231,8 +231,13 @@ type measureMemo struct {
 	gated []gatedMeasurement
 }
 
-// gatedMeasurement is one measured candidate. value is retained by reference;
-// it is the same value the manager is about to return, never a copy.
+// gatedMeasurement is one measured candidate. Gate callers pass the contract
+// value by value (for example a contract.Page), so the interface holds a
+// copied struct, not the caller's variable; only a slice field's header and
+// backing array are shared. That copy is the safe direction: a later mutation
+// of the manager's own struct makes DeepEqual miss instead of returning a
+// payload that no longer describes the value, and the payload was measured
+// from the copy that is stored here.
 type gatedMeasurement struct {
 	value   any
 	payload int64
@@ -271,6 +276,12 @@ func (m *measureMemo) record(value any, payload int64) {
 
 // payloadFor reports the recorded payload when value is the same value the gate
 // measured. A non-match is not an error: the caller measures the response.
+//
+// The comparison is a full reflect.DeepEqual walk of the structured value,
+// including a page's Data bytes (PageBytesDefault, 64 KiB, by default; up to
+// PageBytesMax). That is O(page) per gated response, but it replaces an O(page)
+// JSON serialization, so a hit is always cheaper than the measurement it
+// avoids. The memo holds at most the handful of candidates one request gated.
 func (m *measureMemo) payloadFor(value any) (int64, bool) {
 	if m == nil {
 		return 0, false
@@ -360,8 +371,14 @@ func (c *syntheticPageCache) preflightPayload(key string) (int64, bool) {
 	return payload, ok
 }
 
-// recordPreflight caches one measured preflight payload. A full map keeps what
-// it has; the next measurement is simply not cached.
+// recordPreflight caches one measured preflight payload. This is an
+// explicitly bounded retry-window cache, not a general-purpose one: the map
+// holds at most syntheticCacheEntries keys and never evicts or re-inserts. A
+// full map keeps what it has, so once sixteen distinct (ref, cursor, pageBytes)
+// triples have been seen, every later distinct read is measured on each call
+// until the process restarts. Correctness is unaffected (a miss measures the
+// same page), and the window still covers short retries of the same read. A
+// bounded eviction policy is a separate change, not an accident of this one.
 func (c *syntheticPageCache) recordPreflight(key string, payload int64) {
 	if c == nil {
 		return

@@ -41,6 +41,13 @@ func (s *Server) handle(ctx context.Context, req *mcp.CallToolRequest) (*mcp.Cal
 	if fault != nil {
 		return faultResult(fault), nil
 	}
+	// The measurement every payload comes from is taken on an annotated result:
+	// measureResult stamps _meta.serverInfo before serializing, and the SDK adds
+	// that member itself only for 2026-07-28 sessions. A memo hit returns the
+	// result without measuring again, so annotate unconditionally here: the
+	// stamp is an idempotent map insert, the memo payload already counted those
+	// bytes, and a legacy-protocol session keeps the exact pre-change wire.
+	s.annotateResult(result)
 	payload, measured := measureMemoFrom(ctx).payloadFor(result.StructuredContent)
 	if !measured {
 		var err error
