@@ -695,7 +695,12 @@ func (s *Service) OpenLocalTarget(ctx context.Context, call contract.Call, targe
 		TargetID:       cfg.ID,
 		TargetRef:      cfg.Ref,
 		LocalTargetRef: contract.LocalTargetRef(ref),
-		Target:         cfg,
+		// A local target is the standalone case: this process is both the
+		// controller and the agent, so its one actual generation is published
+		// as both (IF-1). SSH command stages leave this empty; a remote
+		// endpoint stays empty until an agent attaches.
+		AgentGeneration: s.opts.Generation,
+		Target:          cfg,
 	}
 	ep := &endpoint{
 		svc:      s,
