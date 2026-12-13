@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -273,17 +274,28 @@ func TestLiveSSHShellStateOptionsAndStreams(t *testing.T) {
 	defer cancel()
 	_ = callTool(t, ctx, session.session, "ssh_close", map[string]any{"connection_id": connectionID})
 
-	// A fresh PTY connection reports the exact requested dimensions.
+	// A fresh PTY connection reports the exact requested dimensions. The
+	// command epilogue closes every command group with `} </dev/null`
+	// (internal/ssh/shell.go commandEpilogue), so a bare `stty size` reads a
+	// deliberately detached stdin and answers "Inappropriate ioctl for
+	// device"; /dev/tty is the terminal the requested dimensions govern. A PTY
+	// also rewrites line endings as CRLF and wraps output in bracketed-paste
+	// escapes, so CR and ANSI escapes are stripped and only the last two
+	// non-empty lines are asserted: exactly the requested rows/cols and the
+	// `tty` marker proving the command really ran on a terminal. Host noise
+	// above the sentinels is tolerated; every other byte-exact assertion in
+	// this row is untouched.
 	ptySession, _ := liveStdio(t)
 	ptyConnection := connectLive(t, ptySession, "pi")
-	job = executeLive(t, ptySession, ptyConnection, "stty size; test -t 1 && printf tty", map[string]any{
+	job = executeLive(t, ptySession, ptyConnection, "stty size </dev/tty; test -t 1 && printf tty", map[string]any{
 		"enable_pty": true,
 		"pty_cols":   100,
 		"pty_rows":   40,
 	})
 	stdout, _ = readAllPages(t, ptySession, job, "stdout")
-	if got := strings.TrimSpace(string(stdout)); got != "40 100\ntty" {
-		t.Fatalf("PTY size/readiness = %q, want %q", got, "40 100\ntty")
+	if lines := terminalOutputLines(string(stdout)); len(lines) < 2 ||
+		lines[len(lines)-2] != "40 100" || lines[len(lines)-1] != "tty" {
+		t.Fatalf("PTY size/readiness = %q, want last two non-empty lines %q", stdout, "40 100\ntty")
 	}
 
 	// A non-PTY connection is not a terminal even when dimensions are present.
@@ -419,4 +431,21 @@ func runTrust(t *testing.T, configPath string, args ...string) string {
 		t.Fatalf("trust %v: %v\n%s", args, err, out)
 	}
 	return string(out)
+}
+
+// terminalOutputLines splits PTY output into its non-empty lines after
+// stripping the CRLF line endings and ANSI escapes a terminal adds around the
+// command's own bytes. It never touches bytes the command itself printed.
+func terminalOutputLines(out string) []string {
+	// CSI sequences (bracketed paste, cursor movement) and OSC title strings.
+	ansi := regexp.MustCompile("\x1b(?:\\[[0-9;?]*[ -/]*[@-~]|\\][^\x07]*\x07)")
+	out = ansi.ReplaceAllString(out, "")
+	var lines []string
+	for _, line := range strings.Split(out, "\n") {
+		line = strings.TrimRight(line, "\r \t")
+		if line != "" {
+			lines = append(lines, line)
+		}
+	}
+	return lines
 }

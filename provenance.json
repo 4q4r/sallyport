@@ -5432,10 +5432,11 @@
         "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes",
         "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests",
         "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command",
-        "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks."
+        "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal."
       ],
       "reason": "W12 acceptance: one executable row per CP checkbox and evidence sub-row",
-      "destination_sha256": "b904cd8a6fac12c17839bc4fac71aa7a940e850b34a1cd03a6969e51a42d5577"
+      "destination_sha256": "48d00ac2b5d5a724c62e4fe03d42c3f96e366cb9bf62d0c6a251d99f3ed3e069"
     },
     {
       "path": "testdata/config/integrated.toml",
@@ -6115,10 +6116,12 @@
       "modifications": [
         "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command",
         "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
-        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation."
+        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation.",
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal."
       ],
       "reason": "W12 acceptance: live SSH shell, upload and TOFU evidence against the approved target",
-      "destination_sha256": "57180806ef79cf1c9bcec0faad0dbb9a3ee943962edc2642018e933452f183a5"
+      "destination_sha256": "efd25bed3f666f64cced6a55f9fd12150065a3562098bd2cc893c685273890ba"
     },
     {
       "path": "tests/integration/transport_test.go",
@@ -6201,7 +6204,9 @@
         "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests",
         "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command",
         "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
-        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation."
+        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation.",
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
