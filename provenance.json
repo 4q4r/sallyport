@@ -297,9 +297,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest"
+      ],
       "reason": "W11: compose the unified Launch/Runtime surface and stdio/HTTP lifecycle.",
-      "destination_sha256": "d61be0221332825e079e3acfb43596012b4ac6a139e6ca37f8a7e28284ad3b94"
+      "destination_sha256": "61d94b41e49e3554ba765c353772086f55bed84f81d21ebf0951e05bac8712d8"
     },
     {
       "path": "internal/app/app_test.go",
@@ -401,6 +403,17 @@
       ],
       "reason": "W11: fixture-only tests for the agent/rdpvc production route under a controlled opener.",
       "destination_sha256": "9d4ed533ab96fe5280cb80a0e3bb84280cadfd13e1aaa27f410bcd878b121389"
+    },
+    {
+      "path": "internal/app/trust_action_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test covering the app trust action against operator trust pairs seeded at construction",
+      "destination_sha256": "2906bfa892785c4f52c9b8badfa4f844a7507f399aea05c184894e83c4067f85"
     },
     {
       "path": "internal/config/config.go",
@@ -4315,7 +4328,7 @@
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
         "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
-        "2026-12-13: fix(rdp): install the IF-1 server-issued target_ref in both RDP binding paths (W12 gap 4)."
+        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture"
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
       "destination_sha256": "9b8d65b80de029e0c944a036d840f0a44729dcc6a488c8409aa59692c35a050a"
@@ -4355,9 +4368,7 @@
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
-        "2026-12-13: fix(rdp): install the IF-1 server-issued target_ref in both RDP binding paths (W12 gap 4).",
-        "2026-12-13: test(rdp): pin issued target_ref echo, agreement and handle separation",
-        "2026-12-13: test(rdp): pin plausible configured refs and per-connection target_ref uniqueness"
+        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture"
       ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
       "destination_sha256": "cfe270eeb092e8c6568014f594003158fd89cf73028707911d89dd12bcf2a21e"
@@ -4916,10 +4927,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys"
+        "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
+        "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "fca2faee8a31b14815734c67ae149c810749f0dae2bfbd2745bce8f5167cac81"
+      "destination_sha256": "aeab8e0dafd712a4a2a6a188ddb64c831b71e2e565879ba1b4127accf9e5ca07"
     },
     {
       "path": "internal/ssh/ids.go",
@@ -4951,10 +4963,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2)."
+        "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
+        "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest"
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "ece18771f13da34a933722cf3ea23157a718d27432468d9a603198d1bbe73da9"
+      "destination_sha256": "3bad3ca333372c981a061a97240995f4f31c37ca20cabf205330b21f54ef0892"
     },
     {
       "path": "internal/ssh/manager_test.go",
@@ -5064,15 +5077,39 @@
       "destination_sha256": "a3589effd612eda5c34f8621b90ff10422fcf5179226674429ec6271271e5a92"
     },
     {
-      "path": "internal/ssh/types.go",
+      "path": "internal/ssh/trust_approval_test.go",
       "classification": "new",
       "source_repository": null,
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
+      "reason": "Regression test pinning operator trust-pair approval seeded at construction by the trust fix",
+      "destination_sha256": "572ce8d3c989872e505ef59b941626d0cf8d937a04d08df3b8b32e7d310fe131"
+    },
+    {
+      "path": "internal/ssh/trust_seed_io_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test pinning seeded trust-pair identity and construction-time no-I/O behaviour",
+      "destination_sha256": "5a6e749473185e849788df932abe9ede53be70d72ff8c521ebbdaeec0b801b29"
+    },
+    {
+      "path": "internal/ssh/types.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest"
+      ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "227fb0bc1d75cbfd99225dc8897f14ec728f69d3a8c9778692fd1ae62e6623c6"
+      "destination_sha256": "559bd5781147eea88569557468fe726abbd412a01dd3a88d8750abed7d401be6"
     },
     {
       "path": "internal/ssh/upload.go",
@@ -5991,9 +6028,8 @@
         "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget.",
         "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation",
         "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
-        "2026-12-13: fix(rdp): install the IF-1 server-issued target_ref in both RDP binding paths (W12 gap 4).",
-        "2026-12-13: test(rdp): pin issued target_ref echo, agreement and handle separation",
-        "2026-12-13: test(rdp): pin plausible configured refs and per-connection target_ref uniqueness"
+        "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest",
+        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
