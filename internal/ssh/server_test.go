@@ -243,6 +243,15 @@ func (s *serverSession) handle(requests <-chan *xssh.Request) {
 			_ = request.Reply(true, nil)
 			s.server.noteShellStart()
 			go s.runShell()
+		case "exec":
+			var payload struct{ Command string }
+			if err := xssh.Unmarshal(request.Payload, &payload); err != nil || payload.Command != shellLaunch {
+				_ = request.Reply(false, nil)
+				continue
+			}
+			_ = request.Reply(true, nil)
+			s.server.noteShellStart()
+			go s.runShell()
 		default:
 			_ = request.Reply(false, nil)
 		}

@@ -110,6 +110,16 @@ func shellInit(token string) string {
 	return strings.Join(shellInitLines(), "\n") + "\n" + markerPrintf(token, "0", "") + "\n"
 }
 
+// shellLaunch starts the persistent shell through a wrapper that exports the
+// history suppression into the shell's environment before it executes. Bash
+// applies its history limits while reading the history file during startup,
+// before any input line can run, so shellInitLines alone is too late to stop a
+// long HISTFILESIZE from trimming the operator's own history. The wrapper is
+// the command of an exec request: it runs without creating a login shell of
+// its own, and then execs the account shell with the login flag for the shells
+// that accept one.
+const shellLaunch = `shell=${SHELL:-/bin/sh}; case ${shell##*/} in *sh|fish|tcsh) exec env HISTFILE=/dev/null HISTSIZE=0 "$shell" -l;; *) exec env HISTFILE=/dev/null HISTSIZE=0 "$shell";; esac`
+
 // startShell opens one session, optionally requests a PTY before the shell
 // starts, launches exactly one pump per stream and waits for the ready
 // marker. Initialization output and banners are discarded.
@@ -147,7 +157,7 @@ func startShell(ctx context.Context, client *xssh.Client, pty bool, cols, rows i
 			return nil, fault("invalid_argument")
 		}
 	}
-	if err := session.Shell(); err != nil {
+	if err := session.Start(shellLaunch); err != nil {
 		_ = session.Close()
 		return nil, fault("connection_lost")
 	}

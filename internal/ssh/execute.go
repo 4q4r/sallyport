@@ -646,7 +646,11 @@ func (m *Manager) waitCompletion(conn *connRecord, shell *shellSession, job *job
 		ticker = time.NewTicker(50 * time.Millisecond)
 		tick = ticker.C
 	}
-	for !haveExit || !stderrOK {
+	// A PTY multiplexes the command's standard error into the single channel
+	// stream, so its stderr half is not separately observable. The stream
+	// that carried the exit marker is authoritative for the whole PTY job;
+	// pipe sessions still require their separate stderr marker.
+	for !haveExit || (!stderrOK && !shell.pty) {
 		select {
 		case code := <-job.stdoutOK:
 			if !haveExit {
