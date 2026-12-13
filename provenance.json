@@ -5054,9 +5054,22 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: test(ssh): pin the seeded-pair key invariant and construction-time no-I/O."
+      ],
       "reason": "Local trust management without a connection: pending listing, approval, bound and skip regression tests.",
-      "destination_sha256": "03d7df925eca3b12c4d6a7823eeb3ac6e34dbe9857ed2d4241f9b1f0f9505eba"
+      "destination_sha256": "572ce8d3c989872e505ef59b941626d0cf8d937a04d08df3b8b32e7d310fe131"
+    },
+    {
+      "path": "internal/ssh/trust_seed_io_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Construction-time trust seeding: the configured pair is recorded without opening it (FIFO, directory, unreadable-file probes).",
+      "destination_sha256": "5a6e749473185e849788df932abe9ede53be70d72ff8c521ebbdaeec0b801b29"
     },
     {
       "path": "internal/ssh/types.go",
@@ -5987,7 +6000,8 @@
         "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
         "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget.",
         "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation",
-        "2026-12-13: fix(ssh): seed configured operator trust pairs so local trust pending/approve needs no prior connection."
+        "2026-12-13: fix(ssh): seed configured operator trust pairs so local trust pending/approve needs no prior connection.",
+        "2026-12-13: test(ssh): pin the seeded-pair key invariant and construction-time no-I/O."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

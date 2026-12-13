@@ -220,3 +220,26 @@ func TestConfiguredTargetWithoutPendingFileIsSkipped(t *testing.T) {
 		t.Fatalf("PendingTrust: %v", err)
 	}
 }
+
+// TestSeededTrustPairIsReusedByConnect pins the shared-key invariant between
+// construction and connection: one configured pair stays one store after a
+// connection resolves the same paths, so one mutex guards its pending file.
+func TestSeededTrustPairIsReusedByConnect(t *testing.T) {
+	f := newFixture(t, func(f *fixture) { f.trustTargets = []contract.Target{f.target} })
+	if got := len(f.mgr.trust); got != 1 {
+		t.Fatalf("trust stores at construction = %d, want one seeded pair", got)
+	}
+	var seeded *trustStore
+	for _, store := range f.mgr.trust {
+		seeded = store
+	}
+	f.connect()
+	if got := len(f.mgr.trust); got != 1 {
+		t.Fatalf("trust stores after one connection = %d, want the seeded pair only", got)
+	}
+	for _, store := range f.mgr.trust {
+		if store != seeded {
+			t.Fatal("the connection registered a second store for one configured pair")
+		}
+	}
+}
