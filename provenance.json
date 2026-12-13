@@ -5528,9 +5528,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: W12 runner: fail empty selections and malformed rows, reject skipped/no-test rows, record tree/build/toolchain, exact --match, add sshlive gate."
+      ],
       "reason": "W12 acceptance: fail-closed ledger runner building and executing the artifact",
-      "destination_sha256": "ba36b8ed642766c8b3c91f93b5661bf1f7b04064d2330ccb0aafdb803fe5dbd2"
+      "destination_sha256": "c18e4cf43b9a8b190c810f8eef272dff294cc7b1eaf1a2baf891185606f4124f"
     },
     {
       "path": "scripts/verify/rdpvc-cli.sh",
@@ -5561,9 +5563,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: W12 runner: fail empty selections and malformed rows, reject skipped/no-test rows, record tree/build/toolchain, exact --match, add sshlive gate."
+      ],
       "reason": "W12 acceptance: ledger contract and row-kind documentation",
-      "destination_sha256": "abd8a974dee510e371cfe23622461e480ac0540e0e3b25bf7020a56497d040eb"
+      "destination_sha256": "8eadecdcf662292f084fffc09089a621db8464a9c68c82b17a942383f04a48a4"
     },
     {
       "path": "testdata/acceptance/rows.tsv",
@@ -6378,7 +6382,8 @@
         "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window",
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
         "2026-12-13: test(acceptance): reject out-of-vocabulary job declarations, carry the last observed state into poll timeouts, and print disjoint head/tail preview windows",
-        "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows"
+        "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows",
+        "2026-12-13: W12 runner: fail empty selections and malformed rows, reject skipped/no-test rows, record tree/build/toolchain, exact --match, add sshlive gate."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

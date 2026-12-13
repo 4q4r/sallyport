@@ -11,6 +11,16 @@
 #   scripts/verify/acceptance.sh --match CP-P2  # selected rows only
 #   scripts/verify/acceptance.sh --gates-only   # strict gates only
 #
+# --match compares one selector against the row section and the row id with
+# exact string equality; it is not a substring or prefix search. A selector
+# that matches nothing fails the run instead of producing an empty green
+# ledger, and an inventory with no data row is a failure too.
+#
+# SALLYPORT_ACCEPTANCE_ROWS points the runner at a different row inventory
+# (used by the runner's own guard checks); the default is
+# testdata/acceptance/rows.tsv. The inventory actually used is recorded in the
+# ledger and the summary.
+#
 # Outputs: testdata/acceptance/ledger.tsv and testdata/acceptance/summary.md.
 # Logs stay in $SALLYPORT_ACCEPTANCE_CACHE/logs (never in the source tree).
 set -eu
@@ -37,7 +47,7 @@ if [ -d "$SALLYPORT_ACCEPTANCE_CACHE/bin" ]; then
 fi
 
 out=$GATE_ROOT/testdata/acceptance
-rows=$out/rows.tsv
+rows=${SALLYPORT_ACCEPTANCE_ROWS:-$out/rows.tsv}
 logs=$SALLYPORT_ACCEPTANCE_CACHE/logs
 artifact=${SALLYPORT_ACCEPTANCE_ARTIFACT:-$SALLYPORT_ACCEPTANCE_CACHE/artifacts/sallyport-$(go env GOOS)-$(go env GOARCH)}
 build=1
@@ -76,8 +86,23 @@ artifact_sha=$(sha256sum "$artifact" | awk '{print $1}')
 artifact_bytes=$(wc -c <"$artifact" | tr -d ' ')
 export SALLYPORT_ACCEPTANCE_ARTIFACT=$artifact
 export SALLYPORT_ACCEPTANCE_ARTIFACT_SHA256=$artifact_sha
-base=$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD)
+if ! base=$(git merge-base HEAD origin/main 2>/dev/null) || [ -z "$base" ]; then
+	base=unresolved
+fi
 head=$(git rev-parse HEAD)
+tree_changes=$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+if [ "$tree_changes" -eq 0 ]; then
+	tree_state=clean
+else
+	tree_state="dirty ($tree_changes changed path(s))"
+fi
+if [ "$build" -eq 1 ]; then
+	build_mode="built now"
+else
+	build_mode="reused (--no-build, not rebuilt for this run)"
+fi
+toolchain=$("$GO" version | awk '{print $3}')
+env_note="tree=$tree_state; build=$build_mode; toolchain=$toolchain; inventory=$rows"
 
 # Health is itself evidence: the artifact under test identifies its version,
 # platform and readiness before any row runs.
@@ -92,7 +117,6 @@ printf 'section\trow\trequirement\tkind\tcommand\tresult\tnote\tartifact\tsha256
 pass=0
 fail=0
 blocked=0
-first_failures=""
 nonpass=""
 
 record() {
@@ -112,50 +136,99 @@ row_log_name() {
 }
 
 if [ "$health_status" -eq 0 ]; then
-	record ENV ARTIFACT-HEALTH "artifact health identifies version, platform and ready state" cli "$artifact health" PASS ""
+	record ENV ARTIFACT-HEALTH "artifact health identifies version, platform and ready state" cli "$artifact health" PASS "$env_note"
 else
-	record ENV ARTIFACT-HEALTH "artifact health identifies version, platform and ready state" cli "$artifact health" FAIL "see $health_log"
+	record ENV ARTIFACT-HEALTH "artifact health identifies version, platform and ready state" cli "$artifact health" FAIL "see $health_log; $env_note"
 	nonpass="$nonpass ARTIFACT-HEALTH"
 fi
 
 if [ "$run_rows" -eq 1 ]; then
-	saved_ifs=$IFS
-	IFS=$(printf '\t')
-	while read -r section row requirement kind command note; do
-		[ -n "$section" ] || continue
-		case $section in
-		'#'*) continue ;;
-		esac
-		if [ -n "$match" ]; then
-			case "$section $row" in
-			*"$match"*) ;;
-			*) continue ;;
+	malformed=$(awk -F '\t' '
+		/^[[:space:]]*$/ { next }
+		/^#/ { next }
+		NF < 6 {
+			printf "line %d has %d field(s), need 6", NR, NF
+			if ($2 != "") printf " (row %s)", $2
+			printf "\n"
+			next
+		}
+		$1 == "" || $2 == "" || $3 == "" || $4 == "" || $5 == "" {
+			empty = ""
+			if ($1 == "") empty = empty " section"
+			if ($2 == "") empty = empty " row"
+			if ($3 == "") empty = empty " requirement"
+			if ($4 == "") empty = empty " kind"
+			if ($5 == "") empty = empty " command"
+			where = ($2 == "") ? "" : " (row " $2 ")"
+			printf "line %d has an empty required field%s:%s\n", NR, where, empty
+		}
+	' "$rows")
+	selected=0
+	if [ -n "$malformed" ]; then
+		printf 'gate FAILED: malformed row inventory %s:\n%s\n' "$rows" "$malformed" >&2
+		record SEL MALFORMED "every inventory row declares six tab-separated fields and a non-empty command" select "$rows" FAIL "malformed inventory, no row executed: $(printf '%s\n' "$malformed" | sed -n '1p')"
+		nonpass="$nonpass MALFORMED"
+	else
+		saved_ifs=$IFS
+		IFS=$(printf '\t')
+		while read -r section row requirement kind command note; do
+			[ -n "$section" ] || continue
+			case $section in
+			'#'*) continue ;;
 			esac
+			if [ -n "$match" ] && [ "$section" != "$match" ] && [ "$row" != "$match" ]; then
+				continue
+			fi
+			selected=$((selected + 1))
+			log=$logs/$(row_log_name "$row").log
+			if [ "$kind" = "blocked" ]; then
+				: >"$log"
+				record "$section" "$row" "$requirement" "$kind" "$command" BLOCKED "$note"
+				nonpass="$nonpass $row"
+				continue
+			fi
+			set +e
+			GOFLAGS="${GOFLAGS:+$GOFLAGS }-v" sh -c "$command" >"$log" 2>&1
+			status=$?
+			set -e
+			if [ "$status" -eq 0 ]; then
+				case $kind in
+				test | product)
+					skip_marker=""
+					if grep -q -- '--- SKIP:' "$log" 2>/dev/null; then
+						skip_marker='--- SKIP:'
+					elif grep -q 'no tests to run' "$log" 2>/dev/null; then
+						skip_marker='no tests to run'
+					fi
+					if [ -n "$skip_marker" ]; then
+						record "$section" "$row" "$requirement" "$kind" "$command" FAIL "the log contains '$skip_marker'; the check did not run, and an unavailable check is never a pass"
+						nonpass="$nonpass $row"
+						continue
+					fi
+					;;
+				esac
+				record "$section" "$row" "$requirement" "$kind" "$command" PASS "$note"
+			else
+				record "$section" "$row" "$requirement" "$kind" "$command" FAIL "$note"
+				nonpass="$nonpass $row"
+			fi
+		done <"$rows"
+		IFS=$saved_ifs
+		if [ "$selected" -eq 0 ]; then
+			if [ -n "$match" ]; then
+				selection_note="--match '$match' equals no section and no row id; the selector is exact, not a substring or prefix"
+			else
+				selection_note="the inventory $rows holds no data row"
+			fi
+			printf 'gate FAILED: %s\n' "$selection_note" >&2
+			record SEL NO-ROWS "the selection executes at least one inventory row" select "$rows" FAIL "$selection_note"
+			nonpass="$nonpass NO-ROWS"
 		fi
-		log=$logs/$(row_log_name "$row").log
-		if [ "$kind" = "blocked" ]; then
-			: >"$log"
-			record "$section" "$row" "$requirement" "$kind" "$command" BLOCKED "$note"
-			nonpass="$nonpass $row"
-			continue
-		fi
-		set +e
-		sh -c "$command" >"$log" 2>&1
-		status=$?
-		set -e
-		if [ "$status" -eq 0 ]; then
-			record "$section" "$row" "$requirement" "$kind" "$command" PASS "$note"
-		else
-			record "$section" "$row" "$requirement" "$kind" "$command" FAIL "$note"
-			first_failures="$first_failures $row"
-			nonpass="$nonpass $row"
-		fi
-	done <"$rows"
-	IFS=$saved_ifs
+	fi
 fi
 
 if [ "$run_gates" -eq 1 ]; then
-	for gate in format whitespace vet lint imports unit integration race fuzz security crossplatform provenance; do
+	for gate in format whitespace vet lint imports unit integration race fuzz security crossplatform provenance sshlive; do
 		log=$logs/gate-$gate.log
 		set +e
 		./scripts/gates/$gate.sh >"$log" 2>&1
@@ -165,7 +238,6 @@ if [ "$run_gates" -eq 1 ]; then
 			record GATES "GATE-$gate" "strict $gate gate" gate "./scripts/gates/$gate.sh" PASS ""
 		else
 			record GATES "GATE-$gate" "strict $gate gate" gate "./scripts/gates/$gate.sh" FAIL "see $log"
-			first_failures="$first_failures GATE-$gate"
 			nonpass="$nonpass GATE-$gate"
 		fi
 	done
@@ -185,6 +257,10 @@ summary=$out/summary.md
 	printf -- '- Bytes: %s\n' "$artifact_bytes"
 	printf -- '- Base commit: `%s`\n' "$base"
 	printf -- '- Head commit: `%s`\n' "$head"
+	printf -- '- Working tree: %s\n' "$tree_state"
+	printf -- '- Build mode: %s\n' "$build_mode"
+	printf -- '- Toolchain: `%s`\n' "$toolchain"
+	printf -- '- Inventory: `%s`\n' "$rows"
 	printf -- '- Health probe exit: %s\n' "$health_status"
 	printf -- '- Rows: %s PASS, %s FAIL, %s BLOCKED\n\n' "$pass" "$fail" "$blocked"
 	printf '## Sections\n\n'
