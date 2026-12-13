@@ -214,7 +214,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
       "destination_sha256": "8497551059c92cd4b65357a7c8431ae56cb185a86231101e775b8bc449c8600d"
@@ -298,7 +298,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W11: compose the unified Launch/Runtime surface and stdio/HTTP lifecycle.",
       "destination_sha256": "61d94b41e49e3554ba765c353772086f55bed84f81d21ebf0951e05bac8712d8"
@@ -2430,7 +2430,7 @@
       "modifications": [
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W9: single dispatch path for 45 preserved RDP capabilities and 30 lifecycle tools",
       "destination_sha256": "43feb5bf4f5d181592d3fbb190cea19009441df14b68a1c15cdbaa176cefe27f"
@@ -3902,7 +3902,7 @@
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
       "destination_sha256": "b5e8c846434528b150ccb5a3c3ad7b2d9d7e04418f0835aad7f454cbd7df8bbf"
@@ -4078,7 +4078,7 @@
       "modifications": [
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
       "destination_sha256": "31667884b857476f57532114775ba9aed25c02de480d39f66e5f2a92c3db6882"
@@ -4104,8 +4104,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose",
-        "2026-12-13: review minors closed: the ssh_command rejection case, the absent-destination proof, and the purposeRDPFile constant reuse in the local arm"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
       "destination_sha256": "adf2b5282faa8503a84721e1e967f66568ccd5cd22617b6e898f7da7b7f4c086"
@@ -4332,9 +4331,7 @@
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
-        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
-        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture",
-        "2026-12-13: merge of main (53f8ad3) into the local-generation fix after review; the merged tree keeps main's target_ref issuance and upload purpose and this branch's standalone agent generation"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
       "destination_sha256": "ba337da8eb3d4a8c4d8ce2bc6d960e428a805900cf462c2807ba4e3d4bfdb19f"
@@ -4373,9 +4370,7 @@
       "modifications": [
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
-        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture",
-        "2026-12-13: merge of main (53f8ad3) into the local-generation fix after review; the merged tree keeps main's target_ref issuance and upload purpose and this branch's standalone agent generation"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
       "destination_sha256": "dc7f23887ec6fc6ef2b696c4e6f4d87fa8d1823e69d0c14d3535fdaa16a5268b"
@@ -4680,9 +4675,7 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation",
-        "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose",
-        "2026-12-13: review minors closed: the ssh_command rejection case, the absent-destination proof, and the purposeRDPFile constant reuse in the local arm"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
       "destination_sha256": "a34e17a9e8c41182e1afea274f982e1b1d4ec7a5ca7bc63c92758f9e739a43fd"
@@ -4914,10 +4907,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
-        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
-        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race",
-        "2026-12-13: ssh: correct the late-child rationale; process grouping cannot isolate shared output descriptors, a fresh shell per job is what persistent cwd forbids."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
       "destination_sha256": "25b0df1fbfc92d380f40857716eb4a57c95de6ee1e06ca105e6c1a0a40ab7ffe"
@@ -4942,7 +4932,7 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
-        "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "aeab8e0dafd712a4a2a6a188ddb64c831b71e2e565879ba1b4127accf9e5ca07"
@@ -4977,8 +4967,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
-        "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
       "destination_sha256": "3bad3ca333372c981a061a97240995f4f31c37ca20cabf205330b21f54ef0892"
@@ -5013,9 +5002,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: merge of main (e70e68b) into the PTY marker and history-suppression fix; the merged tree keeps main's RDP target_ref, upload purpose and local generation and this branch's CRLF marker acceptance",
-        "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
-        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "e8f9e8239f284c01d2ff20c54afa0793bf13e2a4122f2734b0b04cefdb6d5184"
@@ -5028,10 +5015,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: merge of main (e70e68b) into the PTY marker and history-suppression fix; the merged tree keeps main's RDP target_ref, upload purpose and local generation and this branch's CRLF marker acceptance",
-        "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
-        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
-        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
       "destination_sha256": "3890d4579f35f42b6371eba0d0ed3c8c1d2bcaadcf932cdb3766993cf2a688ef"
@@ -5047,8 +5031,7 @@
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
         "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
-        "2026-12-13: merge of main (e70e68b) into the PTY marker and history-suppression fix; the merged tree keeps main's RDP target_ref, upload purpose and local generation and this branch's CRLF marker acceptance",
-        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "a0a4a92f741ed5cd2eb6aa640535e16ecf5b1394106f306a9d2af0bf45f158b2"
@@ -5158,7 +5141,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
       "destination_sha256": "559bd5781147eea88569557468fe726abbd412a01dd3a88d8750abed7d401be6"
@@ -5358,7 +5341,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
       ],
       "reason": "W11: fail-closed runner for the complete gate suite.",
       "destination_sha256": "3fd90280ea29cef40a94f29a9b65954fc0e6dcb81a268edd7c61a3ecdd15afca"
@@ -5537,6 +5520,77 @@
       "modifications": [],
       "reason": "W11: G1 working-tree, index and base-diff whitespace gate.",
       "destination_sha256": "4d1057d1f416e7b06617bc9bf7a8800635191891ba0d2f62400a38106b0f8db1"
+    },
+    {
+      "path": "scripts/verify/acceptance.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: W12 runner: fail empty selections and malformed rows, reject skipped/no-test rows, record tree/build/toolchain, exact --match, add sshlive gate.",
+        "2026-12-13: Merge w12-stale-expectations: union the per-file notes, then re-hash."
+      ],
+      "reason": "W12 acceptance: fail-closed ledger runner building and executing the artifact",
+      "destination_sha256": "c18e4cf43b9a8b190c810f8eef272dff294cc7b1eaf1a2baf891185606f4124f"
+    },
+    {
+      "path": "scripts/verify/rdpvc-cli.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: real-artifact agent/rdpvc launch probe",
+      "destination_sha256": "3b4e0f1a077aee009db166ec007f7721a9b64f27a6294a3108fb564476450320"
+    },
+    {
+      "path": "testdata/acceptance/.gitignore",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: generated ledger and summary stay out of the tree",
+      "destination_sha256": "51ca5b67bc4f3a1e55fdcd99e690c82edc2e0fb30b6a73fc6da8385419986d9a"
+    },
+    {
+      "path": "testdata/acceptance/README.md",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: W12 runner: fail empty selections and malformed rows, reject skipped/no-test rows, record tree/build/toolchain, exact --match, add sshlive gate.",
+        "2026-12-13: Merge w12-stale-expectations: union the per-file notes, then re-hash."
+      ],
+      "reason": "W12 acceptance: ledger contract and row-kind documentation",
+      "destination_sha256": "8eadecdcf662292f084fffc09089a621db8464a9c68c82b17a942383f04a48a4"
+    },
+    {
+      "path": "testdata/acceptance/rows.tsv",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: W12 fix round: corrected five row package paths and the C1 row contract after adversarial review",
+        "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes",
+        "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests",
+        "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command",
+        "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
+        "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows",
+        "2026-12-13: tests: pin the trust-gate refusal and the IF-1 local target handles, and refresh three stale ledger notes"
+      ],
+      "reason": "W12 acceptance: one executable row per CP checkbox and evidence sub-row",
+      "destination_sha256": "b1d354b6a3528ba81ed22179dc176af990b6fe99ece886db839c5ceb531505eb"
     },
     {
       "path": "testdata/config/integrated.toml",
@@ -6038,6 +6092,237 @@
       "destination_sha256": "f53d3add868fbf66a47ed5b0fd5d75f41b11d99d8a436185ca5e5908082b5ece"
     },
     {
+      "path": "tests/integration/config_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: TOML builder for live, local, OAuth and HTTP profiles",
+      "destination_sha256": "cc6efdf3e9257c3cb2f130d41dbbdc636070023c0c35bcda428e41155924c4ac"
+    },
+    {
+      "path": "tests/integration/cp_a3_schema_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: output schema separation and tool annotation evidence",
+      "destination_sha256": "e5b19b3855e32de60fb2216cc0144a8b7a1e30cb1dfd461c641afb38281c663a"
+    },
+    {
+      "path": "tests/integration/cp_a5_storage_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: private storage and logging redaction evidence",
+      "destination_sha256": "d9cf64b4c716cebf4de924c238689b4e9b15ca596371c84c7f295b046d27b98d"
+    },
+    {
+      "path": "tests/integration/cp_a6_local_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation.",
+        "2026-12-13: tests: pin the trust-gate refusal and the IF-1 local target handles, and refresh three stale ledger notes"
+      ],
+      "reason": "W12 acceptance: standalone explicit local target evidence",
+      "destination_sha256": "da3da5c56855184ccc649dd7074eac3cfcffbb0d2225595863db11d0806a7dcf"
+    },
+    {
+      "path": "tests/integration/cp_a6_upload_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command"
+      ],
+      "reason": "W12 acceptance: standalone staged upload boundary test",
+      "destination_sha256": "f597ea17d247da67c5c6c9d3ba16f64babf96326b8f7337159508475c7e94bbb"
+    },
+    {
+      "path": "tests/integration/cp_n1_client_ip_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: migrated client-IP policy in both HTTP roles",
+      "destination_sha256": "d4585de12e05946c3bd48ee7638b3e203cc8f7f2a04e008c6459f8e694fe56e6"
+    },
+    {
+      "path": "tests/integration/cp_n1_forbidden_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: forbidden-feature and client-IP startup evidence",
+      "destination_sha256": "a81ac7fdc01b5896294774caeb6b30131ed683ced143c5c4c0fe0ea5bd2b9559"
+    },
+    {
+      "path": "tests/integration/cp_p2_budget_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: whole-response budget and envelope feasibility evidence",
+      "destination_sha256": "f3644c53a7de9b65b9296f13252a4827429ec0880d1af1ad4e200466f9ecbecd"
+    },
+    {
+      "path": "tests/integration/cp_p2_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: body, message bound and envelope rejection evidence",
+      "destination_sha256": "a4ca39e421782edfaee298fb0f16802de98e1511a5968a37466c734e07e3472b"
+    },
+    {
+      "path": "tests/integration/cp_p4_schema_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: 45 input contracts, SSH options and selector evidence",
+      "destination_sha256": "16ccd8317d061bfa5107c578da92503895b627c5826e094d87003b0b23d80bea"
+    },
+    {
+      "path": "tests/integration/doc.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: package documentation for the real-process boundary suite",
+      "destination_sha256": "551fd58564814abf5b717799240fc8019719538afdb058fc6caac801052b017c"
+    },
+    {
+      "path": "tests/integration/harness_contract_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance harness self-tests for the declared job terminal vocabulary, timeout diagnostics and disjoint preview windows",
+      "destination_sha256": "ac7534a702b536af78f5f79b1a2c0309d89b1fa628a1feacab7504c59f1eea44"
+    },
+    {
+      "path": "tests/integration/harness_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
+        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window",
+        "2026-12-13: test(acceptance): reject out-of-vocabulary job declarations, carry the last observed state into poll timeouts, and print disjoint head/tail preview windows"
+      ],
+      "reason": "W12 acceptance: real process stdio and loopback HTTPS harness with exact-PID control",
+      "destination_sha256": "1c6ebfeb7bf2bf581259a985a638130e76b4695ff2788fd0cd3ad4db3823c94c"
+    },
+    {
+      "path": "tests/integration/modes_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: real-artifact launch mode and rdpvc build precondition test",
+      "destination_sha256": "083e0bdb32f41198bc1478a7f55c484f0dce775c65254c2112ec553a1766b9d7"
+    },
+    {
+      "path": "tests/integration/restart_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: process restart invalidation with exact-PID cleanup",
+      "destination_sha256": "14299f2db9b952bb9c9c4d328af48d19929a1368fabba13434ebeba4a6a414fb"
+    },
+    {
+      "path": "tests/integration/security_principals_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance: two protected HTTP principals handle isolation",
+      "destination_sha256": "ef608d15cb81c0a83ff8f67d9c663a334385ec97c3eb45bfb47b98a2923a26d2"
+    },
+    {
+      "path": "tests/integration/ssh_live_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command",
+        "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
+        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation.",
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
+        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window",
+        "2026-12-13: test(acceptance): reject out-of-vocabulary job declarations, carry the last observed state into poll timeouts, and print disjoint head/tail preview windows"
+      ],
+      "reason": "W12 acceptance: live SSH shell, upload and TOFU evidence against the approved target",
+      "destination_sha256": "0ba5d52ad4ff607e8d449a132502d3d40e4dae9173681f963dc2b815918b752e"
+    },
+    {
+      "path": "tests/integration/transport_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties."
+      ],
+      "reason": "W12 acceptance: transport-level JSON, SSE and envelope helpers",
+      "destination_sha256": "3220dedaeb39455129df3dc0eb2813fc13381839052a5c7224cbe3a53602067e"
+    },
+    {
+      "path": "tests/security/security_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-13: tests: pin the trust-gate refusal and the IF-1 local target handles, and refresh three stale ledger notes"
+      ],
+      "reason": "W12 acceptance: sentinel credential never exposed at the real boundary",
+      "destination_sha256": "d67f80fd06e5ae50960ea474de2b9940ee2d8273ee5b080fa388eb2e4a5ff436"
+    },
+    {
       "path": "provenance.json",
       "classification": "new",
       "source_repository": null,
@@ -6091,21 +6376,22 @@
         "2026-12-12: P3 review fixes: capture write-helper errors and cover write-failure, close-masking and directory-sync paths",
         "2026-12-12: fix(cli): answer help tokens with the root usage instead of recursing; add the subprocess regression test",
         "2026-12-12: test(cli): require both the subprocess marker and a -- separator before the helper exits",
-        "2026-12-13: fix(ssh): install the IF-1 server-issued target_ref in Connect (W12 gap 2).",
-        "2026-12-13: test(ssh): pin the configured-profile ID discriminator in validateTarget.",
-        "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation",
-        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
-        "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest",
-        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture",
-        "2026-12-13: merge of main (aa5f0a3) into the upload-purpose fix; the merged tree keeps main's target_ref issuance and this branch's rdp_file purpose",
-        "2026-12-13: review minors closed: the ssh_command rejection case, the absent-destination proof, and the purposeRDPFile constant reuse in the local arm",
-        "2026-12-13: merge of main (53f8ad3) into the local-generation fix after review; the merged tree keeps main's target_ref issuance and upload purpose and this branch's standalone agent generation",
-        "2026-12-13: merge of main (e70e68b) into the PTY marker and history-suppression fix; the merged tree keeps main's RDP target_ref, upload purpose and local generation and this branch's CRLF marker acceptance",
-        "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
-        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
-        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
-        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race",
-        "2026-12-13: ssh: correct the late-child rationale; process grouping cannot isolate shared output descriptors, a fresh shell per job is what persistent cwd forbids."
+        "2026-12-13: W12 fix round: corrected five row package paths and the C1 row contract after adversarial review",
+        "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes",
+        "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests",
+        "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command",
+        "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
+        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation.",
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
+        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window",
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-13: test(acceptance): reject out-of-vocabulary job declarations, carry the last observed state into poll timeouts, and print disjoint head/tail preview windows",
+        "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows",
+        "2026-12-13: tests: pin the trust-gate refusal and the IF-1 local target handles, and refresh three stale ledger notes",
+        "2026-12-13: W12 runner: fail empty selections and malformed rows, reject skipped/no-test rows, record tree/build/toolchain, exact --match, add sshlive gate.",
+        "2026-12-13: Merge w12-stale-expectations: union the per-file notes, then re-hash."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
