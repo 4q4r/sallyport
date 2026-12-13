@@ -6071,10 +6071,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties."
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
+        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window"
       ],
       "reason": "W12 acceptance: real process stdio and loopback HTTPS harness with exact-PID control",
-      "destination_sha256": "bcf82c47ab991f1dbc1005451db62544ea18a02831c8cc8ec7dea27798e4f9f3"
+      "destination_sha256": "d92ca407f75e75da7fd777c0919a95ccb95f90b4834666374624ed71cff4ffac"
     },
     {
       "path": "tests/integration/modes_test.go",
@@ -6122,10 +6123,11 @@
         "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation.",
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
-        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties."
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
+        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window"
       ],
       "reason": "W12 acceptance: live SSH shell, upload and TOFU evidence against the approved target",
-      "destination_sha256": "64e6865e6f15261fc5a02739a071af6f9b16cab2bc25265efd501965fd0c78c1"
+      "destination_sha256": "15dd32b6b22f908d4b5d918bd993d64b4f2ffd39abe904b4a927a7f5baa211c7"
     },
     {
       "path": "tests/integration/transport_test.go",
@@ -6213,7 +6215,8 @@
         "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation.",
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
-        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties."
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
+        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

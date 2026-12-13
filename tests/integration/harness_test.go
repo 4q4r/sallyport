@@ -667,23 +667,52 @@ func jsonInt(t *testing.T, value any, want string) int64 {
 
 // ---------- SSH acceptance helpers ----------
 
-// waitJob polls one job until a terminal state and returns the projection
-// unchanged. Terminal states are not completion states: a happy-path live row
-// must pass the returned projection to requireLiveCompleted, which rejects an
-// interrupted, failed, cancelled or unknown job.
-func waitJob(t *testing.T, ctx context.Context, session *mcp.ClientSession, jobID string, timeout time.Duration) map[string]any {
+// jobTerminal is the exact terminal job state one poll declares. The compiler
+// requires every call site to pass one, so an interrupted, failed, cancelled or
+// unknown end can never be accepted by accident.
+type jobTerminal string
+
+// jobCompleted is the only terminal state any current call site declares: every
+// live row is a happy-path row whose projection is also passed to
+// requireLiveCompleted. A row that deliberately tolerates another terminal
+// state must name that state here and say in a comment why it is acceptable;
+// no row tolerates one today.
+const jobCompleted jobTerminal = "completed"
+
+// terminalJobState reports whether state ends one job.
+func terminalJobState(state string) bool {
+	switch state {
+	case "completed", "failed", "cancelled", "interrupted", "unknown":
+		return true
+	}
+	return false
+}
+
+// waitJob polls one job until it ends and requires the terminal state the
+// caller declared. A different terminal state fails immediately with the same
+// state, fault, exit code, signal and stream windows requireLiveCompleted
+// prints, so a call site can neither omit the declaration nor treat an
+// undeclared end as an ordinary result. A happy-path row declares jobCompleted
+// and still passes the projection to requireLiveCompleted, which owns the
+// completed/exit-code contract.
+func waitJob(t *testing.T, ctx context.Context, session *stdioSession, jobID string, want jobTerminal, timeout time.Duration) map[string]any {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		info := successMap(t, callTool(t, ctx, session, "ssh_job_status", map[string]any{"job_id": jobID}))
+		info := successMap(t, callTool(t, ctx, session.session, "ssh_job_status", map[string]any{"job_id": jobID}))
 		state := mapString(info, "state")
-		switch state {
-		case "completed", "failed", "cancelled", "interrupted", "unknown":
-			return info
+		if !terminalJobState(state) {
+			time.Sleep(25 * time.Millisecond)
+			continue
 		}
-		time.Sleep(25 * time.Millisecond)
+		if jobTerminal(state) != want {
+			t.Fatalf("job %s ended as %s, but this call declared %s: fault=%s exit_code=%s signal=%s%s",
+				jobID, state, want, liveFault(info), liveField(info["exit_code"]), liveField(info["signal"]),
+				liveFailureDiagnostic(session, info))
+		}
+		return info
 	}
-	t.Fatalf("job %s did not reach a terminal state within %s", jobID, timeout)
+	t.Fatalf("job %s did not reach %s within %s", jobID, want, timeout)
 	return nil
 }
 

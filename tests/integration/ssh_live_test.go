@@ -71,7 +71,7 @@ func executeLive(t *testing.T, session *stdioSession, connectionID, command stri
 	if jobID == "" {
 		t.Fatalf("ssh_execute returned no job id: %v", info)
 	}
-	job := waitJob(t, ctx, session.session, jobID, 40*time.Second)
+	job := waitJob(t, ctx, session, jobID, jobCompleted, 40*time.Second)
 	requireLiveCompleted(t, session, command, job, 0)
 	return job
 }
@@ -89,7 +89,7 @@ func executeUpload(t *testing.T, session *stdioSession, connectionID, uploadID s
 		return nil, result
 	}
 	info := successMap(t, result)
-	job := waitJob(t, ctx, session.session, mapString(info, "id"), 40*time.Second)
+	job := waitJob(t, ctx, session, mapString(info, "id"), jobCompleted, 40*time.Second)
 	requireLiveCompleted(t, session, "staged upload "+uploadID, job, 0)
 	return job, nil
 }
@@ -98,6 +98,10 @@ func executeUpload(t *testing.T, session *stdioSession, connectionID, uploadID s
 // failure diagnostic prints.
 const livePreviewWindow = 200
 
+// livePreviewMiddle is the number of bytes a failure diagnostic prints from the
+// middle of a stream large enough to have one between the head and the tail.
+const livePreviewMiddle = 200
+
 // livePreviewPages bounds the diagnostic drain so a broken row cannot stall
 // the suite on a huge stream. Every live stream is limited to 1 MiB, so this
 // cap drains any legal result completely.
@@ -105,12 +109,12 @@ const livePreviewPages = 512
 
 // requireLiveCompleted enforces the acceptance contract of every live row. A
 // happy-path command only passes when the job reached the completed state with
-// a concrete exit code equal to want. An abandoned job must fail the row even
-// though waitJob also treats interrupted, unknown, failed and cancelled as
-// terminal; otherwise the output assertion can be satisfied by a job whose
-// shell was already discarded. The diagnostic names the state, fault, exit
-// code, signal and both stream windows so the cause is visible without a
-// re-probe.
+// a concrete exit code equal to want. The job protocol reports several
+// terminal states, and waitJob rejects every one this row does not declare;
+// this guard repeats the check on the projection itself, so an abandoned job
+// can never satisfy the output assertion even when a row bypasses waitJob. The
+// diagnostic names the state, fault, exit code, signal and both stream windows
+// so the cause is visible without a re-probe.
 func requireLiveCompleted(t *testing.T, session *stdioSession, command string, job map[string]any, want int32) {
 	t.Helper()
 	state := mapString(job, "state")
@@ -153,10 +157,10 @@ func liveFault(job map[string]any) string {
 	return "nil"
 }
 
-// liveFailureDiagnostic renders the first and last 200 bytes of both streams.
-// It is best-effort by design: an unreadable stream is reported with its error
-// and never silently dropped, and it never calls t.Fatalf, so it cannot mask
-// the state failure it is describing.
+// liveFailureDiagnostic renders the first, middle and last 200 bytes of both
+// streams. It is best-effort by design: an unreadable stream is reported with
+// its error and never silently dropped, and it never calls t.Fatalf, so it
+// cannot mask the state failure it is describing.
 func liveFailureDiagnostic(session *stdioSession, job map[string]any) string {
 	return fmt.Sprintf("\nstdout: %s\nstderr: %s",
 		liveStreamPreview(session, job, "stdout"),
@@ -164,9 +168,9 @@ func liveFailureDiagnostic(session *stdioSession, job map[string]any) string {
 }
 
 // liveStreamPreview drains one stream up to the diagnostic cap and formats its
-// head and tail. A PTY merges fd 2 into the terminal, so a PTY job's stderr
-// block is declared and empty while every byte is observable on stdout; the
-// preview reports that shape exactly as it is.
+// head, middle and tail. A PTY merges fd 2 into the terminal, so a PTY job's
+// stderr block is declared and empty while every byte is observable on stdout;
+// the preview reports that shape exactly as it is.
 func liveStreamPreview(session *stdioSession, job map[string]any, stream string) string {
 	jobID := mapString(job, "id")
 	cursor, declared := liveStreamCursor(job, stream)
@@ -250,7 +254,10 @@ func liveStreamCursor(job map[string]any, stream string) (string, bool) {
 	return "", false
 }
 
-// livePreviewFormat renders at most 200 leading and 200 trailing bytes.
+// livePreviewFormat renders at most 200 leading, 200 middle and 200 trailing
+// bytes. The middle window is printed only when the stream is long enough that
+// it cannot overlap the head or the tail, so every printed window is an exact
+// excerpt of the stream.
 func livePreviewFormat(data []byte, drained bool, note string) string {
 	if len(data) == 0 {
 		return "empty" + note
@@ -261,6 +268,13 @@ func livePreviewFormat(data []byte, drained bool, note string) string {
 	tail := data[len(data)-livePreviewWindow:]
 	if !drained {
 		note += "; the tail is the last read byte, not the stream end"
+	}
+	if len(data) >= livePreviewWindow+livePreviewMiddle+livePreviewWindow {
+		start := (len(data) - livePreviewMiddle) / 2
+		middle := data[start : start+livePreviewMiddle]
+		return fmt.Sprintf("%d bytes; first %d %q; middle %d %q; last %d %q%s",
+			len(data), livePreviewWindow, data[:livePreviewWindow], livePreviewMiddle, middle,
+			livePreviewWindow, tail, note)
 	}
 	return fmt.Sprintf("%d bytes; first %d %q; last %d %q%s",
 		len(data), livePreviewWindow, data[:livePreviewWindow], livePreviewWindow, tail, note)
