@@ -4327,10 +4327,11 @@
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
-        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode."
+        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
+        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture"
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "7998b07332f3233d525aed8903e6b720da62d63213cc4a06372b659e24c923a6"
+      "destination_sha256": "9b8d65b80de029e0c944a036d840f0a44729dcc6a488c8409aa59692c35a050a"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -4366,10 +4367,11 @@
       "modifications": [
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode."
+        "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
+        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture"
       ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
-      "destination_sha256": "d22012051c4563e87c751e18a2af3fcaca401d046dae0abc79eb1aaba407a60a"
+      "destination_sha256": "cfe270eeb092e8c6568014f594003158fd89cf73028707911d89dd12bcf2a21e"
     },
     {
       "path": "internal/rdp/smoke_test.go",
@@ -4997,7 +4999,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: accept PTY CRLF completion markers and keep automation shells out of operator history"
+        "2026-12-13: merge of main (aa5f0a3) into the PTY marker and history-suppression fix; the merged tree keeps main's target_ref issuance and this branch's CRLF marker acceptance"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "410270c51f2deaee84255aa895e4907868cf06767504df19490bc05010a91818"
@@ -5010,7 +5012,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: accept PTY CRLF completion markers and keep automation shells out of operator history"
+        "2026-12-13: merge of main (aa5f0a3) into the PTY marker and history-suppression fix; the merged tree keeps main's target_ref issuance and this branch's CRLF marker acceptance"
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
       "destination_sha256": "f4c7a04a8c9fb48e09f36a933eb0e10bf9400526140b90b5dccd45750e68b2f9"
@@ -5026,7 +5028,7 @@
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
         "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
-        "2026-12-13: accept PTY CRLF completion markers and keep automation shells out of operator history"
+        "2026-12-13: merge of main (aa5f0a3) into the PTY marker and history-suppression fix; the merged tree keeps main's target_ref issuance and this branch's CRLF marker acceptance"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "4e83bea2f6938d80cbc7d1eb2049e88e9f7a222898ff4922b506a74a9dc82975"
@@ -6032,7 +6034,8 @@
         "2026-12-13: W7/W5: begin a local staged upload as this process's destination stage with its own generation",
         "2026-12-13: W12 product gap 3 (fix/facade-not-found): the MCP boundary keeps a backend-declared contract code for unknown or foreign targets, tolerates nil declarations, and declares cursor_reclaimed as ErrorCode.",
         "2026-12-13: Merge of main (aebef70) into the operator trust-seed fix (1852c8e) and its P3 test round (9b942e6): three branch trust tests re-registered as new on top of main's manifest",
-        "2026-12-13: accept PTY CRLF completion markers and keep automation shells out of operator history"
+        "2026-12-13: merge of main (8b1a3d3) into the RDP target_ref fix; tests pin issued refs, per-connection uniqueness and the policy-legal local fixture",
+        "2026-12-13: merge of main (aa5f0a3) into the PTY marker and history-suppression fix; the merged tree keeps main's target_ref issuance and this branch's CRLF marker acceptance"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
