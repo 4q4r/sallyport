@@ -670,6 +670,10 @@ type fixture struct {
 	life       context.Context
 	lifeCancel context.CancelFunc
 	conn       contract.ConnectionInfo
+
+	// trustTargets is the configured target set handed to the manager so a
+	// fixture can prove local trust management without a connection.
+	trustTargets []contract.Target
 }
 
 // fixtureKeyNames are the five SSH test keys. They are generated at test
@@ -851,15 +855,16 @@ func newFixture(t *testing.T, configure func(*fixture)) *fixture {
 	f.creds.material = f.material
 	f.life, f.lifeCancel = context.WithCancel(context.Background())
 	mgr, err := NewManager(f.life, Options{Limits: f.limits, Generation: f.owner.ServerGeneration}, Dependencies{
-		Authorizer:  f.auth,
-		Credentials: f.creds,
-		Outputs:     f.outs,
-		Inputs:      f.ins,
-		Resolver:    f.resolver,
-		Dialer:      f.dialer,
-		Clock:       realClock{},
-		NewID:       f.ids.New,
-		Jitter:      func(time.Duration) time.Duration { return 0 },
+		Authorizer:   f.auth,
+		Credentials:  f.creds,
+		Outputs:      f.outs,
+		Inputs:       f.ins,
+		Resolver:     f.resolver,
+		Dialer:       f.dialer,
+		Clock:        realClock{},
+		NewID:        f.ids.New,
+		Jitter:       func(time.Duration) time.Duration { return 0 },
+		TrustTargets: f.trustTargets,
 	})
 	if err != nil {
 		f.lifeCancel()
