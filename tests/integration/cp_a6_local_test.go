@@ -51,9 +51,21 @@ func TestStandaloneExplicitLocalTarget(t *testing.T) {
 	if binding == nil {
 		t.Fatalf("the local target info has no binding: %v", opened)
 	}
-	for _, remote := range []string{"target_ref", "connection_id", "agent_generation"} {
+	for _, remote := range []string{"target_ref", "connection_id"} {
 		if value, present := binding[remote]; present && value != "" {
 			t.Fatalf("a local profile carries remote identity %s=%v", remote, value)
 		}
+	}
+	// IF-1 (docs/plans/implementation-interfaces.md:156-157): a local target is
+	// the standalone case, so the process publishes its one actual generation as
+	// both the server generation and the agent generation.
+	serverGeneration := mapString(binding, "server_generation")
+	agentGeneration := mapString(binding, "agent_generation")
+	if serverGeneration == "" {
+		t.Fatalf("the local binding has no server generation: %v", binding)
+	}
+	if agentGeneration != serverGeneration {
+		t.Fatalf("local agent generation = %q, server generation = %q, want both %q",
+			agentGeneration, serverGeneration, serverGeneration)
 	}
 }

@@ -4,7 +4,8 @@ package integration
 
 import (
 	"context"
-	"crypto/ed25519"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/base64"
 	"os"
@@ -379,11 +380,17 @@ func TestLiveSSHTrustPendingApproveAndChangedKey(t *testing.T) {
 	}
 
 	// A different key for the same host is a changed key, never a new pending.
-	public, _, err := ed25519.GenerateKey(rand.Reader)
+	// The replacement must use the algorithm this connection actually verifies:
+	// x/crypto/ssh orders ecdsa-sha2-nistp256 above ssh-ed25519 in
+	// defaultHostKeyAlgos, and the host offers ecdsa-sha2-nistp256, ssh-ed25519
+	// and ssh-rsa, so the client always verifies the ECDSA key. An ed25519
+	// replacement describes an algorithm this connection never presents, and
+	// the contract then correctly falls back to a new pending row.
+	private, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatalf("generating the replacement key: %v", err)
 	}
-	replacement, err := xssh.NewPublicKey(public)
+	replacement, err := xssh.NewPublicKey(&private.PublicKey)
 	if err != nil {
 		t.Fatalf("encoding the replacement key: %v", err)
 	}

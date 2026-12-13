@@ -5976,9 +5976,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation."
+      ],
       "reason": "W12 acceptance: standalone explicit local target evidence",
-      "destination_sha256": "5f08263bc951ae263999e712ae4bf93ac4c1b8f6a772adfdd725b1fe2c040226"
+      "destination_sha256": "56552e3df155d8b630a03fc091caee46277285802c53307479be5d1fef3c9860"
     },
     {
       "path": "tests/integration/cp_a6_upload_test.go",
@@ -6112,10 +6114,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command",
-        "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks."
+        "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
+        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation."
       ],
       "reason": "W12 acceptance: live SSH shell, upload and TOFU evidence against the approved target",
-      "destination_sha256": "91b1b18bfee51420866e83802da88c0ec792d03e95edd767ea10a4c716268039"
+      "destination_sha256": "57180806ef79cf1c9bcec0faad0dbb9a3ee943962edc2642018e933452f183a5"
     },
     {
       "path": "tests/integration/transport_test.go",
@@ -6197,7 +6200,8 @@
         "2026-12-13: W12 fix round: normalize the acceptance row layout and keep the CP11/N1-C1 notes",
         "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests",
         "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command",
-        "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks."
+        "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
+        "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
