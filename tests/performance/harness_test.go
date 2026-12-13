@@ -228,8 +228,12 @@ destination = "stderr"
 		// the same constant. 16 KiB forces several chunks for the 60 KiB body.
 		16<<10,
 		4<<20,
-		16<<20,
-		4,
+		// Direct command staging records and explicit uploads share
+		// max_uploads, so this must exceed max_jobs_per_connection for the
+		// 50-worker boundary point to reach the job admission cap instead of
+		// the staging cap.
+		64<<20,
+		64,
 	)
 	path := filepath.Join(dir, "sallyport.toml")
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {

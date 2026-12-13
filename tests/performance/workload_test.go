@@ -82,10 +82,11 @@ func TestWorkloadFlow(t *testing.T) {
 	record("page=64KiB", printCommand(1<<20), 1<<20, 64<<10, nil)
 	record("page=1MiB", printCommand(1<<20), 1<<20, 1<<20, nil)
 
-	// Worker sweep: 1, 2 and 4 concurrent jobs on one connection. The shipped
-	// defaults allow 50 jobs per connection, so 4 is well inside the cap and
-	// the point measures scheduling, not admission rejection.
-	for _, workers := range []int{1, 2, 4} {
+	// Worker sweep: 1, 2, 4 and the effective maximum on one connection. The
+	// shipped default allows 50 jobs per connection (max_jobs_per_connection),
+	// so 50 is the effective cap and the point measures admission plus
+	// scheduling at the boundary rather than a health check.
+	for _, workers := range []int{1, 2, 4, 50} {
 		before := loadAverage()
 		start := time.Now()
 		errs := make([]error, workers)
