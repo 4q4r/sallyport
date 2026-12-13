@@ -300,6 +300,12 @@ type jobOutcome struct {
 // runWorker owns the connection's FIFO and shell lifetime. It never runs more
 // than one command at a time and exits only when the connection or manager is
 // closed.
+//
+// The shell is shared across jobs on both transports, so output produced by a
+// command's background descendants after its completion marker can be
+// attributed to a later job's stream. Isolating that would require per-command
+// process groups or a fresh shell per job, which the persistent-cwd requirement
+// forbids.
 func (m *Manager) runWorker(conn *connRecord) {
 	defer m.wg.Done()
 	defer close(conn.workerDone)

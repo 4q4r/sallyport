@@ -4915,10 +4915,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
-        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race"
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "dff859f33b8d725291a91a657bb1def71f109588dd8d890402fd4a9b4a214bcb"
+      "destination_sha256": "20739398ca120c9f369b7de20a9d5b88f14c3a7b74253006416d55aa3a69ad14"
     },
     {
       "path": "internal/ssh/execute_test.go",
@@ -5028,10 +5029,11 @@
       "modifications": [
         "2026-12-13: merge of main (e70e68b) into the PTY marker and history-suppression fix; the merged tree keeps main's RDP target_ref, upload purpose and local generation and this branch's CRLF marker acceptance",
         "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
-        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race"
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "c8f7d9b39fdc31c7a18531a4ed3d3ffc7a84dee911a0b0bc3b1dc765abafe0bb"
+      "destination_sha256": "3890d4579f35f42b6371eba0d0ed3c8c1d2bcaadcf932cdb3766993cf2a688ef"
     },
     {
       "path": "internal/ssh/shell_test.go",
@@ -5496,9 +5498,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race"
+      ],
       "reason": "G11: real-sshd gate stage covering PTY marker leakage, completion ordering, login semantics and history protection.",
-      "destination_sha256": "afd2f476850695fed0bdb2fb90f9e923a60dc3cb019e326b06446a9ae41a5fbc"
+      "destination_sha256": "fdec2312cfa3f7d910e1f3b38223514c05e6b0fedf3caec1dabb6a929cd68088"
     },
     {
       "path": "scripts/gates/unit.sh",
@@ -6098,7 +6102,8 @@
         "2026-12-13: merge of main (e70e68b) into the PTY marker and history-suppression fix; the merged tree keeps main's RDP target_ref, upload purpose and local generation and this branch's CRLF marker acceptance",
         "2026-12-13: fix(ssh): PTY jobs complete from the merged stream; launch the shell with history disabled before startup.",
         "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
-        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage"
+        "2026-12-13: fix(ssh): PTY jobs emit one final completion marker; add sshlive gate, login-shell and wrapper-execution coverage",
+        "2026-12-13: merge-gate minors: correct sshlive header claims, make the history-scope comment precise, document persistent-shell late-child attribution, run the sshlive stage under -race"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

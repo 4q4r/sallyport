@@ -105,8 +105,9 @@ type shellSession struct {
 // a long HISTFILESIZE trim can destroy the operator's own older history. Each
 // line is guarded so a non-bash sh ignores what it does not understand.
 //
-// Scope of the protection, stated honestly: HISTFILE/HISTSIZE are honoured by
-// bash and other sh-family shells only. fish, csh and tcsh never consult these
+// Scope of the protection, stated honestly: bash honours both variables and is
+// the case this protection was built and tested against. dash and ash have no
+// history implementation to suppress; fish, csh and tcsh never consult these
 // variables; a profile that reassigns HISTFILE defeats the environment
 // protection (observed: a 4000-line history trimmed to zero); zsh behaviour
 // here is unproven. The caller-visible contract stops at launching the account

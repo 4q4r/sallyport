@@ -1,9 +1,12 @@
 #!/bin/sh
-# G11 sshlive: the real-local-sshd tests. Only a real PTY merges standard error
-# into the channel stream, so marker leakage, completion ordering and login
-# semantics are unprovable in the plain suite. The stage needs an OpenSSH
-# server binary and a non-root account; either absence is a loud skip with the
-# reason, never a silent pass and never a failure on a machine without sshd.
+# G11 sshlive: the real-local-sshd tests. The plain suite already covers the
+# marker protocol, completion ordering and login semantics through its own
+# fixtures and real-bash tests. The live suite is uniquely needed for what only
+# a real OpenSSH server produces: the terminal driver's ONLCR rewriting of the
+# marker line, the real merge of file descriptor 2 into the PTY stream, and the
+# real history file on disk. The stage needs an OpenSSH server binary and a
+# non-root account; either absence is a loud skip with the reason, never a silent
+# pass and never a failure on a machine without sshd.
 set -eu
 . "$(dirname "$0")/lib.sh"
 cd "$GATE_ROOT"
@@ -43,5 +46,5 @@ if [ -z "$sshd_bin" ]; then
 fi
 
 gate_log "sshlive sshd=$sshd_bin user=$(id -un)"
-SALLYPORT_TEST_SSHD=$sshd_bin "$GO" test -tags sshlive -count=1 ./internal/ssh
+SALLYPORT_TEST_SSHD=$sshd_bin "$GO" test -race -tags sshlive -count=1 ./internal/ssh
 gate_log "sshlive PASS"
