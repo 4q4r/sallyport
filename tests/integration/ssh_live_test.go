@@ -8,6 +8,8 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -51,7 +53,10 @@ func connectLive(t *testing.T, session *stdioSession, target string) string {
 	return id
 }
 
-// executeLive launches one command and waits for its terminal state.
+// executeLive launches one happy-path command, waits for its terminal state
+// and requires genuine completion with exit code 0. The command must be a
+// bounded, read-only row action; an abandoned job fails the row through
+// requireLiveCompleted instead of returning its partial output.
 func executeLive(t *testing.T, session *stdioSession, connectionID, command string, extra map[string]any) map[string]any {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
@@ -66,7 +71,9 @@ func executeLive(t *testing.T, session *stdioSession, connectionID, command stri
 	if jobID == "" {
 		t.Fatalf("ssh_execute returned no job id: %v", info)
 	}
-	return waitJob(t, ctx, session.session, jobID, 40*time.Second)
+	job := waitJob(t, ctx, session.session, jobID, 40*time.Second)
+	requireLiveCompleted(t, session, command, job, 0)
+	return job
 }
 
 // executeUpload launches one staged command body and waits for completion.
@@ -82,7 +89,210 @@ func executeUpload(t *testing.T, session *stdioSession, connectionID, uploadID s
 		return nil, result
 	}
 	info := successMap(t, result)
-	return waitJob(t, ctx, session.session, mapString(info, "id"), 40*time.Second), nil
+	job := waitJob(t, ctx, session.session, mapString(info, "id"), 40*time.Second)
+	requireLiveCompleted(t, session, "staged upload "+uploadID, job, 0)
+	return job, nil
+}
+
+// livePreviewWindow is the number of leading and trailing stream bytes a
+// failure diagnostic prints.
+const livePreviewWindow = 200
+
+// livePreviewPages bounds the diagnostic drain so a broken row cannot stall
+// the suite on a huge stream. Every live stream is limited to 1 MiB, so this
+// cap drains any legal result completely.
+const livePreviewPages = 512
+
+// requireLiveCompleted enforces the acceptance contract of every live row. A
+// happy-path command only passes when the job reached the completed state with
+// a concrete exit code equal to want. An abandoned job must fail the row even
+// though waitJob also treats interrupted, unknown, failed and cancelled as
+// terminal; otherwise the output assertion can be satisfied by a job whose
+// shell was already discarded. The diagnostic names the state, fault, exit
+// code, signal and both stream windows so the cause is visible without a
+// re-probe.
+func requireLiveCompleted(t *testing.T, session *stdioSession, command string, job map[string]any, want int32) {
+	t.Helper()
+	state := mapString(job, "state")
+	if state == "" {
+		state = "<missing>"
+	}
+	if state != "completed" {
+		t.Fatalf("live command %q did not complete: state=%s fault=%s exit_code=%s signal=%s%s",
+			command, state, liveFault(job), liveField(job["exit_code"]), liveField(job["signal"]),
+			liveFailureDiagnostic(session, job))
+	}
+	raw, present := job["exit_code"]
+	if !present || raw == nil {
+		t.Fatalf("live command %q completed without an exit code: state=completed fault=%s exit_code=%s signal=%s%s",
+			command, liveFault(job), liveField(job["exit_code"]), liveField(job["signal"]),
+			liveFailureDiagnostic(session, job))
+	}
+	if got := jsonInt(t, raw, "exit code"); got != int64(want) {
+		t.Fatalf("live command %q exit code = %d, want %d: state=completed fault=%s exit_code=%s signal=%s%s",
+			command, got, want, liveFault(job), liveField(job["exit_code"]), liveField(job["signal"]),
+			liveFailureDiagnostic(session, job))
+	}
+}
+
+// liveField renders one projected job field, naming an absent or null value
+// explicitly instead of printing an empty string.
+func liveField(value any) string {
+	if value == nil {
+		return "nil"
+	}
+	return fmt.Sprintf("%v", value)
+}
+
+// liveFault renders the fault code of a job projection, or nil when the job
+// carries no fault.
+func liveFault(job map[string]any) string {
+	if code := mapString(job, "fault", "code"); code != "" {
+		return code
+	}
+	return "nil"
+}
+
+// liveFailureDiagnostic renders the first and last 200 bytes of both streams.
+// It is best-effort by design: an unreadable stream is reported with its error
+// and never silently dropped, and it never calls t.Fatalf, so it cannot mask
+// the state failure it is describing.
+func liveFailureDiagnostic(session *stdioSession, job map[string]any) string {
+	return fmt.Sprintf("\nstdout: %s\nstderr: %s",
+		liveStreamPreview(session, job, "stdout"),
+		liveStreamPreview(session, job, "stderr"))
+}
+
+// liveStreamPreview drains one stream up to the diagnostic cap and formats its
+// head and tail. A PTY merges fd 2 into the terminal, so a PTY job's stderr
+// block is declared and empty while every byte is observable on stdout; the
+// preview reports that shape exactly as it is.
+func liveStreamPreview(session *stdioSession, job map[string]any, stream string) string {
+	jobID := mapString(job, "id")
+	cursor, declared := liveStreamCursor(job, stream)
+	if !declared {
+		return "stream not declared in the output projection"
+	}
+	if jobID == "" {
+		return "job projection has no id"
+	}
+	var (
+		data    []byte
+		drained bool
+		failure string
+	)
+	for page := 0; page < livePreviewPages; page++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		result, err := session.session.CallTool(ctx, &mcp.CallToolParams{
+			Name: "ssh_output_read",
+			Arguments: map[string]any{
+				"job_id":     jobID,
+				"stream":     stream,
+				"cursor":     cursor,
+				"page_bytes": 4096,
+			},
+		})
+		cancel()
+		if err != nil {
+			failure = fmt.Sprintf("page %d read failed: %v", page, err)
+			break
+		}
+		pageInfo, decodeErr := liveDecodeResult(result)
+		if decodeErr != nil {
+			failure = fmt.Sprintf("page %d rejected: %v", page, decodeErr)
+			break
+		}
+		chunk, decodeErr := base64.StdEncoding.DecodeString(mapString(pageInfo, "data"))
+		if decodeErr != nil {
+			failure = fmt.Sprintf("page %d data is not base64: %v", page, decodeErr)
+			break
+		}
+		data = append(data, chunk...)
+		if eof, _ := pageInfo["eof"].(bool); eof {
+			drained = true
+			break
+		}
+		next := mapString(pageInfo, "next_cursor")
+		if next == "" || next == cursor {
+			failure = fmt.Sprintf("page %d did not advance the cursor", page)
+			break
+		}
+		cursor = next
+	}
+	if !drained && failure == "" {
+		failure = fmt.Sprintf("stream not drained within %d pages", livePreviewPages)
+	}
+	note := ""
+	if failure != "" {
+		note = "; " + failure
+	}
+	return livePreviewFormat(data, drained, note)
+}
+
+// liveStreamCursor returns the initial cursor of a declared stream. It never
+// fails the test: a missing stream is a diagnostic fact, not a new fatal.
+func liveStreamCursor(job map[string]any, stream string) (string, bool) {
+	output, ok := job["output"].(map[string]any)
+	if !ok {
+		return "", false
+	}
+	for _, raw := range mapSlice(output, "streams") {
+		info, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		block, _ := info["block"].(map[string]any)
+		if block == nil || block["stream"] != stream {
+			continue
+		}
+		return mapString(info, "initial_cursor"), true
+	}
+	return "", false
+}
+
+// livePreviewFormat renders at most 200 leading and 200 trailing bytes.
+func livePreviewFormat(data []byte, drained bool, note string) string {
+	if len(data) == 0 {
+		return "empty" + note
+	}
+	if len(data) <= livePreviewWindow {
+		return fmt.Sprintf("%d bytes %q%s", len(data), data, note)
+	}
+	tail := data[len(data)-livePreviewWindow:]
+	if !drained {
+		note += "; the tail is the last read byte, not the stream end"
+	}
+	return fmt.Sprintf("%d bytes; first %d %q; last %d %q%s",
+		len(data), livePreviewWindow, data[:livePreviewWindow], livePreviewWindow, tail, note)
+}
+
+// liveDecodeResult decodes one tool result without failing the test, so the
+// diagnostic can report a broken page instead of replacing the row's real
+// failure with a second fatal.
+func liveDecodeResult(result *mcp.CallToolResult) (map[string]any, error) {
+	if result.IsError {
+		return nil, fmt.Errorf("%s", resultText(result))
+	}
+	switch value := result.StructuredContent.(type) {
+	case map[string]any:
+		return value, nil
+	case nil:
+		var decoded map[string]any
+		if err := json.Unmarshal([]byte(resultText(result)), &decoded); err != nil {
+			return nil, err
+		}
+		return decoded, nil
+	default:
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return nil, err
+		}
+		var decoded map[string]any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			return nil, err
+		}
+		return decoded, nil
+	}
 }
 
 // streamCursor returns the initial cursor and block metadata of one stream of
@@ -280,22 +490,33 @@ func TestLiveSSHShellStateOptionsAndStreams(t *testing.T) {
 	// deliberately detached stdin and answers "Inappropriate ioctl for
 	// device"; /dev/tty is the terminal the requested dimensions govern. A PTY
 	// also rewrites line endings as CRLF and wraps output in bracketed-paste
-	// escapes, so CR and ANSI escapes are stripped and only the last two
-	// non-empty lines are asserted: exactly the requested rows/cols and the
-	// `tty` marker proving the command really ran on a terminal. Host noise
-	// above the sentinels is tolerated; every other byte-exact assertion in
-	// this row is untouched.
+	// escapes, so CR and ANSI escapes are stripped and three consecutive
+	// non-empty lines are asserted: the requested rows/cols, the `tty` marker
+	// proving the command really ran on a terminal, and a sentinel the command
+	// writes to fd 2. A PTY makes the tty merge fd 2 into the terminal device,
+	// so that sentinel is observable only on stdout and the separately declared
+	// stderr block must stay empty; both facts are asserted below instead of
+	// skipping a stream that cannot be observed. Prompt and host noise around
+	// the sentinels is tolerated, exactly like the login banner above; every
+	// other byte-exact assertion in this row is untouched.
 	ptySession, _ := liveStdio(t)
 	ptyConnection := connectLive(t, ptySession, "pi")
-	job = executeLive(t, ptySession, ptyConnection, "stty size </dev/tty; test -t 1 && printf tty", map[string]any{
-		"enable_pty": true,
-		"pty_cols":   100,
-		"pty_rows":   40,
-	})
+	job = executeLive(t, ptySession, ptyConnection,
+		"stty size </dev/tty; test -t 1 && printf 'tty\\n'; printf 'stderr-merged\\n' 1>&2",
+		map[string]any{
+			"enable_pty": true,
+			"pty_cols":   100,
+			"pty_rows":   40,
+		})
 	stdout, _ = readAllPages(t, ptySession, job, "stdout")
-	if lines := terminalOutputLines(string(stdout)); len(lines) < 2 ||
-		lines[len(lines)-2] != "40 100" || lines[len(lines)-1] != "tty" {
-		t.Fatalf("PTY size/readiness = %q, want last two non-empty lines %q", stdout, "40 100\ntty")
+	if lines := terminalOutputLines(string(stdout)); !containsLineSequence(lines, "40 100", "tty", "stderr-merged") {
+		t.Fatalf("PTY size/readiness/merge = %q, want consecutive non-empty lines %q",
+			stdout, "40 100\ntty\nstderr-merged")
+	}
+	stderr, _ = readAllPages(t, ptySession, job, "stderr")
+	if len(stderr) != 0 {
+		t.Fatalf("a PTY job exposed %d stderr bytes %q; a PTY merges fd 2 into the terminal, so every byte must be observable on stdout",
+			len(stderr), stderr)
 	}
 
 	// A non-PTY connection is not a terminal even when dimensions are present.
@@ -433,12 +654,38 @@ func runTrust(t *testing.T, configPath string, args ...string) string {
 	return string(out)
 }
 
+// containsLineSequence reports whether want appears as consecutive non-empty
+// lines. It tolerates unrelated host noise before, between or after the
+// matched block only when that noise is a whole line; the sentinel bytes
+// themselves are still matched exactly.
+func containsLineSequence(lines []string, want ...string) bool {
+	if len(want) == 0 {
+		return true
+	}
+	for start := 0; start+len(want) <= len(lines); start++ {
+		matched := true
+		for index, expected := range want {
+			if lines[start+index] != expected {
+				matched = false
+				break
+			}
+		}
+		if matched {
+			return true
+		}
+	}
+	return false
+}
+
 // terminalOutputLines splits PTY output into its non-empty lines after
 // stripping the CRLF line endings and ANSI escapes a terminal adds around the
-// command's own bytes. It never touches bytes the command itself printed.
+// command's own bytes. OSC strings may end with BEL or the string terminator,
+// so both forms are consumed. It never touches bytes the command itself
+// printed.
 func terminalOutputLines(out string) []string {
-	// CSI sequences (bracketed paste, cursor movement) and OSC title strings.
-	ansi := regexp.MustCompile("\x1b(?:\\[[0-9;?]*[ -/]*[@-~]|\\][^\x07]*\x07)")
+	// CSI sequences (bracketed paste, cursor movement) and OSC title or shell
+	// integration strings terminated by BEL or ESC \.
+	ansi := regexp.MustCompile("\x1b(?:\\[[0-9;?]*[ -/]*[@-~]|\\][^\x07\x1b]*(?:\x07|\x1b\\\\))")
 	out = ansi.ReplaceAllString(out, "")
 	var lines []string
 	for _, line := range strings.Split(out, "\n") {

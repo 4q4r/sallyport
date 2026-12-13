@@ -667,6 +667,10 @@ func jsonInt(t *testing.T, value any, want string) int64 {
 
 // ---------- SSH acceptance helpers ----------
 
+// waitJob polls one job until a terminal state and returns the projection
+// unchanged. Terminal states are not completion states: a happy-path live row
+// must pass the returned projection to requireLiveCompleted, which rejects an
+// interrupted, failed, cancelled or unknown job.
 func waitJob(t *testing.T, ctx context.Context, session *mcp.ClientSession, jobID string, timeout time.Duration) map[string]any {
 	t.Helper()
 	deadline := time.Now().Add(timeout)

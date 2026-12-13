@@ -5433,10 +5433,11 @@
         "2026-12-13: W12 fix round: make the CP50 integration half and the C1 row verbose so the raw logs name their tests",
         "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command",
         "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
-        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal."
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties."
       ],
       "reason": "W12 acceptance: one executable row per CP checkbox and evidence sub-row",
-      "destination_sha256": "48d00ac2b5d5a724c62e4fe03d42c3f96e366cb9bf62d0c6a251d99f3ed3e069"
+      "destination_sha256": "40628ec31b66b8df0f78698843e95629587b22d8e5d034a5e596aad0776810a2"
     },
     {
       "path": "testdata/config/integrated.toml",
@@ -6069,9 +6070,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties."
+      ],
       "reason": "W12 acceptance: real process stdio and loopback HTTPS harness with exact-PID control",
-      "destination_sha256": "34d818b8dca9032b77faeedf191550686ec8495136fcb3be4a71b51643e22034"
+      "destination_sha256": "bcf82c47ab991f1dbc1005451db62544ea18a02831c8cc8ec7dea27798e4f9f3"
     },
     {
       "path": "tests/integration/modes_test.go",
@@ -6118,10 +6121,11 @@
         "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
         "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation.",
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
-        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal."
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties."
       ],
       "reason": "W12 acceptance: live SSH shell, upload and TOFU evidence against the approved target",
-      "destination_sha256": "efd25bed3f666f64cced6a55f9fd12150065a3562098bd2cc893c685273890ba"
+      "destination_sha256": "64e6865e6f15261fc5a02739a071af6f9b16cab2bc25265efd501965fd0c78c1"
     },
     {
       "path": "tests/integration/transport_test.go",
@@ -6130,9 +6134,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties."
+      ],
       "reason": "W12 acceptance: transport-level JSON, SSE and envelope helpers",
-      "destination_sha256": "6a1fef6068db297f3f75e4a90a623f5720ca9d5d8782ec9236da88e17ac39d2f"
+      "destination_sha256": "3220dedaeb39455129df3dc0eb2813fc13381839052a5c7224cbe3a53602067e"
     },
     {
       "path": "tests/security/security_test.go",
@@ -6206,7 +6212,8 @@
         "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
         "2026-12-13: W12: changed-key fixture uses ECDSA P-256 (the algorithm the connection verifies); CP46 follows IF-1 and expects the standalone agent generation.",
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
-        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal."
+        "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

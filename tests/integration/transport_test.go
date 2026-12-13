@@ -10,24 +10,41 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
 
-// prepareKnownHosts scans the approved live host once into a disposable
-// known_hosts file. The command is bounded and only reads the public host key.
+// liveHostKeys caches the host-key scan for the whole test binary. OpenSSH
+// 9.8+ penalizes connections that never attempt authentication
+// (PerSourcePenalties noauth), and ssh-keyscan opens one such connection per
+// host-key algorithm. A scan per live session accumulated past the 15s default
+// enforcement threshold on the Pi, after which the server dropped the
+// product's own authenticated connect and the row reported a spurious
+// connection_lost. One scan per binary keeps the probe read-only and below the
+// threshold.
+var liveHostKeys struct {
+	once sync.Once
+	data []byte
+	err  error
+}
+
+// prepareKnownHosts copies the once-per-binary host-key scan into a disposable
+// known_hosts file. The command is bounded and only reads the public host keys.
 func prepareKnownHosts(t *testing.T) string {
 	t.Helper()
+	liveHostKeys.once.Do(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "ssh-keyscan", "-T", "5", "-p", "22", liveHost)
+		liveHostKeys.data, liveHostKeys.err = cmd.Output()
+	})
+	if liveHostKeys.err != nil || len(liveHostKeys.data) == 0 {
+		t.Fatalf("scanning the live host key at %s: %v (output %q)", liveHost, liveHostKeys.err, liveHostKeys.data)
+	}
 	dir := testDir(t, "known-hosts")
 	path := filepath.Join(dir, "known_hosts")
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "ssh-keyscan", "-T", "5", "-p", "22", liveHost)
-	out, err := cmd.Output()
-	if err != nil || len(out) == 0 {
-		t.Fatalf("scanning the live host key at %s: %v (output %q)", liveHost, err, out)
-	}
-	if err := os.WriteFile(path, out, 0o600); err != nil {
+	if err := os.WriteFile(path, liveHostKeys.data, 0o600); err != nil {
 		t.Fatalf("writing known_hosts: %v", err)
 	}
 	return path
