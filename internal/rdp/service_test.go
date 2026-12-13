@@ -2,6 +2,8 @@ package rdp
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -105,10 +107,18 @@ func ownerOf(principal string) contract.Owner {
 	return contract.Owner{Principal: contract.PrincipalID(principal), ServerGeneration: "gen-1"}
 }
 
+// fixtureTargetRef returns a plausible issued handle (32 lowercase hex) so a
+// configured ref is never rejected by shape alone: echoing one must be caught
+// by the echo and set-membership assertions, not by validOpaqueID.
+func fixtureTargetRef(id contract.TargetID) contract.TargetRef {
+	sum := sha256.Sum256([]byte("rdp-fixture:" + string(id)))
+	return contract.TargetRef(hex.EncodeToString(sum[:16]))
+}
+
 func remoteTestTarget(id contract.TargetID, tools ...contract.ToolName) contract.Target {
 	return contract.Target{
 		ID:            id,
-		Ref:           contract.TargetRef("ref-" + string(id)),
+		Ref:           fixtureTargetRef(id),
 		Protocol:      contract.Protocol("rdp"),
 		Mode:          contract.TargetMode("remote"),
 		Host:          "127.0.0.1",
@@ -126,7 +136,7 @@ func remoteTestTarget(id contract.TargetID, tools ...contract.ToolName) contract
 func localTestTarget(id contract.TargetID, tools ...contract.ToolName) contract.Target {
 	return contract.Target{
 		ID:       id,
-		Ref:      contract.TargetRef("ref-" + string(id)),
+		Ref:      fixtureTargetRef(id),
 		Protocol: contract.Protocol("rdp"),
 		Mode:     contract.TargetMode("local"),
 		Tools:    tools,
@@ -670,57 +680,91 @@ func TestRDPBindingsCarryAnIssuedTargetRef(t *testing.T) {
 	remoteOne := remoteTestTarget("remote-1", "rdp_wait")
 	remoteTwo := remoteTestTarget("remote-2", "rdp_wait")
 	local := localTestTarget("local-1", "rdp_wait")
-	// Every fixture carries a distinct configured ref: echoing any of them is a
-	// defect, and a conditional echo must not survive on either profile.
+	// Every fixture carries a distinct configured ref, and each ref is itself a
+	// plausible issued handle: a shape-conditional echo must not survive just
+	// because the configured value looks unlike a handle.
 	configured := []contract.TargetRef{remoteOne.Ref, remoteTwo.Ref, local.Ref}
 	for i, ref := range configured {
+		if !validOpaqueID(string(ref)) {
+			t.Fatalf("configured ref %q is not a plausible issued handle", ref)
+		}
 		if ref == "" || slices.Contains(configured[:i], ref) {
 			t.Fatalf("configured refs are not distinct and non-empty: %v", configured)
 		}
 	}
 	svc, _, _ := newFacade(t, []contract.Target{remoteOne, remoteTwo, local},
-		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_wait": true}})
-	call := callFor(ownerOf("alice"))
+		map[contract.PrincipalID]map[contract.ToolName]bool{
+			"alice": {"rdp_wait": true},
+			"bob":   {"rdp_wait": true},
+		})
+	alice := callFor(ownerOf("alice"))
+	bob := callFor(ownerOf("bob"))
 
-	remote := make(map[contract.TargetID]contract.ConnectionInfo, 2)
+	// IF-1 and per-connection uniqueness: the same remote target authorized for
+	// two principals must issue two live, distinct handles. A ref derived from
+	// the target alone survives one connection but fails here.
+	remote := make(map[contract.TargetID][2]contract.ConnectionInfo, 2)
 	for _, target := range []contract.Target{remoteOne, remoteTwo} {
-		info, err := svc.Connect(context.Background(), call, target.ID)
+		first, err := svc.Connect(context.Background(), alice, target.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		ref := info.Binding.TargetRef
-		if !validOpaqueID(string(ref)) {
-			t.Fatalf("remote target_ref %q is not a server-issued handle", ref)
+		second, err := svc.Connect(context.Background(), bob, target.ID)
+		if err != nil {
+			t.Fatalf("second principal connect to %q: %v", target.ID, err)
 		}
-		if ref == target.Ref {
-			t.Fatalf("remote target_ref %q echoed the configured ref", ref)
+		for _, info := range []contract.ConnectionInfo{first, second} {
+			ref := info.Binding.TargetRef
+			if !validOpaqueID(string(ref)) {
+				t.Fatalf("remote target_ref %q is not a server-issued handle", ref)
+			}
+			if ref == target.Ref {
+				t.Fatalf("remote target_ref %q echoed the configured ref", ref)
+			}
+			if slices.Contains(configured, ref) {
+				t.Fatalf("remote target_ref %q matches a configured ref", ref)
+			}
+			if string(ref) == string(info.Binding.ConnectionID) {
+				t.Fatalf("remote target_ref %q reused the connection id", ref)
+			}
 		}
-		if string(ref) == string(info.Binding.ConnectionID) {
-			t.Fatalf("remote target_ref %q reused the connection id", ref)
+		if first.Binding.TargetRef == second.Binding.TargetRef {
+			t.Fatalf("two principals on %q shared target_ref %q", target.ID, first.Binding.TargetRef)
 		}
-		remote[target.ID] = info
+		remote[target.ID] = [2]contract.ConnectionInfo{first, second}
 	}
-	if remote["remote-1"].Binding.TargetRef == remote["remote-2"].Binding.TargetRef {
-		t.Fatalf("two connections shared target_ref %q", remote["remote-1"].Binding.TargetRef)
+	seen := make(map[contract.TargetRef]contract.TargetID, 4)
+	for _, target := range []contract.Target{remoteOne, remoteTwo} {
+		for _, info := range remote[target.ID] {
+			ref := info.Binding.TargetRef
+			if other, ok := seen[ref]; ok {
+				t.Fatalf("connections to %q and %q shared target_ref %q", other, target.ID, ref)
+			}
+			seen[ref] = target.ID
+		}
 	}
 	svc.mu.Lock()
-	remoteSnapshots := make(map[contract.TargetID]contract.Binding, 2)
-	for id, info := range remote {
-		remoteSnapshots[id] = svc.byConnection[info.ID].binding
+	remoteSnapshots := make(map[contract.ConnectionID]contract.Binding, 4)
+	for _, target := range []contract.Target{remoteOne, remoteTwo} {
+		for _, info := range remote[target.ID] {
+			remoteSnapshots[info.ID] = svc.byConnection[info.ID].binding
+		}
 	}
 	svc.mu.Unlock()
-	for id, snapshot := range remoteSnapshots {
-		published := remote[id].Binding.TargetRef
-		if snapshot.TargetRef != published || snapshot.Target.Ref != snapshot.TargetRef {
-			t.Fatalf("remote binding snapshot %+v disagrees with published ref %q", snapshot, published)
+	for _, target := range []contract.Target{remoteOne, remoteTwo} {
+		for _, info := range remote[target.ID] {
+			snapshot := remoteSnapshots[info.ID]
+			if snapshot.TargetRef != info.Binding.TargetRef || snapshot.Target.Ref != snapshot.TargetRef {
+				t.Fatalf("remote binding snapshot %+v disagrees with published ref %q", snapshot, info.Binding.TargetRef)
+			}
 		}
 	}
 
-	localOne, err := svc.OpenLocalTarget(context.Background(), call, "local-1")
+	localOne, err := svc.OpenLocalTarget(context.Background(), alice, "local-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	localTwo, err := svc.OpenLocalTarget(context.Background(), call, "local-1")
+	localTwo, err := svc.OpenLocalTarget(context.Background(), alice, "local-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -730,6 +774,9 @@ func TestRDPBindingsCarryAnIssuedTargetRef(t *testing.T) {
 		}
 		if info.Binding.TargetRef == local.Ref {
 			t.Fatalf("local target_ref %q echoed the configured ref", info.Binding.TargetRef)
+		}
+		if slices.Contains(configured, info.Binding.TargetRef) {
+			t.Fatalf("local target_ref %q matches a configured ref", info.Binding.TargetRef)
 		}
 		// target_ref names the accepted target snapshot; local_target_ref names
 		// the acquired endpoint. They are distinct handle namespaces.
@@ -748,7 +795,7 @@ func TestRDPBindingsCarryAnIssuedTargetRef(t *testing.T) {
 		t.Fatalf("binding snapshot %+v disagrees with published ref %q", snapshot, localOne.Binding.TargetRef)
 	}
 
-	if _, err := svc.Invoke(context.Background(), call, toolargs.RDPRequest{
+	if _, err := svc.Invoke(context.Background(), alice, toolargs.RDPRequest{
 		Name:      "rdp_wait",
 		Endpoint:  contract.Endpoint{LocalTargetRef: contract.LocalTargetRef(strings.Repeat("a", 32))},
 		Arguments: waitArgs(0.001),
