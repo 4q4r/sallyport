@@ -5579,10 +5579,11 @@
         "2026-12-13: W12 fix round 2: chunk receipt assertions, live exit decoding and the C1 peer-coverage command",
         "2026-12-13: W12: assert the login-shell sentinels so the host rfkill banner is tolerated without weakening the byte-exact stream checks.",
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
-        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties."
+        "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
+        "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows"
       ],
       "reason": "W12 acceptance: one executable row per CP checkbox and evidence sub-row",
-      "destination_sha256": "40628ec31b66b8df0f78698843e95629587b22d8e5d034a5e596aad0776810a2"
+      "destination_sha256": "7c61e4ed9f41b629305ed396daf58454e50bf47f027e599f288a277bab58fa0b"
     },
     {
       "path": "testdata/config/integrated.toml",
@@ -6209,6 +6210,17 @@
       "destination_sha256": "551fd58564814abf5b717799240fc8019719538afdb058fc6caac801052b017c"
     },
     {
+      "path": "tests/integration/harness_contract_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W12 acceptance harness self-tests for the declared job terminal vocabulary, timeout diagnostics and disjoint preview windows",
+      "destination_sha256": "ac7534a702b536af78f5f79b1a2c0309d89b1fa628a1feacab7504c59f1eea44"
+    },
+    {
       "path": "tests/integration/harness_test.go",
       "classification": "new",
       "source_repository": null,
@@ -6217,10 +6229,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
-        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window"
+        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window",
+        "2026-12-13: test(acceptance): reject out-of-vocabulary job declarations, carry the last observed state into poll timeouts, and print disjoint head/tail preview windows"
       ],
       "reason": "W12 acceptance: real process stdio and loopback HTTPS harness with exact-PID control",
-      "destination_sha256": "d92ca407f75e75da7fd777c0919a95ccb95f90b4834666374624ed71cff4ffac"
+      "destination_sha256": "1c6ebfeb7bf2bf581259a985a638130e76b4695ff2788fd0cd3ad4db3823c94c"
     },
     {
       "path": "tests/integration/modes_test.go",
@@ -6269,10 +6282,11 @@
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
         "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
-        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window"
+        "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window",
+        "2026-12-13: test(acceptance): reject out-of-vocabulary job declarations, carry the last observed state into poll timeouts, and print disjoint head/tail preview windows"
       ],
       "reason": "W12 acceptance: live SSH shell, upload and TOFU evidence against the approved target",
-      "destination_sha256": "15dd32b6b22f908d4b5d918bd993d64b4f2ffd39abe904b4a927a7f5baa211c7"
+      "destination_sha256": "0ba5d52ad4ff607e8d449a132502d3d40e4dae9173681f963dc2b815918b752e"
     },
     {
       "path": "tests/integration/transport_test.go",
@@ -6362,7 +6376,9 @@
         "2026-12-13: W12: the PTY probe reads /dev/tty (the command epilogue detaches stdin) and asserts the last two non-empty lines after stripping CRLF and ANSI escapes, so the row still proves the requested PTY dimensions and a real terminal.",
         "2026-12-13: W12: live rows require completed with a concrete exit code and fail on state/fault/exit/signal with both stream windows; the PTY row asserts the merged fd 2 sentinel and empty stderr; the host-key scan runs once per binary to stay under sshd PerSourcePenalties.",
         "2026-12-13: W12 acceptance: require the declared terminal job state in waitJob and print a bounded middle stream window",
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-13: test(acceptance): reject out-of-vocabulary job declarations, carry the last observed state into poll timeouts, and print disjoint head/tail preview windows",
+        "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

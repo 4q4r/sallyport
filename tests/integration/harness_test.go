@@ -667,9 +667,12 @@ func jsonInt(t *testing.T, value any, want string) int64 {
 
 // ---------- SSH acceptance helpers ----------
 
-// jobTerminal is the exact terminal job state one poll declares. The compiler
-// requires every call site to pass one, so an interrupted, failed, cancelled or
-// unknown end can never be accepted by accident.
+// jobTerminal is the exact terminal job state one poll declares. The defined
+// type forces every call site to write an explicit jobTerminal value, so a bare
+// projection value cannot be passed by accident, but the type system does not
+// limit the vocabulary: a conversion such as jobTerminal("failed") compiles.
+// waitJob therefore rejects a declaration outside jobTerminalStates before it
+// polls and rejects every other terminal end it observes.
 type jobTerminal string
 
 // jobCompleted is the only terminal state any current call site declares: every
@@ -679,41 +682,108 @@ type jobTerminal string
 // no row tolerates one today.
 const jobCompleted jobTerminal = "completed"
 
+// jobTerminalStates is the closed set of terminal states the job protocol
+// reports. terminalJobState decides ends from this set, and waitJob accepts
+// only a declaration from it.
+var jobTerminalStates = []string{"completed", "failed", "cancelled", "interrupted", "unknown"}
+
 // terminalJobState reports whether state ends one job.
 func terminalJobState(state string) bool {
-	switch state {
-	case "completed", "failed", "cancelled", "interrupted", "unknown":
-		return true
+	for _, accepted := range jobTerminalStates {
+		if state == accepted {
+			return true
+		}
 	}
 	return false
+}
+
+// validateJobTerminal rejects a declared state the job protocol cannot report,
+// naming the declaration and the accepted set, so a typo fails at once instead
+// of surfacing as a timeout that names a state no job can reach.
+func validateJobTerminal(want jobTerminal) error {
+	if terminalJobState(string(want)) {
+		return nil
+	}
+	return fmt.Errorf("declared terminal state %q is outside the accepted vocabulary {%s}",
+		string(want), strings.Join(jobTerminalStates, ", "))
+}
+
+// jobTimeoutDiagnostic renders the last observed state and projection detail of
+// a poll that never reached the declared state. It applies to every observed
+// state, including one outside the accepted vocabulary: an unknown state is a
+// fact the diagnostic must carry, not a reason to lose the fault, exit code,
+// signal or stream detail.
+func jobTimeoutDiagnostic(session *stdioSession, jobID string, want jobTerminal, timeout time.Duration, lastState string, last map[string]any) error {
+	if lastState == "" {
+		lastState = "<none observed>"
+	}
+	return fmt.Errorf("job %s did not reach %s within %s: last_state=%s fault=%s exit_code=%s signal=%s%s",
+		jobID, want, timeout, lastState, liveFault(last), liveField(last["exit_code"]), liveField(last["signal"]),
+		liveFailureDiagnostic(session, last))
+}
+
+// awaitJob polls one job until it ends and returns the terminal projection. The
+// declared state is validated before the first poll, so an out-of-vocabulary
+// declaration fails at once. Every failure is an error carrying the diagnostic
+// the caller prints: a different terminal state names the state, fault, exit
+// code, signal and stream windows, and a timeout names the last observed state
+// with the same detail.
+func awaitJob(ctx context.Context, session *stdioSession, jobID string, want jobTerminal, timeout time.Duration) (map[string]any, error) {
+	if err := validateJobTerminal(want); err != nil {
+		return nil, fmt.Errorf("job %s cannot be awaited: %w", jobID, err)
+	}
+	deadline := time.Now().Add(timeout)
+	lastState := ""
+	var last map[string]any
+	for time.Now().Before(deadline) {
+		result, err := session.session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      "ssh_job_status",
+			Arguments: map[string]any{"job_id": jobID},
+		})
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil, jobTimeoutDiagnostic(session, jobID, want, timeout, lastState, last)
+			}
+			return nil, fmt.Errorf("job %s status poll failed: %w", jobID, err)
+		}
+		info, err := liveDecodeResult(result)
+		if err != nil {
+			return nil, fmt.Errorf("job %s status was rejected: %w", jobID, err)
+		}
+		last = info
+		lastState = mapString(info, "state")
+		if lastState == "" {
+			lastState = "<missing>"
+		}
+		if !terminalJobState(lastState) {
+			time.Sleep(25 * time.Millisecond)
+			continue
+		}
+		if jobTerminal(lastState) != want {
+			return nil, fmt.Errorf("job %s ended as %s, but this call declared %s: fault=%s exit_code=%s signal=%s%s",
+				jobID, lastState, want, liveFault(info), liveField(info["exit_code"]), liveField(info["signal"]),
+				liveFailureDiagnostic(session, info))
+		}
+		return info, nil
+	}
+	return nil, jobTimeoutDiagnostic(session, jobID, want, timeout, lastState, last)
 }
 
 // waitJob polls one job until it ends and requires the terminal state the
 // caller declared. A different terminal state fails immediately with the same
 // state, fault, exit code, signal and stream windows requireLiveCompleted
 // prints, so a call site can neither omit the declaration nor treat an
-// undeclared end as an ordinary result. A happy-path row declares jobCompleted
-// and still passes the projection to requireLiveCompleted, which owns the
-// completed/exit-code contract.
+// undeclared end as an ordinary result. A declaration outside the accepted
+// vocabulary fails before the first poll. A happy-path row declares
+// jobCompleted and still passes the projection to requireLiveCompleted, which
+// owns the completed/exit-code contract.
 func waitJob(t *testing.T, ctx context.Context, session *stdioSession, jobID string, want jobTerminal, timeout time.Duration) map[string]any {
 	t.Helper()
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		info := successMap(t, callTool(t, ctx, session.session, "ssh_job_status", map[string]any{"job_id": jobID}))
-		state := mapString(info, "state")
-		if !terminalJobState(state) {
-			time.Sleep(25 * time.Millisecond)
-			continue
-		}
-		if jobTerminal(state) != want {
-			t.Fatalf("job %s ended as %s, but this call declared %s: fault=%s exit_code=%s signal=%s%s",
-				jobID, state, want, liveFault(info), liveField(info["exit_code"]), liveField(info["signal"]),
-				liveFailureDiagnostic(session, info))
-		}
-		return info
+	info, err := awaitJob(ctx, session, jobID, want, timeout)
+	if err != nil {
+		t.Fatal(err)
 	}
-	t.Fatalf("job %s did not reach %s within %s", jobID, want, timeout)
-	return nil
+	return info
 }
 
 type drainedStream struct {

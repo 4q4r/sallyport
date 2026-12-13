@@ -157,10 +157,12 @@ func liveFault(job map[string]any) string {
 	return "nil"
 }
 
-// liveFailureDiagnostic renders the first, middle and last 200 bytes of both
-// streams. It is best-effort by design: an unreadable stream is reported with
-// its error and never silently dropped, and it never calls t.Fatalf, so it
-// cannot mask the state failure it is describing.
+// liveFailureDiagnostic renders the head and tail 200 bytes of both streams,
+// plus the middle 200 bytes of a stream long enough to hold all three windows
+// without overlap (at least 600 bytes). It is best-effort by design: an
+// unreadable stream is reported with its error and never silently dropped, and
+// it never calls t.Fatalf, so it cannot mask the state failure it is
+// describing.
 func liveFailureDiagnostic(session *stdioSession, job map[string]any) string {
 	return fmt.Sprintf("\nstdout: %s\nstderr: %s",
 		liveStreamPreview(session, job, "stdout"),
@@ -168,9 +170,10 @@ func liveFailureDiagnostic(session *stdioSession, job map[string]any) string {
 }
 
 // liveStreamPreview drains one stream up to the diagnostic cap and formats its
-// head, middle and tail. A PTY merges fd 2 into the terminal, so a PTY job's
-// stderr block is declared and empty while every byte is observable on stdout;
-// the preview reports that shape exactly as it is.
+// head and tail, adding the middle only when it fits. A PTY merges fd 2 into
+// the terminal, so a PTY job's stderr block is declared and empty while every
+// byte is observable on stdout; the preview reports that shape exactly as it
+// is.
 func liveStreamPreview(session *stdioSession, job map[string]any, stream string) string {
 	jobID := mapString(job, "id")
 	cursor, declared := liveStreamCursor(job, stream)
@@ -254,10 +257,48 @@ func liveStreamCursor(job map[string]any, stream string) (string, bool) {
 	return "", false
 }
 
-// livePreviewFormat renders at most 200 leading, 200 middle and 200 trailing
-// bytes. The middle window is printed only when the stream is long enough that
-// it cannot overlap the head or the tail, so every printed window is an exact
-// excerpt of the stream.
+// previewWindow is one labelled, half-open byte range a diagnostic prints.
+type previewWindow struct {
+	Label string
+	Start int
+	End   int
+}
+
+// livePreviewWindows selects the excerpts one diagnostic prints for a stream of
+// length bytes. The head and the tail never overlap: a stream between 201 and
+// 399 bytes prints its first 200 bytes and the remaining bytes as the tail, so
+// those two windows together are the whole stream. The middle window exists
+// only from 600 bytes, where the head, the middle and the tail are pairwise
+// disjoint.
+func livePreviewWindows(length int) []previewWindow {
+	switch {
+	case length <= 0:
+		return nil
+	case length <= livePreviewWindow:
+		return []previewWindow{{Label: "all", Start: 0, End: length}}
+	case length < 2*livePreviewWindow:
+		return []previewWindow{
+			{Label: "first", Start: 0, End: livePreviewWindow},
+			{Label: "last", Start: livePreviewWindow, End: length},
+		}
+	case length < livePreviewWindow+livePreviewMiddle+livePreviewWindow:
+		return []previewWindow{
+			{Label: "first", Start: 0, End: livePreviewWindow},
+			{Label: "last", Start: length - livePreviewWindow, End: length},
+		}
+	default:
+		start := (length - livePreviewMiddle) / 2
+		return []previewWindow{
+			{Label: "first", Start: 0, End: livePreviewWindow},
+			{Label: "middle", Start: start, End: start + livePreviewMiddle},
+			{Label: "last", Start: length - livePreviewWindow, End: length},
+		}
+	}
+}
+
+// livePreviewFormat renders exactly the windows livePreviewWindows selects, so
+// no printed byte belongs to two windows and every window is an exact excerpt
+// of the stream.
 func livePreviewFormat(data []byte, drained bool, note string) string {
 	if len(data) == 0 {
 		return "empty" + note
@@ -265,19 +306,16 @@ func livePreviewFormat(data []byte, drained bool, note string) string {
 	if len(data) <= livePreviewWindow {
 		return fmt.Sprintf("%d bytes %q%s", len(data), data, note)
 	}
-	tail := data[len(data)-livePreviewWindow:]
 	if !drained {
 		note += "; the tail is the last read byte, not the stream end"
 	}
-	if len(data) >= livePreviewWindow+livePreviewMiddle+livePreviewWindow {
-		start := (len(data) - livePreviewMiddle) / 2
-		middle := data[start : start+livePreviewMiddle]
-		return fmt.Sprintf("%d bytes; first %d %q; middle %d %q; last %d %q%s",
-			len(data), livePreviewWindow, data[:livePreviewWindow], livePreviewMiddle, middle,
-			livePreviewWindow, tail, note)
+	windows := livePreviewWindows(len(data))
+	parts := make([]string, 0, len(windows))
+	for _, window := range windows {
+		parts = append(parts, fmt.Sprintf("%s %d %q",
+			window.Label, window.End-window.Start, data[window.Start:window.End]))
 	}
-	return fmt.Sprintf("%d bytes; first %d %q; last %d %q%s",
-		len(data), livePreviewWindow, data[:livePreviewWindow], livePreviewWindow, tail, note)
+	return fmt.Sprintf("%d bytes; %s%s", len(data), strings.Join(parts, "; "), note)
 }
 
 // liveDecodeResult decodes one tool result without failing the test, so the
