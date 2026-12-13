@@ -28,8 +28,13 @@ type Server struct {
 	// server, measured once at construction so admission reserves the real
 	// catalogue rather than an empty success object.
 	cataloguePayload []byte
-	impl             *mcp.Implementation
-	mcp              *mcp.Server
+	// synthetic memoizes the measured payloads of the reserve pages this
+	// adapter constructs for itself. Both pages are pure functions of their
+	// key, so a hit is exact; clones share the cache because the key alone
+	// determines the payload and every clone annotates with the same identity.
+	synthetic *syntheticPageCache
+	impl      *mcp.Implementation
+	mcp       *mcp.Server
 }
 
 // Options are the adapter's process identity and limits. ProtocolVersion must
@@ -73,13 +78,14 @@ func NewServer(opts Options, deps Dependencies) (*Server, error) {
 	}
 	impl := &mcp.Implementation{Name: "sallyport", Version: string(opts.Generation)}
 	s := &Server{
-		opts:     opts,
-		owner:    contract.Owner{Principal: opts.LocalPrincipal, ServerGeneration: opts.Generation},
-		limits:   opts.Limits,
-		deps:     deps,
-		registry: registry,
-		schemas:  schemas,
-		impl:     impl,
+		opts:      opts,
+		owner:     contract.Owner{Principal: opts.LocalPrincipal, ServerGeneration: opts.Generation},
+		limits:    opts.Limits,
+		deps:      deps,
+		registry:  registry,
+		schemas:   schemas,
+		synthetic: &syntheticPageCache{},
+		impl:      impl,
 	}
 	s.mcp = mcp.NewServer(impl, &mcp.ServerOptions{})
 	tools := make([]*mcp.Tool, 0, len(registry))

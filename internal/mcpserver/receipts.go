@@ -54,10 +54,19 @@ func (s *Server) budget(kind contract.ReceiptKind, candidate any) error {
 }
 
 // budgetWithEnvelope enforces the exact response ceiling for one receipt
+// candidate without a request memo. It is the identifier-free gate path;
+// request gates go through budgetWithEnvelopeIn.
+func (s *Server) budgetWithEnvelope(envelope int64, kind contract.ReceiptKind, candidate any) error {
+	return s.budgetWithEnvelopeIn(nil, envelope, kind, candidate)
+}
+
+// budgetWithEnvelopeIn enforces the exact response ceiling for one receipt
 // candidate. The measurement includes the structured copy, the duplicated JSON
 // text, image data, escaping and SDK metadata, plus the exact envelope of the
-// response being measured.
-func (s *Server) budgetWithEnvelope(envelope int64, kind contract.ReceiptKind, candidate any) error {
+// response being measured. When the request carries a memo, the measured
+// payload of a successful candidate is recorded there so the final response
+// check reports the same bytes without serializing the same value twice.
+func (s *Server) budgetWithEnvelopeIn(memo *measureMemo, envelope int64, kind contract.ReceiptKind, candidate any) error {
 	result, err := receiptResult(kind, candidate)
 	if err != nil {
 		return &contract.Fault{Code: "response_budget"}
@@ -68,6 +77,9 @@ func (s *Server) budgetWithEnvelope(envelope int64, kind contract.ReceiptKind, c
 	}
 	if !fitsWire(payload, envelope, s.limits.Output.MaxResponseBytes) {
 		return &contract.Fault{Code: "response_budget"}
+	}
+	if !result.IsError {
+		memo.record(result.StructuredContent, payload)
 	}
 	return nil
 }
@@ -156,11 +168,13 @@ func (s *Server) preflightReply(ctx context.Context) *contract.Fault {
 
 // call builds the per-request contract call. The owner is the configured local
 // identity; the gate measures every receipt with the exact envelope of this
-// request before its manager performs the effect.
+// request before its manager performs the effect and records that measurement
+// in the request memo, so the final response check can reuse it.
 func (s *Server) call(ctx context.Context) contract.Call {
 	envelope := responseEnvelope(ctx)
+	memo := measureMemoFrom(ctx)
 	return contract.Call{Owner: s.owner, BeforeEffect: func(kind contract.ReceiptKind, candidate any) error {
-		return s.budgetWithEnvelope(envelope, kind, candidate)
+		return s.budgetWithEnvelopeIn(memo, envelope, kind, candidate)
 	}}
 }
 
@@ -169,6 +183,27 @@ func (s *Server) call(ctx context.Context) contract.Call {
 // uses full-length cursors and exactly the requested payload, because those
 // are the only unbounded parts of a page response.
 func (s *Server) preflightPageSize(ctx context.Context, ref contract.ResultRef, cursor contract.Cursor, pageBytes int64) error {
+	payload, err := s.preflightPagePayload(ref, cursor, pageBytes)
+	if err != nil {
+		return &contract.Fault{Code: "response_budget"}
+	}
+	if !fitsWire(payload, responseEnvelope(ctx), s.limits.Output.MaxResponseBytes) {
+		return &contract.Fault{Code: "response_budget"}
+	}
+	return nil
+}
+
+// preflightPagePayload measures the worst-case page response of one read. The
+// page is a pure function of (ref, cursor, pageBytes), so the measurement is
+// memoized per server; a key too large or a map too full is simply measured
+// again, never approximated.
+func (s *Server) preflightPagePayload(ref contract.ResultRef, cursor contract.Cursor, pageBytes int64) (int64, error) {
+	key, cacheable := preflightPageKey(ref, cursor, pageBytes)
+	if cacheable {
+		if payload, ok := s.synthetic.preflightPayload(key); ok {
+			return payload, nil
+		}
+	}
 	worst := contract.Page{
 		Ref:        ref,
 		Cursor:     cursor,
@@ -177,10 +212,18 @@ func (s *Server) preflightPageSize(ctx context.Context, ref contract.ResultRef, 
 		NextCursor: contract.Cursor(repeatASCII('!', 192)),
 		Ack:        contract.PageAck{Cursor: contract.Cursor(repeatASCII('!', 192))},
 	}
-	if err := s.budgetWithEnvelope(responseEnvelope(ctx), "output_page", worst); err != nil {
-		return &contract.Fault{Code: "response_budget"}
+	result, err := receiptResult("output_page", worst)
+	if err != nil {
+		return 0, err
 	}
-	return nil
+	payload, err := s.measureResult(result)
+	if err != nil {
+		return 0, err
+	}
+	if cacheable {
+		s.synthetic.recordPreflight(key, payload)
+	}
+	return payload, nil
 }
 
 func repeatASCII(c byte, n int) []byte {

@@ -34,15 +34,20 @@ func (s *Server) handle(ctx context.Context, req *mcp.CallToolRequest) (*mcp.Cal
 		envelope = envelopeReserveBytes
 	}
 	ctx = withResponseEnvelope(ctx, envelope)
+	ctx = withMeasureMemo(ctx)
 	progress := requestProgress(ctx, req)
 	defer progress.Finish()
 	result, fault := s.dispatch(ctx, name, req.Params.Arguments, progress)
 	if fault != nil {
 		return faultResult(fault), nil
 	}
-	payload, err := s.measureResult(result)
-	if err != nil {
-		return faultResult(&contract.Fault{Code: "integrity_failed"}), nil
+	payload, measured := measureMemoFrom(ctx).payloadFor(result.StructuredContent)
+	if !measured {
+		var err error
+		payload, err = s.measureResult(result)
+		if err != nil {
+			return faultResult(&contract.Fault{Code: "integrity_failed"}), nil
+		}
 	}
 	if !fitsWire(payload, envelope, s.limits.Output.MaxResponseBytes) {
 		return faultResult(&contract.Fault{Code: "response_budget"}), nil
