@@ -1121,9 +1121,10 @@ func (e *staleCursorError) Error() string {
 	return fmt.Sprintf("rdp: cursor %q is stale or unknown; request the first page again", e.cursor)
 }
 
-// Code exposes the machine-readable contract code without binding the facade
-// to a transport-specific error type.
-func (e *staleCursorError) Code() contract.ErrorCode { return "cursor_reclaimed" }
+// ErrorCode exposes the machine-readable contract code without binding the
+// facade to a transport-specific error type, so the bounded cursor_reclaimed
+// fault reaches the caller instead of a generic unknown outcome.
+func (e *staleCursorError) ErrorCode() contract.ErrorCode { return "cursor_reclaimed" }
 
 func paginateTasks(items []contract.TaskInfo, q contract.ListQuery) (contract.TaskPage, error) {
 	if q.Limit < 0 {
