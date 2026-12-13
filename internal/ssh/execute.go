@@ -614,7 +614,7 @@ func (m *Manager) writeCommand(shell *shellSession, job *jobRecord, body io.Read
 			return fault("invalid_argument")
 		}
 	}
-	if _, err := io.WriteString(shell.stdin, commandEpilogue(job.marker, job.loginShell)); err != nil {
+	if _, err := io.WriteString(shell.stdin, commandEpilogue(job.marker, job.loginShell, shell.pty)); err != nil {
 		shell.deactivate(job)
 		return fault("connection_lost")
 	}

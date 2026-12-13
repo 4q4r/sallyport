@@ -28,6 +28,22 @@ func TestNonPTYStreamsStaySeparateAndByteExact(t *testing.T) {
 		t.Fatalf("stderr block = %q, want %q", got, want)
 	}
 
+	// The completion-fix review's literal parity bytes: control bytes on
+	// stdout and invalid UTF-8 on stderr must cross unchanged and never
+	// swap streams now that PTY completion reads the merged stream.
+	job = f.execute("emit-both 010203 455252ff", toolargs.ExecuteOptions{})
+	done = f.waitTerminal(job.ID)
+	if done.State != "completed" {
+		t.Fatalf("literal parity state = %q fault=%+v, want completed", done.State, done.Fault)
+	}
+	writer = f.outs.lastWriter()
+	if got, want := writer.block(0), []byte{0x01, 0x02, 0x03}; !bytes.Equal(got, want) {
+		t.Fatalf("literal stdout block = %q, want %q", got, want)
+	}
+	if got, want := writer.block(1), []byte("ERR\xff"); !bytes.Equal(got, want) {
+		t.Fatalf("literal stderr block = %q, want %q", got, want)
+	}
+
 	// A nonzero exit keeps the same separation: stdout is empty, stderr keeps
 	// its exact bytes and the real status is reported.
 	job = f.execute("emit-err 626164 7", toolargs.ExecuteOptions{})

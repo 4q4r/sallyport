@@ -49,16 +49,23 @@ func commandPrologue(loginShell bool) string {
 	return "{\n"
 }
 
-// commandEpilogue closes the group, captures its status and prints the stderr
-// and stdout completion markers with no injected newline before them, so
-// payload bytes remain exact even without a trailing newline.
-func commandEpilogue(token string, loginShell bool) string {
+// commandEpilogue closes the group, captures its status and prints the
+// completion markers with no injected newline before them, so payload bytes
+// remain exact even without a trailing newline. A pipe session gets one marker
+// per stream. A PTY merges both descriptors into the single channel stream, so
+// it gets exactly one marker, and that marker is the last thing its command
+// group prints; completion is published only after every marker byte has been
+// consumed.
+func commandEpilogue(token string, loginShell, pty bool) string {
 	closeGroup := "\n} </dev/null\n"
 	if loginShell {
 		closeGroup = "'\n} </dev/null\n"
 	}
-	return closeGroup +
-		"__sallyport_ec=$?\n" +
+	epilogue := closeGroup + "__sallyport_ec=$?\n"
+	if pty {
+		return epilogue + markerPrintf(token, "$__sallyport_ec", "") + "\n"
+	}
+	return epilogue +
 		markerPrintf(token, "$__sallyport_ec", " >&2") + "\n" +
 		markerPrintf(token, "$__sallyport_ec", "") + "\n"
 }
@@ -67,9 +74,13 @@ func commandEpilogue(token string, loginShell bool) string {
 type shellSession struct {
 	session *xssh.Session
 	stdin   io.WriteCloser
-	pty     bool
-	cols    int
-	rows    int
+	// pty is written by startShell before the shell is published and by
+	// requestPTY, and read by writeCommand and waitCompletion. Every one of
+	// those calls runs on the connection's single runWorker goroutine, so the
+	// flag needs no mutex; the lifetime pumps never touch it.
+	pty  bool
+	cols int
+	rows int
 
 	readyToken string
 	ready      chan struct{}
@@ -93,6 +104,13 @@ type shellSession struct {
 // an automation shell must never write into the operator's history file, where
 // a long HISTFILESIZE trim can destroy the operator's own older history. Each
 // line is guarded so a non-bash sh ignores what it does not understand.
+//
+// Scope of the protection, stated honestly: HISTFILE/HISTSIZE are honoured by
+// bash and other sh-family shells only. fish, csh and tcsh never consult these
+// variables; a profile that reassigns HISTFILE defeats the environment
+// protection (observed: a 4000-line history trimmed to zero); zsh behaviour
+// here is unproven. The caller-visible contract stops at launching the account
+// shell with its history pointed away from the operator file.
 func shellInitLines() []string {
 	return []string{
 		"HISTFILE=/dev/null; export HISTFILE 2>/dev/null || true",
@@ -118,6 +136,13 @@ func shellInit(token string) string {
 // the command of an exec request: it runs without creating a login shell of
 // its own, and then execs the account shell with the login flag for the shells
 // that accept one.
+//
+// The case arm is a basename glob, not a shell taxonomy: *sh also matches
+// pwsh, elvish and xonsh, and those shells take the login arm here. This
+// project supports POSIX-family shells only: shellInitLines and the command
+// prologue/epilogue are POSIX sh syntax, so a non-POSIX account shell is
+// outside the contract regardless of this arm. The bare * arm covers everything
+// else, for example nu.
 const shellLaunch = `shell=${SHELL:-/bin/sh}; case ${shell##*/} in *sh|fish|tcsh) exec env HISTFILE=/dev/null HISTSIZE=0 "$shell" -l;; *) exec env HISTFILE=/dev/null HISTSIZE=0 "$shell";; esac`
 
 // startShell opens one session, optionally requests a PTY before the shell
@@ -195,9 +220,12 @@ func startShell(ctx context.Context, client *xssh.Client, pty bool, cols, rows i
 	}
 }
 
-// requestPTY attaches a PTY to a shell that has not carried a command yet.
-// An existing PTY is never resized or recreated by later parameters; the
-// dimensions of the first PTY command own the session.
+// requestPTY sends a late pty-req to a shell that is already started, matching
+// the upstream attach attempt. OpenSSH refuses a pty-req after Start, so on a
+// real server this always fails and the caller discards the shell and recreates
+// it with a PTY before start; the in-process fixture accepts the request, which
+// exercises the accepted path. An existing PTY is never resized or recreated by
+// later parameters; the dimensions of the first accepted PTY own the session.
 func (s *shellSession) requestPTY(cols, rows int) error {
 	if s.pty {
 		return nil

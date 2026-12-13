@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"fmt"
 	"net/netip"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -304,6 +307,34 @@ func TestShellInitIsSentToFixture(t *testing.T) {
 	}
 }
 
+// TestPTYEpiloguePrintsOneFinalMarker pins the PTY completion contract. A PTY
+// merges standard error into the single channel stream, so two stream markers
+// would both travel in that one stream; the second one arrives after the job
+// already published completion and rotated its token, and the next job would
+// receive it as payload. A PTY job therefore prints exactly one marker, and
+// that marker is the last byte its command group writes. Pipe sessions keep
+// their two separate markers.
+func TestPTYEpiloguePrintsOneFinalMarker(t *testing.T) {
+	token := markerToken("0123456789abcdef0123456789abcdef")
+	pty := commandEpilogue(token, false, true)
+	if got := strings.Count(pty, markerPrefix); got != 1 {
+		t.Fatalf("PTY epilogue prints %d marker lines, want exactly 1: %q", got, pty)
+	}
+	if strings.Contains(pty, ">&2") {
+		t.Fatalf("PTY epilogue redirects a marker to a separate stream: %q", pty)
+	}
+	if !strings.HasSuffix(pty, markerPrintf(token, "$__sallyport_ec", "")+"\n") {
+		t.Fatalf("PTY epilogue does not end with the marker print: %q", pty)
+	}
+	plain := commandEpilogue(token, false, false)
+	if got := strings.Count(plain, markerPrefix); got != 2 {
+		t.Fatalf("pipe epilogue prints %d marker lines, want 2: %q", got, plain)
+	}
+	if !strings.Contains(plain, ">&2") {
+		t.Fatalf("pipe epilogue lost its stderr marker: %q", plain)
+	}
+}
+
 func TestMarkerScannerRejectsForgedMarkers(t *testing.T) {
 	token := markerToken("ffeeddccbbaa99887766554433221100") // ggignore
 	cases := []struct {
@@ -396,7 +427,7 @@ func TestSingleQuoteWriterEscapesExactly(t *testing.T) {
 
 func TestCommandFramingKeepsTokenOutOfOneLine(t *testing.T) {
 	token := markerToken("0123456789abcdef0123456789abcdef")
-	epilogue := commandEpilogue(token, false)
+	epilogue := commandEpilogue(token, false, false)
 	if strings.Contains(epilogue, token) {
 		t.Fatal("epilogue contains the full marker token on one line")
 	}
@@ -414,6 +445,156 @@ func TestCommandFramingKeepsTokenOutOfOneLine(t *testing.T) {
 	}
 	if got := commandPrologue(true); got != "{\nbash -l -c '" {
 		t.Fatalf("login prologue = %q", got)
+	}
+}
+
+// probeLoginBody is the inner-shell body shared by the login-shell tests. It
+// reports the inner shell's login state, its $0 and a variable the harness
+// profile exported.
+const probeLoginBody = `printf 'zero=%s\n' "$0"` + "\n" +
+	`shopt -q login_shell && printf 'login=yes\n' || printf 'login=no\n'` + "\n" +
+	`printf 'probe=%s\n' "${SALLYPORT_LOGIN_PROBE-unset}"`
+
+// assertLoginProbe checks the three login facts in a probe transcript.
+func assertLoginProbe(t *testing.T, stdout, stderr string) {
+	t.Helper()
+	for _, want := range []string{"login=yes", "probe=profile-ok"} {
+		if !strings.Contains(stdout, want) {
+			t.Fatalf("login probe stdout = %q, want %q (stderr %q)", stdout, want, stderr)
+		}
+	}
+	var zero string
+	for _, line := range strings.Split(stdout, "\n") {
+		if value, ok := strings.CutPrefix(line, "zero="); ok {
+			zero = value
+		}
+	}
+	if got := filepath.Base(zero); zero == "" || got != "bash" {
+		t.Fatalf("login probe $0 = %q, want basename bash (stdout %q)", zero, stdout)
+	}
+}
+
+// TestLoginWrapperIsARealLoginShell executes the exact prologue, quoted body
+// and epilogue the client writes through a real local bash, with no sshd. The
+// wrapped shell must report login_shell, keep bash as $0 and receive the
+// profile-exported variable. Deleting -l from commandPrologue turns this red.
+func TestLoginWrapperIsARealLoginShell(t *testing.T) {
+	home := t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, ".bash_profile"), []byte("export SALLYPORT_LOGIN_PROBE=profile-ok\n"), 0o600); err != nil {
+		t.Fatalf("writing the probe profile: %v", err)
+	}
+	token := markerToken("0123456789abcdef0123456789abcdef")
+	var input strings.Builder
+	input.WriteString(commandPrologue(true))
+	var quoted bytes.Buffer
+	if _, err := (singleQuoteWriter{target: &quoted}).Write([]byte(probeLoginBody)); err != nil {
+		t.Fatalf("quoting the probe body: %v", err)
+	}
+	input.Write(quoted.Bytes())
+	input.WriteString(commandEpilogue(token, true, false))
+
+	cmd := exec.Command("/bin/bash")
+	cmd.Env = []string{"HOME=" + home, "PATH=" + os.Getenv("PATH")}
+	cmd.Stdin = strings.NewReader(input.String())
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("driving the login wrapper through bash: %v (stderr %q)", err, stderr.String())
+	}
+	assertLoginProbe(t, stdout.String(), stderr.String())
+}
+
+// TestShellLaunchIsARealLoginShell executes the exact launch command the client
+// sends through a real local sh with SHELL pointing at bash. The wrapper must
+// exec a login shell that reports login_shell, keeps bash as $0 and sees the
+// profile-exported variable, all without sshd. Deleting the -l arm turns this
+// red.
+func TestShellLaunchIsARealLoginShell(t *testing.T) {
+	home := t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, ".bash_profile"), []byte("export SALLYPORT_LOGIN_PROBE=profile-ok\n"), 0o600); err != nil {
+		t.Fatalf("writing the probe profile: %v", err)
+	}
+	token := markerToken("fedcba9876543210fedcba9876543210")
+	var input strings.Builder
+	input.WriteString(shellInit(token))
+	input.WriteString(probeLoginBody)
+	input.WriteString("\nexit\n")
+
+	cmd := exec.Command("/bin/sh", "-c", shellLaunch)
+	cmd.Env = []string{"SHELL=/bin/bash", "HOME=" + home, "PATH=" + os.Getenv("PATH")}
+	cmd.Stdin = strings.NewReader(input.String())
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("executing the real launch through sh: %v (stderr %q)", err, stderr.String())
+	}
+	assertLoginProbe(t, stdout.String(), stderr.String())
+}
+
+// TestShellLaunchSendsHistorySuppressionAndLoginFlag runs the launch command
+// the client really sent, captured by the in-process SSH fixture, through a
+// fake recording shell. record-sh matches the login case arm and record-nu the
+// bare arm, so both arms are executed. Removing HISTFILE=/dev/null or the -l
+// flag turns this red without sshd.
+func TestShellLaunchSendsHistorySuppressionAndLoginFlag(t *testing.T) {
+	f := newFixture(t, nil)
+	f.connect()
+	job := f.execute("pwd", toolargs.ExecuteOptions{})
+	f.waitTerminal(job.ID)
+
+	stats := f.server.stats()
+	if len(stats.Init) == 0 || stats.Init[0] != shellInitLines()[0] {
+		t.Fatalf("recorded init = %v, want the history suppression first", stats.Init)
+	}
+	if stats.Launch == "" {
+		t.Fatal("the fixture never observed a shell launch command")
+	}
+
+	dir := t.TempDir()
+	const recorder = "#!/bin/sh\n" +
+		"{\n" +
+		"printf 'argv=%s\\n' \"$*\"\n" +
+		"printf 'histfile=%s\\n' \"${HISTFILE-unset}\"\n" +
+		"printf 'histsize=%s\\n' \"${HISTSIZE-unset}\"\n" +
+		"} > \"$SALLYPORT_RECORD\"\n"
+	paths := map[string]string{}
+	for _, name := range []string{"record-sh", "record-nu"} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(recorder), 0o755); err != nil {
+			t.Fatalf("writing the fake shell %s: %v", name, err)
+		}
+		paths[name] = path
+	}
+	run := func(shell string) string {
+		record := filepath.Join(dir, "record.txt")
+		cmd := exec.Command("/bin/sh", "-c", stats.Launch)
+		cmd.Env = []string{"SHELL=" + shell, "SALLYPORT_RECORD=" + record, "PATH=" + os.Getenv("PATH")}
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("executing the recorded launch with %s: %v (%s)", shell, err, out)
+		}
+		data, err := os.ReadFile(record)
+		if err != nil {
+			t.Fatalf("fake shell %s did not run: %v", shell, err)
+		}
+		return string(data)
+	}
+
+	login := run(paths["record-sh"])
+	for _, want := range []string{"argv=-l", "histfile=/dev/null", "histsize=0"} {
+		if !strings.Contains(login, want+"\n") {
+			t.Fatalf("login arm recorded %q, want %q", login, want)
+		}
+	}
+	plain := run(paths["record-nu"])
+	for _, want := range []string{"argv=\n", "histfile=/dev/null", "histsize=0"} {
+		if !strings.Contains(plain, want) {
+			t.Fatalf("bare arm recorded %q, want %q", plain, want)
+		}
+	}
+	if strings.Contains(plain, "argv=-l") {
+		t.Fatalf("bare arm received the login flag: %q", plain)
 	}
 }
 

@@ -85,6 +85,12 @@ func newLocalSSHD(t *testing.T, historyLines int) *localSSHD {
 			t.Fatalf("pre-populating .bash_history: %v", err)
 		}
 	}
+	// A login shell reads its profile; the probe variable proves the account
+	// shell actually started as a login shell, not merely that a login flag was
+	// written into the command string.
+	if err := os.WriteFile(filepath.Join(home, ".bash_profile"), []byte("export SALLYPORT_LOGIN_PROBE=profile-ok\n"), 0o600); err != nil {
+		t.Fatalf("writing the harness .bash_profile: %v", err)
+	}
 
 	hostKeyBytes, err := os.ReadFile(fixtureKeyPath("host_ed25519"))
 	if err != nil {
@@ -375,5 +381,99 @@ func TestLocalSSHDHistoryFileIsNeverOpened(t *testing.T) {
 	}
 	if done.State != "completed" {
 		t.Fatalf("history probe job state = %q fault=%+v, want completed", done.State, done.Fault)
+	}
+}
+
+// TestLocalSSHDPTYCompletionMarkerNeverLeaks runs enough consecutive PTY jobs
+// for the completion marker of one job to arrive after the next job was
+// activated. A PTY merges both completion prints into the stream that carries
+// the command output, so a job that publishes completion before every marker
+// byte has been consumed hands its own marker line to the next job as payload.
+// No job may observe marker bytes in its stdout, and every job must keep its
+// own output: reading the block immediately after the terminal state proves
+// completion was published only after the last payload byte of the group.
+func TestLocalSSHDPTYCompletionMarkerNeverLeaks(t *testing.T) {
+	h := newLocalSSHD(t, 0)
+	pty := toolargs.ExecuteOptions{EnablePTY: true, PTYCols: 100, PTYRows: 40}
+	const jobs = 120
+
+	leaked := 0
+	for index := 0; index < jobs; index++ {
+		sentinel := fmt.Sprintf("job-%03d", index)
+		command := fmt.Sprintf("printf '%s\\n'", sentinel)
+		done, writer := h.execute(command, pty)
+		if done.State != "completed" {
+			t.Fatalf("job %d state = %q fault=%+v, want completed", index, done.State, done.Fault)
+		}
+		if done.ExitCode == nil || *done.ExitCode != 0 {
+			t.Fatalf("job %d exit code = %v, want 0", index, done.ExitCode)
+		}
+		stdout := writer.block(0)
+		if bytes.Contains(stdout, []byte(markerPrefix)) {
+			leaked++
+			t.Logf("LEAK job=%d stdout=%q", index, stdout)
+		}
+		if !bytes.Contains(stdout, []byte(sentinel)) {
+			t.Errorf("job %d stdout lost its sentinel: %q", index, stdout)
+		}
+	}
+	if leaked != 0 {
+		t.Fatalf("%d/%d consecutive PTY jobs received completion-marker bytes in stdout", leaked, jobs)
+	}
+}
+
+// TestLocalSSHDLoginShellSemantics proves that both login layers use the
+// account shell as a login shell: the persistent shell started by the exec
+// wrapper and the per-command bash -l wrapper. A deleted login flag turns the
+// shopt probe into a failed job, and a missing profile read leaves the
+// profile-exported variable unset.
+func TestLocalSSHDLoginShellSemantics(t *testing.T) {
+	h := newLocalSSHD(t, 0)
+
+	done, _ := h.execute("shopt -q login_shell", toolargs.ExecuteOptions{})
+	if done.State != "completed" {
+		t.Fatalf("persistent shell login_shell state = %q fault=%+v, want completed", done.State, done.Fault)
+	}
+
+	done, writer := h.execute(`printf 'zero=%s\n' "$0"`, toolargs.ExecuteOptions{})
+	if done.State != "completed" {
+		t.Fatalf("zero probe state = %q fault=%+v, want completed", done.State, done.Fault)
+	}
+	zero := strings.TrimSpace(string(writer.block(0)))
+	if got := filepath.Base(strings.TrimPrefix(zero, "zero=")); zero == "" || got != "bash" {
+		t.Fatalf("account shell basename = %q, want bash (stdout %q)", got, writer.block(0))
+	}
+
+	done, writer = h.execute(`printf 'probe=%s\n' "$SALLYPORT_LOGIN_PROBE"`, toolargs.ExecuteOptions{})
+	if done.State != "completed" {
+		t.Fatalf("profile probe state = %q fault=%+v, want completed", done.State, done.Fault)
+	}
+	if got := strings.TrimSpace(string(writer.block(0))); got != "probe=profile-ok" {
+		t.Fatalf("profile probe stdout = %q, want probe=profile-ok", got)
+	}
+
+	done, _ = h.execute("shopt -q login_shell", toolargs.ExecuteOptions{UseLoginShell: true})
+	if done.State != "completed" {
+		t.Fatalf("per-command login_shell state = %q fault=%+v, want completed", done.State, done.Fault)
+	}
+
+	// The per-command wrapper must also be a real login shell, not merely a
+	// flag in its command string: its $0 is the account shell and the
+	// profile-exported variable is visible inside it.
+	done, writer = h.execute(`printf 'zero=%s\nprobe=%s\n' "$0" "$SALLYPORT_LOGIN_PROBE"`, toolargs.ExecuteOptions{UseLoginShell: true})
+	if done.State != "completed" {
+		t.Fatalf("per-command profile probe state = %q fault=%+v, want completed", done.State, done.Fault)
+	}
+	var wrappedZero, wrappedProbe string
+	for _, line := range strings.Split(string(writer.block(0)), "\n") {
+		switch {
+		case strings.HasPrefix(line, "zero="):
+			wrappedZero = strings.TrimPrefix(line, "zero=")
+		case strings.HasPrefix(line, "probe="):
+			wrappedProbe = strings.TrimPrefix(line, "probe=")
+		}
+	}
+	if filepath.Base(wrappedZero) != "bash" || wrappedProbe != "profile-ok" {
+		t.Fatalf("per-command login shell zero=%q probe=%q (stdout %q), want basename bash and probe profile-ok", wrappedZero, wrappedProbe, writer.block(0))
 	}
 }
