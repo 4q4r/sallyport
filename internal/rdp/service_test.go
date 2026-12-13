@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/4q4r/sallyport/internal/access"
 	"github.com/4q4r/sallyport/internal/contract"
 	"github.com/4q4r/sallyport/internal/toolargs"
 )
@@ -118,10 +120,17 @@ func remoteTestTarget(id contract.TargetID, tools ...contract.ToolName) contract
 	}
 }
 
+// localTestTarget is a policy-legal local profile: access.Policy rejects a
+// local target that carries remote identity, outbound-session, agent or trust
+// settings (internal/access/policy.go:137-146).
 func localTestTarget(id contract.TargetID, tools ...contract.ToolName) contract.Target {
-	target := remoteTestTarget(id, tools...)
-	target.Mode = contract.TargetMode("local")
-	return target
+	return contract.Target{
+		ID:       id,
+		Ref:      contract.TargetRef("ref-" + string(id)),
+		Protocol: contract.Protocol("rdp"),
+		Mode:     contract.TargetMode("local"),
+		Tools:    tools,
+	}
 }
 
 func newFacade(t *testing.T, targets []contract.Target, grants map[contract.PrincipalID]map[contract.ToolName]bool) (*Service, *fakeAuthorizer, *fakeCredentials) {
@@ -654,36 +663,57 @@ func TestConnectionAdmissionIsBounded(t *testing.T) {
 }
 
 // IF-1: target_ref is an opaque handle issued by the owning manager after
-// authorization, never configuration. The policy returns the configured profile
-// without one, so both RDP binding paths install their own handle before the
-// snapshot is published.
+// authorization, never configuration. The policy returns the configured profile,
+// so both RDP binding paths install their own handle before the snapshot is
+// published, and the snapshot and the published handle must name the same ref.
 func TestRDPBindingsCarryAnIssuedTargetRef(t *testing.T) {
-	// The policy answers with the configured profile and no handle at all.
 	remoteOne := remoteTestTarget("remote-1", "rdp_wait")
-	remoteOne.Ref = ""
-	// A profile may still carry a configured ref; it is not a server handle.
 	remoteTwo := remoteTestTarget("remote-2", "rdp_wait")
 	local := localTestTarget("local-1", "rdp_wait")
+	// Every fixture carries a distinct configured ref: echoing any of them is a
+	// defect, and a conditional echo must not survive on either profile.
+	configured := []contract.TargetRef{remoteOne.Ref, remoteTwo.Ref, local.Ref}
+	for i, ref := range configured {
+		if ref == "" || slices.Contains(configured[:i], ref) {
+			t.Fatalf("configured refs are not distinct and non-empty: %v", configured)
+		}
+	}
 	svc, _, _ := newFacade(t, []contract.Target{remoteOne, remoteTwo, local},
 		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_wait": true}})
 	call := callFor(ownerOf("alice"))
 
-	first, err := svc.Connect(context.Background(), call, "remote-1")
-	if err != nil {
-		t.Fatal(err)
+	remote := make(map[contract.TargetID]contract.ConnectionInfo, 2)
+	for _, target := range []contract.Target{remoteOne, remoteTwo} {
+		info, err := svc.Connect(context.Background(), call, target.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ref := info.Binding.TargetRef
+		if !validOpaqueID(string(ref)) {
+			t.Fatalf("remote target_ref %q is not a server-issued handle", ref)
+		}
+		if ref == target.Ref {
+			t.Fatalf("remote target_ref %q echoed the configured ref", ref)
+		}
+		if string(ref) == string(info.Binding.ConnectionID) {
+			t.Fatalf("remote target_ref %q reused the connection id", ref)
+		}
+		remote[target.ID] = info
 	}
-	if !validOpaqueID(string(first.Binding.TargetRef)) {
-		t.Fatalf("remote target_ref %q is not a server-issued handle", first.Binding.TargetRef)
+	if remote["remote-1"].Binding.TargetRef == remote["remote-2"].Binding.TargetRef {
+		t.Fatalf("two connections shared target_ref %q", remote["remote-1"].Binding.TargetRef)
 	}
-	if first.Binding.TargetRef == remoteOne.Ref {
-		t.Fatalf("remote target_ref %q echoed the configured ref", first.Binding.TargetRef)
+	svc.mu.Lock()
+	remoteSnapshots := make(map[contract.TargetID]contract.Binding, 2)
+	for id, info := range remote {
+		remoteSnapshots[id] = svc.byConnection[info.ID].binding
 	}
-	second, err := svc.Connect(context.Background(), call, "remote-2")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if second.Binding.TargetRef == first.Binding.TargetRef {
-		t.Fatalf("two connections shared target_ref %q", second.Binding.TargetRef)
+	svc.mu.Unlock()
+	for id, snapshot := range remoteSnapshots {
+		published := remote[id].Binding.TargetRef
+		if snapshot.TargetRef != published || snapshot.Target.Ref != snapshot.TargetRef {
+			t.Fatalf("remote binding snapshot %+v disagrees with published ref %q", snapshot, published)
+		}
 	}
 
 	localOne, err := svc.OpenLocalTarget(context.Background(), call, "local-1")
@@ -724,5 +754,92 @@ func TestRDPBindingsCarryAnIssuedTargetRef(t *testing.T) {
 		Arguments: waitArgs(0.001),
 	}); err == nil {
 		t.Fatal("an unknown local target handle was accepted")
+	}
+}
+
+// TestRDPBindingsThroughTheAccessPolicyCarryAnIssuedTargetRef drives the same
+// invariant through the real authorization policy, so the fixture cannot pass
+// on a profile shape that access.NewPolicy rejects.
+func TestRDPBindingsThroughTheAccessPolicyCarryAnIssuedTargetRef(t *testing.T) {
+	policy, err := access.NewPolicy(contract.AccessPolicy{
+		LocalPrincipal: "local",
+		Credentials:    []contract.CredentialSource{{Ref: "cred-1", Kind: "rdp_password", PasswordFile: "/dev/null"}},
+		Targets: []contract.Target{
+			remoteTestTarget("remote-1", "rdp_wait"),
+			localTestTarget("local-1", "rdp_wait"),
+		},
+		Grants: []contract.Grant{{
+			Principal:   "alice",
+			Targets:     []contract.TargetID{"remote-1"},
+			Tools:       []contract.ToolName{"rdp_wait"},
+			Credentials: []contract.CredentialRef{"cred-1"},
+		}},
+	})
+	if err != nil {
+		t.Fatalf("building the access policy: %v", err)
+	}
+	credentials := &fakeCredentials{material: contract.SecretMaterial{Kind: "rdp_password", Password: []byte("secret")}}
+	svc, err := NewService(context.Background(), Options{
+		Mode:       contract.ProcessMode("serve"),
+		Generation: "gen-1",
+		Limits: contract.Limits{
+			MaxArgumentBytes: 1 << 20,
+			RDP: contract.RDPLimits{
+				MaxPendingTasks: 8,
+				MaxTaskHistory:  16,
+				ConnectTimeout:  100 * time.Millisecond,
+				ToolTimeout:     time.Second,
+				ToolTimeoutMax:  5 * time.Second,
+				ShellTimeout:    2 * time.Second,
+				ShellTimeoutMax: 5 * time.Second,
+			},
+		},
+	}, Dependencies{Authorizer: policy, Credentials: credentials})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := svc.Close(context.Background()); err != nil {
+			t.Errorf("closing the service: %v", err)
+		}
+	})
+
+	alice := callFor(ownerOf("alice"))
+	connect, err := svc.Connect(context.Background(), alice, "remote-1")
+	if err != nil {
+		t.Fatalf("policy-authorised connect: %v", err)
+	}
+	if !validOpaqueID(string(connect.Binding.TargetRef)) {
+		t.Fatalf("remote target_ref %q is not a server-issued handle", connect.Binding.TargetRef)
+	}
+	if string(connect.Binding.TargetRef) == string(connect.Binding.ConnectionID) {
+		t.Fatalf("remote target_ref %q reused the connection id", connect.Binding.TargetRef)
+	}
+	svc.mu.Lock()
+	remoteSnapshot := svc.byConnection[connect.ID].binding
+	svc.mu.Unlock()
+	if remoteSnapshot.TargetRef != connect.Binding.TargetRef || remoteSnapshot.Target.Ref != remoteSnapshot.TargetRef {
+		t.Fatalf("remote binding snapshot %+v disagrees with published ref %q", remoteSnapshot, connect.Binding.TargetRef)
+	}
+
+	local := callFor(ownerOf("local"))
+	open, err := svc.OpenLocalTarget(context.Background(), local, "local-1")
+	if err != nil {
+		t.Fatalf("policy-authorised local open: %v", err)
+	}
+	if !validOpaqueID(string(open.Binding.TargetRef)) {
+		t.Fatalf("local target_ref %q is not a server-issued handle", open.Binding.TargetRef)
+	}
+	if string(open.Binding.TargetRef) == string(open.Binding.LocalTargetRef) {
+		t.Fatalf("local target_ref %q reused the local endpoint handle", open.Binding.TargetRef)
+	}
+	// The policy's Check re-equates the snapshot with the configured profile, so
+	// the installed handle must not make a legal invocation fail.
+	if _, err := svc.Invoke(context.Background(), local, toolargs.RDPRequest{
+		Name:      "rdp_wait",
+		Endpoint:  contract.Endpoint{LocalTargetRef: open.Ref},
+		Arguments: waitArgs(0.001),
+	}); err != nil {
+		t.Fatalf("policy check on the accepted local binding: %v", err)
 	}
 }
