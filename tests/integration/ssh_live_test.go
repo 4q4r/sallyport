@@ -225,11 +225,30 @@ func TestLiveSSHShellStateOptionsAndStreams(t *testing.T) {
 		t.Fatalf("persisted environment = %q, want ok", stdout)
 	}
 
-	// Login wrapping runs a child login shell for this command only.
-	job = executeLive(t, session, connectionID, `printf %s "$0"`, map[string]any{"use_login_shell": true})
+	// Login wrapping runs a child login shell for this command only. The host
+	// login profile prints an rfkill Wi-Fi banner to stdout before the
+	// command, so the assertion reads the last two non-empty lines: the two
+	// sentinel lines must be exactly "bash" and "login=bash", and everything
+	// above them is tolerated host noise. The product must never filter
+	// streams to make this pass: the byte-exact stream assertions below
+	// require every stdout byte, banner included, to arrive unchanged. The
+	// sentinels use double quotes because the login wrapper embeds the
+	// command in single quotes.
+	job = executeLive(t, session, connectionID,
+		`printf "%s\n" "$0"; printf "login=%s\n" "${BASH_VERSION:+bash}"`,
+		map[string]any{"use_login_shell": true})
 	stdout, _ = readAllPages(t, session, job, "stdout")
-	if got := strings.TrimSpace(string(stdout)); got != "bash" {
-		t.Fatalf("login shell $0 = %q, want bash", got)
+	var sentinels []string
+	for _, line := range strings.Split(string(stdout), "\n") {
+		if line != "" {
+			sentinels = append(sentinels, line)
+		}
+	}
+	if len(sentinels) < 2 {
+		t.Fatalf("login shell printed %d non-empty lines, want at least 2: %q", len(sentinels), stdout)
+	}
+	if tail := sentinels[len(sentinels)-2:]; tail[0] != "bash" || tail[1] != "login=bash" {
+		t.Fatalf("login shell sentinels = %q, want [bash login=bash]; full stdout %q", tail, stdout)
 	}
 
 	// Both streams are byte exact, including binary bytes, with declared MIME.
