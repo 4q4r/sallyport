@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -532,16 +533,18 @@ func TestUploadBeginRejectsNonContractPurpose(t *testing.T) {
 		purpose contract.UploadPurpose
 	}{
 		{"missing", ""},
+		{"ssh_command", contract.UploadPurpose("ssh_command")},
 		{"fabricated", contract.UploadPurpose("rdp_file_upload")},
 		{"case variant", contract.UploadPurpose("RDP_FILE")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			dir := t.TempDir()
+			root := t.TempDir()
+			dest := filepath.Join(root, "not-created", "payload.bin")
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			info, err := pair.client.beginUpload(ctx, contract.UploadBegin{
-				Path:      filepath.Join(dir, "payload.bin"),
+				Path:      dest,
 				SizeBytes: int64(len(content)),
 				SHA256:    sum,
 				Purpose:   tc.purpose,
@@ -552,7 +555,10 @@ func TestUploadBeginRejectsNonContractPurpose(t *testing.T) {
 			if code := faultCodeOf(t, err); code != contract.ErrorCode("invalid_argument") {
 				t.Fatalf("fault = %q, want invalid_argument", code)
 			}
-			entries, readErr := os.ReadDir(dir)
+			if _, statErr := os.Lstat(filepath.Join(root, "not-created")); !errors.Is(statErr, fs.ErrNotExist) {
+				t.Fatalf("a rejected begin touched the destination directory: %v", statErr)
+			}
+			entries, readErr := os.ReadDir(root)
 			if readErr != nil {
 				t.Fatal(readErr)
 			}

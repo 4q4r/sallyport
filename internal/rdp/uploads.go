@@ -151,7 +151,7 @@ func (s *Service) BeginUpload(ctx context.Context, call contract.Call, endpoint 
 	// generation. A relay role there would be a controller transit stage.
 	begin := contract.UploadBegin{
 		Binding:   ep.binding,
-		Purpose:   contract.UploadPurpose("rdp_file"),
+		Purpose:   purposeRDPFile,
 		Role:      contract.StageRole("destination"),
 		Path:      path,
 		SizeBytes: size,
