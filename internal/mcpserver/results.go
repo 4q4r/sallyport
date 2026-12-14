@@ -279,9 +279,10 @@ func (m *measureMemo) record(value any, payload int64) {
 //
 // The comparison is a full reflect.DeepEqual walk of the structured value,
 // including a page's Data bytes (PageBytesDefault, 64 KiB, by default; up to
-// PageBytesMax). That is O(page) per gated response, but it replaces an O(page)
-// JSON serialization, so a hit is always cheaper than the measurement it
-// avoids. The memo holds at most the handful of candidates one request gated.
+// PageBytesMax). That is O(page) per gated response. The comparison walks the
+// page bytes; the measurement it replaces serializes them and expands them in
+// base64, so the comparison is the cheaper of the two operations for the same
+// value. The memo holds at most the handful of candidates one request gated.
 func (m *measureMemo) payloadFor(value any) (int64, bool) {
 	if m == nil {
 		return 0, false

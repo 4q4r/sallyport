@@ -2698,10 +2698,11 @@
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
-        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests."
+        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests.",
+        "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)"
       ],
       "reason": "W9: bounded success and fault results with exact wire measurement",
-      "destination_sha256": "9e0aa6c29314d0adb30961ada5995e620fe206ba2c03ba2ff6a80e7806843e8f"
+      "destination_sha256": "c9efd0889c6dade6b3a85846c3a21740e52deae27f9767c0f293db4083311779"
     },
     {
       "path": "internal/mcpserver/results_test.go",
@@ -6500,7 +6501,8 @@
         "2026-12-13: W12 runner: fail empty selections and malformed rows, reject skipped/no-test rows, record tree/build/toolchain, exact --match, add sshlive gate.",
         "2026-12-13: Merge w12-stale-expectations: union the per-file notes, then re-hash.",
         "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
-        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests."
+        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests.",
+        "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
