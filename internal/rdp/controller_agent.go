@@ -340,11 +340,10 @@ func (c *agentConn) probeWire(client *wireClient, timeout time.Duration, control
 		return err
 	}
 	if err := client.send(wireMessage{
-		Version:              wireVersionNumber,
-		Kind:                 wireStatus,
-		ControllerGeneration: controllerGeneration,
-		OperationID:          contract.OperationID(probeID),
-		TransferID:           contract.TransferID(probeTransfer),
+		Version:     wireVersionNumber,
+		Kind:        wireStatus,
+		OperationID: contract.OperationID(probeID),
+		TransferID:  contract.TransferID(probeTransfer),
 	}); err != nil {
 		return err
 	}
