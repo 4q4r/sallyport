@@ -158,10 +158,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
       ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "e6e3af59dc5b1c664347401884e68f12f0ee9d1393aa3765b7aa85669a4de1f9"
+      "destination_sha256": "0e61ceebc1dc8b5a0ba0d89a2d2a7d9f2792234e984916e6c27f4f4a90990a81"
     },
     {
       "path": "docs/migration.md",
@@ -3893,9 +3894,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
+      ],
       "reason": "IF-1 AgentInstaller facade over the retained scheduled-task adapter for W11 composition.",
-      "destination_sha256": "80c261b4e8e91800e3a30d9bc711b35be636b8ee5f826566a530fbed938172a2"
+      "destination_sha256": "af1862962edd340727ce4c64f402b0074f70272f995e3073150238823e4720f9"
     },
     {
       "path": "internal/rdp/installer_test.go",
@@ -3904,9 +3907,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
+      ],
       "reason": "Injected-adapter tests for the IF-1 AgentInstaller install and uninstall contract.",
-      "destination_sha256": "0ab5b554e3acb2d92e509085ab97ec298ede9896c51de5146f9e6a9993526d63"
+      "destination_sha256": "44bf12e48c005c6a507b2455993974a7d626f1dc2a3fef49c1a1d7e67ba8538f"
     },
     {
       "path": "internal/rdp/keys.go",
@@ -6542,7 +6547,8 @@
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
         "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
         "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
-        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh"
+        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
