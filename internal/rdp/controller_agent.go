@@ -22,6 +22,7 @@ import (
 const (
 	agentUNCPath        = `\\tsclient\` + driveName
 	agentExeName        = "win-rdp-mcp.exe"
+	agentConfigName     = "agent.toml"
 	agentStartWait      = 30 * time.Second
 	agentReattachWait   = 15 * time.Second
 	agentAdoptWait      = 2 * time.Second
@@ -504,8 +505,22 @@ func (p *agentProxy) ready() bool { return p.link.connection() != nil }
 
 const runDialogMaxChars = 259
 
+// agentConfigTOML is the staged minimal agent configuration: every setting
+// uses its documented default, so the file carries no credentials or targets.
+const agentConfigTOML = "# Sallyport in-session agent: every setting uses its documented default.\n"
+
+func stageAgentConfig(dir string) error {
+	dst := filepath.Join(dir, agentConfigName)
+	if err := os.WriteFile(dst, []byte(agentConfigTOML), 0o600); err != nil {
+		return fmt.Errorf("staging the agent configuration %s onto the redirected drive: %w", dst, err)
+	}
+	return nil
+}
+
 func (p *agentProxy) launchCommand() string {
-	return `cmd /c ` + agentUNCPath + `\` + agentExeName + ` --transport rdpvc --build ` + p.link.build
+	exe := agentUNCPath + `\` + agentExeName
+	cfg := agentUNCPath + `\` + agentConfigName
+	return `cmd /c ` + exe + ` agent -transport rdpvc -build ` + p.link.build + ` -config ` + cfg
 }
 
 // wireSession probes and reuses the IF-1 v1 association of the current agent
@@ -590,6 +605,9 @@ func (p *agentProxy) launch(ctx context.Context, dismissLeftovers bool) error {
 	dst := filepath.Join(p.session.workdir, agentExeName)
 	if err := copyFile(p.agentExe, dst); err != nil {
 		return fmt.Errorf("staging the agent %s onto the redirected drive: %w", p.agentExe, err)
+	}
+	if err := stageAgentConfig(p.session.workdir); err != nil {
+		return err
 	}
 
 	launch := p.launchCommand()

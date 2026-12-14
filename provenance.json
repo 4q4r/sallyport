@@ -3633,7 +3633,7 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "d3972bc71788785f22104280bef358f1a087a446df7bd6300f1070fe673770bb",
+      "destination_sha256": "bcec31ced1bb7df1396b7f969ea380f9f9758546d624a1c1425d63000510f7a7",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
@@ -3641,12 +3641,24 @@
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
-        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
+        "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
       "reviewed_base_destination_sha256": "449bc7110c24f50889bc8e7d31483c29ac60f95ad9aebd390b932ba8d47ae5e3"
+    },
+    {
+      "path": "internal/rdp/controller_agent_config_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "focused test that the staged agent config loads and the RDPVC launch command carries the agent grammar",
+      "destination_sha256": "03c0e8ca34daa22130cbf8103686ab0b3928f3402d28994c4591132c3c9e55af"
     },
     {
       "path": "internal/rdp/controller_input.go",
@@ -3715,12 +3727,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_test.go",
       "source_sha256": "2f60c2686a780e197660a6ebb03077b1f54d2c4b37b2c6f70da32164fef81dde",
-      "destination_sha256": "6122ae1e031a73300573f2fc61fba7b7839cd493e38fc21bfdb2c92586a191a3",
+      "destination_sha256": "cb28dae9f5a6f29d6115ba0483537648b4e2ede9b3fd4ccf64145d5f39d6b2e1",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a8354adf8ee8203e9d0979fed9083c20a3fd2985",
@@ -6581,7 +6594,8 @@
         "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
         "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary",
-        "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins"
+        "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins",
+        "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

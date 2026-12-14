@@ -326,7 +326,7 @@ func TestLaunchCommandNamesTheBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := p.launchCommand()
-	want := `cmd /c \\tsclient\mcp\win-rdp-mcp.exe --transport rdpvc --build ` + p.link.build
+	want := `cmd /c \\tsclient\mcp\win-rdp-mcp.exe agent -transport rdpvc -build ` + p.link.build + ` -config \\tsclient\mcp\agent.toml`
 	if got != want {
 		t.Fatalf("launch = %q, want %q", got, want)
 	}
