@@ -184,10 +184,11 @@
       "modifications": [
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
-        "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts."
+        "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
+        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)"
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "d9e2d1b9b0f6c1b3651d20b32ccc3b04af7fed90897185820f83cfadbecb0574"
+      "destination_sha256": "ce89f7389ea9c6cc9fd885be9806ad5bc991ffbfc965a4262fe91ee0a3986a29"
     },
     {
       "path": "docs/provenance/README.md",
@@ -199,10 +200,11 @@
       "modifications": [
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
-        "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts."
+        "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
+        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)"
       ],
       "reason": "G10 provenance evidence: pins, classification counts, modification marks, retained notices and dependency-license inventory.",
-      "destination_sha256": "a237af8b7b386a8012557cc65af600f1abe2f59dd36112235e135e4ccb1c63d8"
+      "destination_sha256": "6ebc467581b60656def1c687bfd74fea496293f74470d358cd2e337205cea70e"
     },
     {
       "path": "go.mod",
@@ -6535,7 +6537,8 @@
         "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)",
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
-        "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts."
+        "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
+        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

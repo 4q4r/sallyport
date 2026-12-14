@@ -81,10 +81,10 @@ to each changed record.
 | Files carrying at least one modification note | 247 of 467 |
 | — of those, `imported-modified` | 106 |
 | — of those, `new` | 141 |
-| Total modification notes | 637 |
-| Notes containing a date | 548 |
+| Total modification notes | 640 |
+| Notes containing a date | 551 |
 | Notes without an embedded date (legacy/bootstrap wording) | 89 |
-| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 21 |
+| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 24 |
 | Notes beginning with the `W0-Q` wave prefix | 119 |
 
 Each evidence refresh appends one dated note to every changed record and to
@@ -137,7 +137,9 @@ modules are in the test/transitive module graph. Every one of the 44 modules
 has at least one license file in the module cache; there are zero modules with
 no license file. License families were identified from the retained text (MIT,
 BSD-2-Clause, BSD-3-Clause, Apache-2.0); the `go.yaml.in/yaml/v3` module carries
-an MIT `LICENSE` plus an Apache-2.0 `NOTICE`.
+a dual MIT + Apache-2.0 `LICENSE` (the file states "covered by two different
+licenses: MIT and Apache" and contains both texts) plus an Apache-2.0
+`NOTICE`.
 
 | Module | Version | Declared | License file | Family | SHA-256 prefix | Bytes |
 | :-- | :-- | :-- | :-- | :-- | :-- | --: |
@@ -174,7 +176,7 @@ an MIT `LICENSE` plus an Apache-2.0 `NOTICE`.
 | `github.com/yosida95/uritemplate/v3` | `v3.0.2` | indirect | `LICENSE` | BSD-3-Clause | `0761aadfb1921103` | 1546 |
 | `github.com/yuin/goldmark` | `v1.8.2` | transitive/test graph | `LICENSE` | MIT | `c1d6f653c38c8029` | 1071 |
 | `github.com/yusufpapurcu/wmi` | `v1.2.4` | indirect | `LICENSE` | MIT | `66e24ffb77bdafac` | 1081 |
-| `go.yaml.in/yaml/v3` | `v3.0.5` | transitive/test graph | `LICENSE` MIT; `NOTICE` Apache-2.0 | mixed | `d18f6323b71b0b76; f6c2dd3a67b576ea` | 2711 |
+| `go.yaml.in/yaml/v3` | `v3.0.5` | transitive/test graph | `LICENSE` MIT + Apache-2.0; `NOTICE` Apache-2.0 | mixed | `d18f6323b71b0b76; f6c2dd3a67b576ea` | 2711 |
 | `golang.org/x/crypto` | `v0.59.0` | direct | `LICENSE` | BSD-3-Clause | `911f8f5782931320` | 1453 |
 | `golang.org/x/image` | `v0.48.0` | direct | `LICENSE` | BSD-3-Clause | `911f8f5782931320` | 1453 |
 | `golang.org/x/net` | `v0.63.0` | direct | `LICENSE` | BSD-3-Clause | `911f8f5782931320` | 1453 |
@@ -193,24 +195,27 @@ ships.
 
 ## Binary → commit mapping
 
-PENDING: the platform gate builds the eight product binaries after this
-document's static evidence is recorded. Each binary will be read with
-`go version -m <artifact>`; the evidence will list `vcs.revision`,
-`vcs.modified`, `vcs.time`, `-trimpath`, module path and Go version for every
-artifact. A binary that does not map to the recorded commit, or that reports a
-modified VCS state, will be recorded as a failure rather than smoothed over.
+DONE. The platform gate built all eight product artifacts at four recorded
+commits (`9cf3c2f`, `dbe1a3a`, `d8d92b8`, `1e11fdf`) and read each artifact
+with `go version -m`: every one reports `vcs.revision` equal to the commit it
+was built from, `vcs.modified=false` and `-trimpath=true`. No artifact
+reported a modified VCS state. Per-artifact SHA-256 lists, the VCS stamp
+samples and the gate `meta.txt` are recorded in `docs/platforms.md`, section
+"Binary → commit mapping" (`:128-207`).
 
 ## Source-archive check
 
-PENDING: the source archive is generated with `git archive` after the final
-documentation commit. The check will verify:
+DONE. Four archives were produced with `git archive` at `9cf3c2f`, `dbe1a3a`,
+`d8d92b8` and `1e11fdf` and checked against the manifest of the same commit:
 
-- the archive contains exactly the tracked tree (no untracked/cache files);
-- every path recorded in `provenance.json` is present in the archive;
+- the archive path set matches the manifest 1:1 — no untracked or cache files,
+  0 missing and 0 extra paths on every run;
 - every archived file's SHA-256 equals its `destination_sha256` record (the
-  manifest self-record excepted);
-- the required release inputs are present: `go.mod`, `go.sum`, `LICENSE`,
-  `LICENSES/ssh-mcp-MIT.txt`, `NOTICE`, `cmd/sallyport`, `cmd/provenance`;
-- the archive hash is recorded with the source commit it was taken from.
+  manifest self-record excepted): 466 files checked per archive, 0 mismatches
+  on every run, so the release inputs tracked in the manifest (`go.mod`,
+  `go.sum`, `LICENSE`, `LICENSES/ssh-mcp-MIT.txt`, `NOTICE`,
+  `cmd/sallyport/main.go`, `cmd/provenance/main.go`) are all present;
+- archive SHA-256, sizes, entry counts and per-run results are recorded in
+  `docs/platforms.md`, section "Source archive correspondence" (`:241-287`).
 
 No network publication is involved.

@@ -213,7 +213,7 @@ compile for Windows but were not executed on Windows, so they remain unproven:
 
 - **Agent transport and WTS channel.** `sallyport agent --transport rdpvc`
   enters `RunAgentChannel`, which validates mode/build and delegates to the
-  native opener (`internal/rdp/agent_channel.go:36-42`). The Windows opener calls
+  native opener (`internal/rdp/agent_channel.go:42-50`). The Windows opener calls
   `WTSVirtualChannelOpenEx`, queries the channel file handle with
   `WTSVirtualChannelQuery`, and creates the overlapped I/O events
   (`internal/rdp/agent_channel_windows.go:42-57`). None of this ran on Windows.
@@ -231,7 +231,7 @@ compile for Windows but were not executed on Windows, so they remain unproven:
   `internal/privatefs/replace_error.go`). Not executed on Windows.
 - **`GetSystemInfo`, `FileList`, `FileRead`.** These agent-backed tools are
   registered in `internal/rdp/tools.go:57,63,65` and grouped in
-  `internal/rdp/tiers.go:14-15`. Their native Windows filesystem/runtime paths
+  `internal/rdp/tiers.go:14-15,24`. Their native Windows filesystem/runtime paths
   were not executed.
 
 Windows compilation, `go vet` for Windows, and test-binary compilation are not
@@ -355,7 +355,7 @@ Native compiled test execution on `linux/amd64`:
 ```text
 $ ./tests-native/rdp.test -test.run '^TestFrameLengthPortable32$' -test.v
 === RUN   TestFrameLengthPortable32
---- PASS: TestFrameLengthPortable32
+--- PASS: TestFrameLengthPortable32 (0.01s)
 PASS
 exit: 0
 ```
@@ -436,7 +436,7 @@ exit: 0
 
 $ ./tests-native/rdp.test -test.run '^TestFrameLengthPortable32$' -test.v
 === RUN   TestFrameLengthPortable32
---- PASS: TestFrameLengthPortable32
+--- PASS: TestFrameLengthPortable32 (0.00s)
 PASS
 exit: 0
 ```
