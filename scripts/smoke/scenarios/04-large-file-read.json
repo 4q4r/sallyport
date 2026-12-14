@@ -7,21 +7,36 @@
       "timeout": 180
     },
     {
+      "name": "pre",
+      "tool": "rdp_snapshot",
+      "arguments": {"connection_id": "@connect.id"},
+      "save_images": "read-pre",
+      "timeout": 120
+    },
+    {
+      "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd",
+      "sleep": 10,
+      "host_timeout": 120
+    },
+    {
       "name": "read",
       "tool": "rdp_file_read",
-      "arguments": {"connection_id": "@connect.id", "path": "C:/W14/large.bin", "encoding": "base64"},
+      "arguments": {"connection_id": "@connect.id", "path": "C:/W14/large.bin", "encoding": "binary"},
       "expect": "any",
       "stop_on_error": false,
       "timeout": 240
     },
     {
-      "paginate": {
-        "from": "read",
-        "page_bytes": 262144,
-        "max_pages": 64,
-        "output": "large-readback.bin",
-        "timeout": 120
-      }
+      "name": "download",
+      "tool": "rdp_file_download",
+      "arguments": {
+        "connection_id": "@connect.id",
+        "path": "C:/W14/large.bin",
+        "local_path": "/home/whoami/.cache/sallyport-w14-vm-host/evidence/large-download.bin"
+      },
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 300
     },
     {
       "name": "close",

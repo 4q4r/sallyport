@@ -25,9 +25,12 @@ as a pass.
 The gate builds the product command `./cmd/sallyport` for the eight G7 targets,
 then compiles test binaries for Windows amd64/386/arm64 and the native host
 (`scripts/gates/crossplatform.sh:47-76`). It finally attempts the linux/386
-frame test (`crossplatform.sh:78-94`). The matrix has no macOS, Windows, arm64
-or arm runner on this host, and no emulator is installed, so those executions
-are unavailable rather than skipped for convenience.
+frame test (`crossplatform.sh:78-94`). This host itself has no macOS, Windows,
+arm64 or arm runner and no emulator, so those executions are unavailable here
+rather than skipped for convenience. Windows amd64 and 386 execution evidence
+comes from a disposable native Windows guest driven by `scripts/smoke/` (see
+[Native Windows execution](#native-windows-execution-w14-smoke)); it does not
+extend to Windows arm64.
 
 ## Target matrix
 
@@ -46,9 +49,9 @@ GOOS=<os> GOARCH=<arch> GOARM=<arm> go build -trimpath -o <artifact> ./cmd/sally
 | `linux/arm` (`GOARM=7`) | PASS | not compiled | No arm runner and no `qemu-arm` on the host | **COMPILED ONLY** (execution unavailable) |
 | `darwin/amd64` | PASS | not compiled | No macOS runner on this host | **COMPILED ONLY** (execution unavailable) |
 | `darwin/arm64` | PASS | not compiled | No macOS runner on this host | **COMPILED ONLY** (execution unavailable) |
-| `windows/amd64` | PASS | 29 Windows test binaries | No Windows runner, no Wine, and no authorized Windows target in this pass | **COMPILED ONLY** (native execution not attempted) |
+| `windows/amd64` | PASS | 29 Windows test binaries | Native Windows 11 24H2/QEMU guest: `go test ./internal/rdp -run Frame` PASS, product `health`/`--help` exit 0 | **EXECUTED NATIVELY** |
 | `windows/arm64` | PASS | 29 Windows test binaries | No Windows arm64 runner or emulator | **COMPILED ONLY** (native execution not attempted) |
-| `windows/386` | PASS; retained target | 29 Windows test binaries | No Windows 32-bit runner or emulator | **COMPILED ONLY** (native execution not attempted) |
+| `windows/386` | PASS; retained target | 29 Windows test binaries | Native Windows 11 24H2 guest under WoW64: `GOARCH=386 go test ./internal/rdp -run Frame` PASS, 386 product `health`/`--help` exit 0, prebuilt 386 frame tests PASS | **EXECUTED NATIVELY** |
 | `linux/386` (test-only, not a product target) | not built | 386 test binary produced by `go test` | `GOARCH=386 go test -run '^TestFrameLengthPortable32$' ./internal/rdp` PASS | **EXECUTED NATIVELY** (32-bit x86 process on the x86-64 kernel; not emulated) |
 
 Status vocabulary used by this document:
@@ -64,15 +67,17 @@ Status vocabulary used by this document:
 
 Summary counts:
 
-- Product targets: 8 total. **1 executed natively** (`linux/amd64`),
-  **7 compiled only**.
+- Product targets: 8 total. **3 executed natively** (`linux/amd64`,
+  `windows/amd64`, `windows/386`), **5 compiled only**.
 - Native Windows product targets: 3 total (`windows/amd64`, `windows/arm64`,
-  `windows/386`). **0 executed**, 3 compiled only.
+  `windows/386`). **2 executed** — amd64 natively, 386 under WoW64 — and
+  **1 compiled only** (`windows/arm64`).
 - Test-only target: `linux/386` **executed natively** through the focused frame
   test. No `linux/386` product binary is claimed.
 - Test-binary compilation: 4 sets of 29 = **116 test binaries** built
   (`tests-native`, `tests-windows-amd64`, `tests-windows-386`,
-  `tests-windows-arm64`).
+  `tests-windows-arm64`). The amd64 and 386 Windows sets were executed; the
+  arm64 set was not.
 
 ## Windows/386 retention
 
@@ -91,8 +96,11 @@ build is inconvenient:
 
 The 386 build passed in this pass (`windows-386/sallyport.exe`, SHA-256
 `9a89fc7824e2a2e075ef1bd161a8e53390e425989fc97b92f4761dd896ec1241`).
-A failed or unavailable 386 execution is reported as unexecuted. The target is
-never removed to make the matrix look green.
+In the W14 smoke the 386 frame tests and the 386 product binary executed
+natively under WoW64 (see [Native Windows execution](#native-windows-execution-w14-smoke)),
+so the narrow external-input gap recorded for this target is closed for
+execution evidence. A failed or unavailable 386 execution is still reported as
+unexecuted; the target is never removed to make the matrix look green.
 
 ## Linux/386 frame path
 
@@ -206,37 +214,133 @@ two hash columns differ. Each gate run replaces the artifacts in the gate
 cache; the tables above name the commit each set was built from, so a later
 run invalidates neither record.
 
-## Native Windows, WTS and RDPVC: unproven on this host
+## Native Windows execution (W14 smoke)
 
-No native Windows execution was attempted in this pass. The following paths
-compile for Windows but were not executed on Windows, so they remain unproven:
+A bounded, non-destructive smoke ran on a disposable Windows 11 Enterprise
+Evaluation 24H2 guest whose ports were published on loopback only. Recorded by
+the in-guest profile job (`evidence/jobs/sallyport-20261214T050645Z-1708755.out`):
+`Microsoft Windows 11 Enterprise Evaluation`, `10.0.26100.1742`, `64-bit`,
+QEMU `Standard PC (Q35 + ICH9, 2009)`, `TotalPhysicalMemory 3216273408`,
+`NumberOfLogicalProcessors 2`. The guest was created from the public
+evaluation ISO (5,387,960,320 bytes, SHA-256
+`755a90d43e826a74b9e1932a34788b898e028272439b777e5593dee8d53622ae`, recorded in
+`evidence/iso-sha256.txt`), driven through the reproducible harness in
+`scripts/smoke/`, and destroyed afterwards; the teardown proof is in the W14
+report.
 
-- **Agent transport and WTS channel.** `sallyport agent --transport rdpvc`
-  enters `RunAgentChannel`, which validates mode/build and delegates to the
-  native opener (`internal/rdp/agent_channel.go:36-42`). The Windows opener calls
-  `WTSVirtualChannelOpenEx`, queries the channel file handle with
-  `WTSVirtualChannelQuery`, and creates the overlapped I/O events
-  (`internal/rdp/agent_channel_windows.go:42-57`). None of this ran on Windows.
-- **DACL/ACL read and enforcement paths.** The credential, diagnostics and
-  private-filesystem adapters inspect owner/DACL security descriptors and reject
-  non-private custody (`internal/credential/credential_platform_windows.go:60-119`,
-  `internal/diagnostics/diagnostics_platform_windows.go:56-124`,
-  `internal/privatefs/platform_windows.go:61-159`). Not executed on Windows.
-- **Reparse points.** The private filesystem rejects symbolic links and reparse
-  points on Windows (`internal/privatefs/privatefs.go:33`,
-  `internal/privatefs/platform_windows.go:166-203`). Not executed on Windows.
-- **`ReplaceFileW`.** Atomic replacement on Windows goes through
-  `ReplaceFileW` and a dedicated failure-code policy
-  (`internal/privatefs/platform_windows.go:15,278-306`,
-  `internal/privatefs/replace_error.go`). Not executed on Windows.
-- **`GetSystemInfo`, `FileList`, `FileRead`.** These agent-backed tools are
-  registered in `internal/rdp/tools.go:57,63,65` and grouped in
-  `internal/rdp/tiers.go:14-15`. Their native Windows filesystem/runtime paths
-  were not executed.
+Recorded before any other check, in this order:
 
-Windows compilation, `go vet` for Windows, and test-binary compilation are not
-substitutes for this list. A Windows 10/11 result would also not close the
-Windows Server 26100 compatibility risk (`docs/plans/full-implementation-plan.md:424`).
+1. **Edition/build/architecture** — `GetSystemInfo` returned
+   `Microsoft Windows 11 Enterprise Evaluation 24H2 (x86_64)` with build
+   `10.0.26100.1742`; the desktop watermark in the captured frame reads
+   `Build 26100.ge_release.240331-1435`.
+2. **Certificate policy** — an unpinned connect failed with
+   `the TLS certificate of RDP server 127.0.0.1 (SHA-256 861ecf87…) is not trusted`;
+   pinning `[targets.win.trust] certificate_sha256` made the same target
+   connect. The failure hint recommends the legacy `tls_cert_sha256` key, which
+   the current parser rejects — a cosmetic defect, recorded, not fixed here.
+3. **Read-only snapshot** — `rdp_snapshot` returned a 1280×800 frame
+   (`evidence/02-desktop-desktop-img1.jpg`); the Z.AI Vision MCP
+   `analyze_image` call confirmed the same Windows 11 desktop and watermark.
+   No input was sent to the guest during this step.
+
+### Native frame tests (item 1)
+
+Both Windows product architectures executed the focused frame tests inside the
+guest from a staged source tree with `GOPROXY=off`, `GOTOOLCHAIN=local` and CGO
+disabled (the recorded `go env` line shows `CGO_ENABLED 0`):
+
+```sh
+# windows/amd64, go1.27.5 windows/amd64
+go test ./internal/rdp -run Frame -count=1 -v
+# windows/386 under WoW64
+set GOARCH=386 && go test ./internal/rdp -run Frame -count=1 -v
+```
+
+Both runs passed every `Frame` test plus the fuzz seeds
+(`ok …/internal/rdp 1.262s` for amd64). The same jobs also executed the
+prebuilt `rdp-386.test.exe` and the 386 product binary (`health` and `--help`
+exit 0). Artifact hashes: `sallyport-windows-amd64.exe`
+`9432a35cbe7ab81d07a735b32b9a72a94d2419ed61cf1eeea3b56b5e9e332ea4`,
+`sallyport-windows-386.exe`
+`bf75008d7c32dda35d240e8f4a52c28b292a5d9616e4d9e7790fe33b429fe3d2`.
+`-run Frame` also matches `TestPaintComposesBitmapsIntoTheFramebuffer` and
+`FuzzWireFrameLength` by substring; all of them passed.
+
+### Agent bootstrap is defective (product defect, observed natively)
+
+The controller launches the in-session agent with
+`launchCommand()` (`internal/rdp/controller_agent.go:507`) as:
+
+```text
+cmd /c \\tsclient\mcp\win-rdp-mcp.exe --transport rdpvc --build <16 hex>
+```
+
+That string omits both the `agent` subcommand and `-config`. Run natively
+against the byte-identical binary, it exits 2 with
+`sallyport: unknown command "--transport"`; adding the subcommand alone exits 2
+with `sallyport agent: an explicit -config path is required`. The correct shape,
+confirmed by `agent --help` and by a live connection, is:
+
+```text
+sallyport agent -transport rdpvc -build <16 hex> -config <path>
+```
+
+Consequence: on a stock Windows target the agent never connects, so every
+agent-backed tool fails with `{"code":"outcome_unknown"}` while desktop tools
+still work. The controller's stderr names the failed launch, which is how the
+defect was isolated. No `internal/` change is part of this evidence pass.
+
+### What the corrected launch proved (item 2)
+
+With the agent started from the interactive session using the correct command,
+all of the following ran against the native guest:
+
+- `GetSystemInfo` — `Microsoft Windows 11 Enterprise Evaluation 24H2 (x86_64)`.
+- `FileList` of `C:\W14` — exact directory listing.
+- small `FileRead` — `small.txt`, 34 bytes, SHA-256
+  `f95633e74f1697a0e92d32cab2cb3c697eca43b34be068b32694134ebe3651a6`,
+  identical to the fixture hash.
+- large fixture — `large.bin`, 8,388,608 bytes, read in full through
+  `rdp_file_download` with `local_path` (redirected-drive direct copy) and
+  hashed on the controller:
+  `7d212b9c884f5c77896de960ae17cc341cda43b14d6a971f34ca29ebd4badf7f`,
+  identical to the guest fixture.
+- **paged result path not exercised** — every `rdp_file_read` on the 8 MiB file
+  returned the bounded inline preview with no operation handle, i.e.
+  `invokeManaged` fell back to the reviewed request-owned path. The v1 wire
+  association did not form against the manually started agent, and the
+  controller logs no reason for the fallback. This is a residual gap: the
+  transfer was proven byte-exact, the paged `rdp_output_read` variant was not.
+
+The fixture was then deleted and `C:\W14` removed; the cleanup job verified
+`small.txt ABSENT`, `large.bin ABSENT`, `W14 ABSENT`, `cleanup_rc=0`. The disk
+was destroyed with the guest, so no fixture can survive this run.
+
+### Native WTS channel, close/unblock/join (item 3)
+
+The agent process executed `RunAgentChannel` on Windows
+(`internal/app/app.go:514`), opened the native WTS virtual channel and served
+the calls above. When the controller closed the connection, the agent's
+blocking channel read unblocked with
+`reading from the controller: reading the virtual channel: No process is on the
+other end of the pipe.`, then ran its private-filesystem cleanup (which also
+executed the Windows DACL-checked root teardown) and exited. The start/exit pair
+and PID are recorded in `evidence/08-agent.err` and `evidence/08-agent.pid`.
+
+Bounded cancellation and a forced in-session reconnect were **not** exercised:
+`rdp_reconnect_session` reports the session is connected and refuses without
+`force`, and no long-running managed operation was available to cancel once the
+paged path had fallen back. Those remain unproven on Windows.
+
+Still unproven after this pass, and not claimed:
+
+- Windows arm64 native execution (compiled only).
+- Windows Server 26100 / issue 27 compatibility — a Windows 10/11 result does
+  not close that risk (`docs/plans/full-implementation-plan.md:424`).
+- DACL/reparse-point rejection and `ReplaceFileW` failure paths — the private
+  roots were created and cleaned, but the rejection branches were not exercised.
+- Paged managed result streams over RDPVC (see above).
 
 ## Source archive correspondence
 
@@ -288,23 +392,31 @@ git archive --format=tar --prefix=sallyport-dbe1a3a/ \
 
 ## G9 status
 
-**G9 UNSATISFIED.**
+**G9 SATISFIED for the authorized Windows 10/11 x64 target.**
 
-A bounded, non-destructive Windows 10/11 smoke was not possible because the
-required external inputs are absent. The exact needed target is the one listed
-by the campaign:
+The previously missing external inputs were supplied for this pass, and the
+bounded smoke-plus-cleanup sequence executed on a disposable guest:
 
-- a Windows 10/11 project target profile: host and port;
-- an account/domain and a protected source for its password;
-- an approved TLS anchor or certificate pin;
-- a disposable fixture path and size for the paged file-transfer/cleanup check.
+- target profile: `127.0.0.1:3389`, account `sallyport`, password in a mode-600
+  file, pinned certificate `861ecf87…`, fixture `C:\W14` (34 B and 8 MiB);
+- edition/build/architecture, certificate policy, read-only snapshot, agent
+  bootstrap, `GetSystemInfo`, `FileList`, small `FileRead`, an 8 MiB byte-exact
+  transfer and verified cleanup — all recorded in the W14 report's
+  `## NATIVE WINDOWS SMOKE` section and in the smoke evidence
+  (`02-desktop*.json`, `05-corrected.ledger.json`, `06-wire.ledger.json`,
+  `08-close.ledger.json`, job `sallyport-20261214T051340Z-1719851` and
+  `sallyport-20261214T051803Z-1723685`).
 
-Source: `docs/plans/full-implementation-plan.md:421`, outside this repository.
-The task contract also requires recording the Windows edition/build/architecture
-first, then certificate policy/connection, read-only snapshot, agent
-bootstrap/reconnect, `GetSystemInfo`, `FileList`, a small `FileRead`, and paged
-fixture cleanup (`docs/plans/tasks/W14-platform-provenance.md:29-39`). None of
-that was executed.
+What this does **not** satisfy, and must not be read into the result:
+
+- Windows Server 26100 / issue 27 — untested; the risk stays open
+  (`docs/plans/full-implementation-plan.md:424`).
+- Windows arm64 native execution — compiled only.
+- The paged managed result path, bounded cancellation and a forced in-session
+  reconnect — not exercised (see the section above).
+- The agent-bootstrap defect — proven natively, reported, and still open; the
+  smoke passed only after launching the agent by hand with the correct command.
+  A stock Windows target remains broken until `launchCommand()` is fixed.
 
 ## Evidence log
 

@@ -1,0 +1,55 @@
+{
+  "steps": [
+    {
+      "name": "connect",
+      "tool": "rdp_connect",
+      "arguments": {"target_id": "win"},
+      "timeout": 180
+    },
+    {
+      "name": "pre",
+      "tool": "rdp_snapshot",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 120
+    },
+    {
+      "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd",
+      "sleep": 12,
+      "host_timeout": 120
+    },
+    {
+      "name": "shell",
+      "tool": "rdp_shell",
+      "arguments": {"connection_id": "@connect.id", "command": "echo wire-probe"},
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 120
+    },
+    {
+      "name": "small",
+      "tool": "rdp_file_read",
+      "arguments": {"connection_id": "@connect.id", "path": "C:/W14/small.txt"},
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 120
+    },
+    {
+      "name": "download",
+      "tool": "rdp_file_download",
+      "arguments": {
+        "connection_id": "@connect.id",
+        "path": "C:/W14/large.bin",
+        "local_path": "/home/whoami/.cache/sallyport-w14-vm-host/evidence/large-download.bin"
+      },
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 300
+    },
+    {
+      "name": "close",
+      "tool": "rdp_close",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 60
+    }
+  ]
+}

@@ -242,7 +242,12 @@ cmd_teardown() {
         docker network ls --filter "name=sallyport-w14"
         docker images --format '{{.Repository}}:{{.Tag}}' | grep -x 'dockurr/windows:latest' || true
     } | record pre-teardown >/dev/null
-    rm -rf "$ROOT/storage" "$ROOT/shared"
+    # The Go module cache uses read-only directories (0555), so a plain rm -rf
+    # fails with EACCES and, under `set -e`, aborts the teardown before the
+    # post-state is recorded. Restore write permission first and never let one
+    # stubborn tree suppress the proof.
+    chmod -R u+w "$ROOT/storage" "$ROOT/shared" "$ROOT/tmp" "$ROOT/gomod" "$ROOT/gates" 2>/dev/null || true
+    rm -rf "$ROOT/storage" "$ROOT/shared" "$ROOT/tmp" "$ROOT/gomod" "$ROOT/gates" || true
     rm -f "$ISO"
     if docker image inspect dockurr/windows:latest >/dev/null 2>&1; then
         docker image rm dockurr/windows:latest >/dev/null 2>&1 || echo "image still in use; not removed" >&2

@@ -14,6 +14,10 @@ if exist C:\W14\small.txt (echo small.txt PRESENT) else (echo small.txt ABSENT)
 if exist C:\W14\large.bin (echo large.bin PRESENT) else (echo large.bin ABSENT)
 echo == W14 tree after delete ==
 dir C:\W14 2>nul
+rem The contract asks for verified cleanup, not just file deletion: remove the
+rem whole staging tree so no fixture, toolchain or read-back copy survives.
+rmdir /s /q C:\W14 2>nul
+if exist C:\W14 (echo W14 PRESENT) else (echo W14 ABSENT)
 echo == agent staging dir in the share ==
 dir \\host.lan\Data\w14-agent 2>nul
 echo cleanup_rc=0

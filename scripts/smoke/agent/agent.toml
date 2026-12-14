@@ -15,4 +15,4 @@ credential_ref = "win-password"
 
 [credentials.win-password]
 kind = "rdp_password"
-password_file = "win.pass"
+password_file = '\\host.lan\Data\agent\win.pass'

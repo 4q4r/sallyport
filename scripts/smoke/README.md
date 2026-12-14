@@ -65,6 +65,10 @@ harness; the guest disk, ISO and credentials never enter a commit.
   ephemeral environment).
 - The container image is `dockurr/windows:latest`; the pulled digest is
   recorded in the evidence directory before the first start.
+- The pass recorded below used that image with the Windows 11 Enterprise
+  Evaluation 24H2 ISO (build `26100.1742`, 64-bit): 2 vCPU,
+  3,216,273,408 bytes of RAM actually allocated, and `MemAvailable` read
+  immediately before start as the gate requires.
 
 ## Commands
 
@@ -99,12 +103,24 @@ scripts/smoke/smoke.sh job scripts/smoke/jobs/40-agent-launch-probe.cmd
 scripts/smoke/smoke.sh job scripts/smoke/jobs/30-native-go-tests.cmd
 scripts/smoke/smoke.sh job scripts/smoke/jobs/31-native-go-tests-386.cmd
 scripts/smoke/smoke.sh mcp 05-corrected scripts/smoke/scenarios/05-agent-corrected.json
+scripts/smoke/smoke.sh mcp 06-wire     scripts/smoke/scenarios/06-wire-probe.json
+scripts/smoke/smoke.sh mcp 08-close    scripts/smoke/scenarios/08-close-join.json
 scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
 scripts/smoke/smoke.sh teardown
 ```
 
-`scenarios/04-large-file-read.json` exists for the paged-read path; it only runs
-when the in-session agent comes up, because `rdp_file_read` is an agent tool.
+`scenarios/04-large-file-read.json` reads the 8 MiB fixture twice: `rdp_file_read`
+(which returns the bounded inline preview, see the landmine below) and
+`rdp_file_download` with `local_path`, the redirected-drive direct copy that
+transfers the whole file. Two configuration facts are required for the download
+and cost an hour if missed:
+
+- `rdp_file_download` must be listed in `[targets.win].tools`; otherwise the
+  call is rejected before it reaches the guest.
+- the agent must be allowed to write the staged copy, so
+  `\\tsclient\mcp` must appear in `allowed_paths`. Without it the download fails
+  in milliseconds with `{"code":"not_found"}`, which reads like a missing remote
+  file but is the agent's path policy rejecting the transfer destination.
 
 `scenarios/05-agent-corrected.json` is the decisive experiment for the current
 agent-bootstrap defect: while the controller holds an RDP session, a host step
@@ -113,7 +129,18 @@ launches the agent with the correct command shape
 `jobs/45-manual-agent.cmd` and `agent/`). If the controller accepts the late
 agent connection, the ordinary agent tools start working in the same session;
 if it does not, the experiment shows that correcting the launch string alone is
-insufficient.
+insufficient. In this pass the controller did accept the late connection, so the
+experiment is what made the rest of the smoke possible.
+
+`scenarios/06-wire-probe.json` repeats that experiment and adds the byte-exact
+large transfer; `scenarios/08-close-join.json` closes the controller and archives
+the agent's own stderr, which is where the channel unblock and the process exit
+are visible (`evidence/08-agent.err`).
+
+The scenarios name absolute paths under the default runtime root, because that
+is exactly what ran and the evidence quotes them. If `SALLYPORT_SMOKE_ROOT`
+differs, edit the `local_path`/`cp` paths in the scenarios first; the harness
+does not rewrite them.
 
 Every `mcp` run writes `<name>.ledger.json` (each request, response and elapsed
 time), `<name>.frames.log` (the raw JSON-RPC lines) and `<name>.stderr.log`.
@@ -184,6 +211,24 @@ Expected waits:
     `schtasks /run` while a previous job is still running is silently ignored.
     `smoke.sh job` waits for `.done`, and `smoke.sh launch` is for jobs that stay
     alive (the manual agent), so never fire either while a `.done` is missing.
+12. **`rdp_file_read` returns an inline preview, never a paged stream.** The
+    reply carries a 32 KiB text block and no operation handle, so
+    `rdp_output_read` has nothing to page. `invokeManaged`
+    (`internal/rdp/operations.go:397-430`) silently falls back to the
+    request-owned path when the v1 wire association is absent, and the
+    controller logs no reason. Read large fixtures with
+    `rdp_file_download` + `local_path` instead, and do not describe that as a
+    paged read in a report.
+13. **The guest can power itself off between runs.** dockur logs
+    `Shutdown completed!` and the container exits 0 about four minutes after
+    the last scenario (observed twice). A later scenario then fails instantly
+    with `{"code":"outcome_unknown"}` because nothing listens on 3389. Check
+    `docker ps` before blaming the controller, and resume with
+    `docker start sallyport-w14-windows` — the installed disk is intact.
+14. **Staged Go module caches are read-only.** `chmod -R u+w` before deleting
+    any `gomod`/`gates` tree; otherwise `rm -rf` reports `Permission denied` for
+    every file inside 0555 directories. `smoke.sh teardown` now does this and
+    no longer aborts its own proof recording.
 
 ## Security posture
 
