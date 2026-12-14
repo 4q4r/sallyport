@@ -174,7 +174,6 @@ for line in lines:
 open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
 PY
     $COMPOSE config -q >/dev/null
-    "$BIN" serve --help >/dev/null
     echo "$ROOT/config/sallyport.toml"
     grep -n 'certificate_sha256\|binary =\|password_file' "$ROOT/config/sallyport.toml"
 }

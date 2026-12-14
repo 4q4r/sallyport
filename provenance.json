@@ -5795,10 +5795,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs."
+        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs.",
+        "2026-12-14: W14 smoke.sh: drop the serve help banner from the config step."
       ],
       "reason": "W14 host lifecycle: memory gate, detection wait, jobs, teardown proof.",
-      "destination_sha256": "1bd9cafa962baa679dba944ced1078581af3794c32a955f062f5639111030260"
+      "destination_sha256": "88a80f9ed9b1f9b40201a5ca9b4278d96f189faeaf174b97c76a4f8e12e639b0"
     },
     {
       "path": "scripts/verify/acceptance.sh",
@@ -6756,7 +6757,8 @@
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
         "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs.",
         "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests.",
-        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries."
+        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries.",
+        "2026-12-14: W14 smoke.sh: drop the serve help banner from the config step."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
