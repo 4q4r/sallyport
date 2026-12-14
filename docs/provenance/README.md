@@ -81,10 +81,10 @@ to each changed record.
 | Files carrying at least one modification note | 247 of 467 |
 | — of those, `imported-modified` | 106 |
 | — of those, `new` | 141 |
-| Total modification notes | 640 |
-| Notes containing a date | 551 |
+| Total modification notes | 644 |
+| Notes containing a date | 555 |
 | Notes without an embedded date (legacy/bootstrap wording) | 89 |
-| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 24 |
+| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 28 |
 | Notes beginning with the `W0-Q` wave prefix | 119 |
 
 Each evidence refresh appends one dated note to every changed record and to
@@ -195,27 +195,42 @@ ships.
 
 ## Binary → commit mapping
 
-DONE. The platform gate built all eight product artifacts at four recorded
-commits (`9cf3c2f`, `dbe1a3a`, `d8d92b8`, `1e11fdf`) and read each artifact
-with `go version -m`: every one reports `vcs.revision` equal to the commit it
-was built from, `vcs.modified=false` and `-trimpath=true`. No artifact
-reported a modified VCS state. Per-artifact SHA-256 lists, the VCS stamp
-samples and the gate `meta.txt` are recorded in `docs/platforms.md`, section
-"Binary → commit mapping" (`:128-207`).
+DONE for the two gate runs tabulated in `docs/platforms.md`. The gate built all
+eight product artifacts at `9cf3c2f` and again at `dbe1a3a`, and every one of
+those sixteen artifacts reports `vcs.revision` equal to the commit it was
+built from, `vcs.modified=false` and `-trimpath=true`; none reported a
+modified VCS state. Per-artifact SHA-256 tables for all eight artifacts of
+each run, one `go version -m` sample per run and the gate `meta.txt` are in
+`docs/platforms.md`, section "Binary → commit mapping" (`:128-207`).
+
+Two later gate runs — at `d8d92b8` and at the final commit `1e11fdf` — also
+built the eight artifacts, but this document holds no per-artifact table for
+them. Each was checked by sampling one artifact's VCS stamp and reading the
+gate's `SHA256SUMS`. Each crossplatform run wipes and rebuilds the cache
+directory (`scripts/gates/crossplatform.sh:14`), so a set survives only until
+the next run; the record of those two checks is in the W14 implementation
+report and the PR body, not in this document.
 
 ## Source-archive check
 
-DONE. Four archives were produced with `git archive` at `9cf3c2f`, `dbe1a3a`,
-`d8d92b8` and `1e11fdf` and checked against the manifest of the same commit:
+DONE for the two archives tabulated in `docs/platforms.md`. Archives were
+produced with `git archive` at `9cf3c2f` and at `dbe1a3a` and checked against
+the manifest of the same commit:
 
 - the archive path set matches the manifest 1:1 — no untracked or cache files,
-  0 missing and 0 extra paths on every run;
+  0 missing and 0 extra paths on either run;
 - every archived file's SHA-256 equals its `destination_sha256` record (the
   manifest self-record excepted): 466 files checked per archive, 0 mismatches
-  on every run, so the release inputs tracked in the manifest (`go.mod`,
+  on either run, so the release inputs tracked in the manifest (`go.mod`,
   `go.sum`, `LICENSE`, `LICENSES/ssh-mcp-MIT.txt`, `NOTICE`,
   `cmd/sallyport/main.go`, `cmd/provenance/main.go`) are all present;
 - archive SHA-256, sizes, entry counts and per-run results are recorded in
   `docs/platforms.md`, section "Source archive correspondence" (`:241-287`).
+
+Two further archives were taken and checked the same way — at `d8d92b8` and
+at the final commit `1e11fdf` — with the same 1:1 path set, 466 files hashed
+and 0 mismatches on each. Those two checks are not tabulated in
+`docs/platforms.md`; they are recorded in the W14 implementation report and
+the PR body.
 
 No network publication is involved.

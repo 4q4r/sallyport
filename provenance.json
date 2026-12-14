@@ -201,10 +201,12 @@
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
-        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)"
+        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
+        "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
+        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh"
       ],
       "reason": "G10 provenance evidence: pins, classification counts, modification marks, retained notices and dependency-license inventory.",
-      "destination_sha256": "6ebc467581b60656def1c687bfd74fea496293f74470d358cd2e337205cea70e"
+      "destination_sha256": "7b96bdf4370f4868104f680f7af208a8cb15036e3bd08d777a6e6599f28b5216"
     },
     {
       "path": "go.mod",
@@ -6538,7 +6540,9 @@
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
-        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)"
+        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
+        "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
+        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
