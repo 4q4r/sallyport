@@ -23,6 +23,7 @@
       "name": "cancel",
       "tool": "rdp_operation_cancel",
       "arguments": {"operation_id": "@shell.operation.id"},
+      "assert": {"state": "cancelled"},
       "timeout": 60
     },
     {
@@ -33,12 +34,15 @@
       "name": "op-after",
       "tool": "rdp_operation_status",
       "arguments": {"operation_id": "@shell.operation.id"},
+      "assert": {"state": "cancelled"},
       "timeout": 60
     },
     {
       "name": "result-after",
       "tool": "rdp_output_status",
-      "arguments": {"result_ref": "@shell.operation.result.ref"},
+      "arguments": {"result_ref": "@op-after.result.ref"},
+      "expect": "error",
+      "assert": {"code": "not_found"},
       "timeout": 60
     },
     {

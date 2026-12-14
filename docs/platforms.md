@@ -226,8 +226,9 @@ QEMU `Standard PC (Q35 + ICH9, 2009)`, `TotalPhysicalMemory 3216273408`,
 evaluation ISO (5,387,960,320 bytes, SHA-256
 `755a90d43e826a74b9e1932a34788b898e028272439b777e5593dee8d53622ae`, recorded in
 `evidence/iso-sha256.txt`), driven through the reproducible harness in
-`scripts/smoke/`, and destroyed afterwards; the teardown proof is in the W14
-report.
+`scripts/smoke/`, and destroyed after the first run; the teardown proof is in
+the W14 report. Runs 2–4 used a second guest on the same ISO/image pairing,
+which is still preserved intact.
 
 Recorded before any other check, in this order:
 
@@ -271,16 +272,16 @@ exit 0). Artifact hashes: `sallyport-windows-amd64.exe`
 `-run Frame` also matches `TestPaintComposesBitmapsIntoTheFramebuffer` and
 `FuzzWireFrameLength` by substring; all of them passed.
 
-### Agent bootstrap is defective (product defect, observed natively)
+### Agent bootstrap defect (product defect, fixed in `b258fd5`)
 
-The controller launches the in-session agent with
+At the observed commit the controller launched the in-session agent with
 `launchCommand()` (`internal/rdp/controller_agent.go:507`) as:
 
 ```text
 cmd /c \\tsclient\mcp\win-rdp-mcp.exe --transport rdpvc --build <16 hex>
 ```
 
-That string omits both the `agent` subcommand and `-config`. Run natively
+That string omitted both the `agent` subcommand and `-config`. Run natively
 against the byte-identical binary, it exits 2 with
 `sallyport: unknown command "--transport"`; adding the subcommand alone exits 2
 with `sallyport agent: an explicit -config path is required`
@@ -291,16 +292,39 @@ with `sallyport agent: an explicit -config path is required`
 sallyport agent -transport rdpvc -build <16 hex> -config <path>
 ```
 
-Consequence: on a stock Windows target the agent never connects, so every
-agent-backed tool fails with `{"code":"outcome_unknown"}` while desktop tools
-still work. The controller's stderr names the failed launch
-(`evidence/03-agent.stderr.log`), which is how the defect was isolated. No
-`internal/` change is part of this evidence pass.
+Consequence: on a stock Windows target the agent never connected, so every
+agent-backed tool failed with `{"code":"outcome_unknown"}` while desktop tools
+still worked. The controller's stderr named the failed launch
+(`evidence/03-agent.stderr.log`), which is how the defect was isolated.
 
-### What the corrected launch proved (item 2)
+**Resolved by `b258fd5` (PR #40, "stage a minimal agent config and launch the
+RDPVC agent with the required grammar").** The launch now stages a comment-only
+agent configuration in the private session workdir (mode 0600, accepted by the
+real `config.Load`) and starts
+`cmd /c \\tsclient\mcp\win-rdp-mcp.exe agent -transport rdpvc -build <id> -config \\tsclient\mcp\agent.toml`;
+the staging, ordering and command grammar are pinned by
+`TestLaunchStagesAgentBinaryAndConfig` and
+`TestStageAgentForLaunchReturnsTheLaunchCommand`, each with mutation evidence.
+
+Run 4 re-ran the stock path unchanged (`r4-03-bootstrap`, rc 0, 5/5 steps ok).
+The controller stderr records the automatic launch verbatim:
+
+```text
+launching the agent in the session: cmd /c \\tsclient\mcp\win-rdp-mcp.exe agent -transport rdpvc -build a9f0a704b3e2f392 -config \\tsclient\mcp\agent.toml
+```
+
+(`evidence/r4-03-bootstrap.stderr.log:22`.) `GetSystemInfo` returned
+`Microsoft Windows 11 Enterprise Evaluation 24H2 (x86_64)` with uptime 4h7m,
+and the task binding carried `agent_generation a9f0a704b3e2f392`. No manual
+launch step was present in the scenario; the `45-manual-agent` host step was
+removed from scenarios 04 and 09 and scenario 03 is new.
+
+### Manual corrected launch (run 1, pre-fix workaround)
 
 With the agent started from the interactive session using the correct command,
-all of the following ran against the native guest:
+all of the following ran against the native guest. That manual launch was the
+pre-fix workaround; run 4 repeats the same checks through the stock automatic
+bootstrap (`r4-03-bootstrap`).
 
 - `GetSystemInfo` — `Microsoft Windows 11 Enterprise Evaluation 24H2 (x86_64)`.
 - `FileList` of `C:\W14` — exact directory listing.
@@ -317,7 +341,8 @@ all of the following ran against the native guest:
   payload bytes, `task.operation_id` empty and no `operation` key) instead of a
   managed result handle. The controller logged no reason for the fallback. This
   is recorded as observed behaviour, not as a diagnosed defect: the transfer was
-  proven byte-exact, the paged `rdp_output_read` variant was not.
+  proven byte-exact, the paged `rdp_output_read` variant was not. The managed
+  path had not engaged at that commit; run 4 drives it directly (see below).
 
 The fixture was then deleted and `C:\W14` removed; the cleanup job verified
 `small.txt ABSENT`, `large.bin ABSENT`, `W14 ABSENT`, `cleanup_rc=0`
@@ -337,11 +362,13 @@ removed with the guest, so the residual handles did not survive. The start/exit
 pair and PID are recorded in `evidence/08-agent.err` and
 `evidence/08-agent.pid`.
 
-Bounded cancellation and a forced in-session reconnect were **not** exercised:
-`rdp_reconnect_session` reports the session is connected and refuses without
-`force` (`evidence/07-reconnect.ledger.json`), and no long-running managed
-operation was available to cancel once the paged path had fallen back. Those
-remain unproven on Windows.
+In this first pass neither bounded cancellation nor a forced in-session
+reconnect was exercised: `rdp_reconnect_session` reports the session is
+connected and refuses without `force` (`evidence/07-reconnect.ledger.json`),
+and no long-running managed operation was available to cancel once the paged
+path had fallen back. Both were proven later: the forced reconnect in RUN2
+(element 6, `evidence/jobs/r3-07-reconnect.ledger.json`) and bounded
+cancellation in run 4 (element 7, `r4-09-cancel`).
 
 ### Second authorized run (RUN2) on the preserved guest
 
@@ -392,44 +419,74 @@ natively:
 Teardown is deliberately paused at the owner's instruction so this same guest
 can retest the managed-path fix; no destruction is claimed for RUN2.
 
-### Managed result path defect (product defect, blocks items 5 and 7)
+### Managed result path: wire-probe defect fixed; the 8 MiB result exceeds the per-result quota
 
-The managed path never engages. Instrumenting the swallowed branch with a
-temporary local build (product source reverted afterwards) produced the exact
-error:
+For most of the campaign the managed path never engaged. Instrumenting the
+swallowed branch with a temporary local build (product source reverted
+afterwards) produced the exact error:
 
 ```text
 diag: managed fallback (rdp_file_read): rdpvc: status frame carries a
 forbidden "controller_generation" field
 ```
 
-Root cause: `agentConn.probeWire` sends the `wireStatus` probe with
+Root cause: `agentConn.probeWire` sent the `wireStatus` probe with
 `ControllerGeneration` set (`internal/rdp/controller_agent.go:342-348`), but
 `wireSpecs[wireStatus]` allows no `controller_generation` field
-(`internal/rdp/wire.go:187`). `wireMessage.validate()` rejects the frame
-before it is written; `ensureWire` fails and `invokeManaged` silently falls
+(`internal/rdp/wire.go:187`). `wireMessage.validate()` rejected the frame
+before it was written; `ensureWire` failed and `invokeManaged` silently fell
 back to the legacy request-owned path (`internal/rdp/operations.go:442`). The
-fallback deliberately logs nothing.
+fallback deliberately logged nothing.
 
-Consequence: the paged managed result path (`rdp_file_read` →
-`rdp_output_status` → two `rdp_output_read` pages) and bounded cancellation
-(`rdp_operation_cancel` / `rdp_operation_status` → `cancelled`) cannot execute
-in this build. Scenario `09-cancel` records it: `Shell` is a managed source, the
-same fallback runs the legacy path with the 30 s default
-`rdp.shell_timeout_seconds`, and `ping -n 30 127.0.0.1` returns
-`deadline_exceeded` after 30.002 s with no operation handle, so the cancel step
-has no `operation_id` (`evidence/r3-09-cancel.ledger.json`). The scenario's
-`timeout: 120` is only the client-side wait (`scripts/smoke/mcp_client.py:304`),
-not the tool budget. No `internal/` change is part of this evidence pass.
+**Resolved by `035ed11` (PR #39).** The probe no longer sends the field;
+`wireConfigure` still carries the generation. Regression test
+`TestWireProbeHandshakeDrivesTheManagedPath` drives the real
+`agentConn.ensureWire` over `net.Pipe` against the real `serveWire` and fails
+before the fix with the exact error above. Run 4 confirms the path engages
+natively: `rdp_file_read` now answers `{"operation": OperationInfo}` and the
+paged stream is read through `rdp_output_status` → `rdp_output_read`.
 
-### Still unproven after this pass
+#### Positive control: a 5 MiB result pages end to end
 
-- Paged managed result streams over RDPVC (blocked by the defect above).
-- Bounded cancellation of a long-running managed operation (same defect).
-- The agent-bootstrap defect is still open in the product: the stock launch
-  string omits the `agent` subcommand and `-config`
-  (`internal/rdp/controller_agent.go:507-509`), so the smoke passes only after
-  the corrected manual launch.
+A 5 MiB slice of the large fixture (`C:\W14\large5.bin`, 5,242,880 bytes,
+SHA-256 `2e7cab6314e9614b6f2da12630661c3038e5592025f6534ba5823c3b340a1cb6`)
+was read through the managed path (`r4-04b-managed`, rc 0). The wait observed
+`completed` at 5.002 s; `rdp_output_status` reported `state: completed`,
+`integrity: verified` and 6,990,508 accepted bytes (the base64 stream), and
+107 `rdp_output_read` pages of 65,536 bytes (43,692 on the last page)
+reassembled to a decoded SHA-256 that matches the guest fixture. The paging
+path itself works inside the quota.
+
+#### The 8 MiB result does not: quota deadlock
+
+`r4-04-large` (scenario `04-large-file-read`) starts the managed read of
+`C:\W14\large.bin` and stops at the wait step: `rdp_operation_status` returned
+`running` on 36 consecutive polls with an empty `result.ref`, then `failed`
+with fault `{"code":"deadline_exceeded","message":"deadline exceeded"}` at
+180.066 s. That wait is the exact element-5 failing step:
+`operation state 'failed', expected 'completed'`. `r4-probe2-large` shows the
+same shape with 35 running polls and a stalled output directory of 128 files /
+8,355,840 bytes.
+
+Root cause: the default `output.max_unread_bytes_per_result` is 8,388,608
+(`internal/config/schema.go:268`; `config/sallyport.toml` sets no override),
+while the base64 encoding of an 8 MiB result is 11,184,812 bytes. Once the
+unread quota is exhausted, `(*Writer).Write` blocks waiting for a page ACK.
+The SIGQUIT dump (`r4-diag-stall.stderr.log:633-639`) shows the controller
+blocked in `output.(*Writer).Write` (`internal/output/writer.go:235`) under
+`invokeManaged.func3` (`internal/rdp/operations.go:551`), not in the
+transport. The result ref is published only at terminal state
+(`finishOperation`, `internal/rdp/operations.go:261-273`), so the page ACK
+cannot be produced before the operation ends, and the 180 s deadline fires
+first. The deadlock is structural for any result whose base64 form exceeds
+the per-result quota; it is recorded here, not configured away — no config
+override was added and no `internal/` change is part of this evidence pass.
+
+### Still unproven after run 4
+
+- Paged managed result streams over RDPVC for results whose base64 form exceeds
+  `output.max_unread_bytes_per_result` (the 8 MiB fixture) — blocked by the
+  quota deadlock above; the same path is proven at 5 MiB.
 - Windows arm64 native execution (compiled only).
 - Windows Server 26100 / issue 27 compatibility — a Windows 10/11 result does
   not close that risk (`docs/plans/full-implementation-plan.md:424`).
@@ -491,47 +548,67 @@ git archive --format=tar --prefix=sallyport-dbe1a3a/ \
 
 ## G9 status
 
-**G9 PARTIAL — satisfied for items 1–4, 6, 8 and 9; items 5 (paged managed
-result stream) and 7 (bounded cancellation) are blocked by a diagnosed product
-defect in the RDPVC wire probe; the agent-bootstrap launch defect remains
-open.**
+**G9 PARTIAL — elements 1–4, 6, 7, 8 and 9 are proven natively; element 5
+(the paged 8 MiB managed read plus byte-exact `rdp_file_download`) fails at the
+operation wait with `failed / deadline_exceeded` because the 8 MiB result
+exceeds the per-result unread quota; element 10's archived launch probe is on
+file (`evidence/jobs/40-agent-launch-probe.out`, `launch_rc=2`, `agent_rc=2`);
+element 11's cleanup is proven while teardown/disk-return is withheld at the
+owner's instruction.**
 
-The previously missing external inputs were supplied for this pass, and the
-bounded smoke-plus-cleanup sequence executed on a disposable guest:
+Elements 1–3, 6, 8 and 9 were proven in runs 1–3 and remain valid (above).
+Both product defects found on the guest are fixed on `main` and merged into
+this branch (`daf89f3`, parents `b252399` + `b258fd5`): `035ed11` (PR #39,
+RDPVC wire-probe field) and `b258fd5` (PR #40, automatic agent bootstrap).
+Run 4 exercised the stock build of the merged branch (`vcs.modified=false`)
+on the preserved guest:
 
-- target profile: `127.0.0.1:3389`, account `sallyport`, password in a mode-600
-  file, pinned certificate `861ecf87…`, fixture `C:\W14` (34 B and 8 MiB);
-- edition/build/architecture, certificate policy (unpinned refusal, then the
-  pinned connection), read-only snapshot, `GetSystemInfo`, `FileList`, small
-  `FileRead`, an 8 MiB byte-exact `rdp_file_download` and verified cleanup;
-- native `RunAgentChannel` on Windows: open, serve, unblock on controller close
-  and exit (`evidence/08-agent.err`, `evidence/08-agent.pid`);
-- focused frame tests on `windows/amd64` and `windows/386`, plus the product
-  `health`/`--help` executions (jobs `sallyport-20261214T051340Z-1719851` and
-  `sallyport-20261214T051803Z-1723685`);
-- the second authorized run on the preserved guest proved the forced
-  reconnect, close/join, the stock install task and the corrected agent path;
-  the evidence is listed in "Second authorized run (RUN2)" above.
+- **Element 4 — stock bootstrap** (`r4-03-bootstrap`, rc 0, 5/5 steps ok):
+  no manual launch step; controller stderr records
+  `cmd /c \\tsclient\mcp\win-rdp-mcp.exe agent -transport rdpvc -build a9f0a704b3e2f392 -config \\tsclient\mcp\agent.toml`;
+  `GetSystemInfo` → `Microsoft Windows 11 Enterprise Evaluation 24H2 (x86_64)`;
+  binding `agent_generation a9f0a704b3e2f392`; `FileList` and the small
+  `FileRead` completed through the managed path (`state: completed`,
+  `integrity: verified`, the single page decoded to 34 bytes,
+  SHA-256 `f95633e7…51a6`).
+- **Element 5 — fails.** Scenario `04-large-file-read` (`r4-04-large`,
+  rc 1) starts the managed read of `C:\W14\large.bin` (8,388,608 bytes) and
+  stops at the wait: 36 `running` polls with empty `result.ref`, then
+  `failed`, fault `{"code":"deadline_exceeded","message":"deadline exceeded"}`
+  at 180.066 s (`operation state 'failed', expected 'completed'`). Root cause
+  and its stack proof are in "Managed result path" above. The byte-exact
+  download still holds: `r4-05-download` re-transferred the 8 MiB fixture with
+  SHA-256 `7d212b9c884f5c77896de960ae17cc341cda43b14d6a971f34ca29ebd4badf7f`,
+  identical to the guest. The positive control `r4-04b-managed` (5 MiB)
+  completed and paged in 107 reads with a matching decoded SHA-256.
+- **Element 7 — bounded cancellation** (`r4-09-cancel`, rc 0): `rdp_shell`
+  returned a pending operation `b9b84a0ad38266ceac24c3cd51d39e65`;
+  `rdp_operation_cancel` answered `state: cancelled`; a later
+  `rdp_operation_status` returned `state: cancelled` with a result ref, and
+  `rdp_output_status` on that ref answered `not_found` — the aborted output
+  was discarded, not reported as success.
+- **Element 11 — cleanup** (`scripts/smoke/jobs/50-fixture-cleanup.cmd`,
+  rc 0, `evidence/jobs/50-fixture-cleanup.*`): `W14 ABSENT`,
+  `cleanup_rc=0`; direct check afterwards: `W14_exists=False`, no
+  `sallyport`/`win-rdp-mcp` process, `WinRdpMCP` task absent, port 8090
+  closed. Teardown and disk return were not performed — the guest is kept
+  intact at the owner's instruction.
 
 Unexecuted on Windows, and not claimed:
 
-- the paged managed result path (`rdp_output_status` / `rdp_output_read` over
-  RDPVC) — blocked by the wire-probe schema defect;
-- bounded cancellation of a managed operation (`rdp_operation_cancel` /
-  `rdp_operation_status`) — same defect;
-- the agent-bootstrap defect is still open in the product: the stock launch
-  string omits the `agent` subcommand and `-config`, so the smoke passes only
-  after a corrected manual launch. This is a product defect, not a missing
-  external input;
+- element 5: the paged managed read of an 8 MiB (or larger) result — blocked
+  by the per-result unread quota deadlock
+  (`output.max_unread_bytes_per_result` 8,388,608 vs 11,184,812 base64 bytes);
+- element 11 teardown and disk-return proof — withheld;
 - Windows arm64 native execution — compiled only;
 - Windows Server 26100 / issue 27 — untested; the risk stays open
   (`docs/plans/full-implementation-plan.md:424`);
 - DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW`
   failure policy.
 
-The harness scenarios for the blocked elements stay in `scripts/smoke/`
-(`04-large-file-read`, `09-cancel`) so the fix can be retested natively once it
-lands; the guest is kept intact for that retest.
+The harness scenarios (`03-agent-bootstrap`, `04-large-file-read`,
+`09-cancel`) stay in `scripts/smoke/` so the quota limit can be retested
+natively once it is addressed; the guest is kept intact for that retest.
 
 ## Evidence log
 

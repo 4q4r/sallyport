@@ -24,6 +24,10 @@ Scenario format:
 `@step` (or `@step.field`) is replaced by the structured result of that step.
 `expect` is "ok" (default), "error" or "any". A numeric path element indexes a
 list, so `@status.streams.0.initial_cursor` is the first stream's cursor.
+`wait_operation` polls `rdp_operation_status` for `operation_id` until a
+terminal state; `expect_state` asserts the final state and the final operation
+info is stored under the step name. `assert` on a call step compares top-level
+structured fields with expected values.
 """
 from __future__ import annotations
 
@@ -243,6 +247,69 @@ def paginate(client: Client, spec: dict, results: dict, evidence: Path, ledger_s
     return {"path": str(output), "bytes": total, "sha256": digest.hexdigest()}
 
 
+TERMINAL_OPERATION_STATES = ("completed", "failed", "cancelled")
+
+
+def wait_operation(client: Client, step: dict, results: dict) -> tuple[dict, bool]:
+    spec = step["wait_operation"]
+    name = step["name"]
+    operation_id = resolve(spec.get("operation_id"), results)
+    began = time.monotonic()
+    timeout = float(spec.get("timeout", 240))
+    interval = float(spec.get("interval", 5))
+    entry: dict = {
+        "kind": "wait_operation",
+        "name": name,
+        "operation_id": operation_id,
+        "started": now(),
+        "polls": [],
+    }
+    if not isinstance(operation_id, str) or not operation_id:
+        entry["expectation_failed"] = "wait_operation has no operation id"
+        return entry, False
+    while True:
+        response = client.call(
+            "tools/call",
+            {"name": "rdp_operation_status", "arguments": {"operation_id": operation_id}},
+            float(spec.get("poll_timeout", 60)),
+        )
+        info = structured(response)
+        failed = is_error(response)
+        entry["polls"].append(
+            {
+                "elapsed_seconds": round(time.monotonic() - began, 3),
+                "error": failed,
+                "state": info.get("state"),
+                "fault": info.get("fault"),
+                "result_ref": (info.get("result") or {}).get("ref", ""),
+            }
+        )
+        if failed:
+            entry["elapsed_seconds"] = round(time.monotonic() - began, 3)
+            entry["response"] = response
+            entry["expectation_failed"] = "operation status returned an error"
+            return entry, False
+        if info.get("state") in TERMINAL_OPERATION_STATES:
+            entry["elapsed_seconds"] = round(time.monotonic() - began, 3)
+            entry["response"] = response
+            entry["result"] = info
+            results[name] = info
+            expected = spec.get("expect_state")
+            if expected is not None and info.get("state") != expected:
+                entry["expectation_failed"] = f"operation state {info.get('state')!r}, expected {expected!r}"
+                return entry, False
+            return entry, True
+        remaining = began + timeout - time.monotonic()
+        if remaining <= 0:
+            entry["elapsed_seconds"] = round(time.monotonic() - began, 3)
+            entry["response"] = response
+            entry["expectation_failed"] = (
+                f"operation did not reach a terminal state within {spec.get('timeout', 240)}s"
+            )
+            return entry, False
+        time.sleep(min(interval, remaining))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin", required=True)
@@ -294,6 +361,13 @@ def main() -> int:
                     break
                 ledger["steps"].append(entry)
                 continue
+            if "wait_operation" in step:
+                entry, ok = wait_operation(client, step, results)
+                ledger["steps"].append(entry)
+                if not ok:
+                    status = 1
+                    break
+                continue
             if "paginate" in step:
                 entry = {"kind": "paginate", "started": now()}
                 entry["result"] = paginate(client, step["paginate"], results, evidence, entry)
@@ -318,6 +392,18 @@ def main() -> int:
                     status = 1
                     ledger["steps"].append(entry)
                     break
+                assertions = step.get("assert")
+                if assertions:
+                    mismatched = {
+                        key: {"expected": value, "actual": results[name].get(key)}
+                        for key, value in assertions.items()
+                        if results[name].get(key) != value
+                    }
+                    if mismatched:
+                        entry["expectation_failed"] = {"assert": mismatched}
+                        status = 1
+                        ledger["steps"].append(entry)
+                        break
                 if failed and step.get("stop_on_error", True):
                     ledger["steps"].append(entry)
                     break

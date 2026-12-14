@@ -188,10 +188,11 @@
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
         "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
         "2026-12-14: w14: windows smoke evidence and scenario extensions",
-        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary."
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary.",
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "58ea4b85e1ad339739807081c382b76b0ad7c097c2d7768eda4ee98f1f364d96"
+      "destination_sha256": "d98ff80ceb91a7d0ec35c0f15c5af134adb0bfc7a6f502a6ef389d5b5bc95ef5"
     },
     {
       "path": "docs/provenance/README.md",
@@ -5816,9 +5817,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "7f714fba6277cc42a2121c1017421a39c74bd108910f506aa2d7d0074b4b330a"
+      "destination_sha256": "529ae456cf95035b8459609bba5c2a89eb755369a9741087c2ea7699073c7e2d"
     },
     {
       "path": "scripts/smoke/oem/fix-setup.cmd",
@@ -5904,9 +5907,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
+      ],
       "reason": "W14 RUN2: strict stock agent-bootstrap scenario (connect, system info, file list, small read, close)",
-      "destination_sha256": "ee2c83881823f20442db82befad9572ca8e659eab385ca6246c777b0eda2cdaa"
+      "destination_sha256": "456d8a5183ccbc22dbe281649dd2749e756a48dc18a25806da4d04a86c3ebdc8"
     },
     {
       "path": "scripts/smoke/scenarios/03-agent-tools.json",
@@ -5927,10 +5932,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: W14 RUN2: strict bootstrap scenario; drop the manual-agent launch from scenarios 04 and 09"
+        "2026-12-14: W14 RUN2: strict bootstrap scenario; drop the manual-agent launch from scenarios 04 and 09",
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
       ],
       "reason": "W14 smoke scenario: managed 8 MiB read paged through rdp_output_status and two rdp_output_read cursors, plus the direct download.",
-      "destination_sha256": "6c7d7fdf7e1a559174a80a471bd57e65c402730cb6b29135057f2a113025c8e0"
+      "destination_sha256": "6cee909e6868244850f02c262b71f2294d522777733370c84c2b46e63842e2f8"
     },
     {
       "path": "scripts/smoke/scenarios/05-agent-corrected.json",
@@ -5984,10 +5990,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: W14 RUN2: strict bootstrap scenario; drop the manual-agent launch from scenarios 04 and 09"
+        "2026-12-14: W14 RUN2: strict bootstrap scenario; drop the manual-agent launch from scenarios 04 and 09",
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
       ],
       "reason": "W14 smoke scenario: bounded managed-operation cancellation read back through the operation and output handles.",
-      "destination_sha256": "e6bcf405aa7a714e7f6ee4d1b400ea36b8b67d5a9c1c74f05a3cc04a52aecffe"
+      "destination_sha256": "4efaae0a4354b7dd6d7395285775b3e0684d88d6a1e9b863d793d4fe4f742411"
     },
     {
       "path": "scripts/smoke/scenarios/10-install-task.json",
@@ -6976,7 +6983,8 @@
         "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary.",
         "2026-12-14: W14 RUN2: refresh the provenance figures after the docs update.",
         "2026-12-14: merge main b258fd5 into feat/w14-windows-smoke",
-        "2026-12-14: W14 RUN2: strict bootstrap scenario; drop the manual-agent launch from scenarios 04 and 09"
+        "2026-12-14: W14 RUN2: strict bootstrap scenario; drop the manual-agent launch from scenarios 04 and 09",
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

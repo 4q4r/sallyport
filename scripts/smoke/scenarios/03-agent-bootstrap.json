@@ -25,6 +25,31 @@
       "timeout": 120
     },
     {
+      "name": "fileread-wait",
+      "wait_operation": {
+        "operation_id": "@fileread.operation.id",
+        "interval": 1,
+        "timeout": 60,
+        "expect_state": "completed"
+      }
+    },
+    {
+      "name": "fileread-status",
+      "tool": "rdp_output_status",
+      "arguments": {"result_ref": "@fileread-wait.result.ref"},
+      "timeout": 60
+    },
+    {
+      "name": "fileread-page",
+      "tool": "rdp_output_read",
+      "arguments": {
+        "result_ref": "@fileread-status.ref",
+        "cursor": "@fileread-status.streams.0.initial_cursor",
+        "page_bytes": 4096
+      },
+      "timeout": 60
+    },
+    {
       "name": "close",
       "tool": "rdp_close",
       "arguments": {"connection_id": "@connect.id"},

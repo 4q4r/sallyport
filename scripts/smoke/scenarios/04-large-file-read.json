@@ -20,9 +20,18 @@
       "timeout": 240
     },
     {
+      "name": "wait",
+      "wait_operation": {
+        "operation_id": "@read.operation.id",
+        "interval": 5,
+        "timeout": 240,
+        "expect_state": "completed"
+      }
+    },
+    {
       "name": "status",
       "tool": "rdp_output_status",
-      "arguments": {"result_ref": "@read.operation.result.ref"},
+      "arguments": {"result_ref": "@wait.result.ref"},
       "timeout": 120
     },
     {
@@ -49,8 +58,7 @@
         "path": "C:/W14/large.bin",
         "local_path": "/home/whoami/.cache/sallyport-w14-vm-host/evidence/large-download.bin"
       },
-      "expect": "any",
-      "stop_on_error": false,
+      "expect": "ok",
       "timeout": 300
     },
     {
