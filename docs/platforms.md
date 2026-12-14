@@ -16,7 +16,7 @@ as a pass.
 | Fact | Value | Evidence |
 | :-- | :-- | :-- |
 | Host kernel and architecture | `Linux 7.3.8-zen1-1-zen`, `x86_64` | `uname -s -m -r` |
-| Go toolchain used by the gates | `go1.27.5-X:nodwarf5 linux/amd64` | `go version`; `scripts/gates/lib.sh:25` fixes `GOTOOLCHAIN=local` |
+| Go toolchain used by the gates | `go1.27.5-X:nodwarf5 linux/amd64`, resolved as `/usr/bin/go` | `command -v go`; `go version`; `scripts/gates/lib.sh:25` fixes `GOTOOLCHAIN=local` |
 | Declared module requirements | `go 1.27`, `toolchain go1.27.4` | `go.mod:3-5` |
 | CGO | disabled for every build in the matrix | `scripts/gates/crossplatform.sh:11` |
 | Build flags | `-trimpath` | `scripts/gates/crossplatform.sh:40-42` |
@@ -39,17 +39,17 @@ GOOS=<os> GOARCH=<arch> go build -trimpath -o <artifact> ./cmd/sallyport
 GOOS=<os> GOARCH=<arch> GOARM=<arm> go build -trimpath -o <artifact> ./cmd/sallyport
 ```
 
-| Target (`GOOS`/`GOARCH`/`GOARM`) | Product build | Compiled test binaries | Execution evidence | Status in this pass |
+| Target (`GOOS`/`GOARCH`/`GOARM`) | Product build | Compiled test binaries | Execution evidence | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| `linux/amd64` | required | native test binaries | Native execution on this host is possible; artifact and test execution are recorded in the evidence log below | NOT YET EXECUTED in this pass (gate run pending) |
-| `linux/arm64` | required | not compiled | No arm64 runner and no `qemu-aarch64` on the host | COMPILED ONLY (build pending in this pass; execution unavailable) |
-| `linux/arm` (`GOARM=7`) | required | not compiled | No arm runner and no `qemu-arm` on the host | COMPILED ONLY (build pending in this pass; execution unavailable) |
-| `darwin/amd64` | required | not compiled | No macOS runner on this host | COMPILED ONLY (build pending in this pass; execution unavailable) |
-| `darwin/arm64` | required | not compiled | No macOS runner on this host | COMPILED ONLY (build pending in this pass; execution unavailable) |
-| `windows/amd64` | required | Windows test binaries | No Windows runner, no Wine, and no authorized Windows target in this pass | COMPILED ONLY (build pending in this pass; native execution not attempted) |
-| `windows/arm64` | required | Windows test binaries | No Windows arm64 runner or emulator | COMPILED ONLY (build pending in this pass; native execution not attempted) |
-| `windows/386` | required; retained target | Windows test binaries | No Windows 32-bit runner or emulator | COMPILED ONLY (build pending in this pass; native execution not attempted) |
-| `linux/386` (test-only, not a product target) | not built | 386 test binary produced by `go test` | This host may execute 32-bit binaries natively; the gate attempts the focused frame test | NOT YET EXECUTED in this pass (gate run pending) |
+| `linux/amd64` | PASS | 29 native test binaries | Product `health` exit 0 and `--help` exit 0; compiled `rdp.test` focused frame test PASS | **EXECUTED NATIVELY** |
+| `linux/arm64` | PASS | not compiled | No arm64 runner and no `qemu-aarch64` on the host | **COMPILED ONLY** (execution unavailable) |
+| `linux/arm` (`GOARM=7`) | PASS | not compiled | No arm runner and no `qemu-arm` on the host | **COMPILED ONLY** (execution unavailable) |
+| `darwin/amd64` | PASS | not compiled | No macOS runner on this host | **COMPILED ONLY** (execution unavailable) |
+| `darwin/arm64` | PASS | not compiled | No macOS runner on this host | **COMPILED ONLY** (execution unavailable) |
+| `windows/amd64` | PASS | 29 Windows test binaries | No Windows runner, no Wine, and no authorized Windows target in this pass | **COMPILED ONLY** (native execution not attempted) |
+| `windows/arm64` | PASS | 29 Windows test binaries | No Windows arm64 runner or emulator | **COMPILED ONLY** (native execution not attempted) |
+| `windows/386` | PASS; retained target | 29 Windows test binaries | No Windows 32-bit runner or emulator | **COMPILED ONLY** (native execution not attempted) |
+| `linux/386` (test-only, not a product target) | not built | 386 test binary produced by `go test` | `GOARCH=386 go test -run '^TestFrameLengthPortable32$' ./internal/rdp` PASS | **EXECUTED NATIVELY** (32-bit x86 process on the x86-64 kernel; not emulated) |
 
 Status vocabulary used by this document:
 
@@ -61,6 +61,18 @@ Status vocabulary used by this document:
   its target platform.
 - **NOT ATTEMPTED** — the build or the execution was deliberately not
   performed, with the reason stated.
+
+Summary counts:
+
+- Product targets: 8 total. **1 executed natively** (`linux/amd64`),
+  **7 compiled only**.
+- Native Windows product targets: 3 total (`windows/amd64`, `windows/arm64`,
+  `windows/386`). **0 executed**, 3 compiled only.
+- Test-only target: `linux/386` **executed natively** through the focused frame
+  test. No `linux/386` product binary is claimed.
+- Test-binary compilation: 4 sets of 29 = **116 test binaries** built
+  (`tests-native`, `tests-windows-amd64`, `tests-windows-386`,
+  `tests-windows-arm64`).
 
 ## Windows/386 retention
 
@@ -77,8 +89,10 @@ build is inconvenient:
 - The platform gate builds `windows/386` and compiles its test binaries
   (`scripts/gates/crossplatform.sh:54,60,72`).
 
-Accordingly, a failed or unavailable 386 execution is reported as unexecuted.
-The target is never removed to make the matrix look green.
+The 386 build passed in this pass (`windows-386/sallyport.exe`, SHA-256
+`9a89fc7824e2a2e075ef1bd161a8e53390e425989fc97b92f4761dd896ec1241`).
+A failed or unavailable 386 execution is reported as unexecuted. The target is
+never removed to make the matrix look green.
 
 ## Linux/386 frame path
 
@@ -101,9 +115,50 @@ What it exercises:
   allocating the body (`internal/rdp/wire.go:22,457-478`). The hostile signed
   values therefore cannot become negative and slip under a naive cap.
 
-What it does not prove: native 32-bit Windows runtime behavior, Windows API
-calls, the WTS channel, or any RDP interoperability. It proves the portable
-frame-length comparison on a 32-bit Go target.
+Result in this pass: the gate logged `linux/386 frame test PASS`; the retained
+log records `ok github.com/4q4r/sallyport/internal/rdp` (timing field omitted
+because this host is under external load and no duration is interpreted).
+
+The same focused test was also executed from the compiled native
+`tests-native/rdp.test` binary and passed. What this does not prove: native
+32-bit Windows runtime behavior, Windows API calls, the WTS channel, or any RDP
+interoperability. It proves the portable frame-length comparison on 32-bit Go
+targets.
+
+## Binary → commit mapping
+
+All eight product artifacts report the same VCS identity:
+
+```text
+vcs.revision=9cf3c2ff5d03ac08cc5f8f9d7c9651d724e9274b
+vcs.time=2026-12-14T01:47:35Z
+vcs.modified=false
+-trimpath=true
+```
+
+| Artifact | Target settings | SHA-256 |
+| :-- | :-- | :-- |
+| `linux-amd64/sallyport` | `GOOS=linux GOARCH=amd64` | `c4d9f85c88385ef3449170cef6874bacff8fc36cf7cfac02095c621246eb538b` |
+| `linux-arm64/sallyport` | `GOOS=linux GOARCH=arm64` | `1814737741e1c5feb3072c6d5ec609cafad3b6f180fed0f59cff29e31f4c0a5a` |
+| `linux-arm-v7/sallyport` | `GOOS=linux GOARCH=arm GOARM=7` | `b190f2a15c3bea1de5c94740c572a59638f5a1c06e097cc76b36762d9af6da29` |
+| `darwin-amd64/sallyport` | `GOOS=darwin GOARCH=amd64` | `d98ab005789842a138ee9ce2278f9fcfed168e340dea4a45e93178405bb84c62` |
+| `darwin-arm64/sallyport` | `GOOS=darwin GOARCH=arm64` | `90d1efeefa5919c2fc4a70c45ee74d6a44aafec8499331b4149b43fb431df2e4` |
+| `windows-amd64/sallyport.exe` | `GOOS=windows GOARCH=amd64` | `fe689c15d805894615beebdd469618e28ea8cb997959d2bca2bffd3cca18e537` |
+| `windows-arm64/sallyport.exe` | `GOOS=windows GOARCH=arm64` | `a3b35fe18fbdaa79efeb36f74982ba113bd4dc4c1e8a6535f1215b447cfdcb32` |
+| `windows-386/sallyport.exe` | `GOOS=windows GOARCH=386` | `9a89fc7824e2a2e075ef1bd161a8e53390e425989fc97b92f4761dd896ec1241` |
+
+Build metadata sample (`go version -m linux-amd64/sallyport`):
+
+```text
+linux-amd64/sallyport: go1.27.5-X:nodwarf5
+	path	github.com/4q4r/sallyport/cmd/sallyport
+	mod	github.com/4q4r/sallyport	v0.0.0-20261214014735-9cf3c2ff5d03
+```
+
+The pseudo-version is derived from the commit timestamp and is not a release
+tag; no release exists. All eight binaries contain the full dependency module
+list with their `h1:` hashes; the per-artifact hashes above are also retained in
+the gate's `SHA256SUMS`.
 
 ## Native Windows, WTS and RDPVC: unproven on this host
 
@@ -137,6 +192,32 @@ Windows compilation, `go vet` for Windows, and test-binary compilation are not
 substitutes for this list. A Windows 10/11 result would also not close the
 Windows Server 26100 compatibility risk (`docs/plans/full-implementation-plan.md:424`).
 
+## Source archive correspondence
+
+The source archive was generated from the same commit the binaries report:
+
+```sh
+git archive --format=tar --prefix=sallyport-9cf3c2f/ \
+  9cf3c2ff5d03ac08cc5f8f9d7c9651d724e9274b \
+  -o /home/whoami/.cache/sallyport-w14-go/sallyport-9cf3c2f.tar
+```
+
+| Check | Result |
+| :-- | :-- |
+| Archive SHA-256 | `072a367d01a935670242fafbcbd5f26865db86fb88143206812382f574b729df` |
+| Archive size | 5,181,440 bytes |
+| Entries | 530 (467 regular files, 63 directories) |
+| Paths recorded in `provenance.json` | 467 |
+| Archive files vs manifest paths | exact 1:1; 0 missing, 0 extra |
+| Per-file SHA-256 vs manifest `destination_sha256` | 466 checked, 0 mismatches; `provenance.json` self-record excluded by design |
+| Forbidden paths (`.git/`, `.cache/`) | none |
+| Required inputs present | `go.mod`, `go.sum`, `LICENSE`, `LICENSES/ssh-mcp-MIT.txt`, `NOTICE`, `cmd/sallyport/main.go`, `cmd/provenance/main.go` |
+| Commit the archive was taken from | `9cf3c2ff5d03ac08cc5f8f9d7c9651d724e9274b` |
+
+The archive is a local file under the gate cache; it was not published. Later
+documentation commits add only this evidence and the platform update; they do
+not change the source commit the binaries and archive map to.
+
 ## G9 status
 
 **G9 UNSATISFIED.**
@@ -159,6 +240,65 @@ that was executed.
 
 ## Evidence log
 
-Exact commands, exit statuses and raw output are appended below by the gate run.
-Until a command appears with its output, its cell above remains pending or
-unexecuted.
+Gate command:
+
+```sh
+PATH=/home/whoami/go/bin:$PATH \
+SALLYPORT_GATE_CACHE=/home/whoami/.cache/sallyport-w14-go/gates \
+./scripts/gates/all.sh crossplatform
+```
+
+Exit status `0`. Raw stage lines:
+
+```text
+gate: built linux-amd64
+gate: built linux-arm64
+gate: built linux-arm-v7
+gate: built darwin-amd64
+gate: built darwin-arm64
+gate: built windows-amd64
+gate: built windows-arm64
+gate: built windows-386
+gate: compiled tests windows/amd64
+gate: compiled tests windows/386
+gate: compiled tests windows/arm64
+gate: compiled tests native
+gate: linux/386 frame test PASS
+gate: crossplatform PASS (artifacts in /home/whoami/.cache/sallyport-w14-go/gates/dist)
+```
+
+Native product execution on `linux/amd64`:
+
+```text
+$ ./linux-amd64/sallyport health
+version: 0.3.1
+platform: linux/amd64
+generation: 
+state: ready
+exit: 0
+```
+
+The `--help` invocation also exited `0`. The README's JSON-shaped `health`
+example does not match this artifact output; that README drift is recorded in
+the W14 report for phase 3 and was not edited here.
+
+Native compiled test execution on `linux/amd64`:
+
+```text
+$ ./tests-native/rdp.test -test.run '^TestFrameLengthPortable32$' -test.v
+=== RUN   TestFrameLengthPortable32
+--- PASS: TestFrameLengthPortable32
+PASS
+exit: 0
+```
+
+Provenance verifier after the documentation records were registered:
+
+```text
+tracked=467 records=467 non-self=466 destination-hashed=466 sources=143: PASS
+classes: imported-modified=106 imported-verbatim=37 new=324
+pins: ssh-mcp=672cb2971c470b8ecfc7a7148b9b80261b7b2469 win-rdp-mcp=bf2faaf5a7001b420f19259e17f9c627eea0c723
+```
+
+Until a target appears in the "EXECUTED NATIVELY" state above, it remains
+unproven at runtime regardless of a green build.

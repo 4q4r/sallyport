@@ -181,9 +181,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts."
+      ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "6412b309756261b62b0a14b2c0caaee5e5db8c78c66e1ce4fd967e912427494a"
+      "destination_sha256": "38bc54c2345e6993a556f5ff14150f4615508caedb6ad1c268d641d532c09f5f"
     },
     {
       "path": "docs/provenance/README.md",
@@ -192,9 +194,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts."
+      ],
       "reason": "G10 provenance evidence: pins, classification counts, modification marks, retained notices and dependency-license inventory.",
-      "destination_sha256": "f072b30a0c7888da72c3b3786b34fe3d857a5ff2f3ab39e1aa9c768e3f7fee59"
+      "destination_sha256": "42f207897ff20bf275e23228c2fdc63fbf203acf7b7bab8f140fe712dc1ec8e2"
     },
     {
       "path": "go.mod",
@@ -6524,7 +6528,8 @@
         "2026-12-13: Merge w12-stale-expectations: union the per-file notes, then re-hash.",
         "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
         "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests.",
-        "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)"
+        "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)",
+        "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
