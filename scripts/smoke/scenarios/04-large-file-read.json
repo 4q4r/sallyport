@@ -22,9 +22,29 @@
       "name": "read",
       "tool": "rdp_file_read",
       "arguments": {"connection_id": "@connect.id", "path": "C:/W14/large.bin", "encoding": "binary"},
-      "expect": "any",
-      "stop_on_error": false,
       "timeout": 240
+    },
+    {
+      "name": "status",
+      "tool": "rdp_output_status",
+      "arguments": {"result_ref": "@read.operation.result.ref"},
+      "timeout": 120
+    },
+    {
+      "name": "page1",
+      "tool": "rdp_output_read",
+      "arguments": {
+        "result_ref": "@status.ref",
+        "cursor": "@status.streams.0.initial_cursor",
+        "page_bytes": 65536
+      },
+      "timeout": 120
+    },
+    {
+      "name": "page2",
+      "tool": "rdp_output_read",
+      "arguments": {"result_ref": "@status.ref", "cursor": "@page1.next_cursor", "page_bytes": 65536},
+      "timeout": 120
     },
     {
       "name": "download",

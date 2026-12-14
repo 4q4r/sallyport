@@ -104,16 +104,25 @@ scripts/smoke/smoke.sh job scripts/smoke/jobs/30-native-go-tests.cmd
 scripts/smoke/smoke.sh job scripts/smoke/jobs/31-native-go-tests-386.cmd
 scripts/smoke/smoke.sh mcp 05-corrected scripts/smoke/scenarios/05-agent-corrected.json
 scripts/smoke/smoke.sh mcp 06-wire     scripts/smoke/scenarios/06-wire-probe.json
+scripts/smoke/smoke.sh mcp 07-reconnect scripts/smoke/scenarios/07-reconnect.json
 scripts/smoke/smoke.sh mcp 08-close    scripts/smoke/scenarios/08-close-join.json
+scripts/smoke/smoke.sh mcp 09-cancel   scripts/smoke/scenarios/09-cancel.json
+scripts/smoke/smoke.sh mcp 10-install  scripts/smoke/scenarios/10-install-task.json
 scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
 scripts/smoke/smoke.sh teardown
 ```
 
-`scenarios/04-large-file-read.json` reads the 8 MiB fixture twice: `rdp_file_read`
-(which returns the bounded inline preview, see the landmine below) and
-`rdp_file_download` with `local_path`, the redirected-drive direct copy that
-transfers the whole file. Two configuration facts are required for the download
-and cost an hour if missed:
+`scenarios/04-large-file-read.json` drives the managed result path for the
+8 MiB fixture: `rdp_file_read` must return an operation handle,
+`rdp_output_status` returns the result ref and the first stream cursor, and two
+explicit `rdp_output_read` pages consume the head of that stream through its
+cursor (`@status.streams.0.initial_cursor`, then `@page1.next_cursor`). The
+recorded pass returned a bounded inline preview with no operation handle
+(landmine 12); the scenario now fails at the status step if that happens again,
+so the paged path is either proven or recorded as absent. The whole file still
+moves through `rdp_file_download` with `local_path`, the redirected-drive direct
+copy that transfers the whole file. Two configuration facts are required for the
+download and cost an hour if missed:
 
 - `rdp_file_download` must be listed in `[targets.win].tools`; otherwise the
   call is rejected before it reaches the guest.
@@ -121,6 +130,37 @@ and cost an hour if missed:
   `\\tsclient\mcp` must appear in `allowed_paths`. Without it the download fails
   in milliseconds with `{"code":"not_found"}`, which reads like a missing remote
   file but is the agent's path policy rejecting the transfer destination.
+
+The same list must contain every tool a scenario calls: `rdp_shell`,
+`rdp_output_read`, `rdp_output_status`, `rdp_operation_status` and
+`rdp_operation_cancel` were added for scenarios 04 and 09, and a missing grant
+fails at the call, not at the guest.
+
+`scenarios/07-reconnect.json` reconnects with `force: true` while the session is
+connected, waits five seconds, and then captures a snapshot
+(`07-reconnect-reconnect-post-img*.png`). A desktop frame can only be captured
+through a re-established session, so the image is the proof; the earlier pass
+sent no `force` and the guest refused the reconnect
+(`The RDP session … is connected; pass force to reconnect anyway`).
+
+`scenarios/09-cancel.json` starts a bounded managed shell command
+(`ping -n 30 127.0.0.1`), cancels the operation its reply names, and reads both
+handles back: `rdp_operation_status` must report `cancelled` and
+`rdp_output_status` the aborted result. `Shell` is a managed source
+(`internal/rdp/operations.go:20-26`) and the reply is the
+`{inline, task, operation}` triple, so the operation id and the result ref come
+from `operation`. A fallback to the request-owned path leaves both handles empty
+and fails the cancel step, which is the finding to record.
+
+`scenarios/10-install-task.json` is guest-local and does not open an RDP
+session: it runs `jobs/48-install-task.cmd` through the interactive runner,
+which stages the product binary and a local agent config, runs
+`sallyport install -binary … -config …`, reads the `WinRdpMCP` action back from
+the task store (`schtasks /query /fo LIST /v` and
+`Get-ScheduledTask`), starts the task, and probes `http://127.0.0.1:8090/health`
+plus an MCP `initialize` POST on `/mcp`. The fixture cleanup job stops the task,
+removes it and deletes the staging tree; a running task holds its staged binary
+open, so the order matters.
 
 `scenarios/05-agent-corrected.json` is the decisive experiment for the current
 agent-bootstrap defect: while the controller holds an RDP session, a host step
@@ -211,14 +251,18 @@ Expected waits:
     `schtasks /run` while a previous job is still running is silently ignored.
     `smoke.sh job` waits for `.done`, and `smoke.sh launch` is for jobs that stay
     alive (the manual agent), so never fire either while a `.done` is missing.
-12. **`rdp_file_read` returns an inline preview, never a paged stream.** The
-    reply carries a 32 KiB text block and no operation handle, so
-    `rdp_output_read` has nothing to page. `invokeManaged`
-    (`internal/rdp/operations.go:397-430`) silently falls back to the
-    request-owned path when the v1 wire association is absent, and the
-    controller logs no reason. Read large fixtures with
-    `rdp_file_download` + `local_path` instead, and do not describe that as a
-    paged read in a report.
+12. **`rdp_file_read` took the inline preview path in the recorded pass.** The
+    reply carried a 32 KiB text block and no operation handle, so there was
+    nothing to page. `managedCandidate` (`internal/rdp/operations.go:400-414`)
+    selects the managed path and `invokeManaged`
+    (`internal/rdp/operations.go:417-431`) falls back to the request-owned path
+    when the v1 wire association is absent; the controller logged no reason.
+    Treat that as observed behaviour, not a diagnosis.
+    `scenarios/04-large-file-read.json` now asserts the managed handle and pages
+    it, so a repeat of the fallback is recorded as a failure instead of a quiet
+    preview. Until that scenario passes, read large fixtures with
+    `rdp_file_download` + `local_path` and do not describe that as a paged read
+    in a report.
 13. **The guest can power itself off between runs.** dockur logs
     `Shutdown completed!` and the container exits 0 about four minutes after
     the last scenario (observed twice). A later scenario then fails instantly

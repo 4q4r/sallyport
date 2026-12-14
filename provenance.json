@@ -158,10 +158,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
       ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "e6e3af59dc5b1c664347401884e68f12f0ee9d1393aa3765b7aa85669a4de1f9"
+      "destination_sha256": "0e61ceebc1dc8b5a0ba0d89a2d2a7d9f2792234e984916e6c27f4f4a90990a81"
     },
     {
       "path": "docs/migration.md",
@@ -185,10 +186,11 @@
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
-        "2026-12-14: W14 phase 2: native Windows 11 24H2 smoke and teardown - frame tests on amd64/386, corrected agent launch, 8 MiB transfer, WTS close and join"
+        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
+        "2026-12-14: w14: windows smoke evidence and scenario extensions"
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "f467aef5ae33166c70f17531560c6574f383fde4fe68a76a47fdc18a25ecaba8"
+      "destination_sha256": "9f0b8b1b03d555e934104b060d70981e4ab869fb14808bacc6866ad31937aea9"
     },
     {
       "path": "docs/provenance/README.md",
@@ -200,10 +202,14 @@
       "modifications": [
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
-        "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts."
+        "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
+        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
+        "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
+        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
+        "2026-12-14: w14: windows smoke evidence and scenario extensions"
       ],
       "reason": "G10 provenance evidence: pins, classification counts, modification marks, retained notices and dependency-license inventory.",
-      "destination_sha256": "a237af8b7b386a8012557cc65af600f1abe2f59dd36112235e135e4ccb1c63d8"
+      "destination_sha256": "d29a3902d525a511a4e6011042966d80615dd23f9d2b48d0fcae56463bdd0276"
     },
     {
       "path": "go.mod",
@@ -377,6 +383,17 @@
       "modifications": [],
       "reason": "W11: shared fixtures for the composition and CLI tests.",
       "destination_sha256": "19c307a31055b53a2a388582bcf4bd55eeea1193b441169c5dbd583353097e11"
+    },
+    {
+      "path": "internal/app/install_task_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "App-level invariant test feeding the real AgentTaskArgs list through parseLaunch, with a negative case for the pre-fix -config-only form.",
+      "destination_sha256": "afe1328e638a923002a3606716f108aab6cedec2434375e551331a6a7c3119d3"
     },
     {
       "path": "internal/app/main.go",
@@ -3890,9 +3907,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
+      ],
       "reason": "IF-1 AgentInstaller facade over the retained scheduled-task adapter for W11 composition.",
-      "destination_sha256": "80c261b4e8e91800e3a30d9bc711b35be636b8ee5f826566a530fbed938172a2"
+      "destination_sha256": "af1862962edd340727ce4c64f402b0074f70272f995e3073150238823e4720f9"
     },
     {
       "path": "internal/rdp/installer_test.go",
@@ -3901,9 +3920,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
+      ],
       "reason": "Injected-adapter tests for the IF-1 AgentInstaller install and uninstall contract.",
-      "destination_sha256": "0ab5b554e3acb2d92e509085ab97ec298ede9896c51de5146f9e6a9993526d63"
+      "destination_sha256": "44bf12e48c005c6a507b2455993974a7d626f1dc2a3fef49c1a1d7e67ba8538f"
     },
     {
       "path": "internal/rdp/keys.go",
@@ -5590,13 +5611,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs.",
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix.",
-        "2026-12-14: W14 phase 2: native Windows 11 24H2 smoke and teardown - frame tests on amd64/386, corrected agent launch, 8 MiB transfer, WTS close and join"
-      ],
-      "reason": "W14 disposable Windows smoke harness: prerequisites, commands, waits and landmines.",
-      "destination_sha256": "cb58962fa6693a0d2f4e6d17a87831dac24afc6816c8fc3acf3fbdd7b1b20898"
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "c04d911b99a0e7ad8c750c880907b199de72f9d4958fb8221b1e219d0693738d"
     },
     {
       "path": "scripts/smoke/agent/agent.toml",
@@ -5605,10 +5622,8 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 phase 2: native Windows 11 24H2 smoke and teardown - frame tests on amd64/386, corrected agent launch, 8 MiB transfer, WTS close and join"
-      ],
-      "reason": "W14 agent configuration for the corrected rdpvc launch experiment.",
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "d130a9007d26cf79f151c4f48ee8c2f669caa00329b7a926d57aaf033f72dd4d"
     },
     {
@@ -5619,7 +5634,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 launcher for the corrected agent command shape inside the interactive session.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "247e15b440c2bbceb95be80558fa37f5197a5b44b26fd698632a9b7cf3892aa7"
     },
     {
@@ -5630,7 +5645,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 disposable Windows guest: loopback-only dockur compose definition with OEM and ISO mounts.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "30e5a666e25f3f650c3e4128776c811aad695cf2011b971ee1023d81025df948"
     },
     {
@@ -5640,12 +5655,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix.",
-        "2026-12-14: W14 phase 2: native Windows 11 24H2 smoke and teardown - frame tests on amd64/386, corrected agent launch, 8 MiB transfer, WTS close and join"
-      ],
-      "reason": "W14 controller config template for the disposable Windows guest with pin placeholder.",
-      "destination_sha256": "4a3df025fe1c887151b980668d918a55d6f123cba004be1f004cb34444fb905d"
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "d143370a113046dcc888ad7ec41b21b123038aa702f02a3d73a690615cdfaaeb"
     },
     {
       "path": "scripts/smoke/ctl.py",
@@ -5655,7 +5667,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 WinRM session-0 control client with JSON evidence capture.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "bef6b0ee2079ce4ad0cf9c183d1225e4cd3adf2dd950e11db3dd45b8daf0ff10"
     },
     {
@@ -5665,12 +5677,8 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests.",
-        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries.",
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
-      ],
-      "reason": "W14 guest job 10-profile: reproducible native step run in the interactive session.",
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "875c63a86a3f2edf17f93809ae7e5ba7de638a97f6e5e1766210e4ebe1cc2f15"
     },
     {
@@ -5681,7 +5689,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 guest job 20-fixture-create: reproducible native step run in the interactive session.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "284f7c91126f994c097c381e962a8d52a3ff617241b25f9a21d48d91f5f19538"
     },
     {
@@ -5691,10 +5699,8 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
-      ],
-      "reason": "W14 guest job 30-native-go-tests: reproducible native step run in the interactive session.",
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "c947bee020a25a88be6d13b50b5ea03dc8afd8e56c05f808c9a935c51f66ab3e"
     },
     {
@@ -5704,11 +5710,8 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries.",
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
-      ],
-      "reason": "W14 guest job: native windows/386 frame tests and 32-bit product binary execution.",
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "636bff202b5f76a9b8f0dbbf775aeafd178aadc1e7728e7fb93af31a994cfc79"
     },
     {
@@ -5718,10 +5721,8 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
-      ],
-      "reason": "W14 guest job 40-agent-launch-probe: reproducible native step run in the interactive session.",
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "cc2885ffc6d73bff3e417b79a96aae848fac762e1d60796fc877199cf9b9679e"
     },
     {
@@ -5732,8 +5733,19 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 guest job 45-manual-agent: corrected agent launch experiment.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "7f29790871886c170036cf56163da15bd34c9c33c826498dc3023d7d4e67d118"
+    },
+    {
+      "path": "scripts/smoke/jobs/48-install-task.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 smoke job: stages the product binary, runs install, reads the task action back and probes /health and /mcp.",
+      "destination_sha256": "b41b2976172fdf9939fd83fccbfcbba867d89a2ee77302f5f541e54e992bb5f5"
     },
     {
       "path": "scripts/smoke/jobs/50-fixture-cleanup.cmd",
@@ -5742,12 +5754,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix.",
-        "2026-12-14: W14 phase 2: native Windows 11 24H2 smoke and teardown - frame tests on amd64/386, corrected agent launch, 8 MiB transfer, WTS close and join"
-      ],
-      "reason": "W14 guest job 50-fixture-cleanup: reproducible native step run in the interactive session.",
-      "destination_sha256": "2bcd7a56aba8ad41df3643f19aab6faee226991092436cc0e232122e4f706d66"
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "36659c293255332d7fed8a89543998600692639dd6d38514b37e734358647209"
     },
     {
       "path": "scripts/smoke/mcp_client.py",
@@ -5756,11 +5765,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
-      ],
-      "reason": "W14 stdio MCP scenario client with per-call ledger, raw frames and paged readback.",
-      "destination_sha256": "cb9c11c5055455aab09f95c5cc8f15cafa6cf03b9129cc50d48d3003f3e4fc03"
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "7f714fba6277cc42a2121c1017421a39c74bd108910f506aa2d7d0074b4b330a"
     },
     {
       "path": "scripts/smoke/oem/fix-setup.cmd",
@@ -5770,7 +5777,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 guest repair entry point for a missing setup.done marker.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "4b14976abca8d5dc0922df0367c60fd85b19c8871a922d15d879036dc3dbf591"
     },
     {
@@ -5781,7 +5788,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 guest repair: WinRM, RDP policy, firewall and runner task after an OEM hook failure.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "b7bba4956fc25e1da8d80cbc7dcbdd8be1c2d44487a72dc8d0d7b304d0198726"
     },
     {
@@ -5792,7 +5799,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 guest OEM hook invoking setup.ps1 and retrying until setup.done exists.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "1194382f087c8eb6e10773c36772ade5f71ee93b5d00eb0fa1bc195818e5f34b"
     },
     {
@@ -5802,10 +5809,8 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
-      ],
-      "reason": "W14 interactive-session job runner for the SallyportRunner task.",
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "ebc7b4286269c1bc9ea59d2120a67edc04434061a6ddaa3b770ce33b9ceb31bb"
     },
     {
@@ -5816,7 +5821,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 guest setup: RDP, WinRM basic auth, and the interactive runner task.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "4d11ebea4f801f3e68e111fa953162601c83cdb185dea239242aa824d8469569"
     },
     {
@@ -5826,10 +5831,8 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
-      ],
-      "reason": "W14 smoke scenario: 01-certificate-unpinned.",
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "a745d76f11aa226e82cfdc797e0e0a1b21f1ad0877e706b8bd038841d524c6bf"
     },
     {
@@ -5840,7 +5843,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 smoke scenario: 02-connect-desktop.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "aa15668df41f6ab0be47f26b0f45eb29c0867db04f8f679839841a3523071605"
     },
     {
@@ -5851,7 +5854,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 smoke scenario: 03-agent-tools.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "82a9c94c5bf6a2b371cd39655b1da84d8011766348e2046aa0a94cb89ab575a4"
     },
     {
@@ -5861,11 +5864,9 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 phase 2: native Windows 11 24H2 smoke and teardown - frame tests on amd64/386, corrected agent launch, 8 MiB transfer, WTS close and join"
-      ],
-      "reason": "W14 smoke scenario: 04-large-file-read.",
-      "destination_sha256": "74aaa435c91b008032832d75506de968f8c1a653fa9eeca895fd51ef47e0949b"
+      "modifications": [],
+      "reason": "W14 smoke scenario: managed 8 MiB read paged through rdp_output_status and two rdp_output_read cursors, plus the direct download.",
+      "destination_sha256": "d3bc5ed47567786fc900a2b8924dc6dcfcfe0a76f30b89977c94c0fbdd13fffb"
     },
     {
       "path": "scripts/smoke/scenarios/05-agent-corrected.json",
@@ -5875,7 +5876,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 smoke scenario: 05-agent-corrected late-agent experiment.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "caf78a8fb79e056d1565ac54323fe9781d54062e9281d4034ecadd340be2d501"
     },
     {
@@ -5886,7 +5887,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 native Windows smoke: scenario that produced the archived 06-wire-probe evidence.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "baef59bdcaa5d801856aad37768285ee70ae425445a32b6b1add6230cf82b79a"
     },
     {
@@ -5897,8 +5898,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 native Windows smoke: scenario that produced the archived 07-reconnect evidence.",
-      "destination_sha256": "8d3ce37d6c5847d797773cce2f22c5dc2293ae4bca43d055860a5ce615e7864c"
+      "reason": "W14 smoke scenario: forced in-session reconnect proven by a post-reconnect snapshot.",
+      "destination_sha256": "68f79f3e6e1122656612c416f7195375adaa9b984ad74c5a71bc3a5d86b74616"
     },
     {
       "path": "scripts/smoke/scenarios/08-close-join.json",
@@ -5908,8 +5909,30 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "W14 native Windows smoke: scenario that produced the archived 08-close-join evidence.",
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "a2e0162d64d68858fea9d5bac3e9961cff1ede188f52e45074a5f03650c50761"
+    },
+    {
+      "path": "scripts/smoke/scenarios/09-cancel.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 smoke scenario: bounded managed-operation cancellation read back through the operation and output handles.",
+      "destination_sha256": "643050289cec5a20e4b07281587e9c123e6ba8a7b2ba82dffcfa7e7b7fcb14ab"
+    },
+    {
+      "path": "scripts/smoke/scenarios/10-install-task.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 smoke scenario: stock install task registration, action readback and loopback MCP probe.",
+      "destination_sha256": "43c70b770be16447fe0a5f38daeb647b974d1cd9ee1744459e58b5ad236abaf3"
     },
     {
       "path": "scripts/smoke/smoke.sh",
@@ -5918,13 +5941,8 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs.",
-        "2026-12-14: W14 smoke.sh: drop the serve help banner from the config step.",
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix.",
-        "2026-12-14: W14 phase 2: native Windows 11 24H2 smoke and teardown - frame tests on amd64/386, corrected agent launch, 8 MiB transfer, WTS close and join"
-      ],
-      "reason": "W14 host lifecycle: memory gate, detection wait, jobs, teardown proof.",
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "639dcf85fc157905d1e7804b0fe89780f116fc08901d030858b5525483b7490a"
     },
     {
@@ -6881,12 +6899,11 @@
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
-        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs.",
-        "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests.",
-        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries.",
-        "2026-12-14: W14 smoke.sh: drop the serve help banner from the config step.",
-        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix.",
-        "2026-12-14: W14 phase 2: native Windows 11 24H2 smoke and teardown - frame tests on amd64/386, corrected agent launch, 8 MiB transfer, WTS close and join"
+        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
+        "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
+        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
+        "2026-12-14: w14: windows smoke evidence and scenario extensions"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

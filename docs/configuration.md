@@ -6,7 +6,8 @@ precedence. Unknown keys, duplicate keys, wrong value types, explicit zero/negat
 positive value is required, and an unreadable or missing file are startup errors.
 
 ```sh
-sallyport --config /etc/sallyport/sallyport.toml --mode serve
+sallyport serve -transport <stdio|streamable-http> -config <file>
+sallyport agent -transport <stdio|streamable-http|rdpvc> -config <file> [-build <16-hex>]
 ```
 
 A relative `--config` path is resolved against the process working directory once. Relative

@@ -23,6 +23,10 @@ tools = [
   "rdp_connect", "rdp_connections", "rdp_snapshot", "rdp_annotated_snapshot", "rdp_get_system_info",
   "rdp_file_list", "rdp_file_read", "rdp_file_download", "rdp_ping", "rdp_get_clipboard",
   "rdp_list_processes", "rdp_reconnect_session",
+  # Managed-result and cancellation surface. `rdp_shell` is a managed source, so
+  # its long command is exactly what 09-cancel cancels; the output and operation
+  # tools read the handles that reply carries.
+  "rdp_shell", "rdp_output_read", "rdp_output_status", "rdp_operation_status", "rdp_operation_cancel",
 ]
 
 [targets.win.session]

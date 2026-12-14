@@ -2,8 +2,20 @@
 rem Removes the disposable fixture and proves the guest is clean again. The Go
 rem staging under C:\W14\go, C:\W14\gomod, C:\W14\gopath and C:\W14\gocache is
 rem removed too: the whole guest is destroyed by smoke.sh teardown, this step
-rem only proves the fixture itself left no trace.
+rem only proves the fixture itself left no trace. The WinRdpMCP task installed by
+rem the 10-install-task scenario is stopped and removed first: a running task
+rem holds its staged binary open, so the tree cannot be deleted before it ends.
 setlocal EnableExtensions
+echo == installed task before cleanup ==
+schtasks /query /tn WinRdpMCP 2>nul | findstr /C:"WinRdpMCP"
+echo == stop the task and the agent process it started ==
+schtasks /end /tn WinRdpMCP >nul 2>&1
+echo end_rc=%ERRORLEVEL%
+powershell -NoProfile -Command "Get-Process -Name sallyport -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq 'C:\W14\sallyport.exe' } | ForEach-Object { 'stopping_pid=' + $_.Id; Stop-Process -Id $_.Id -Force }"
+schtasks /delete /tn WinRdpMCP /f
+echo delete_rc=%ERRORLEVEL%
+schtasks /query /tn WinRdpMCP >nul 2>&1
+if errorlevel 1 (echo WinRdpMCP ABSENT) else (echo WinRdpMCP PRESENT)
 echo == before ==
 dir C:\W14 2>nul
 if exist C:\W14\small.txt del /f /q C:\W14\small.txt

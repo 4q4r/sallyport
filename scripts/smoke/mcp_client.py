@@ -22,7 +22,8 @@ Scenario format:
     }
 
 `@step` (or `@step.field`) is replaced by the structured result of that step.
-`expect` is "ok" (default), "error" or "any".
+`expect` is "ok" (default), "error" or "any". A numeric path element indexes a
+list, so `@status.streams.0.initial_cursor` is the first stream's cursor.
 """
 from __future__ import annotations
 
@@ -165,9 +166,13 @@ def resolve(value, results: dict):
         path = value[1:].split(".")
         base = results.get(path[0], {})
         for key in path[1:]:
-            if not isinstance(base, dict):
+            if isinstance(base, dict):
+                base = base.get(key)
+            elif isinstance(base, list) and key.isdigit():
+                index = int(key)
+                base = base[index] if index < len(base) else None
+            else:
                 return None
-            base = base.get(key)
         return base
     if isinstance(value, dict):
         return {k: resolve(v, results) for k, v in value.items()}

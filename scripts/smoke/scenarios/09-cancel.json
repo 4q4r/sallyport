@@ -1,0 +1,56 @@
+{
+  "steps": [
+    {
+      "name": "connect",
+      "tool": "rdp_connect",
+      "arguments": {"target_id": "win"},
+      "timeout": 180
+    },
+    {
+      "name": "pre",
+      "tool": "rdp_snapshot",
+      "arguments": {"connection_id": "@connect.id"},
+      "save_images": "cancel-pre",
+      "timeout": 120
+    },
+    {
+      "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd",
+      "sleep": 12,
+      "host_timeout": 120
+    },
+    {
+      "name": "shell",
+      "tool": "rdp_shell",
+      "arguments": {"connection_id": "@connect.id", "command": "ping -n 30 127.0.0.1"},
+      "timeout": 120
+    },
+    {
+      "name": "cancel",
+      "tool": "rdp_operation_cancel",
+      "arguments": {"operation_id": "@shell.operation.id"},
+      "timeout": 60
+    },
+    {
+      "host": "sleep 5",
+      "host_timeout": 20
+    },
+    {
+      "name": "op-after",
+      "tool": "rdp_operation_status",
+      "arguments": {"operation_id": "@shell.operation.id"},
+      "timeout": 60
+    },
+    {
+      "name": "result-after",
+      "tool": "rdp_output_status",
+      "arguments": {"result_ref": "@shell.operation.result.ref"},
+      "timeout": 60
+    },
+    {
+      "name": "close",
+      "tool": "rdp_close",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 60
+    }
+  ]
+}

@@ -25,10 +25,10 @@ as a pass.
 The gate builds the product command `./cmd/sallyport` for the eight G7 targets,
 then compiles test binaries for Windows amd64/386/arm64 and the native host
 (`scripts/gates/crossplatform.sh:47-76`). It finally attempts the linux/386
-frame test (`crossplatform.sh:78-94`). This host itself has no macOS, Windows,
-arm64 or arm runner and no emulator, so those executions are unavailable here
-rather than skipped for convenience. Windows amd64 and 386 execution evidence
-comes from a disposable native Windows guest driven by `scripts/smoke/` (see
+frame test (`crossplatform.sh:78-94`). The host itself has no macOS, Windows,
+arm64 or arm runner and no emulator, so those executions are unavailable rather
+than skipped for convenience. Windows amd64 and 386 execution evidence comes
+from a disposable native Windows guest driven by `scripts/smoke/` (see
 [Native Windows execution](#native-windows-execution-w14-smoke)); it does not
 extend to Windows arm64.
 
@@ -97,10 +97,11 @@ build is inconvenient:
 The 386 build passed in this pass (`windows-386/sallyport.exe`, SHA-256
 `9a89fc7824e2a2e075ef1bd161a8e53390e425989fc97b92f4761dd896ec1241`).
 In the W14 smoke the 386 frame tests and the 386 product binary executed
-natively under WoW64 (see [Native Windows execution](#native-windows-execution-w14-smoke)),
-so the narrow external-input gap recorded for this target is closed for
-execution evidence. A failed or unavailable 386 execution is still reported as
-unexecuted; the target is never removed to make the matrix look green.
+natively under WoW64 (see
+[Native Windows execution](#native-windows-execution-w14-smoke)), so the narrow
+external-input gap recorded for this target is closed for execution evidence. A
+failed or unavailable 386 execution is still reported as unexecuted; the target
+is never removed to make the matrix look green.
 
 ## Linux/386 frame path
 
@@ -235,10 +236,11 @@ Recorded before any other check, in this order:
    `10.0.26100.1742`; the desktop watermark in the captured frame reads
    `Build 26100.ge_release.240331-1435`.
 2. **Certificate policy** — an unpinned connect failed with
-   `the TLS certificate of RDP server 127.0.0.1 (SHA-256 861ecf87…) is not trusted`;
-   pinning `[targets.win.trust] certificate_sha256` made the same target
-   connect. The failure hint recommends the legacy `tls_cert_sha256` key, which
-   the current parser rejects — a cosmetic defect, recorded, not fixed here.
+   `the TLS certificate of RDP server 127.0.0.1 (SHA-256 861ecf87…) is not trusted`
+   (`evidence/01-cert.stderr.log`); pinning `[targets.win.trust]
+   certificate_sha256` made the same target connect. The failure hint
+   recommends the legacy `tls_cert_sha256` key, which the current parser
+   rejects — a cosmetic defect, recorded, not fixed here.
 3. **Read-only snapshot** — `rdp_snapshot` returned a 1280×800 frame
    (`evidence/02-desktop-desktop-img1.jpg`); the Z.AI Vision MCP
    `analyze_image` call confirmed the same Windows 11 desktop and watermark.
@@ -258,7 +260,9 @@ set GOARCH=386 && go test ./internal/rdp -run Frame -count=1 -v
 ```
 
 Both runs passed every `Frame` test plus the fuzz seeds
-(`ok …/internal/rdp 1.262s` for amd64). The same jobs also executed the
+(`ok …/internal/rdp 1.262s` for amd64, job
+`sallyport-20261214T051340Z-1719851`; `ok …/internal/rdp 1.657s` for 386,
+job `sallyport-20261214T051803Z-1723685`). The same jobs also executed the
 prebuilt `rdp-386.test.exe` and the 386 product binary (`health` and `--help`
 exit 0). Artifact hashes: `sallyport-windows-amd64.exe`
 `9432a35cbe7ab81d07a735b32b9a72a94d2419ed61cf1eeea3b56b5e9e332ea4`,
@@ -279,8 +283,9 @@ cmd /c \\tsclient\mcp\win-rdp-mcp.exe --transport rdpvc --build <16 hex>
 That string omits both the `agent` subcommand and `-config`. Run natively
 against the byte-identical binary, it exits 2 with
 `sallyport: unknown command "--transport"`; adding the subcommand alone exits 2
-with `sallyport agent: an explicit -config path is required`. The correct shape,
-confirmed by `agent --help` and by a live connection, is:
+with `sallyport agent: an explicit -config path is required`
+(`evidence/10-local-cli-grammar-probe.log`). The correct shape, confirmed by
+`agent --help` and by a live connection, is:
 
 ```text
 sallyport agent -transport rdpvc -build <16 hex> -config <path>
@@ -288,8 +293,9 @@ sallyport agent -transport rdpvc -build <16 hex> -config <path>
 
 Consequence: on a stock Windows target the agent never connects, so every
 agent-backed tool fails with `{"code":"outcome_unknown"}` while desktop tools
-still work. The controller's stderr names the failed launch, which is how the
-defect was isolated. No `internal/` change is part of this evidence pass.
+still work. The controller's stderr names the failed launch
+(`evidence/03-agent.stderr.log`), which is how the defect was isolated. No
+`internal/` change is part of this evidence pass.
 
 ### What the corrected launch proved (item 2)
 
@@ -301,21 +307,22 @@ all of the following ran against the native guest:
 - small `FileRead` — `small.txt`, 34 bytes, SHA-256
   `f95633e74f1697a0e92d32cab2cb3c697eca43b34be068b32694134ebe3651a6`,
   identical to the fixture hash.
-- large fixture — `large.bin`, 8,388,608 bytes, read in full through
+- large fixture — `large.bin`, 8,388,608 bytes, transferred in full through
   `rdp_file_download` with `local_path` (redirected-drive direct copy) and
   hashed on the controller:
   `7d212b9c884f5c77896de960ae17cc341cda43b14d6a971f34ca29ebd4badf7f`,
   identical to the guest fixture.
 - **paged result path not exercised** — every `rdp_file_read` on the 8 MiB file
-  returned the bounded inline preview with no operation handle, i.e.
-  `invokeManaged` fell back to the reviewed request-owned path. The v1 wire
-  association did not form against the manually started agent, and the
-  controller logs no reason for the fallback. This is a residual gap: the
-  transfer was proven byte-exact, the paged `rdp_output_read` variant was not.
+  returned the bounded inline preview (33,354 bytes of reply JSON, 32,768
+  payload bytes, `task.operation_id` empty and no `operation` key) instead of a
+  managed result handle. The controller logged no reason for the fallback. This
+  is recorded as observed behaviour, not as a diagnosed defect: the transfer was
+  proven byte-exact, the paged `rdp_output_read` variant was not.
 
 The fixture was then deleted and `C:\W14` removed; the cleanup job verified
-`small.txt ABSENT`, `large.bin ABSENT`, `W14 ABSENT`, `cleanup_rc=0`. The disk
-was destroyed with the guest, so no fixture can survive this run.
+`small.txt ABSENT`, `large.bin ABSENT`, `W14 ABSENT`, `cleanup_rc=0`
+(job `sallyport-20261214T053534Z-1744339`). The disk was destroyed with the
+guest, so no fixture can survive this run.
 
 ### Native WTS channel, close/unblock/join (item 3)
 
@@ -324,23 +331,33 @@ The agent process executed `RunAgentChannel` on Windows
 the calls above. When the controller closed the connection, the agent's
 blocking channel read unblocked with
 `reading from the controller: reading the virtual channel: No process is on the
-other end of the pipe.`, then ran its private-filesystem cleanup (which also
-executed the Windows DACL-checked root teardown) and exited. The start/exit pair
-and PID are recorded in `evidence/08-agent.err` and `evidence/08-agent.pid`.
+other end of the pipe.`, then ran its private-filesystem cleanup and exited. The
+cleanup reported two files still held open by another process; the roots were
+removed with the guest, so the residual handles did not survive. The start/exit
+pair and PID are recorded in `evidence/08-agent.err` and
+`evidence/08-agent.pid`.
 
 Bounded cancellation and a forced in-session reconnect were **not** exercised:
 `rdp_reconnect_session` reports the session is connected and refuses without
-`force`, and no long-running managed operation was available to cancel once the
-paged path had fallen back. Those remain unproven on Windows.
+`force` (`evidence/07-reconnect.ledger.json`), and no long-running managed
+operation was available to cancel once the paged path had fallen back. Those
+remain unproven on Windows.
 
-Still unproven after this pass, and not claimed:
+### Still unproven after this pass
 
+- Paged managed result streams over RDPVC (see item 2).
+- Forced in-session reconnect (`rdp_reconnect_session` with `force`).
+- Bounded cancellation of a long-running managed operation.
 - Windows arm64 native execution (compiled only).
 - Windows Server 26100 / issue 27 compatibility — a Windows 10/11 result does
   not close that risk (`docs/plans/full-implementation-plan.md:424`).
-- DACL/reparse-point rejection and `ReplaceFileW` failure paths — the private
-  roots were created and cleaned, but the rejection branches were not exercised.
-- Paged managed result streams over RDPVC (see above).
+- DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW`
+  failure policy. The private roots were created and cleaned on Windows, but the
+  rejection branches
+  (`internal/credential/credential_platform_windows.go:60-119`,
+  `internal/diagnostics/diagnostics_platform_windows.go:56-124`,
+  `internal/privatefs/platform_windows.go:61-159,166-203`,
+  `internal/privatefs/replace_error.go`) were not exercised.
 
 ## Source archive correspondence
 
@@ -392,31 +409,48 @@ git archive --format=tar --prefix=sallyport-dbe1a3a/ \
 
 ## G9 status
 
-**G9 SATISFIED for the authorized Windows 10/11 x64 target.**
+**G9 PARTIAL — satisfied for the executed elements; native forced reconnect,
+paged output read and bounded cancellation are unexecuted and are covered by
+the second authorized run.**
 
 The previously missing external inputs were supplied for this pass, and the
 bounded smoke-plus-cleanup sequence executed on a disposable guest:
 
 - target profile: `127.0.0.1:3389`, account `sallyport`, password in a mode-600
   file, pinned certificate `861ecf87…`, fixture `C:\W14` (34 B and 8 MiB);
-- edition/build/architecture, certificate policy, read-only snapshot, agent
-  bootstrap, `GetSystemInfo`, `FileList`, small `FileRead`, an 8 MiB byte-exact
-  transfer and verified cleanup — all recorded in the W14 report's
-  `## NATIVE WINDOWS SMOKE` section and in the smoke evidence
-  (`02-desktop*.json`, `05-corrected.ledger.json`, `06-wire.ledger.json`,
-  `08-close.ledger.json`, job `sallyport-20261214T051340Z-1719851` and
+- edition/build/architecture, certificate policy (unpinned refusal, then the
+  pinned connection), read-only snapshot, `GetSystemInfo`, `FileList`, small
+  `FileRead`, an 8 MiB byte-exact `rdp_file_download` and verified cleanup;
+- native `RunAgentChannel` on Windows: open, serve, unblock on controller close
+  and exit (`evidence/08-agent.err`, `evidence/08-agent.pid`);
+- focused frame tests on `windows/amd64` and `windows/386`, plus the product
+  `health`/`--help` executions (jobs `sallyport-20261214T051340Z-1719851` and
   `sallyport-20261214T051803Z-1723685`).
 
-What this does **not** satisfy, and must not be read into the result:
+Each executed element is recorded in the W14 report's `## NATIVE WINDOWS SMOKE`
+section and in the smoke evidence (`01-cert.stderr.log`,
+`02-desktop*.json`, `05-corrected.ledger.json`, `06-wire.ledger.json`,
+`08-close.ledger.json`).
 
+Unexecuted on Windows, and not claimed:
+
+- native forced in-session reconnect (`rdp_reconnect_session` with `force`);
+- the paged managed result path (`rdp_output_read` over RDPVC);
+- bounded cancellation of a managed operation (`rdp_operation_cancel` /
+  `rdp_operation_status`);
+- the agent-bootstrap defect is still open in the product: the stock launch
+  string omits the `agent` subcommand and `-config`, so the smoke passed only
+  after a manual corrected launch. This is a product defect, not a missing
+  external input;
+- Windows arm64 native execution — compiled only;
 - Windows Server 26100 / issue 27 — untested; the risk stays open
-  (`docs/plans/full-implementation-plan.md:424`).
-- Windows arm64 native execution — compiled only.
-- The paged managed result path, bounded cancellation and a forced in-session
-  reconnect — not exercised (see the section above).
-- The agent-bootstrap defect — proven natively, reported, and still open; the
-  smoke passed only after launching the agent by hand with the correct command.
-  A stock Windows target remains broken until `launchCommand()` is fixed.
+  (`docs/plans/full-implementation-plan.md:424`);
+- DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW`
+  failure policy.
+
+The unexecuted elements are the scope of the second authorized run; the harness
+scenarios for them are extended in `scripts/smoke/` (forced reconnect, paged
+output read, bounded cancellation and the `install`-registered agent task).
 
 ## Evidence log
 
@@ -467,7 +501,7 @@ Native compiled test execution on `linux/amd64`:
 ```text
 $ ./tests-native/rdp.test -test.run '^TestFrameLengthPortable32$' -test.v
 === RUN   TestFrameLengthPortable32
---- PASS: TestFrameLengthPortable32
+--- PASS: TestFrameLengthPortable32 (0.01s)
 PASS
 exit: 0
 ```
@@ -548,7 +582,7 @@ exit: 0
 
 $ ./tests-native/rdp.test -test.run '^TestFrameLengthPortable32$' -test.v
 === RUN   TestFrameLengthPortable32
---- PASS: TestFrameLengthPortable32
+--- PASS: TestFrameLengthPortable32 (0.00s)
 PASS
 exit: 0
 ```

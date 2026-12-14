@@ -28,10 +28,19 @@
     {
       "name": "reconnect",
       "tool": "rdp_reconnect_session",
-      "arguments": {"connection_id": "@connect.id"},
-      "expect": "any",
-      "stop_on_error": false,
+      "arguments": {"connection_id": "@connect.id", "force": true},
       "timeout": 180
+    },
+    {
+      "host": "sleep 5",
+      "host_timeout": 20
+    },
+    {
+      "name": "snapshot-after",
+      "tool": "rdp_snapshot",
+      "arguments": {"connection_id": "@connect.id"},
+      "save_images": "reconnect-post",
+      "timeout": 120
     },
     {
       "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd",
