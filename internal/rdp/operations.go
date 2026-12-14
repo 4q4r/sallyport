@@ -81,6 +81,18 @@ func (o *managedOperation) mark(state contract.State) {
 	o.state = state
 }
 
+// recordEarlyResult publishes the result reference as soon as the output is
+// discoverable, so a consumer can drain pages while production continues. It
+// never overwrites the terminal result recorded by finishOperation.
+func (o *managedOperation) recordEarlyResult(result contract.ResultInfo) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.state == "completed" || o.state == "failed" || o.state == "cancelled" {
+		return
+	}
+	o.result = result
+}
+
 func (o *managedOperation) active() bool {
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -527,6 +539,11 @@ func (s *Service) invokeManaged(ctx context.Context, call contract.Call, ep *end
 		s.finishOperation(op, "failed", writer.Info(), faultForError(err))
 		return contract.RDPReply{}, true, err
 	}
+	// The result reference is part of the early handles: a consumer must be
+	// able to drain pages while production continues, because a result larger
+	// than the unread quota otherwise waits for acknowledgements that can never
+	// arrive. The terminal pass still owns the final state and integrity.
+	op.recordEarlyResult(writer.Info())
 	start <- taskInfo.ID
 	go func() {
 		<-run.done
