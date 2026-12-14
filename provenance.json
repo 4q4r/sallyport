@@ -2537,10 +2537,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary"
+        "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary",
+        "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins"
       ],
       "reason": "W9/W12: facade fault mapping and unknown local target dispatch regression, fail-closed for unclassified errors",
-      "destination_sha256": "57eb7adcafc997cb5e75138233b7b0255fb7bb441d6abb410c30699ff0eae249"
+      "destination_sha256": "e27ae483cacb077c4f98bcc8d0824e9b0bc9f196acd524c503e5f9f8ab590947"
     },
     {
       "path": "internal/mcpserver/helpers_test.go",
@@ -6579,7 +6580,8 @@
         "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
         "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
-        "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary"
+        "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary",
+        "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

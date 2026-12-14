@@ -51,6 +51,12 @@ func TestFacadeFaultKeepsDeclaredCodesAndFailsClosed(t *testing.T) {
 		// connection_lost only after every earlier child has been consulted.
 		{"joined declared fault first", errors.Join(&contract.Fault{Code: "not_found"}, &contract.Fault{Code: "connection_lost"}), "not_found"},
 		{"joined plain then transport fault", errors.Join(errors.New("plain failure"), &contract.Fault{Code: "connection_lost"}), "connection_lost"},
+		// Both a typed fault and a declared code are discoverable here, so
+		// this row pins which branch facadeFault consults first: the typed
+		// fault wins even when the declared-code error is the earlier child.
+		// Moving the ErrorCode branch ahead of the fault branch flips this
+		// row to not_found.
+		{"joined declared code then transport fault", errors.Join(declaredCode{code: "not_found"}, &contract.Fault{Code: "connection_lost"}), "connection_lost"},
 		{"wrapped cancellation", fmt.Errorf("stopping: %w", context.Canceled), "cancelled"},
 		{"wrapped deadline", fmt.Errorf("slow: %w", context.DeadlineExceeded), "deadline_exceeded"},
 	}
