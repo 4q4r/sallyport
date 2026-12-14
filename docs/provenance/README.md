@@ -81,15 +81,15 @@ to each changed record.
 | Files carrying at least one modification note | 247 of 467 |
 | — of those, `imported-modified` | 106 |
 | — of those, `new` | 141 |
-| Total modification notes | 631 |
-| Notes containing a date | 542 |
+| Total modification notes | 634 |
+| Notes containing a date | 545 |
 | Notes without an embedded date (legacy/bootstrap wording) | 89 |
-| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 15 |
+| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 18 |
 | Notes beginning with the `W0-Q` wave prefix | 119 |
 
-The final evidence refresh adds one `2026-12-14` note to each of the two W14
-documentation records and to the manifest self-record; the table counts include
-those three notes. Earlier notes are untouched and remain append-only.
+The final evidence refresh appends one dated note to the two W14 documentation
+records and to the manifest self-record; the table counts the manifest as of
+that refresh. Earlier notes are untouched and remain append-only.
 
 The top-level `NOTICE` summarizes the bootstrap and quality-wave changes in
 narrative form; `provenance.json` is the per-file authority. The `README.md`

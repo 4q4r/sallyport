@@ -127,6 +127,12 @@ targets.
 
 ## Binary → commit mapping
 
+Two full gate runs produced artifacts and both are recorded here. The evidence
+run is the one the rest of this document cites; the confirming run re-executed
+the same gate at the documentation commit after the update was pushed.
+
+### Evidence run at `9cf3c2ff5d03ac08cc5f8f9d7c9651d724e9274b`
+
 All eight product artifacts report the same VCS identity:
 
 ```text
@@ -159,6 +165,45 @@ The pseudo-version is derived from the commit timestamp and is not a release
 tag; no release exists. All eight binaries contain the full dependency module
 list with their `h1:` hashes; the per-artifact hashes above are also retained in
 the gate's `SHA256SUMS`.
+
+### Confirming run at `dbe1a3a5ef46751346f67edcda78373e1e458305`
+
+After the platform update was pushed, both allowed gate stages were re-run at
+the documentation commit. All eight artifacts report `vcs.revision` of that
+commit, `vcs.modified=false` and `-trimpath=true`:
+
+```text
+vcs.revision=dbe1a3a5ef46751346f67edcda78373e1e458305
+vcs.time=2026-12-14T02:02:33Z
+vcs.modified=false
+-trimpath=true
+```
+
+| Artifact | Target settings | SHA-256 |
+| :-- | :-- | :-- |
+| `linux-amd64/sallyport` | `GOOS=linux GOARCH=amd64` | `f5bee3859c9ca6d53af18812aa8121972ca81499f83eafa447efbb3ca1ff9f57` |
+| `linux-arm64/sallyport` | `GOOS=linux GOARCH=arm64` | `5d8c139e3537fdcbf639fc7710a604e86069aa85b506cffa18af32e5ec2816de` |
+| `linux-arm-v7/sallyport` | `GOOS=linux GOARCH=arm GOARM=7` | `bcd1f7a78fb5a282fddfbaebb335a0b0d45fd802b2547e11258fa0688556e565` |
+| `darwin-amd64/sallyport` | `GOOS=darwin GOARCH=amd64` | `5c52f8cb3cc976e1ffe38bdde0fbddc7839e3528b4a5323394186cd1a7cc8d0a` |
+| `darwin-arm64/sallyport` | `GOOS=darwin GOARCH=arm64` | `36f8c8f810aeb97f40165a363ade619d3e4c1984c44d82f47911c1457f62c02d` |
+| `windows-amd64/sallyport.exe` | `GOOS=windows GOARCH=amd64` | `b59b724938cca96e3fb394ed040372ce5d21fb8897de11cb8220aa116bc4331e` |
+| `windows-arm64/sallyport.exe` | `GOOS=windows GOARCH=arm64` | `e4f27e39b50c44112454b156dea4b4bc7941e26dda03bd4c530caa368e306c70` |
+| `windows-386/sallyport.exe` | `GOOS=windows GOARCH=386` | `f40886f497e97e16fdf14106c16bfb1e5c4fc589c512ebf2034516e6e2f94032` |
+
+Build metadata sample (`go version -m linux-amd64/sallyport`):
+
+```text
+linux-amd64/sallyport: go1.27.5-X:nodwarf5
+	path	github.com/4q4r/sallyport/cmd/sallyport
+	mod	github.com/4q4r/sallyport	v0.0.0-20261214020233-dbe1a3a5ef46
+```
+
+The commit delta between the two runs is exactly `docs/platforms.md`,
+`docs/provenance/README.md` and `provenance.json` (`git diff --stat 9cf3c2f
+dbe1a3a`): no Go source, build script or dependency changed. Each artifact's
+bytes therefore differ only through the embedded VCS stamp, which is why the
+two hash columns differ. The confirming-run artifacts are the ones currently
+present in the gate cache.
 
 ## Native Windows, WTS and RDPVC: unproven on this host
 
@@ -214,9 +259,31 @@ git archive --format=tar --prefix=sallyport-9cf3c2f/ \
 | Required inputs present | `go.mod`, `go.sum`, `LICENSE`, `LICENSES/ssh-mcp-MIT.txt`, `NOTICE`, `cmd/sallyport/main.go`, `cmd/provenance/main.go` |
 | Commit the archive was taken from | `9cf3c2ff5d03ac08cc5f8f9d7c9651d724e9274b` |
 
-The archive is a local file under the gate cache; it was not published. Later
-documentation commits add only this evidence and the platform update; they do
-not change the source commit the binaries and archive map to.
+The archive is a local file under the gate cache; it was not published.
+The last paragraph of this section records the second archive taken at the
+confirming commit; later documentation commits add only evidence and do not
+change the source content either archive contains.
+
+### Confirming archive at `dbe1a3a5ef46751346f67edcda78373e1e458305`
+
+A second archive was generated at the confirming commit and checked the same
+way against the manifest as of that commit:
+
+```sh
+git archive --format=tar --prefix=sallyport-dbe1a3a/ \
+  dbe1a3a5ef46751346f67edcda78373e1e458305 \
+  -o /home/whoami/.cache/sallyport-w14-go/sallyport-dbe1a3a.tar
+```
+
+| Check | Result |
+| :-- | :-- |
+| Archive SHA-256 | `33a0d94e84889b732266517dd81d7736952d5050a19f3720d40a92c1b24f94be` |
+| Archive size | 5,191,680 bytes |
+| Entries | 530 (467 regular files, 63 directories) |
+| Archive files vs manifest paths | exact 1:1; 0 missing, 0 extra |
+| Per-file SHA-256 vs manifest `destination_sha256` | 466 checked, 0 mismatches; `provenance.json` self-record excluded by design |
+| Required inputs present | `go.mod`, `go.sum`, `LICENSE`, `LICENSES/ssh-mcp-MIT.txt`, `NOTICE`, `docs/platforms.md`, `docs/provenance/README.md` |
+| Commit the archive was taken from | `dbe1a3a5ef46751346f67edcda78373e1e458305` |
 
 ## G9 status
 
@@ -298,6 +365,79 @@ Provenance verifier after the documentation records were registered:
 tracked=467 records=467 non-self=466 destination-hashed=466 sources=143: PASS
 classes: imported-modified=106 imported-verbatim=37 new=324
 pins: ssh-mcp=672cb2971c470b8ecfc7a7148b9b80261b7b2469 win-rdp-mcp=bf2faaf5a7001b420f19259e17f9c627eea0c723
+```
+
+### Confirming gate stages at `dbe1a3a`
+
+Both stages were re-run from the worktree root at the documentation commit,
+with the mandated cache prefix. Each stage exits non-zero on its first failure.
+
+Provenance stage:
+
+```sh
+PATH=/home/whoami/go/bin:$PATH \
+SALLYPORT_GATE_CACHE=/home/whoami/.cache/sallyport-w14-go/gates \
+./scripts/gates/all.sh provenance
+```
+
+Exit status `0`. Raw output:
+
+```text
+tracked=467 records=467 non-self=466 destination-hashed=466 sources=143: PASS
+classes: imported-modified=106 imported-verbatim=37 new=324
+pins: ssh-mcp=672cb2971c470b8ecfc7a7148b9b80261b7b2469 win-rdp-mcp=bf2faaf5a7001b420f19259e17f9c627eea0c723
+gate: provenance PASS
+```
+
+Platform stage:
+
+```sh
+PATH=/home/whoami/go/bin:$PATH \
+SALLYPORT_GATE_CACHE=/home/whoami/.cache/sallyport-w14-go/gates \
+./scripts/gates/all.sh crossplatform
+```
+
+Exit status `0`. Raw stage lines (14, the complete set):
+
+```text
+gate: built linux-amd64
+gate: built linux-arm64
+gate: built linux-arm-v7
+gate: built darwin-amd64
+gate: built darwin-arm64
+gate: built windows-amd64
+gate: built windows-arm64
+gate: built windows-386
+gate: compiled tests windows/amd64
+gate: compiled tests windows/386
+gate: compiled tests windows/arm64
+gate: compiled tests native
+gate: linux/386 frame test PASS
+gate: crossplatform PASS (artifacts in /home/whoami/.cache/sallyport-w14-go/gates/dist)
+```
+
+The confirming run's `frame32.log` records `ok github.com/4q4r/sallyport/internal/rdp`
+(the gate cache retains the raw line; the timing field is not interpreted here
+because the host is under external load).
+
+Native execution against the confirming-run artifacts:
+
+```text
+$ ./linux-amd64/sallyport health
+version: 0.3.1
+platform: linux/amd64
+generation: 
+state: ready
+exit: 0
+
+$ ./linux-amd64/sallyport --help
+exit: 0
+
+$ ./tests-native/rdp.test -test.run '^TestFrameLengthPortable32$' -test.v
+=== RUN   TestFrameLengthPortable32
+--- PASS: TestFrameLengthPortable32
+PASS
+exit: 0
 ```
 
 Until a target appears in the "EXECUTED NATIVELY" state above, it remains
