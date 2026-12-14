@@ -419,7 +419,7 @@ natively:
 Teardown is deliberately paused at the owner's instruction so this same guest
 can retest the managed-path fix; no destruction is claimed for RUN2.
 
-### Managed result path: wire-probe defect fixed; the 8 MiB result exceeds the per-result quota
+### Managed result path: wire-probe and early-reference defects fixed
 
 For most of the campaign the managed path never engaged. Instrumenting the
 swallowed branch with a temporary local build (product source reverted
@@ -455,7 +455,10 @@ was read through the managed path (`r4-04b-managed`, rc 0). The wait observed
 `integrity: verified` and 6,990,508 accepted bytes (the base64 stream), and
 107 `rdp_output_read` pages of 65,536 bytes (43,692 on the last page)
 reassembled to a decoded SHA-256 that matches the guest fixture. The paging
-path itself works inside the quota.
+path itself works inside the quota. Run 5 re-ran the control on the merged tip
+(`r5-04b-managed`, rc 0): the wait observed `completed` at 1.002 s, 107 pages
+of 65,536 bytes decoded to 5,242,880 bytes with the same SHA-256
+`2e7cab63…1cb6`.
 
 #### The 8 MiB result does not: quota deadlock
 
@@ -475,18 +478,45 @@ unread quota is exhausted, `(*Writer).Write` blocks waiting for a page ACK.
 The SIGQUIT dump (`r4-diag-stall.stderr.log:633-639`) shows the controller
 blocked in `output.(*Writer).Write` (`internal/output/writer.go:235`) under
 `invokeManaged.func3` (`internal/rdp/operations.go:551`), not in the
-transport. The result ref is published only at terminal state
-(`finishOperation`, `internal/rdp/operations.go:261-273`), so the page ACK
-cannot be produced before the operation ends, and the 180 s deadline fires
-first. The deadlock is structural for any result whose base64 form exceeds
-the per-result quota; it is recorded here, not configured away — no config
-override was added and no `internal/` change is part of this evidence pass.
+transport. Before `ec7deb96` the result ref was published only at terminal
+state (`finishOperation`, `internal/rdp/operations.go:261-273`), so the page
+ACK could not be produced before the operation ended, and the 180 s deadline
+fired first. The deadlock was structural for any result whose base64 form
+exceeds the per-result quota; it was recorded here, not configured away — no
+config override was added and no `internal/` change was part of that evidence
+pass.
 
-### Still unproven after run 4
+#### Resolved by `ec7deb96` (PR #41): the early result reference
 
-- Paged managed result streams over RDPVC for results whose base64 form exceeds
-  `output.max_unread_bytes_per_result` (the 8 MiB fixture) — blocked by the
-  quota deadlock above; the same path is proven at 5 MiB.
+The prepared result metadata is recorded on the operation right after the
+output is published, so the `rdp_file_read` reply and `rdp_operation_status`
+expose a usable `result.ref` while production continues; the terminal pass
+still owns the final state and integrity, and the early record is skipped once
+the operation is terminal. Run 5 drains the 8 MiB result through that early
+reference while the operation is still running (`r5-04`, rc 0):
+
+- the reply carried `operation.state: pending`,
+  `operation.result.state: receiving` and ref
+  `77c49fe6ed35bff4c0e72e0231efe2c2`;
+- `rdp_output_status` declared the first stream at 540,672 accepted bytes; the
+  first page was read while `rdp_operation_status` still reported
+  `running`/`receiving`, and 94 of the 171 pages were read in that state;
+- every returned page advanced `next_cursor`; no `page_not_ready` retry was
+  needed at 65,536-byte pages. The retry branch is covered by the merged
+  harness (`internal/rdp/earlyresult_test.go` drives a quota below the streamed
+  payload and drains through the early reference), not by this guest run;
+- the joined 11,184,812 base64 bytes decoded to 8,388,608 bytes with SHA-256
+  `7d212b9c884f5c77896de960ae17cc341cda43b14d6a971f34ca29ebd4badf7f`, equal to
+  the guest `Get-FileHash` and to the host-computed fixture digest;
+- the final `rdp_output_status` reported `state: completed`,
+  `integrity: verified` and 11,184,812 accepted bytes; the last page carried
+  `eof: true`, `integrity: verified`, 43,692 bytes; 171 pages drained in
+  1.626 s, well inside the 180 s run deadline;
+- the same scenario then moved the whole file through `rdp_file_download`
+  (`r5-large-download.bin`, 8,388,608 bytes, identical SHA-256).
+
+### Still unproven after run 5
+
 - Windows arm64 native execution (compiled only).
 - Windows Server 26100 / issue 27 compatibility — a Windows 10/11 result does
   not close that risk (`docs/plans/full-implementation-plan.md:424`).
@@ -548,20 +578,22 @@ git archive --format=tar --prefix=sallyport-dbe1a3a/ \
 
 ## G9 status
 
-**G9 PARTIAL — elements 1–4, 6, 7, 8 and 9 are proven natively; element 5
-(the paged 8 MiB managed read plus byte-exact `rdp_file_download`) fails at the
-operation wait with `failed / deadline_exceeded` because the 8 MiB result
-exceeds the per-result unread quota; element 10's archived launch probe is on
-file (`evidence/jobs/40-agent-launch-probe.out`, `launch_rc=2`, `agent_rc=2`);
+**G9 status after run 5 — elements 1–9 are proven natively. Element 5 (the
+paged 8 MiB managed read plus byte-exact `rdp_file_download`) now passes:
+scenario `04-large-file-read` drains the managed result through the early
+reference while the operation is still running, and the joined pages decode to
+the guest fixture hash. Element 10's archived launch probe is on file
+(`evidence/jobs/40-agent-launch-probe.out`, `launch_rc=2`, `agent_rc=2`);
 element 11's cleanup is proven while teardown/disk-return is withheld at the
 owner's instruction.**
 
 Elements 1–3, 6, 8 and 9 were proven in runs 1–3 and remain valid (above).
 Both product defects found on the guest are fixed on `main` and merged into
-this branch (`daf89f3`, parents `b252399` + `b258fd5`): `035ed11` (PR #39,
-RDPVC wire-probe field) and `b258fd5` (PR #40, automatic agent bootstrap).
-Run 4 exercised the stock build of the merged branch (`vcs.modified=false`)
-on the preserved guest:
+this branch: `035ed11` (PR #39, RDPVC wire-probe field) and `b258fd5` (PR #40,
+automatic agent bootstrap) via `daf89f3` (parents `b252399` + `b258fd5`), and
+`ec7deb96` (PR #41, early result reference) via `3a9e58d` (parents `45c6205` +
+`ec7deb96`). Run 4 exercised the stock build of the first merged branch
+(`vcs.modified=false`) on the preserved guest:
 
 - **Element 4 — stock bootstrap** (`r4-03-bootstrap`, rc 0, 5/5 steps ok):
   no manual launch step; controller stderr records
@@ -571,12 +603,14 @@ on the preserved guest:
   `FileRead` completed through the managed path (`state: completed`,
   `integrity: verified`, the single page decoded to 34 bytes,
   SHA-256 `f95633e7…51a6`).
-- **Element 5 — fails.** Scenario `04-large-file-read` (`r4-04-large`,
-  rc 1) starts the managed read of `C:\W14\large.bin` (8,388,608 bytes) and
-  stops at the wait: 36 `running` polls with empty `result.ref`, then
-  `failed`, fault `{"code":"deadline_exceeded","message":"deadline exceeded"}`
-  at 180.066 s (`operation state 'failed', expected 'completed'`). Root cause
-  and its stack proof are in "Managed result path" above. The byte-exact
+- **Element 5 — failed in run 4 (fixed since).** Scenario `04-large-file-read`
+  (`r4-04-large`, rc 1) started the managed read of `C:\W14\large.bin`
+  (8,388,608 bytes) and stopped at the wait: 36 `running` polls with empty
+  `result.ref`, then `failed`, fault
+  `{"code":"deadline_exceeded","message":"deadline exceeded"}` at 180.066 s
+  (`operation state 'failed', expected 'completed'`). Root cause and its stack
+  proof are in "Managed result path" above; `ec7deb96` publishes the reference
+  at transfer start and run 5 proves the retest below. The byte-exact
   download still holds: `r4-05-download` re-transferred the 8 MiB fixture with
   SHA-256 `7d212b9c884f5c77896de960ae17cc341cda43b14d6a971f34ca29ebd4badf7f`,
   identical to the guest. The positive control `r4-04b-managed` (5 MiB)
@@ -594,11 +628,38 @@ on the preserved guest:
   closed. Teardown and disk return were not performed — the guest is kept
   intact at the owner's instruction.
 
+Run 5 re-ran the stock path from the tip that merges the early-reference fix
+(`3a9e58d`, parents `45c6205` + `ec7deb96`; binaries report
+`vcs.revision=3a9e58d1a8174decf1ebfbc9344f3a82750225b8`,
+`vcs.time=2026-12-14T21:28:35Z`, `vcs.modified=false`; agent build
+`506a77d5f5260ae2`):
+
+- **Element 5 — proven** (`r5-04`, rc 0): `rdp_file_read` of
+  `C:\W14\large.bin` answered `operation.state: pending` with
+  `result.state: receiving` and ref `77c49fe6…`; the live drain read the first
+  page at `running`/`receiving` and 94 of 171 pages while the operation was
+  still running; the joined base64 decoded to 8,388,608 bytes with SHA-256
+  `7d212b9c…badf7f`, identical to the guest `Get-FileHash` and to the host
+  fixture digest; the final status reported `completed`/`verified` with
+  11,184,812 accepted bytes; 171 pages drained in 1.626 s. The same scenario
+  moved the whole file through `rdp_file_download` with the same hash. The
+  5 MiB control (`r5-04b-managed`, rc 0) completed at 1.002 s, paged 107 reads
+  and decoded to 5,242,880 bytes, SHA-256 `2e7cab63…1cb6`; the download
+  control (`r5-05-download`, rc 0) re-transferred 8,388,608 bytes with the
+  same hash.
+- **Element 4 — re-proven** (`r5-03-bootstrap`, rc 0, 8/8 steps ok): the stock
+  launch records `… agent -transport rdpvc -build 506a77d5f5260ae2 -config
+  \\tsclient\mcp\agent.toml`; `GetSystemInfo`, `FileList` and the managed small
+  `FileRead` completed (`state: completed`, `integrity: verified`, single
+  34-byte page, SHA-256 `f95633e7…51a6`).
+- **Element 7 — re-proven** (`r5-09-cancel`, rc 0): `rdp_shell` returned
+  pending operation `6a9648f8475a8cc76d60f15f43185c6e`;
+  `rdp_operation_cancel` answered `state: cancelled`; a later
+  `rdp_operation_status` returned `state: cancelled` with result ref
+  `7d781f46…`; `rdp_output_status` on that ref answered `not_found`.
+
 Unexecuted on Windows, and not claimed:
 
-- element 5: the paged managed read of an 8 MiB (or larger) result — blocked
-  by the per-result unread quota deadlock
-  (`output.max_unread_bytes_per_result` 8,388,608 vs 11,184,812 base64 bytes);
 - element 11 teardown and disk-return proof — withheld;
 - Windows arm64 native execution — compiled only;
 - Windows Server 26100 / issue 27 — untested; the risk stays open
@@ -607,8 +668,8 @@ Unexecuted on Windows, and not claimed:
   failure policy.
 
 The harness scenarios (`03-agent-bootstrap`, `04-large-file-read`,
-`09-cancel`) stay in `scripts/smoke/` so the quota limit can be retested
-natively once it is addressed; the guest is kept intact for that retest.
+`09-cancel`) stay in `scripts/smoke/`; run 5 retests the per-result quota
+natively through the early-reference live drain, and the guest is kept intact.
 
 ## Evidence log
 
@@ -747,3 +808,35 @@ exit: 0
 
 Until a target appears in the "EXECUTED NATIVELY" state above, it remains
 unproven at runtime regardless of a green build.
+
+### Run 5 gate stages at `3a9e58d`
+
+The thirteen stages were each invoked separately against the run-5 tip, with
+the merge base as the diff anchor and the mandated scratch caches:
+
+```sh
+SALLYPORT_BASE_REF=ec7deb96ef7e896555fd92700c9af3b2b65b71cc \
+TMPDIR=/home/whoami/.cache/sallyport-w14-vm-go/tmp \
+GOCACHE=/home/whoami/.cache/sallyport-w14-vm-go/build \
+./scripts/gates/all.sh <stage>
+```
+
+| Stage | Exit | Recorded line |
+| :-- | :-- | :-- |
+| `format` | 0 | `gate: format PASS (382 Go files)` |
+| `whitespace` | 0 | `gate: base diff checked against ec7deb96…`; `gate: whitespace PASS` |
+| `vet` | 0 | `gate: windows/386 vet`, `gate: windows/arm64 vet`; `gate: vet PASS` |
+| `lint` | 0 | `gate: lint PASS (golangci-lint 2.15.0)` |
+| `imports` | 0 | `gate: imports PASS` |
+| `unit` | 0 | `gate: unit PASS` |
+| `integration` | 0 | `gate: integration PASS` |
+| `race` | 0 | `gate: race PASS` |
+| `fuzz` | 0 | `gate: fuzz PASS (16 targets)` |
+| `security` | 0 | `gate: security PASS (govulncheck clean, module graph verified, no pattern hits)` |
+| `crossplatform` | 0 | `gate: built windows-arm64`, `gate: built windows-386`; `gate: crossplatform PASS` |
+| `provenance` | 1 → 0 | First run failed only on the three modified smoke files (`destination_hash_mismatch`); after `provenance refresh --date 2026-12-14 --note "W14 run 5: live-drain step…"` the stage passed: `tracked=504 records=504 non-self=503 destination-hashed=503 sources=143: PASS` |
+| `sshlive` | 0 | `gate: sshlive sshd=/usr/sbin/sshd user=whoami`; `ok …/internal/ssh 12.022s`; `gate: sshlive PASS` |
+
+Raw stage logs live under
+`~/.cache/sallyport-w14-vm-host/evidence/gates-r5/`; the provenance
+pre-refresh failure is kept as `provenance-prerefresh.log`.

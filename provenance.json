@@ -189,10 +189,11 @@
         "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
         "2026-12-14: w14: windows smoke evidence and scenario extensions",
         "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary.",
-        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure.",
+        "2026-12-14: W14 run 5: record the live-drain proof, the 8 MiB element-5 pass and the run-5 gate stages."
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "d98ff80ceb91a7d0ec35c0f15c5af134adb0bfc7a6f502a6ef389d5b5bc95ef5"
+      "destination_sha256": "0642076e4e69f952627e125f0c77a38b32bf518299f12d6808c89af9898a3a1d"
     },
     {
       "path": "docs/provenance/README.md",
@@ -5670,9 +5671,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "c04d911b99a0e7ad8c750c880907b199de72f9d4958fb8221b1e219d0693738d"
+      "destination_sha256": "3656bf97463add8c8502d168a8c5c388e4063f7e5da3d3d583b7feb4fea87534"
     },
     {
       "path": "scripts/smoke/agent/agent.toml",
@@ -5831,10 +5834,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure.",
+        "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update."
       ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "529ae456cf95035b8459609bba5c2a89eb755369a9741087c2ea7699073c7e2d"
+      "destination_sha256": "238704128dc3771e73cfe11b5c8f18b46ee3e79e03f239242298f099a55d78bc"
     },
     {
       "path": "scripts/smoke/oem/fix-setup.cmd",
@@ -5946,10 +5950,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-14: W14 RUN2: strict bootstrap scenario; drop the manual-agent launch from scenarios 04 and 09",
-        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure.",
+        "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update."
       ],
       "reason": "W14 smoke scenario: managed 8 MiB read paged through rdp_output_status and two rdp_output_read cursors, plus the direct download.",
-      "destination_sha256": "6cee909e6868244850f02c262b71f2294d522777733370c84c2b46e63842e2f8"
+      "destination_sha256": "c40cd9dbf2263e215ad327aefa1683e231aef8e8034f6aa3f1e18c7afe21ea6a"
     },
     {
       "path": "scripts/smoke/scenarios/05-agent-corrected.json",
@@ -7002,7 +7007,9 @@
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config",
         "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite",
         "2026-12-14: test(rdp): pin the launch command and drive-acceptance order, guard an empty workdir, and clean up the redirected drive in the launch test",
-        "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining."
+        "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining.",
+        "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update.",
+        "2026-12-14: W14 run 5: record the live-drain proof, the 8 MiB element-5 pass and the run-5 gate stages."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
