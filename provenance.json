@@ -3633,7 +3633,7 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "f3b0684ea7af3e166372a6b7f99d1dc28ab1c81f642dbfbc5d17ab8264acd188",
+      "destination_sha256": "b63c09c3b52eb2f2c0d4ef92a8d37f3a1189042e3e08e3c815b2601355a8fc90",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
@@ -3644,7 +3644,8 @@
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
         "2026-12-14: rdpvc: drop controller_generation from the wireStatus probe and add the managed-path handshake regression test.",
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config",
-        "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite"
+        "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite",
+        "2026-12-14: test(rdp): pin the launch command and drive-acceptance order, guard an empty workdir, and clean up the redirected drive in the launch test"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
@@ -3659,10 +3660,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite"
+        "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite",
+        "2026-12-14: test(rdp): pin the launch command and drive-acceptance order, guard an empty workdir, and clean up the redirected drive in the launch test"
       ],
       "reason": "focused test that the staged agent config loads and the RDPVC launch command carries the agent grammar",
-      "destination_sha256": "f64295b2f530877b1a2731d5c38f6c9b3d29a4beed7217d2a5bb1bf04803311e"
+      "destination_sha256": "758406df5c32aa8fd135c93f3e9eecec35bbf26e4a8f180727803b99c8a7bd55"
     },
     {
       "path": "internal/rdp/controller_agent_test.go",
@@ -6612,7 +6614,8 @@
         "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins",
         "2026-12-14: rdpvc: drop controller_generation from the wireStatus probe and add the managed-path handshake regression test.",
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config",
-        "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite"
+        "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite",
+        "2026-12-14: test(rdp): pin the launch command and drive-acceptance order, guard an empty workdir, and clean up the redirected drive in the launch test"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

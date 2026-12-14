@@ -611,6 +611,9 @@ func (p *agentProxy) connection(ctx context.Context) (*agentConn, error) {
 // configuration onto the redirected drive, returning the Run-dialog command.
 func (p *agentProxy) stageAgentForLaunch() (string, error) {
 	dir := p.session.workdir
+	if dir == "" {
+		return "", errors.New("no redirected drive directory to stage the agent onto")
+	}
 	dst := filepath.Join(dir, agentExeName)
 	if err := copyFile(p.agentExe, dst); err != nil {
 		return "", fmt.Errorf("staging the agent %s onto the redirected drive: %w", p.agentExe, err)
