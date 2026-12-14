@@ -3633,7 +3633,7 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "bcec31ced1bb7df1396b7f969ea380f9f9758546d624a1c1425d63000510f7a7",
+      "destination_sha256": "fe1c6d1672096fcee7ee59c6ffd4c67f19ca0cc39c9799f74a7ae544a6d4e937",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
@@ -3642,6 +3642,7 @@
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
+        "2026-12-14: rdpvc: drop controller_generation from the wireStatus probe and add the managed-path handshake regression test.",
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config"
       ],
       "reason": "RDP foundation characterization import.",
@@ -3659,6 +3660,17 @@
       "modifications": [],
       "reason": "focused test that the staged agent config loads and the RDPVC launch command carries the agent grammar",
       "destination_sha256": "03c0e8ca34daa22130cbf8103686ab0b3928f3402d28994c4591132c3c9e55af"
+    },
+    {
+      "path": "internal/rdp/controller_agent_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test for the rdpvc wire-status probe handshake driving the managed path; authored for this repository.",
+      "destination_sha256": "cd4f1bfb4a5b0a8255c019d03db3b0abbea73a964e50f459f6ac98e9aa08558b"
     },
     {
       "path": "internal/rdp/controller_input.go",
@@ -6595,6 +6607,7 @@
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
         "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary",
         "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins",
+        "2026-12-14: rdpvc: drop controller_generation from the wireStatus probe and add the managed-path handshake regression test.",
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
