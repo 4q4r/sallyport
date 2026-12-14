@@ -710,7 +710,9 @@ func awaitScreen(ctx context.Context, conn *rdpConn, before *image.RGBA, area im
 func (p *agentProxy) call(ctx context.Context, name string, args map[string]any) (toolResult, error) {
 	conn, err := p.connection(ctx)
 	if err != nil {
-		return toolResult{}, err
+		// Reaching the agent failed, so the call never left the controller and
+		// the effect provably did not happen.
+		return toolResult{}, declareUndelivered(err)
 	}
 	result, err := conn.call(ctx, name, args)
 	if errors.Is(err, errAgentChannelClosed) {

@@ -9,8 +9,8 @@ creation, deployment or upstream mutation is part of this record.
 The manifest verifier passes against the two immutable source checkouts:
 
 ```text
-tracked=499 records=499 non-self=498 destination-hashed=498 sources=143: PASS
-classes: imported-modified=106 imported-verbatim=37 new=356
+tracked=500 records=500 non-self=499 destination-hashed=499 sources=143: PASS
+classes: imported-modified=106 imported-verbatim=37 new=357
 pins: ssh-mcp=672cb2971c470b8ecfc7a7148b9b80261b7b2469 win-rdp-mcp=bf2faaf5a7001b420f19259e17f9c627eea0c723
 ```
 
@@ -56,14 +56,14 @@ The tool defines three classes (`go run ./cmd/provenance add --help`):
 - `imported-modified` — imported with local modifications; source and
   destination SHA-256 must differ and the modifications array explains why.
 
-Current distribution over 499 records (the manifest self-record included):
+Current distribution over 500 records (the manifest self-record included):
 
 | Classification | Records | Check performed | Result |
 | :-- | --: | :-- | :-- |
 | `imported-verbatim` | 37 | every record has source repository, commit, path and digest; source digest equals destination digest | 37/37 equal; 0 missing fields |
 | `imported-modified` | 106 | every record has source fields; source and destination digests differ | 106/106 differ; 0 missing fields |
-| `new` | 356 | no source fields present | 356/356 have no source fields |
-| **Total** | **499** | verifier reports no duplicate paths, no stale destination hashes, no missing record for a tracked file | PASS |
+| `new` | 357 | no source fields present | 357/357 have no source fields |
+| **Total** | **500** | verifier reports no duplicate paths, no stale destination hashes, no missing record for a tracked file | PASS |
 
 The verifier hashes complete destination file bytes; `provenance.json` excludes
 only its own self-record from the destination hash map (`hash_scope`). A
@@ -78,13 +78,13 @@ to each changed record.
 
 | Fact | Value |
 | :-- | :-- |
-| Files carrying at least one modification note | 249 of 499 (the manifest self-record included; 248 non-self) |
+| Files carrying at least one modification note | 251 of 500 (the manifest self-record included; 250 non-self) |
 | — of those, `imported-modified` | 106 |
-| — of those, `new` | 143 |
-| Total modification notes | 651 |
-| Notes containing a date | 562 |
+| — of those, `new` | 145 |
+| Total modification notes | 660 |
+| Notes containing a date | 571 |
 | Notes without an embedded date (legacy/bootstrap wording) | 89 |
-| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 35 |
+| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 44 |
 | Notes beginning with the `W0-Q` wave prefix | 119 |
 
 Each evidence refresh appends one dated note to every changed record and to

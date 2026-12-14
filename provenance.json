@@ -209,7 +209,7 @@
         "2026-12-14: w14: windows smoke evidence and scenario extensions"
       ],
       "reason": "G10 provenance evidence: pins, classification counts, modification marks, retained notices and dependency-license inventory.",
-      "destination_sha256": "d29a3902d525a511a4e6011042966d80615dd23f9d2b48d0fcae56463bdd0276"
+      "destination_sha256": "c61f817e5239b96e4b5f4274791a222b9c8df578505722b240099b4201c051f7"
     },
     {
       "path": "go.mod",
@@ -2538,9 +2538,12 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary",
+        "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins"
+      ],
       "reason": "W9/W12: facade fault mapping and unknown local target dispatch regression, fail-closed for unclassified errors",
-      "destination_sha256": "4ff8cdeb35988e56873e3c80748ebb745422466fba9a8926867a6a5163040732"
+      "destination_sha256": "e27ae483cacb077c4f98bcc8d0824e9b0bc9f196acd524c503e5f9f8ab590947"
     },
     {
       "path": "internal/mcpserver/helpers_test.go",
@@ -3479,6 +3482,19 @@
       "reviewed_base_destination_sha256": "9ea7b480f1d1a3ab61206471782bdbb9124a68543317a2aad80ef6a24263d761"
     },
     {
+      "path": "internal/rdp/agent_unavailable_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary"
+      ],
+      "reason": "Regression coverage: zero-effect agent delivery failures declare connection_lost instead of outcome_unknown.",
+      "destination_sha256": "adad9d87473b5531cbaa8f261f5a26f86c85ba232e9831315e7f83b6ff11978b"
+    },
+    {
       "path": "internal/rdp/args.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -3619,14 +3635,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "295a3f4244bff67b907039088af979ef6d7baafcfea922f1eee666ee4e6d61fe",
+      "destination_sha256": "d3972bc71788785f22104280bef358f1a087a446df7bd6300f1070fe673770bb",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Observe source/staged cleanup errors and join file-copy failure cleanup results, including failed final rename cleanup.",
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
-        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work."
+        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
@@ -4033,10 +4050,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "1c9b125e1b3dfb8756da820ca078aebaddb66d4a53056da8b0dacb77c84b00e6"
+      "destination_sha256": "c979fd6acb0f65a7db849148b1a8cb19d84cd8b7bfccc84511a9372e081e5917"
     },
     {
       "path": "internal/rdp/options_test.go",
@@ -4414,10 +4432,11 @@
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "ba337da8eb3d4a8c4d8ce2bc6d960e428a805900cf462c2807ba4e3d4bfdb19f"
+      "destination_sha256": "8914b59637651da2b63a2233548f589e1199aede749995e09b8417172a2b7572"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -6903,6 +6922,9 @@
         "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
         "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
         "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
+        "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary",
+        "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins",
         "2026-12-14: w14: windows smoke evidence and scenario extensions"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
