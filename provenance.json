@@ -175,6 +175,28 @@
       "destination_sha256": "b5d5834a537b0133b44bb99c89042fe435cf7b227662233ff523021cd94a2034"
     },
     {
+      "path": "docs/platforms.md",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
+      "destination_sha256": "6412b309756261b62b0a14b2c0caaee5e5db8c78c66e1ce4fd967e912427494a"
+    },
+    {
+      "path": "docs/provenance/README.md",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "G10 provenance evidence: pins, classification counts, modification marks, retained notices and dependency-license inventory.",
+      "destination_sha256": "f072b30a0c7888da72c3b3786b34fe3d857a5ff2f3ab39e1aa9c768e3f7fee59"
+    },
+    {
       "path": "go.mod",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
