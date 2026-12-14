@@ -3465,6 +3465,20 @@
       "reviewed_base_destination_sha256": "9ea7b480f1d1a3ab61206471782bdbb9124a68543317a2aad80ef6a24263d761"
     },
     {
+      "path": "internal/rdp/agent_unavailable_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: annotated snapshot: gofmt the new regression test",
+        "2026-12-14: annotated snapshot: keep the helper documented and the regression test minimal"
+      ],
+      "reason": "Regression coverage: zero-effect agent delivery failures declare connection_lost instead of outcome_unknown.",
+      "destination_sha256": "ab104a21c5f50cc7debf2ed6af1db8eb16dbbc59bdfb3f41edb85080d7f5624b"
+    },
+    {
       "path": "internal/rdp/args.go",
       "classification": "imported-modified",
       "source_repository": "win-rdp-mcp",
@@ -3605,14 +3619,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "295a3f4244bff67b907039088af979ef6d7baafcfea922f1eee666ee4e6d61fe",
+      "destination_sha256": "d3972bc71788785f22104280bef358f1a087a446df7bd6300f1070fe673770bb",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "W0-Q 2026-12-06: Observe source/staged cleanup errors and join file-copy failure cleanup results, including failed final rename cleanup.",
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
-        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work."
+        "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
+        "2026-12-14: annotated snapshot: declare zero-effect agent delivery failures as connection_lost instead of outcome_unknown"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
@@ -4015,10 +4030,12 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-14: annotated snapshot: declare zero-effect agent delivery failures as connection_lost instead of outcome_unknown",
+        "2026-12-14: annotated snapshot: keep the helper documented and the regression test minimal"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "1c9b125e1b3dfb8756da820ca078aebaddb66d4a53056da8b0dacb77c84b00e6"
+      "destination_sha256": "c979fd6acb0f65a7db849148b1a8cb19d84cd8b7bfccc84511a9372e081e5917"
     },
     {
       "path": "internal/rdp/options_test.go",
@@ -4396,10 +4413,11 @@
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-14: annotated snapshot: declare zero-effect agent delivery failures as connection_lost instead of outcome_unknown"
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "ba337da8eb3d4a8c4d8ce2bc6d960e428a805900cf462c2807ba4e3d4bfdb19f"
+      "destination_sha256": "8914b59637651da2b63a2233548f589e1199aede749995e09b8417172a2b7572"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -6542,7 +6560,10 @@
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
         "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
         "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
-        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh"
+        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
+        "2026-12-14: annotated snapshot: declare zero-effect agent delivery failures as connection_lost instead of outcome_unknown",
+        "2026-12-14: annotated snapshot: gofmt the new regression test",
+        "2026-12-14: annotated snapshot: keep the helper documented and the regression test minimal"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
