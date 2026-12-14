@@ -15,5 +15,5 @@ if exist C:\W14\large.bin (echo large.bin PRESENT) else (echo large.bin ABSENT)
 echo == W14 tree after delete ==
 dir C:\W14 2>nul
 echo == agent staging dir in the share ==
-dir Z:\w14-agent 2>nul
+dir \\host.lan\Data\w14-agent 2>nul
 echo cleanup_rc=0

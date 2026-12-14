@@ -35,14 +35,14 @@ go test ./internal/rdp -run Frame -count=1 -v
 echo == go test rc ==
 echo rc=%ERRORLEVEL%
 echo == product binary (windows/386) ==
-if not exist Z:\bin\sallyport-windows-386.exe echo PRODUCT_BINARY_ABSENT
-if not exist Z:\bin\sallyport-windows-386.exe exit /b 0
-Z:\bin\sallyport-windows-386.exe health
+if not exist \\host.lan\Data\bin\sallyport-windows-386.exe echo PRODUCT_BINARY_ABSENT
+if not exist \\host.lan\Data\bin\sallyport-windows-386.exe exit /b 0
+\\host.lan\Data\bin\sallyport-windows-386.exe health
 echo health_rc=%ERRORLEVEL%
-Z:\bin\sallyport-windows-386.exe --help >nul 2>&1
+\\host.lan\Data\bin\sallyport-windows-386.exe --help >nul 2>&1
 echo help_rc=%ERRORLEVEL%
 echo == prebuilt windows/386 frame test binary ==
-if not exist Z:\bin\rdp-386.test.exe echo TEST_BINARY_ABSENT
-if not exist Z:\bin\rdp-386.test.exe exit /b 0
-Z:\bin\rdp-386.test.exe -test.run "Frame" -test.v
+if not exist \\host.lan\Data\bin\rdp-386.test.exe echo TEST_BINARY_ABSENT
+if not exist \\host.lan\Data\bin\rdp-386.test.exe exit /b 0
+\\host.lan\Data\bin\rdp-386.test.exe -test.run "Frame" -test.v
 echo test_rc=%ERRORLEVEL%

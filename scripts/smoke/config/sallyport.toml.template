@@ -20,7 +20,7 @@ credential_ref = "win-password"
 label = "W14 disposable Windows guest"
 allowed_paths = ["C:/W14", "C:/Users/sallyport"]
 tools = [
-  "rdp_connect", "rdp_snapshot", "rdp_annotated_snapshot", "rdp_get_system_info",
+  "rdp_connect", "rdp_connections", "rdp_snapshot", "rdp_annotated_snapshot", "rdp_get_system_info",
   "rdp_file_list", "rdp_file_read", "rdp_ping", "rdp_get_clipboard",
   "rdp_list_processes", "rdp_reconnect_session",
 ]

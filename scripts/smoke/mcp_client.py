@@ -268,6 +268,27 @@ def main() -> int:
         ledger["initialize"] = init
         client.send("notifications/initialized", None, notify=True)
         for step in scenario["steps"]:
+            if "host" in step:
+                entry = {"kind": "host", "command": step["host"], "started": now()}
+                began = time.monotonic()
+                proc = subprocess.run(
+                    ["/bin/sh", "-c", step["host"]],
+                    capture_output=True,
+                    text=True,
+                    timeout=float(step.get("host_timeout", 300)),
+                )
+                entry["rc"] = proc.returncode
+                entry["stdout"] = proc.stdout[-4000:]
+                entry["stderr"] = proc.stderr[-4000:]
+                entry["elapsed_seconds"] = round(time.monotonic() - began, 3)
+                if step.get("sleep"):
+                    time.sleep(float(step["sleep"]))
+                if proc.returncode != 0 and step.get("stop_on_error", True):
+                    ledger["steps"].append(entry)
+                    status = 1
+                    break
+                ledger["steps"].append(entry)
+                continue
             if "paginate" in step:
                 entry = {"kind": "paginate", "started": now()}
                 entry["result"] = paginate(client, step["paginate"], results, evidence, entry)

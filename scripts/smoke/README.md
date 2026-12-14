@@ -74,6 +74,8 @@ scripts/smoke/smoke.sh wait      # poll WinRM (up to 4 h), then verify the guest
 scripts/smoke/smoke.sh cmd 'ver' # session-0 command
 scripts/smoke/smoke.sh ps '...'  # session-0 PowerShell
 scripts/smoke/smoke.sh job ./job.cmd   # interactive-session job, waits for .done
+scripts/smoke/smoke.sh launch ./job.cmd  # stage agent assets, fire a job, do not wait
+scripts/smoke/smoke.sh push            # stage the OEM repair scripts into the share
 scripts/smoke/smoke.sh config [PIN]    # write the controller config; PIN pins the guest certificate
 scripts/smoke/smoke.sh validate        # config parse + MCP handshake, no guest traffic
 scripts/smoke/smoke.sh mcp NAME SCEN   # run one scenario through the stdio controller
@@ -95,12 +97,23 @@ scripts/smoke/smoke.sh job scripts/smoke/jobs/20-fixture-create.cmd
 scripts/smoke/smoke.sh mcp 03-agent    scripts/smoke/scenarios/03-agent-tools.json
 scripts/smoke/smoke.sh job scripts/smoke/jobs/40-agent-launch-probe.cmd
 scripts/smoke/smoke.sh job scripts/smoke/jobs/30-native-go-tests.cmd
+scripts/smoke/smoke.sh job scripts/smoke/jobs/31-native-go-tests-386.cmd
+scripts/smoke/smoke.sh mcp 05-corrected scripts/smoke/scenarios/05-agent-corrected.json
 scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
 scripts/smoke/smoke.sh teardown
 ```
 
 `scenarios/04-large-file-read.json` exists for the paged-read path; it only runs
 when the in-session agent comes up, because `rdp_file_read` is an agent tool.
+
+`scenarios/05-agent-corrected.json` is the decisive experiment for the current
+agent-bootstrap defect: while the controller holds an RDP session, a host step
+launches the agent with the correct command shape
+(`sallyport agent -transport rdpvc -build <16 hex> -config <path>`, see
+`jobs/45-manual-agent.cmd` and `agent/`). If the controller accepts the late
+agent connection, the ordinary agent tools start working in the same session;
+if it does not, the experiment shows that correcting the launch string alone is
+insufficient.
 
 Every `mcp` run writes `<name>.ledger.json` (each request, response and elapsed
 time), `<name>.frames.log` (the raw JSON-RPC lines) and `<name>.stderr.log`.
@@ -127,8 +140,13 @@ Expected waits:
    inside a WinRM child kills its own process tree (R3 incident). The script
    never restarts WinRM and is retried by the dockur logon script until
    `C:\OEM\setup.done` exists.
-3. **`/tmp` is not used.** The tmpfs is small and has hit `EDQUOT` before;
-   every artifact stays under the runtime root.
+3. **`/tmp` is not used — including by the product.** The controller stages
+   the agent binary into `os.TempDir()`. On this host `/tmp` is a quota-limited
+   tmpfs that already holds other sessions' scratch data; the staging write
+   failed with `disk quota exceeded` and the agent-bootstrap path reported
+   `agent start failed … disk quota exceeded` instead of the real product defect.
+   `cmd_mcp` therefore exports `TMPDIR=$ROOT/tmp` for the controller process.
+   Every other artifact stays under the runtime root.
 4. **dockur clamps RAM.** `RAM_SIZE` is a request; `finalizeMemory` reduces it
    under host pressure. The evidence records the allocated value instead of
    the requested one.
@@ -146,7 +164,26 @@ Expected waits:
 9. **`install.bat` is started asynchronously** (`start ... cmd /d /c`), so the
    first run can finish before the local account exists. `setup.ps1` only
    writes its marker after the task, RDP and WinRM checks pass, and the dockur
-   logon script retries it.
+   logon script retries it — but only once per logon, and the retry runs hidden.
+   On this run the first `setup.ps1` died on `Add-Content` against
+   `C:\OEM\setup.log` (`being used by another process`) because a second writer
+   held the file; `install.log` was held the same way and `setup.done` never
+   appeared, leaving WinRM/RDP disabled. The repair path is
+   `scripts/smoke/oem/fix-setup.ps1`, staged with `smoke.sh push` and started
+   from the desktop with Win+R → `\\host.lan\Data\fix-setup.cmd`; approve the
+   SmartScreen prompt with `Alt+R`. It logs each step to
+   `\\host.lan\Data\fix-setup.log` and writes `setup.done` only after the WinRM
+   listener, the firewall rules and the interactive task all verify.
+10. **A locked console does not block the runner.** After an RDP
+    connect/disconnect cycle the physical console falls to the lock screen in a
+    new session while the user's session shows `Disc`; the interactive task still
+    runs there (`user=…` and the `query session` block in `.meta` prove it).
+    WinRM is unaffected; only the Win+R/sendkey channel needs an unlocked
+    desktop.
+11. **One runner slot.** `SallyportRunner` uses `MultipleInstances=IgnoreNew`;
+    `schtasks /run` while a previous job is still running is silently ignored.
+    `smoke.sh job` waits for `.done`, and `smoke.sh launch` is for jobs that stay
+    alive (the manual agent), so never fire either while a `.done` is missing.
 
 ## Security posture
 

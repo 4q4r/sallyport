@@ -16,17 +16,17 @@ set "GOPROXY=off"
 if not exist "%GOROOT%\bin\go.exe" (
   echo == extracting toolchain ==
   if exist "%ROOT%\go" rmdir /s /q "%ROOT%\go"
-  tar.exe -xf Z:\bin\go1.27.5.windows-amd64.zip -C "%ROOT%"
+  tar.exe -xf \\host.lan\Data\bin\go1.27.5.windows-amd64.zip -C "%ROOT%"
   if not exist "%GOROOT%\bin\go.exe" exit /b 11
 )
 if not exist "%GOMODCACHE%" (
   echo == staging module cache ==
-  robocopy Z:\gomod "%GOMODCACHE%" /E /NFL /NDL /NJH /NJS /NP >nul
+  robocopy \\host.lan\Data\gomod "%GOMODCACHE%" /E /NFL /NDL /NJH /NJS /NP >nul
   if errorlevel 8 exit /b 12
 )
 if not exist "%ROOT%\repo\go.mod" (
   echo == staging repository source ==
-  robocopy Z:\repo "%ROOT%\repo" /E /NFL /NDL /NJH /NJS /NP /XD .git >nul
+  robocopy \\host.lan\Data\repo "%ROOT%\repo" /E /NFL /NDL /NJH /NJS /NP /XD .git >nul
   if errorlevel 8 exit /b 13
 )
 

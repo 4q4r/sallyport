@@ -25,14 +25,14 @@ powershell -NoProfile -Command "Add-Type -TypeDefinition 'using System;using Sys
 echo == time ==
 powershell -NoProfile -Command "(Get-Date).ToString('o') + ' ' + (Get-TimeZone).Id"
 echo == product binary (windows/amd64) ==
-if not exist Z:\bin\sallyport-windows-amd64.exe echo PRODUCT_BINARY_ABSENT
-if not exist Z:\bin\sallyport-windows-amd64.exe exit /b 0
-Z:\bin\sallyport-windows-amd64.exe health
+if not exist \\host.lan\Data\bin\sallyport-windows-amd64.exe echo PRODUCT_BINARY_ABSENT
+if not exist \\host.lan\Data\bin\sallyport-windows-amd64.exe exit /b 0
+\\host.lan\Data\bin\sallyport-windows-amd64.exe health
 echo health_rc=%ERRORLEVEL%
-Z:\bin\sallyport-windows-amd64.exe --help >nul 2>&1
+\\host.lan\Data\bin\sallyport-windows-amd64.exe --help >nul 2>&1
 echo help_rc=%ERRORLEVEL%
 echo == prebuilt windows/amd64 frame test binary ==
-if not exist Z:\bin\rdp-amd64.test.exe echo TEST_BINARY_ABSENT
-if not exist Z:\bin\rdp-amd64.test.exe exit /b 0
-Z:\bin\rdp-amd64.test.exe -test.run "Frame" -test.v
+if not exist \\host.lan\Data\bin\rdp-amd64.test.exe echo TEST_BINARY_ABSENT
+if not exist \\host.lan\Data\bin\rdp-amd64.test.exe exit /b 0
+\\host.lan\Data\bin\rdp-amd64.test.exe -test.run "Frame" -test.v
 echo test_rc=%ERRORLEVEL%

@@ -1,11 +1,16 @@
 @echo off
 rem Interactive-session job runner. The SallyportRunner scheduled task runs this
 rem file as the logged-on user (LogonType Interactive), which is the only place
-rem desktop/clipboard/WTS work can happen. The host writes Z:\jobs\<id>.cmd and
-rem Z:\jobs\current.txt; this runner executes the job and writes
-rem <id>.out, <id>.err, <id>.rc, <id>.meta and, last, <id>.done back to the share.
+rem desktop/clipboard/WTS work can happen. The host writes
+rem \\host.lan\Data\jobs\<id>.cmd and \\host.lan\Data\jobs\current.txt; this
+rem runner executes the job and writes <id>.out, <id>.err, <id>.rc, <id>.meta
+rem and, last, <id>.done back to the share.
+rem
+rem Paths are UNC on purpose: the drive mapping created at logon can fail when
+rem the network stack is not ready yet, and a missing Z: silently disabled every
+rem job. Direct UNC access needs no mapping.
 setlocal EnableExtensions
-set "JOBS=Z:\jobs"
+set "JOBS=\\host.lan\Data\jobs"
 if not exist "%JOBS%\current.txt" exit /b 3
 set /p JOBID=<"%JOBS%\current.txt"
 if not defined JOBID exit /b 4

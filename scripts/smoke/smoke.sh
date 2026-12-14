@@ -141,6 +141,28 @@ cmd_job() {
     exit 1
 }
 
+cmd_launch() {
+    [ $# -eq 1 ] || { echo "launch needs one file" >&2; exit 2; }
+    mkdir -p "$ROOT/shared/agent"
+    cp "$SCRIPT_DIR"/agent/agent.toml "$SCRIPT_DIR"/agent/launch-agent.ps1 "$ROOT/shared/agent/"
+    password=$(sed -n 's/^PASSWORD=//p' "$ROOT/credentials.env")
+    umask 077
+    printf '%s' "$password" >"$ROOT/shared/agent/win.pass"
+    unset password
+    id=sallyport-$(utcnow)-$$
+    sed 's/$/\r/' "$1" >"$ROOT/shared/jobs/$id.cmd"
+    printf '%s' "$id" >"$ROOT/shared/jobs/current.txt"
+    uv run "$SCRIPT_DIR/ctl.py" task-run SallyportRunner >/dev/null
+    echo "launched=$id"
+}
+
+cmd_push() {
+    [ $# -eq 0 ] || { echo "push takes no arguments" >&2; exit 2; }
+    mkdir -p "$ROOT/shared"
+    cp "$SCRIPT_DIR"/oem/fix-setup.ps1 "$SCRIPT_DIR"/oem/fix-setup.cmd "$ROOT/shared/"
+    echo "staged=$ROOT/shared"
+}
+
 cmd_config() {
     pin=${1:-}
     ensure_credentials
@@ -191,7 +213,11 @@ cmd_validate() {
 
 cmd_mcp() {
     [ $# -eq 2 ] || { echo "mcp needs NAME and SCENARIO" >&2; exit 2; }
-    python3 "$SCRIPT_DIR/mcp_client.py" --bin "$BIN" --config "$ROOT/config/sallyport.toml" \
+    # The controller stages the agent binary in os.TempDir(). On this host /tmp is
+    # a quota-limited tmpfs, and a staging write there fails with "disk quota
+    # exceeded" long before the product is reached. Pin TMPDIR to the host cache.
+    mkdir -p "$ROOT/tmp"
+    TMPDIR=$ROOT/tmp python3 "$SCRIPT_DIR/mcp_client.py" --bin "$BIN" --config "$ROOT/config/sallyport.toml" \
         --scenario "$2" --evidence "$EVIDENCE" --name "$1"
 }
 
@@ -237,6 +263,8 @@ case ${1:-} in
     up) shift; cmd_up "$@" ;;
     wait) shift; cmd_wait "$@" ;;
     job) shift; cmd_job "$@" ;;
+    launch) shift; cmd_launch "$@" ;;
+    push) shift; cmd_push "$@" ;;
     cmd) shift; uv run "$SCRIPT_DIR/ctl.py" cmd "$@" ;;
     ps) shift; uv run "$SCRIPT_DIR/ctl.py" ps "$@" ;;
     config) shift; cmd_config "$@" ;;
