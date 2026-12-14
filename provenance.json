@@ -158,10 +158,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
       ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "e6e3af59dc5b1c664347401884e68f12f0ee9d1393aa3765b7aa85669a4de1f9"
+      "destination_sha256": "0e61ceebc1dc8b5a0ba0d89a2d2a7d9f2792234e984916e6c27f4f4a90990a81"
     },
     {
       "path": "docs/migration.md",
@@ -380,6 +381,17 @@
       "modifications": [],
       "reason": "W11: shared fixtures for the composition and CLI tests.",
       "destination_sha256": "19c307a31055b53a2a388582bcf4bd55eeea1193b441169c5dbd583353097e11"
+    },
+    {
+      "path": "internal/app/install_task_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "App-level invariant test feeding the real AgentTaskArgs list through parseLaunch, with a negative case for the pre-fix -config-only form.",
+      "destination_sha256": "afe1328e638a923002a3606716f108aab6cedec2434375e551331a6a7c3119d3"
     },
     {
       "path": "internal/app/main.go",
@@ -3471,10 +3483,7 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [
-        "2026-12-14: annotated snapshot: gofmt the new regression test",
-        "2026-12-14: annotated snapshot: keep the helper documented and the regression test minimal"
-      ],
+      "modifications": [],
       "reason": "Regression coverage: zero-effect agent delivery failures declare connection_lost instead of outcome_unknown.",
       "destination_sha256": "ab104a21c5f50cc7debf2ed6af1db8eb16dbbc59bdfb3f41edb85080d7f5624b"
     },
@@ -3627,7 +3636,7 @@
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
-        "2026-12-14: annotated snapshot: declare zero-effect agent delivery failures as connection_lost instead of outcome_unknown"
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
@@ -3908,9 +3917,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
+      ],
       "reason": "IF-1 AgentInstaller facade over the retained scheduled-task adapter for W11 composition.",
-      "destination_sha256": "80c261b4e8e91800e3a30d9bc711b35be636b8ee5f826566a530fbed938172a2"
+      "destination_sha256": "af1862962edd340727ce4c64f402b0074f70272f995e3073150238823e4720f9"
     },
     {
       "path": "internal/rdp/installer_test.go",
@@ -3919,9 +3930,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
+      ],
       "reason": "Injected-adapter tests for the IF-1 AgentInstaller install and uninstall contract.",
-      "destination_sha256": "0ab5b554e3acb2d92e509085ab97ec298ede9896c51de5146f9e6a9993526d63"
+      "destination_sha256": "44bf12e48c005c6a507b2455993974a7d626f1dc2a3fef49c1a1d7e67ba8538f"
     },
     {
       "path": "internal/rdp/keys.go",
@@ -4031,8 +4044,7 @@
       "modifications": [
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-14: annotated snapshot: declare zero-effect agent delivery failures as connection_lost instead of outcome_unknown",
-        "2026-12-14: annotated snapshot: keep the helper documented and the regression test minimal"
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
       "destination_sha256": "c979fd6acb0f65a7db849148b1a8cb19d84cd8b7bfccc84511a9372e081e5917"
@@ -4414,7 +4426,7 @@
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
-        "2026-12-14: annotated snapshot: declare zero-effect agent delivery failures as connection_lost instead of outcome_unknown"
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
       "destination_sha256": "8914b59637651da2b63a2233548f589e1199aede749995e09b8417172a2b7572"
@@ -6561,9 +6573,8 @@
         "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
         "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
         "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
-        "2026-12-14: annotated snapshot: declare zero-effect agent delivery failures as connection_lost instead of outcome_unknown",
-        "2026-12-14: annotated snapshot: gofmt the new regression test",
-        "2026-12-14: annotated snapshot: keep the helper documented and the regression test minimal"
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
