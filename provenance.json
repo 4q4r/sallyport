@@ -5635,9 +5635,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests."
+      ],
       "reason": "W14 guest job 10-profile: reproducible native step run in the interactive session.",
-      "destination_sha256": "85c7be253bc0527a908e933400f9a2a295f3d21e58c842efb887b804b5eaf487"
+      "destination_sha256": "b6592227e839fb82ec1682bfab90b88b4891a27b03ce3d752220489b4332b828"
     },
     {
       "path": "scripts/smoke/jobs/20-fixture-create.cmd",
@@ -5660,6 +5662,17 @@
       "modifications": [],
       "reason": "W14 guest job 30-native-go-tests: reproducible native step run in the interactive session.",
       "destination_sha256": "23ab16f8a0ebe748b92a1f814aafd51924ceba0a55c274226b7c68b2bc2500a6"
+    },
+    {
+      "path": "scripts/smoke/jobs/31-native-go-tests-386.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest job: native windows/386 frame tests and 32-bit product binary execution.",
+      "destination_sha256": "cc2a927cf0b5c316e389d8d3840746ca1b045987a00bf3cee8932553a60811fa"
     },
     {
       "path": "scripts/smoke/jobs/40-agent-launch-probe.cmd",
@@ -6738,7 +6751,8 @@
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
-        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs."
+        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs.",
+        "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
