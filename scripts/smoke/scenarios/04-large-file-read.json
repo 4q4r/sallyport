@@ -20,10 +20,25 @@
       "timeout": 240
     },
     {
+      "name": "drain",
+      "live_drain": {
+        "from": "read",
+        "page_bytes": 65536,
+        "max_pages": 512,
+        "output": "r5-04-large-pages.b64",
+        "timeout": 210,
+        "status_timeout": 60,
+        "status_interval": 0.05,
+        "retry_interval": 0.05,
+        "expect_decoded_bytes": 8388608,
+        "expect_decoded_sha256": "7d212b9c884f5c77896de960ae17cc341cda43b14d6a971f34ca29ebd4badf7f"
+      }
+    },
+    {
       "name": "wait",
       "wait_operation": {
         "operation_id": "@read.operation.id",
-        "interval": 5,
+        "interval": 1,
         "timeout": 240,
         "expect_state": "completed"
       }
@@ -31,24 +46,21 @@
     {
       "name": "status",
       "tool": "rdp_output_status",
-      "arguments": {"result_ref": "@wait.result.ref"},
-      "timeout": 120
-    },
-    {
-      "name": "page1",
-      "tool": "rdp_output_read",
-      "arguments": {
-        "result_ref": "@status.ref",
-        "cursor": "@status.streams.0.initial_cursor",
-        "page_bytes": 65536
+      "arguments": {"result_ref": "@read.operation.result.ref"},
+      "assert": {
+        "state": "completed",
+        "integrity": "verified",
+        "streams.0.accepted_bytes": 11184812
       },
       "timeout": 120
     },
     {
-      "name": "page2",
-      "tool": "rdp_output_read",
-      "arguments": {"result_ref": "@status.ref", "cursor": "@page1.next_cursor", "page_bytes": 65536},
-      "timeout": 120
+      "host": "python3 -c 'import hashlib; d=bytes(range(256))*32768; print(len(d), hashlib.sha256(d).hexdigest())'",
+      "host_timeout": 60
+    },
+    {
+      "host": "scripts/smoke/smoke.sh ps \"(Get-FileHash -LiteralPath 'C:/W14/large.bin' -Algorithm SHA256).Hash.ToLower()\"",
+      "host_timeout": 120
     },
     {
       "name": "download",
@@ -56,7 +68,7 @@
       "arguments": {
         "connection_id": "@connect.id",
         "path": "C:/W14/large.bin",
-        "local_path": "/home/whoami/.cache/sallyport-w14-vm-host/evidence/large-download.bin"
+        "local_path": "/home/whoami/.cache/sallyport-w14-vm-host/evidence/r5-large-download.bin"
       },
       "expect": "ok",
       "timeout": 300

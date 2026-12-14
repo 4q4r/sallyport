@@ -113,16 +113,24 @@ scripts/smoke/smoke.sh teardown
 ```
 
 `scenarios/04-large-file-read.json` drives the managed result path for the
-8 MiB fixture: `rdp_file_read` must return an operation handle,
-`rdp_output_status` returns the result ref and the first stream cursor, and two
-explicit `rdp_output_read` pages consume the head of that stream through its
-cursor (`@status.streams.0.initial_cursor`, then `@page1.next_cursor`). The
-recorded pass returned a bounded inline preview with no operation handle
-(landmine 12); the scenario now fails at the status step if that happens again,
-so the paged path is either proven or recorded as absent. The whole file still
-moves through `rdp_file_download` with `local_path`, the redirected-drive direct
-copy that transfers the whole file. Two configuration facts are required for the
-download and cost an hour if missed:
+8 MiB fixture. `rdp_file_read` must return an operation handle whose result
+reference is published at transfer start; the `live_drain` step then waits for
+`rdp_output_status` to declare the first stream and drains pages from
+`streams[0].initial_cursor` while the operation is still running, retrying the
+canonical `page_not_ready` fault on the same cursor and advancing `next_cursor`
+on every returned page. The step records the operation and result state probed
+before each page and fails when the early reference is empty or when no page was
+read while the operation was still running. A pass requires the joined base64
+pages to decode to the 8,388,608 guest bytes with the guest fixture SHA-256; the
+scenario then asserts `rdp_output_status` reports `completed`/`verified` with
+11,184,812 accepted bytes, recomputes the fixture digest on the host, reads the
+guest's own `Get-FileHash`, and moves the whole file through
+`rdp_file_download` with `local_path`, the redirected-drive direct copy that
+transfers the whole file. The 04 run of run 4 returned a bounded inline preview
+with no operation handle (landmine 12); the scenario fails at the drain step if
+that happens again, so the paged path is either proven or recorded as absent.
+Two configuration facts are required for the download and cost an hour if
+missed:
 
 - `rdp_file_download` must be listed in `[targets.win].tools`; otherwise the
   call is rejected before it reaches the guest.

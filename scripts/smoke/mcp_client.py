@@ -26,8 +26,25 @@ Scenario format:
 list, so `@status.streams.0.initial_cursor` is the first stream's cursor.
 `wait_operation` polls `rdp_operation_status` for `operation_id` until a
 terminal state; `expect_state` asserts the final state and the final operation
-info is stored under the step name. `assert` on a call step compares top-level
-structured fields with expected values.
+info is stored under the step name. `assert` on a call step compares structured
+fields with expected values; a dotted key such as `streams.0.accepted_bytes`
+walks the result.
+
+`live_drain` consumes one managed result while its operation is still running.
+It takes the result reference the `rdp_file_read` reply published at transfer
+start, waits for `rdp_output_status` to declare the first stream, then reads
+pages from `streams[0].initial_cursor`. A not-yet-produced page comes back as
+the canonical retryable `page_not_ready` fault and is retried on the SAME
+cursor; every returned page advances `next_cursor` until the terminal page.
+The step records the operation and result state probed before every page and
+fails when the early reference is empty or when no page was read while the
+operation was still running:
+
+    {"name": "drain", "live_drain": {
+      "from": "read", "page_bytes": 65536, "max_pages": 512,
+      "output": "read-pages.b64", "timeout": 240,
+      "expect_decoded_bytes": 8388608,
+      "expect_decoded_sha256": "<sha256 of the decoded fixture>"}}
 """
 from __future__ import annotations
 
@@ -165,19 +182,22 @@ def structured(response: dict) -> dict:
     return {}
 
 
+def lookup(base, keys):
+    for key in keys:
+        if isinstance(base, dict):
+            base = base.get(key)
+        elif isinstance(base, list) and key.isdigit():
+            index = int(key)
+            base = base[index] if index < len(base) else None
+        else:
+            return None
+    return base
+
+
 def resolve(value, results: dict):
     if isinstance(value, str) and value.startswith("@"):
         path = value[1:].split(".")
-        base = results.get(path[0], {})
-        for key in path[1:]:
-            if isinstance(base, dict):
-                base = base.get(key)
-            elif isinstance(base, list) and key.isdigit():
-                index = int(key)
-                base = base[index] if index < len(base) else None
-            else:
-                return None
-        return base
+        return lookup(results.get(path[0], {}), path[1:])
     if isinstance(value, dict):
         return {k: resolve(v, results) for k, v in value.items()}
     if isinstance(value, list):
@@ -310,6 +330,244 @@ def wait_operation(client: Client, step: dict, results: dict) -> tuple[dict, boo
         time.sleep(min(interval, remaining))
 
 
+LIVE_OPERATION_STATES = ("running", "receiving")
+
+
+def live_drain(client: Client, spec: dict, results: dict, evidence: Path, name: str) -> tuple[dict, bool]:
+    entry: dict = {"kind": "live_drain", "name": name, "started": now()}
+    began = time.monotonic()
+    source = results.get(spec.get("from", ""), {})
+    operation = source.get("operation") or {}
+    early = operation.get("result") or {}
+    ref = early.get("ref")
+    operation_id = operation.get("id")
+    entry["early_result_ref"] = ref
+    entry["early_operation_state"] = operation.get("state")
+    entry["early_result_state"] = early.get("state")
+    entry["operation_id"] = operation_id
+    if not isinstance(ref, str) or not ref:
+        entry["expectation_failed"] = "the managed reply exposed no early result reference"
+        return entry, False
+    if not isinstance(operation_id, str) or not operation_id:
+        entry["expectation_failed"] = "the managed reply exposed no operation id"
+        return entry, False
+
+    status_call_timeout = float(spec.get("status_call_timeout", 60))
+    status_timeout = float(spec.get("status_timeout", 60))
+    status_interval = float(spec.get("status_interval", 0.05))
+    retry_interval = float(spec.get("retry_interval", 0.05))
+    page_timeout = float(spec.get("page_timeout", 120))
+    timeout = float(spec.get("timeout", 240))
+    page_bytes = int(spec.get("page_bytes", 65536))
+    max_pages = int(spec.get("max_pages", 512))
+    retry_sample_limit = int(spec.get("retry_sample_limit", 50))
+
+    status = None
+    status_attempts = 0
+    while True:
+        status_attempts += 1
+        response = client.call(
+            "tools/call", {"name": "rdp_output_status", "arguments": {"result_ref": ref}}, status_call_timeout
+        )
+        if is_error(response):
+            entry["expectation_failed"] = {"result_status": structured(response)}
+            return entry, False
+        status = structured(response)
+        if status.get("streams"):
+            break
+        if status.get("state") in ("failed", "cancelled", "expired"):
+            entry["expectation_failed"] = (
+                f"result state {status.get('state')!r} before the first stream was declared"
+            )
+            return entry, False
+        if time.monotonic() - began > status_timeout:
+            entry["expectation_failed"] = f"the result declared no first stream within {status_timeout}s"
+            return entry, False
+        time.sleep(status_interval)
+
+    stream = status["streams"][0]
+    cursor = stream.get("initial_cursor")
+    entry["status_attempts"] = status_attempts
+    entry["status_state"] = status.get("state")
+    entry["status_integrity"] = status.get("integrity")
+    entry["initial_cursor"] = cursor
+    entry["accepted_bytes_at_start"] = stream.get("accepted_bytes")
+    entry["available_bytes_at_start"] = stream.get("available_bytes")
+    if not isinstance(cursor, str) or not cursor:
+        entry["expectation_failed"] = "the result stream exposed no initial cursor"
+        return entry, False
+
+    output = evidence / spec.get("output", f"{name}-pages.b64")
+    pages: list[dict] = []
+    retry_samples: list[dict] = []
+    retried_cursors: set[str] = set()
+    chunks: list[bytes] = []
+    page_not_ready = 0
+    live_page_reads = 0
+    first_page_state = None
+    last_page = None
+    with open(output, "wb") as handle:
+        while last_page is None:
+            if len(pages) >= max_pages:
+                entry["expectation_failed"] = (
+                    f"the stream did not reach a terminal page within {max_pages} pages"
+                )
+                break
+            probe_state = None
+            probe_result_state = None
+            probe = client.call(
+                "tools/call",
+                {"name": "rdp_operation_status", "arguments": {"operation_id": operation_id}},
+                status_call_timeout,
+            )
+            if is_error(probe):
+                probe_fault = structured(probe)
+            else:
+                probe_fault = None
+                info = structured(probe)
+                probe_state = info.get("state")
+                probe_result_state = (info.get("result") or {}).get("state")
+            if first_page_state is None:
+                first_page_state = {
+                    "cursor": cursor,
+                    "operation_state": probe_state,
+                    "result_state": probe_result_state,
+                    "probe_fault": probe_fault,
+                }
+            response = client.call(
+                "tools/call",
+                {
+                    "name": "rdp_output_read",
+                    "arguments": {"result_ref": ref, "cursor": cursor, "page_bytes": page_bytes},
+                },
+                page_timeout,
+            )
+            if is_error(response):
+                fault = structured(response)
+                if fault.get("code") == "page_not_ready":
+                    page_not_ready += 1
+                    retried_cursors.add(cursor)
+                    if len(retry_samples) < retry_sample_limit:
+                        retry_samples.append(
+                            {
+                                "cursor": cursor,
+                                "operation_state": probe_state,
+                                "result_state": probe_result_state,
+                                "elapsed_seconds": round(time.monotonic() - began, 3),
+                                "ack": fault.get("ack"),
+                            }
+                        )
+                    if time.monotonic() - began > timeout:
+                        entry["expectation_failed"] = (
+                            f"no page became available within {timeout}s after "
+                            f"{page_not_ready} page_not_ready retries"
+                        )
+                        break
+                    time.sleep(retry_interval)
+                    continue
+                entry["expectation_failed"] = {
+                    "page_read": fault,
+                    "cursor": cursor,
+                    "operation_state": probe_state,
+                    "result_state": probe_result_state,
+                }
+                break
+            page = structured(response)
+            data = page.get("data")
+            if isinstance(data, str):
+                chunk = base64.b64decode(data)
+            elif isinstance(data, list):
+                chunk = bytes(data)
+            else:
+                chunk = b""
+            handle.write(chunk)
+            handle.flush()
+            chunks.append(chunk)
+            if probe_state in LIVE_OPERATION_STATES or probe_result_state in LIVE_OPERATION_STATES:
+                live_page_reads += 1
+            pages.append(
+                {
+                    "page": len(pages) + 1,
+                    "cursor": cursor,
+                    "offset": page.get("offset"),
+                    "bytes": len(chunk),
+                    "eof": page.get("eof"),
+                    "integrity": page.get("integrity"),
+                    "operation_state": probe_state,
+                    "result_state": probe_result_state,
+                    "elapsed_seconds": round(time.monotonic() - began, 3),
+                }
+            )
+            if page.get("eof"):
+                last_page = page
+                break
+            cursor = page.get("next_cursor")
+            if not isinstance(cursor, str) or not cursor:
+                entry["expectation_failed"] = "a non-terminal page exposed no next cursor"
+                break
+            if time.monotonic() - began > timeout:
+                entry["expectation_failed"] = f"the stream did not reach a terminal page within {timeout}s"
+                break
+            page_interval = float(spec.get("page_interval", 0))
+            if page_interval > 0:
+                time.sleep(page_interval)
+
+    joined = b"".join(chunks)
+    entry.update(
+        {
+            "output": str(output),
+            "pages_read": len(pages),
+            "page_not_ready_retries": page_not_ready,
+            "retried_cursors": sorted(retried_cursors),
+            "retry_samples": retry_samples,
+            "first_page_state": first_page_state,
+            "live_page_reads": live_page_reads,
+            "bytes": len(joined),
+            "sha256": hashlib.sha256(joined).hexdigest(),
+            "pages": pages,
+        }
+    )
+    if pages:
+        entry["first_page_was_retried"] = pages[0]["cursor"] in retried_cursors
+    if last_page is not None:
+        entry["last_page"] = {
+            "offset": last_page.get("offset"),
+            "bytes": len(chunks[-1]) if chunks else 0,
+            "eof": last_page.get("eof"),
+            "integrity": last_page.get("integrity"),
+        }
+    if entry.get("expectation_failed"):
+        return entry, False
+    if last_page is None:
+        entry["expectation_failed"] = "the stream ended without a terminal page"
+        return entry, False
+    try:
+        decoded = base64.b64decode(joined, validate=True)
+        decode_error = None
+    except Exception as exc:  # noqa: BLE001 - the failure is the evidence
+        decode_error = f"{type(exc).__name__}: {exc}"
+        decoded = b""
+    if decode_error is not None:
+        entry["expectation_failed"] = f"the joined page data is not canonical base64: {decode_error}"
+        return entry, False
+    entry["decoded_bytes"] = len(decoded)
+    entry["decoded_sha256"] = hashlib.sha256(decoded).hexdigest()
+    expected_bytes = spec.get("expect_decoded_bytes")
+    if expected_bytes is not None and len(decoded) != int(expected_bytes):
+        entry["expectation_failed"] = f"decoded {len(decoded)} bytes, expected {expected_bytes}"
+        return entry, False
+    expected_sha = spec.get("expect_decoded_sha256")
+    if expected_sha is not None and entry["decoded_sha256"] != expected_sha:
+        entry["expectation_failed"] = f"decoded sha256 {entry['decoded_sha256']}, expected {expected_sha}"
+        return entry, False
+    if live_page_reads == 0:
+        entry["expectation_failed"] = (
+            "no page was read while the operation was still running: the live-drain proof did not engage"
+        )
+        return entry, False
+    return entry, True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin", required=True)
@@ -361,6 +619,14 @@ def main() -> int:
                     break
                 ledger["steps"].append(entry)
                 continue
+            if "live_drain" in step:
+                entry, ok = live_drain(client, step["live_drain"], results, evidence, step["name"])
+                results[step["name"]] = entry
+                ledger["steps"].append(entry)
+                if not ok:
+                    status = 1
+                    break
+                continue
             if "wait_operation" in step:
                 entry, ok = wait_operation(client, step, results)
                 ledger["steps"].append(entry)
@@ -395,9 +661,12 @@ def main() -> int:
                 assertions = step.get("assert")
                 if assertions:
                     mismatched = {
-                        key: {"expected": value, "actual": results[name].get(key)}
+                        key: {
+                            "expected": value,
+                            "actual": lookup(results[name], key.split(".")),
+                        }
                         for key, value in assertions.items()
-                        if results[name].get(key) != value
+                        if lookup(results[name], key.split(".")) != value
                     }
                     if mismatched:
                         entry["expectation_failed"] = {"assert": mismatched}
