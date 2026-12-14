@@ -343,11 +343,93 @@ Bounded cancellation and a forced in-session reconnect were **not** exercised:
 operation was available to cancel once the paged path had fallen back. Those
 remain unproven on Windows.
 
+### Second authorized run (RUN2) on the preserved guest
+
+The same guest was restarted on its existing disk to drop stale WinRM sockets;
+the `up` memory gate reported `MemAvailable 5,227,608 kB`. The pinned
+certificate and the corrected manual agent launch were reused. Executed
+natively:
+
+- **Certificate policy** — the unpinned connect refused with the guest digest
+  `3715cbd9…`, then the pinned connect succeeded and `rdp_snapshot` returned a
+  1280×800 frame; the Z.AI Vision MCP `analyze_image` call confirmed
+  `Windows 11 Enterprise Evaluation` and build `26100.ge_release`
+  (`evidence/r3-02-desktop-desktop-img1.jpg`).
+- **Annotated snapshot without an agent** — the annotated call reported exactly
+  `{"code":"connection_lost","message":"connection lost"}`, the provably
+  undelivered declaration added by `ebae56f`; no native-vision substitute was
+  used for the frame interpretation.
+- **Agent-backed tools** — after the corrected manual launch,
+  `GetSystemInfo`, `FileList` and small `FileRead` returned live guest data;
+  the task binding carried `agent_generation 9d3f2d45f7477b1a`
+  (`evidence/r3-05-corrected.ledger.json`). Scenario `03-agent-defect` keeps the
+  stock-launch defect on record (`evidence/r3-03-agent-defect.ledger.json`).
+- **Forced reconnect** — `rdp_reconnect_session` with `force: true` returned
+  `Reconnected the RDP session to 127.0.0.1:3389`; the frame captured after the
+  reconnect was interpreted through the Z.AI Vision MCP stdio path (the
+  in-process client hits the Node-fetch proxy landmine) and shows a normal
+  interactive desktop with no reconnect, lock or login dialog
+  (`evidence/jobs/r3-07-reconnect.ledger.json`,
+  `evidence/jobs/r3-07-reconnect.vision.json`).
+- **Close/join** — `rdp_close` returned `state: "closed"`; eight seconds later
+  the agent logged `info.server_stopped` and unblocked with `No process is on
+  the other end of the pipe`, then exited (element 8,
+  `evidence/r3-08-close.ledger.json`, `r3-08-close.agent.err`).
+- **Whole-file download** — `rdp_file_download` with `local_path` stayed on the
+  direct redirected-drive path: 8,388,608 bytes, SHA-256
+  `7d212b9c884f5c77896de960ae17cc341cda43b14d6a971f34ca29ebd4badf7f`,
+  byte-identical to the guest fixture (`evidence/r3-06-wire.ledger.json`,
+  `evidence/large-download.bin`).
+- **Stock install task** — `sallyport install -binary … -config …` registered
+  `WinRdpMCP` with `Task To Run: C:\W14\sallyport.exe agent
+  -transport streamable-http -config C:\W14\agent.toml`; starting the task
+  answered `/health` with `{"status":"ok"}` and `/mcp` `initialize` with
+  `serverInfo: sallyport` (element 9,
+  `evidence/jobs/diag-install-task-fixed.out`). The standalone HTTP agent
+  requires explicit `server.http.allowed_hosts` and `allowed_origins`; the
+  harness agent config now carries the loopback values.
+
+Teardown is deliberately paused at the owner's instruction so this same guest
+can retest the managed-path fix; no destruction is claimed for RUN2.
+
+### Managed result path defect (product defect, blocks items 5 and 7)
+
+The managed path never engages. Instrumenting the swallowed branch with a
+temporary local build (product source reverted afterwards) produced the exact
+error:
+
+```text
+diag: managed fallback (rdp_file_read): rdpvc: status frame carries a
+forbidden "controller_generation" field
+```
+
+Root cause: `agentConn.probeWire` sends the `wireStatus` probe with
+`ControllerGeneration` set (`internal/rdp/controller_agent.go:342-348`), but
+`wireSpecs[wireStatus]` allows no `controller_generation` field
+(`internal/rdp/wire.go:187`). `wireMessage.validate()` rejects the frame
+before it is written; `ensureWire` fails and `invokeManaged` silently falls
+back to the legacy request-owned path (`internal/rdp/operations.go:442`). The
+fallback deliberately logs nothing.
+
+Consequence: the paged managed result path (`rdp_file_read` →
+`rdp_output_status` → two `rdp_output_read` pages) and bounded cancellation
+(`rdp_operation_cancel` / `rdp_operation_status` → `cancelled`) cannot execute
+in this build. Scenario `09-cancel` records it: `Shell` is a managed source, the
+same fallback runs the legacy path with the 30 s default
+`rdp.shell_timeout_seconds`, and `ping -n 30 127.0.0.1` returns
+`deadline_exceeded` after 30.002 s with no operation handle, so the cancel step
+has no `operation_id` (`evidence/r3-09-cancel.ledger.json`). The scenario's
+`timeout: 120` is only the client-side wait (`scripts/smoke/mcp_client.py:304`),
+not the tool budget. No `internal/` change is part of this evidence pass.
+
 ### Still unproven after this pass
 
-- Paged managed result streams over RDPVC (see item 2).
-- Forced in-session reconnect (`rdp_reconnect_session` with `force`).
-- Bounded cancellation of a long-running managed operation.
+- Paged managed result streams over RDPVC (blocked by the defect above).
+- Bounded cancellation of a long-running managed operation (same defect).
+- The agent-bootstrap defect is still open in the product: the stock launch
+  string omits the `agent` subcommand and `-config`
+  (`internal/rdp/controller_agent.go:507-509`), so the smoke passes only after
+  the corrected manual launch.
 - Windows arm64 native execution (compiled only).
 - Windows Server 26100 / issue 27 compatibility — a Windows 10/11 result does
   not close that risk (`docs/plans/full-implementation-plan.md:424`).
@@ -409,9 +491,10 @@ git archive --format=tar --prefix=sallyport-dbe1a3a/ \
 
 ## G9 status
 
-**G9 PARTIAL — satisfied for the executed elements; native forced reconnect,
-paged output read and bounded cancellation are unexecuted and are covered by
-the second authorized run.**
+**G9 PARTIAL — satisfied for items 1–4, 6, 8 and 9; items 5 (paged managed
+result stream) and 7 (bounded cancellation) are blocked by a diagnosed product
+defect in the RDPVC wire probe; the agent-bootstrap launch defect remains
+open.**
 
 The previously missing external inputs were supplied for this pass, and the
 bounded smoke-plus-cleanup sequence executed on a disposable guest:
@@ -425,22 +508,20 @@ bounded smoke-plus-cleanup sequence executed on a disposable guest:
   and exit (`evidence/08-agent.err`, `evidence/08-agent.pid`);
 - focused frame tests on `windows/amd64` and `windows/386`, plus the product
   `health`/`--help` executions (jobs `sallyport-20261214T051340Z-1719851` and
-  `sallyport-20261214T051803Z-1723685`).
-
-Each executed element is recorded in the W14 report's `## NATIVE WINDOWS SMOKE`
-section and in the smoke evidence (`01-cert.stderr.log`,
-`02-desktop*.json`, `05-corrected.ledger.json`, `06-wire.ledger.json`,
-`08-close.ledger.json`).
+  `sallyport-20261214T051803Z-1723685`);
+- the second authorized run on the preserved guest proved the forced
+  reconnect, close/join, the stock install task and the corrected agent path;
+  the evidence is listed in "Second authorized run (RUN2)" above.
 
 Unexecuted on Windows, and not claimed:
 
-- native forced in-session reconnect (`rdp_reconnect_session` with `force`);
-- the paged managed result path (`rdp_output_read` over RDPVC);
+- the paged managed result path (`rdp_output_status` / `rdp_output_read` over
+  RDPVC) — blocked by the wire-probe schema defect;
 - bounded cancellation of a managed operation (`rdp_operation_cancel` /
-  `rdp_operation_status`);
+  `rdp_operation_status`) — same defect;
 - the agent-bootstrap defect is still open in the product: the stock launch
-  string omits the `agent` subcommand and `-config`, so the smoke passed only
-  after a manual corrected launch. This is a product defect, not a missing
+  string omits the `agent` subcommand and `-config`, so the smoke passes only
+  after a corrected manual launch. This is a product defect, not a missing
   external input;
 - Windows arm64 native execution — compiled only;
 - Windows Server 26100 / issue 27 — untested; the risk stays open
@@ -448,9 +529,9 @@ Unexecuted on Windows, and not claimed:
 - DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW`
   failure policy.
 
-The unexecuted elements are the scope of the second authorized run; the harness
-scenarios for them are extended in `scripts/smoke/` (forced reconnect, paged
-output read, bounded cancellation and the `install`-registered agent task).
+The harness scenarios for the blocked elements stay in `scripts/smoke/`
+(`04-large-file-read`, `09-cancel`) so the fix can be retested natively once it
+lands; the guest is kept intact for that retest.
 
 ## Evidence log
 

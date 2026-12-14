@@ -5,6 +5,14 @@
 # profile and exists to satisfy the shared loader. password_file is relative to
 # this file's directory and is staged next to it on the Samba share.
 
+# The streamable-http agent fails at startup without an explicit HTTP
+# boundary: the shared loader requires allowed_hosts and allowed_origins for
+# this transport. Loopback only; no OAuth or TLS is involved.
+[server.http]
+address = "127.0.0.1:8090"
+allowed_hosts = ["127.0.0.1:8090"]
+allowed_origins = ["http://127.0.0.1:8090"]
+
 [targets.win]
 protocol = "rdp"
 mode = "remote"

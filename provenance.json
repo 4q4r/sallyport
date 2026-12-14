@@ -187,10 +187,11 @@
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
         "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
-        "2026-12-14: w14: windows smoke evidence and scenario extensions"
+        "2026-12-14: w14: windows smoke evidence and scenario extensions",
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary."
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "9f0b8b1b03d555e934104b060d70981e4ab869fb14808bacc6866ad31937aea9"
+      "destination_sha256": "58ea4b85e1ad339739807081c382b76b0ad7c097c2d7768eda4ee98f1f364d96"
     },
     {
       "path": "docs/provenance/README.md",
@@ -206,10 +207,11 @@
         "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
         "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
         "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
-        "2026-12-14: w14: windows smoke evidence and scenario extensions"
+        "2026-12-14: w14: windows smoke evidence and scenario extensions",
+        "2026-12-14: W14 RUN2: refresh the provenance figures after the docs update."
       ],
       "reason": "G10 provenance evidence: pins, classification counts, modification marks, retained notices and dependency-license inventory.",
-      "destination_sha256": "c61f817e5239b96e4b5f4274791a222b9c8df578505722b240099b4201c051f7"
+      "destination_sha256": "e958184e754acb3ef5eeaf12138b07a0d787c01e33c10aa629140a2c2f02b44e"
     },
     {
       "path": "go.mod",
@@ -5641,9 +5643,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "d130a9007d26cf79f151c4f48ee8c2f669caa00329b7a926d57aaf033f72dd4d"
+      "destination_sha256": "40b9001aea2ca32e9fa8bca47e5e98c26e6329f8a695aed22f47cc81b9ad4ba7"
     },
     {
       "path": "scripts/smoke/agent/launch-agent.ps1",
@@ -5652,9 +5656,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "247e15b440c2bbceb95be80558fa37f5197a5b44b26fd698632a9b7cf3892aa7"
+      "destination_sha256": "87329b96d990a40eb22c1f46cffa75261ecd2a9b42526232573991a0936bb054"
     },
     {
       "path": "scripts/smoke/compose.yaml",
@@ -5740,9 +5746,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "cc2885ffc6d73bff3e417b79a96aae848fac762e1d60796fc877199cf9b9679e"
+      "destination_sha256": "23067012b0d0c407ca65506295b16847a2023d05179e68c564842e1473924053"
     },
     {
       "path": "scripts/smoke/jobs/45-manual-agent.cmd",
@@ -6925,7 +6933,9 @@
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
         "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary",
         "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins",
-        "2026-12-14: w14: windows smoke evidence and scenario extensions"
+        "2026-12-14: w14: windows smoke evidence and scenario extensions",
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary.",
+        "2026-12-14: W14 RUN2: refresh the provenance figures after the docs update."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

@@ -78,13 +78,13 @@ to each changed record.
 
 | Fact | Value |
 | :-- | :-- |
-| Files carrying at least one modification note | 251 of 500 (the manifest self-record included; 250 non-self) |
+| Files carrying at least one modification note | 254 of 500 (the manifest self-record included; 253 non-self) |
 | — of those, `imported-modified` | 106 |
-| — of those, `new` | 145 |
-| Total modification notes | 660 |
-| Notes containing a date | 571 |
+| — of those, `new` | 148 |
+| Total modification notes | 667 |
+| Notes containing a date | 578 |
 | Notes without an embedded date (legacy/bootstrap wording) | 89 |
-| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 44 |
+| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 51 |
 | Notes beginning with the `W0-Q` wave prefix | 119 |
 
 Each evidence refresh appends one dated note to every changed record and to
@@ -103,11 +103,14 @@ built product on a Windows 11 guest; the guest disk, ISO, credentials and
 evidence stay outside the repository (`scripts/smoke/README.md`).
 
 The executed native evidence is recorded in `docs/platforms.md`, section
-"Native Windows execution (W14 smoke)" (`:218-361`), and in the W14 report. The
-`windows/amd64` and `windows/386` target rows and the G9 status
-(`docs/platforms.md:410-454`) state exactly which elements ran and which remain
-unexecuted. No binary, archive, notice or dependency figure in this document
-changed in this round: the smoke added harness files only.
+"Native Windows execution (W14 smoke)" (`:218-491`). The second authorized run
+on the same preserved guest is recorded there as well: forced reconnect,
+close/join, the stock install task and the managed-path wire-probe defect; the
+guest is kept intact for the fix retest. The `windows/amd64` and `windows/386`
+target rows and the G9 status (`docs/platforms.md:492`) state exactly which
+elements ran and which remain unexecuted. No binary, archive, notice or
+dependency figure in this document changed in this round: the smoke added
+harness files and the agent's loopback `server.http` boundary only.
 
 The top-level `NOTICE` summarizes the bootstrap and quality-wave changes in
 narrative form; `provenance.json` is the per-file authority. The `README.md`
