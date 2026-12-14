@@ -202,8 +202,9 @@ The commit delta between the two runs is exactly `docs/platforms.md`,
 `docs/provenance/README.md` and `provenance.json` (`git diff --stat 9cf3c2f
 dbe1a3a`): no Go source, build script or dependency changed. Each artifact's
 bytes therefore differ only through the embedded VCS stamp, which is why the
-two hash columns differ. The confirming-run artifacts are the ones currently
-present in the gate cache.
+two hash columns differ. Each gate run replaces the artifacts in the gate
+cache; the tables above name the commit each set was built from, so a later
+run invalidates neither record.
 
 ## Native Windows, WTS and RDPVC: unproven on this host
 
@@ -259,10 +260,10 @@ git archive --format=tar --prefix=sallyport-9cf3c2f/ \
 | Required inputs present | `go.mod`, `go.sum`, `LICENSE`, `LICENSES/ssh-mcp-MIT.txt`, `NOTICE`, `cmd/sallyport/main.go`, `cmd/provenance/main.go` |
 | Commit the archive was taken from | `9cf3c2ff5d03ac08cc5f8f9d7c9651d724e9274b` |
 
-The archive is a local file under the gate cache; it was not published.
-The last paragraph of this section records the second archive taken at the
-confirming commit; later documentation commits add only evidence and do not
-change the source content either archive contains.
+The archive is a local file under the gate cache; it was not published. A
+second archive was taken at the confirming commit and checked the same way;
+later documentation commits add only evidence and do not change the source
+content either archive contains.
 
 ### Confirming archive at `dbe1a3a5ef46751346f67edcda78373e1e458305`
 
