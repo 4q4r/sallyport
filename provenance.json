@@ -120,10 +120,11 @@
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
         "2026-12-11: merge main (README and W3) into W2 branch",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-14: README: rewrite to describe the unified SSH+RDP product surface"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "2349a7dda947acab0e33f9f67bef23786a78e77ad5af1337c31fd08e857fdd07"
+      "destination_sha256": "ca4628cb3f241eb221a11c7d8f1e9b10c59a6b114e9657826516178c87602418"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -6542,7 +6543,8 @@
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
         "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
         "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
-        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh"
+        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
+        "2026-12-14: README: rewrite to describe the unified SSH+RDP product surface"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
