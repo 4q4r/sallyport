@@ -17,6 +17,7 @@ import (
 
 	"github.com/4q4r/sallyport/internal/contract"
 	"github.com/4q4r/sallyport/internal/grdp/plugin/drdynvc"
+	"github.com/4q4r/sallyport/internal/rdpdr"
 )
 
 const (
@@ -481,6 +482,12 @@ type agentProxy struct {
 	// through session/link, while a focused fixture can supply one wire client
 	// without a real RDP session. It is never set by production code.
 	wire *wireClient
+
+	// acceptDrive is an in-package test seam only: production leaves it nil
+	// and launch waits on the session's real redirected drive, while a focused
+	// fixture can supply acceptance without a live RDP session. It is never
+	// set by production code.
+	acceptDrive func(context.Context, *rdpdr.Drive) error
 }
 
 func newAgentProxy(session *rdpSession, agentExe string, enabled map[string]bool) (*agentProxy, error) {
@@ -509,9 +516,15 @@ const runDialogMaxChars = 259
 const agentConfigTOML = "# Sallyport in-session agent: every setting uses its documented default.\n"
 
 func stageAgentConfig(dir string) error {
+	if dir == "" {
+		return errors.New("no redirected drive directory to stage the agent configuration into")
+	}
 	dst := filepath.Join(dir, agentConfigName)
 	if err := os.WriteFile(dst, []byte(agentConfigTOML), 0o600); err != nil {
 		return fmt.Errorf("staging the agent configuration %s onto the redirected drive: %w", dst, err)
+	}
+	if err := os.Chmod(dst, 0o600); err != nil {
+		return fmt.Errorf("restricting the staged agent configuration %s: %w", dst, err)
 	}
 	return nil
 }
@@ -594,22 +607,37 @@ func (p *agentProxy) connection(ctx context.Context) (*agentConn, error) {
 	return c, nil
 }
 
+// stageAgentForLaunch copies the agent binary and stages its minimal
+// configuration onto the redirected drive, returning the Run-dialog command.
+func (p *agentProxy) stageAgentForLaunch() (string, error) {
+	dir := p.session.workdir
+	dst := filepath.Join(dir, agentExeName)
+	if err := copyFile(p.agentExe, dst); err != nil {
+		return "", fmt.Errorf("staging the agent %s onto the redirected drive: %w", p.agentExe, err)
+	}
+	if err := stageAgentConfig(dir); err != nil {
+		return "", err
+	}
+	return p.launchCommand(), nil
+}
+
 func (p *agentProxy) launch(ctx context.Context, dismissLeftovers bool) error {
 	acceptCtx, cancel := context.WithTimeout(ctx, driveAcceptWait)
-	err := p.session.drive.WaitAccepted(acceptCtx)
+	var err error
+	if p.acceptDrive != nil {
+		err = p.acceptDrive(acceptCtx, p.session.drive)
+	} else {
+		err = p.session.drive.WaitAccepted(acceptCtx)
+	}
 	cancel()
 	if err != nil {
 		return fmt.Errorf("the session did not accept the redirected drive within %s (is drive redirection disabled on the target?): %w", driveAcceptWait, err)
 	}
-	dst := filepath.Join(p.session.workdir, agentExeName)
-	if err := copyFile(p.agentExe, dst); err != nil {
-		return fmt.Errorf("staging the agent %s onto the redirected drive: %w", p.agentExe, err)
-	}
-	if err := stageAgentConfig(p.session.workdir); err != nil {
+	launch, err := p.stageAgentForLaunch()
+	if err != nil {
 		return err
 	}
 
-	launch := p.launchCommand()
 	logf("launching the agent in the session: %s", launch)
 	_, err = p.session.withInput(ctx, func(in *desktopInput) (toolResult, error) {
 		var err error
