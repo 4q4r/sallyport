@@ -45,6 +45,13 @@ func NewAgentInstaller(opts InstallerOptions) (*AgentInstaller, error) {
 	}, nil
 }
 
+// AgentTaskArgs is the one launch grammar of the scheduled-task action: the
+// agent process, its explicit transport, then the one configuration file. The
+// task action and the process parser are both proven against this list.
+func AgentTaskArgs(configPath string) []string {
+	return []string{"agent", "-transport", "streamable-http", "-config", configPath}
+}
+
 func (i *AgentInstaller) command() (commandLine, error) {
 	abs, err := i.absPath(i.binary)
 	if err != nil {
@@ -63,7 +70,12 @@ func (i *AgentInstaller) command() (commandLine, error) {
 		if err != nil {
 			return commandLine{}, fmt.Errorf("rdp installer: resolving the config path: %w", err)
 		}
-		cmd.Args = "-config " + quoteCommandArg(cfg)
+		args := AgentTaskArgs(cfg)
+		quoted := make([]string, len(args))
+		for n, arg := range args {
+			quoted[n] = quoteCommandArg(arg)
+		}
+		cmd.Args = strings.Join(quoted, " ")
 	}
 	return cmd, nil
 }
