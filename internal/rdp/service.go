@@ -989,7 +989,8 @@ func (ep *endpoint) invokeRemote(ctx context.Context, gate effectCheck, source s
 		return ep.localDesktop(ctx, gate, source, args)
 	}
 	if ep.proxy == nil {
-		return toolResult{}, fmt.Errorf("%s needs the in-session agent, which is disabled or has no binary", source)
+		return toolResult{}, declareUndelivered(
+			fmt.Errorf("%s needs the in-session agent, which is disabled or has no binary", source))
 	}
 	if (source == "FileUpload" || source == "FileDownload") && args.has("local_path") {
 		return ep.proxy.transfer(ctx, source, args)

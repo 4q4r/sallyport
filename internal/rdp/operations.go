@@ -217,6 +217,27 @@ func (s *Service) findOperation(owner contract.PrincipalID, id contract.Operatio
 	return op
 }
 
+// declareUndelivered marks a failure that provably produced no effect because
+// the call never reached the agent. The original text stays the actionable
+// cause, while the bounded transport code tells the MCP boundary the outcome is
+// known instead of outcome_unknown. A context ending or an error that already
+// declares a fault or code is returned unchanged: those carry a more precise
+// public code and must not be masked.
+func declareUndelivered(err error) error {
+	if err == nil {
+		return nil
+	}
+	var fault *contract.Fault
+	var coded interface{ ErrorCode() contract.ErrorCode }
+	if errors.Is(err, context.Canceled) ||
+		errors.Is(err, context.DeadlineExceeded) ||
+		errors.As(err, &fault) ||
+		errors.As(err, &coded) {
+		return err
+	}
+	return errors.Join(err, &contract.Fault{Code: "connection_lost"})
+}
+
 // faultForError maps a worker failure onto the closed public fault set. A
 // fault produced by the wire keeps its canonical code; context endings and
 // transport failures get their fixed code. Raw error text never enters a
