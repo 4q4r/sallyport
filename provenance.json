@@ -383,6 +383,17 @@
       "destination_sha256": "19c307a31055b53a2a388582bcf4bd55eeea1193b441169c5dbd583353097e11"
     },
     {
+      "path": "internal/app/install_task_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "App-level invariant test feeding the real AgentTaskArgs list through parseLaunch, with a negative case for the pre-fix -config-only form.",
+      "destination_sha256": "afe1328e638a923002a3606716f108aab6cedec2434375e551331a6a7c3119d3"
+    },
+    {
       "path": "internal/app/main.go",
       "classification": "new",
       "source_repository": null,
