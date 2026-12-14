@@ -2430,10 +2430,12 @@
       "modifications": [
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
+        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests."
       ],
       "reason": "W9: single dispatch path for 45 preserved RDP capabilities and 30 lifecycle tools",
-      "destination_sha256": "43feb5bf4f5d181592d3fbb190cea19009441df14b68a1c15cdbaa176cefe27f"
+      "destination_sha256": "811f6d3b6b121b9e2e212ae3b118880e3e61f93a1268d3c045124a48124f6b8d"
     },
     {
       "path": "internal/mcpserver/dispatch_test.go",
@@ -2461,10 +2463,11 @@
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-12: W10 lint: drop the dead batch literal and deprecated resource error alias.",
         "2026-12-12: W10 F5: reserve JSON-escaped width of echoed protocol headers.",
-        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string."
+        "2026-12-12: W10 P2: reserve protocol echoes for notifications and cap the JSON-RPC method string.",
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages."
       ],
       "reason": "W10 bounded JSON-RPC admission and exact serializer feasibility.",
-      "destination_sha256": "f51d15fd17213add87d41984068ccaf5d16fcfc48877c0b8158e31c7109e08ae"
+      "destination_sha256": "b152eca3f829eb8362eb61ae76b17261b4200716cf7215510977b6d7cd1be359"
     },
     {
       "path": "internal/mcpserver/envelope_test.go",
@@ -2533,6 +2536,28 @@
       ],
       "reason": "W10 stateless HTTP, body-bound and policy matrix tests.",
       "destination_sha256": "b0849cccb0050567ab88953b5281c0040fc586c237db66028f25c5d1a2fa112d"
+    },
+    {
+      "path": "internal/mcpserver/measure_oracle_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W13: oracle equality test pinning the memoized response measurement to the pre-change marshalWire computation.",
+      "destination_sha256": "3a93acf51d783b51cac9f1228c4f2f6c81f7b7f920e2503cb3e42b2fe7f8d344"
+    },
+    {
+      "path": "internal/mcpserver/measure_reuse_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W13 fix-round regression tests: memo-hit serverInfo equality and shared synthetic-cache concurrency.",
+      "destination_sha256": "31736ccb7b65f45c836d825f7999ecd6a0e42603a1a95f20c2e164dd99344f6d"
     },
     {
       "path": "internal/mcpserver/oauth.go",
@@ -2614,10 +2639,11 @@
       "modifications": [
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages."
       ],
       "reason": "W9: closed receipt kind map, response budget gate and exported preflight",
-      "destination_sha256": "3b036883a36ac9ee0ff945f7efca3e5a21c3b88d639b7ddb93927a2491a408e6"
+      "destination_sha256": "22e8ed97ff5d8cdb584b52fa5e4a34a277792811b8a6511baad7faf887aa2e38"
     },
     {
       "path": "internal/mcpserver/receipts_test.go",
@@ -2670,10 +2696,13 @@
       "modifications": [
         "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
+        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests.",
+        "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)"
       ],
       "reason": "W9: bounded success and fault results with exact wire measurement",
-      "destination_sha256": "276863a9b135d9d2cdcb114c31676d1ad26d48a19709560aa5d5330a6b00a6e0"
+      "destination_sha256": "c9efd0889c6dade6b3a85846c3a21740e52deae27f9767c0f293db4083311779"
     },
     {
       "path": "internal/mcpserver/results_test.go",
@@ -2698,10 +2727,12 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
+        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests."
       ],
       "reason": "W9: Options, Dependencies and NewServer registering the 75-tool surface",
-      "destination_sha256": "10943b1fcf3e4085cae07c7bb941e83eb59e7d8af3f7052d7279eafe0f603dd5"
+      "destination_sha256": "602b69097a1d58a54dfb52dc5f73433a05f893278cf3358ba0df1be83c739128"
     },
     {
       "path": "internal/mcpserver/stdio.go",
@@ -6310,6 +6341,83 @@
       "destination_sha256": "3220dedaeb39455129df3dc0eb2813fc13381839052a5c7224cbe3a53602067e"
     },
     {
+      "path": "tests/performance/doc.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W13 performance harness: whole-flow SSH profiles, in-process composition probe, RDP boundary attempt and store benchmarks.",
+      "destination_sha256": "32f2f6ed64fecf085a72ab8f009b7b8e85dc3f6a22a51fc301c25a58dbd83c0b"
+    },
+    {
+      "path": "tests/performance/harness_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W13 performance harness: whole-flow SSH profiles, in-process composition probe, RDP boundary attempt and store benchmarks.",
+      "destination_sha256": "a2453ef59db5920e7df32342d585319958a4b7ed01ab9d79c97738dfc0fe4874"
+    },
+    {
+      "path": "tests/performance/inprocess_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W13 performance harness: whole-flow SSH profiles, in-process composition probe, RDP boundary attempt and store benchmarks.",
+      "destination_sha256": "480fb5ba9cfd310093e8dbd66beba6493db8a2fd81770aa432e077009ed8e7a7"
+    },
+    {
+      "path": "tests/performance/rdp_attempt_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W13 performance harness: whole-flow SSH profiles, in-process composition probe, RDP boundary attempt and store benchmarks.",
+      "destination_sha256": "a4a6b45442037ed54343b5eb3b2953c4f513f213b23c557fc87fc397d29d07aa"
+    },
+    {
+      "path": "tests/performance/ssh_fixture.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W13 performance harness: whole-flow SSH profiles, in-process composition probe, RDP boundary attempt and store benchmarks.",
+      "destination_sha256": "ddface6e47218767b447b4da4a2d09dfa9e4f9739f4cae54f498936aae4ae7a4"
+    },
+    {
+      "path": "tests/performance/store_bench_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W13 performance harness: whole-flow SSH profiles, in-process composition probe, RDP boundary attempt and store benchmarks.",
+      "destination_sha256": "dfc6c76af8db773ad500eb256dbf34f4517ad03e2b54dd22a762e1f10b1a55e0"
+    },
+    {
+      "path": "tests/performance/workload_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W13 performance harness: whole-flow SSH profiles, in-process composition probe, RDP boundary attempt and store benchmarks.",
+      "destination_sha256": "b3153fcfed97a4f1785b7a4ffbddd74c1fae13b17b3aee5eaf08fb6becc57a69"
+    },
+    {
       "path": "tests/security/security_test.go",
       "classification": "new",
       "source_repository": null,
@@ -6391,7 +6499,10 @@
         "2026-12-13: test(acceptance): align the LIVE-SSH-SHELL row note with the disjoint head/tail preview windows",
         "2026-12-13: tests: pin the trust-gate refusal and the IF-1 local target handles, and refresh three stale ledger notes",
         "2026-12-13: W12 runner: fail empty selections and malformed rows, reject skipped/no-test rows, record tree/build/toolchain, exact --match, add sshlive gate.",
-        "2026-12-13: Merge w12-stale-expectations: union the per-file notes, then re-hash."
+        "2026-12-13: Merge w12-stale-expectations: union the per-file notes, then re-hash.",
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
+        "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests.",
+        "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

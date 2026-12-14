@@ -6,6 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
+	"sync"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -211,4 +215,202 @@ func faultResult(fault *contract.Fault) *mcp.CallToolResult {
 		IsError: true,
 		Content: []mcp.Content{&mcp.TextContent{Text: string(payload)}},
 	}
+}
+
+// measureMemo carries one request's exact receipt measurement from the effect
+// gate to the final response check. The gate already serialized the candidate
+// that becomes the tool result, so serializing the same value again in handle
+// repeats the most expensive operation of the request for no new information.
+//
+// A memo entry is exact by construction: marshalWire is a pure function of the
+// value, so two deeply equal contract values encode to the same bytes. record is
+// called only after a candidate passed the gate, and payloadFor is keyed by that
+// equality. Anything else falls back to a fresh measurement.
+type measureMemo struct {
+	mu    sync.Mutex
+	gated []gatedMeasurement
+}
+
+// gatedMeasurement is one measured candidate. Gate callers pass the contract
+// value by value (for example a contract.Page), so the interface holds a
+// copied struct, not the caller's variable; only a slice field's header and
+// backing array are shared. That copy is the safe direction: a later mutation
+// of the manager's own struct makes DeepEqual miss instead of returning a
+// payload that no longer describes the value, and the payload was measured
+// from the copy that is stored here.
+type gatedMeasurement struct {
+	value   any
+	payload int64
+}
+
+type measureMemoKey struct{}
+
+// withMeasureMemo attaches an empty memo to one request context. An existing
+// memo is preserved, so the owner of an outer request scope decides which
+// measurements its handler may reuse.
+func withMeasureMemo(ctx context.Context) context.Context {
+	if measureMemoFrom(ctx) != nil {
+		return ctx
+	}
+	return context.WithValue(ctx, measureMemoKey{}, &measureMemo{})
+}
+
+// measureMemoFrom returns the request memo, or nil when the context carries
+// none, such as the identifier-free Preflight path.
+func measureMemoFrom(ctx context.Context) *measureMemo {
+	memo, _ := ctx.Value(measureMemoKey{}).(*measureMemo)
+	return memo
+}
+
+// record stores the measured payload of a receipt candidate that passed the
+// effect gate. A nil memo is a no-op so the same gate implementation serves
+// paths without a request.
+func (m *measureMemo) record(value any, payload int64) {
+	if m == nil {
+		return
+	}
+	m.mu.Lock()
+	m.gated = append(m.gated, gatedMeasurement{value: value, payload: payload})
+	m.mu.Unlock()
+}
+
+// payloadFor reports the recorded payload when value is the same value the gate
+// measured. A non-match is not an error: the caller measures the response.
+//
+// The comparison is a full reflect.DeepEqual walk of the structured value,
+// including a page's Data bytes (PageBytesDefault, 64 KiB, by default; up to
+// PageBytesMax). That is O(page) per gated response. The comparison walks the
+// page bytes; the measurement it replaces serializes them and expands them in
+// base64, so the comparison is the cheaper of the two operations for the same
+// value. The memo holds at most the handful of candidates one request gated.
+func (m *measureMemo) payloadFor(value any) (int64, bool) {
+	if m == nil {
+		return 0, false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, gated := range m.gated {
+		if reflect.DeepEqual(gated.value, value) {
+			return gated.payload, true
+		}
+	}
+	return 0, false
+}
+
+// gatedCount reports how many candidates the gate recorded.
+func (m *measureMemo) gatedCount() int {
+	if m == nil {
+		return 0
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.gated)
+}
+
+// syntheticPageCache memoizes the measured payloads of the two synthetic pages
+// this adapter constructs for itself: the admission reserve page and the page
+// preflight. Neither page carries a request identifier, and both are pure
+// functions of their key, so a cached payload is byte-identical to a fresh
+// measurement. Without the cache a page read serializes the same reserve page
+// on every request, on top of the effect gate measuring the real page.
+//
+// The preflight key embeds client-controlled strings, so each map is bounded.
+// A key that cannot be cached is measured normally every call; a payload is
+// never truncated, evicted into a different key or approximated.
+type syntheticPageCache struct {
+	mu        sync.Mutex
+	admission map[int64]int64
+	preflight map[string]int64
+}
+
+const (
+	// syntheticCacheEntries bounds each map. Real sessions repeat a handful of
+	// page sizes and cursors, so the cap captures the steady state without
+	// letting an adversarial client grow the cache.
+	syntheticCacheEntries = 16
+	// syntheticCacheKeyCap bounds the variable part of one preflight key. A
+	// longer reference or cursor is measured without caching.
+	syntheticCacheKeyCap = 4096
+)
+
+// admissionPayload returns the cached payload for one reserved page size.
+func (c *syntheticPageCache) admissionPayload(pageBytes int64) (int64, bool) {
+	if c == nil {
+		return 0, false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	payload, ok := c.admission[pageBytes]
+	return payload, ok
+}
+
+// recordAdmission caches one measured admission payload. A full map keeps what
+// it has; the next measurement is simply not cached.
+func (c *syntheticPageCache) recordAdmission(pageBytes, payload int64) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.admission == nil {
+		c.admission = make(map[int64]int64, syntheticCacheEntries)
+	}
+	if _, exists := c.admission[pageBytes]; exists || len(c.admission) >= syntheticCacheEntries {
+		return
+	}
+	c.admission[pageBytes] = payload
+}
+
+// preflightPayload returns the cached payload for one preflight page key.
+func (c *syntheticPageCache) preflightPayload(key string) (int64, bool) {
+	if c == nil {
+		return 0, false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	payload, ok := c.preflight[key]
+	return payload, ok
+}
+
+// recordPreflight caches one measured preflight payload. This is an
+// explicitly bounded retry-window cache, not a general-purpose one: the map
+// holds at most syntheticCacheEntries keys and never evicts or re-inserts. A
+// full map keeps what it has, so once sixteen distinct (ref, cursor, pageBytes)
+// triples have been seen, every later distinct read is measured on each call
+// until the process restarts. Correctness is unaffected (a miss measures the
+// same page), and the window still covers short retries of the same read. A
+// bounded eviction policy is a separate change, not an accident of this one.
+func (c *syntheticPageCache) recordPreflight(key string, payload int64) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.preflight == nil {
+		c.preflight = make(map[string]int64, syntheticCacheEntries)
+	}
+	if _, exists := c.preflight[key]; exists || len(c.preflight) >= syntheticCacheEntries {
+		return
+	}
+	c.preflight[key] = payload
+}
+
+// preflightPageKey builds the injective cache key of one preflight page. Both
+// variable-length strings are length-prefixed, so two different (ref, cursor,
+// pageBytes) triples can never produce the same key. A key whose variable part
+// exceeds the cap is reported uncacheable rather than folded.
+func preflightPageKey(ref contract.ResultRef, cursor contract.Cursor, pageBytes int64) (string, bool) {
+	if len(ref)+len(cursor) > syntheticCacheKeyCap {
+		return "", false
+	}
+	var builder strings.Builder
+	builder.Grow(len(ref) + len(cursor) + 24)
+	builder.WriteString(strconv.Itoa(len(ref)))
+	builder.WriteByte(':')
+	builder.WriteString(string(ref))
+	builder.WriteString(strconv.Itoa(len(cursor)))
+	builder.WriteByte(':')
+	builder.WriteString(string(cursor))
+	builder.WriteString(strconv.FormatInt(pageBytes, 10))
+	return builder.String(), true
 }

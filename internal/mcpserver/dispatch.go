@@ -34,15 +34,27 @@ func (s *Server) handle(ctx context.Context, req *mcp.CallToolRequest) (*mcp.Cal
 		envelope = envelopeReserveBytes
 	}
 	ctx = withResponseEnvelope(ctx, envelope)
+	ctx = withMeasureMemo(ctx)
 	progress := requestProgress(ctx, req)
 	defer progress.Finish()
 	result, fault := s.dispatch(ctx, name, req.Params.Arguments, progress)
 	if fault != nil {
 		return faultResult(fault), nil
 	}
-	payload, err := s.measureResult(result)
-	if err != nil {
-		return faultResult(&contract.Fault{Code: "integrity_failed"}), nil
+	// The measurement every payload comes from is taken on an annotated result:
+	// measureResult stamps _meta.serverInfo before serializing, and the SDK adds
+	// that member itself only for 2026-07-28 sessions. A memo hit returns the
+	// result without measuring again, so annotate unconditionally here: the
+	// stamp is an idempotent map insert, the memo payload already counted those
+	// bytes, and a legacy-protocol session keeps the exact pre-change wire.
+	s.annotateResult(result)
+	payload, measured := measureMemoFrom(ctx).payloadFor(result.StructuredContent)
+	if !measured {
+		var err error
+		payload, err = s.measureResult(result)
+		if err != nil {
+			return faultResult(&contract.Fault{Code: "integrity_failed"}), nil
+		}
 	}
 	if !fitsWire(payload, envelope, s.limits.Output.MaxResponseBytes) {
 		return faultResult(&contract.Fault{Code: "response_budget"}), nil

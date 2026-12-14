@@ -301,11 +301,17 @@ func (s *Server) successWireBytes(id jsonrpc.ID, result *mcp.CallToolResult) (in
 	if err != nil {
 		return 0, err
 	}
+	return wireBytesFor(id, payload), nil
+}
+
+// wireBytesFor adds the exact envelope cost of one response identifier to a
+// measured result payload.
+func wireBytesFor(id jsonrpc.ID, payload int64) int64 {
 	envelope, exact := responseEnvelopeBytes(id)
 	if !exact {
 		envelope = envelopeReserveBytes
 	}
-	return payload + envelope, nil
+	return payload + envelope
 }
 
 // catalogueWireBytes returns the exact wire size of the tools/list response for
@@ -362,24 +368,46 @@ func (s *Server) minimumSuccessBytes(request *jsonrpc.Request) (int64, error) {
 	if request.Method == "tools/list" {
 		return s.catalogueWireBytes(request.ID)
 	}
-	var result *mcp.CallToolResult
+	var payload int64
 	var err error
 	if request.Method == "tools/call" {
-		pageBytes := s.successfulPageBytes(request)
-		page := contract.Page{
-			PageBytes:  pageBytes,
-			Data:       make([]byte, pageBytes),
-			NextCursor: contract.Cursor(strings.Repeat("A", 192)),
-			Ack:        contract.PageAck{Cursor: contract.Cursor(strings.Repeat("A", 192))},
-		}
-		result, err = successResult(page)
+		payload, err = s.minimumPagePayload(s.successfulPageBytes(request))
 	} else {
+		var result *mcp.CallToolResult
 		result, err = successResult(struct{}{})
+		if err == nil {
+			payload, err = s.measureResult(result)
+		}
 	}
 	if err != nil {
 		return 0, err
 	}
-	return s.successWireBytes(request.ID, result)
+	return wireBytesFor(request.ID, payload), nil
+}
+
+// minimumPagePayload returns the measured payload of the synthetic page the
+// admission reserve uses for a tools/call. The page depends only on pageBytes,
+// so each size is measured once per server instead of once per request.
+func (s *Server) minimumPagePayload(pageBytes int64) (int64, error) {
+	if payload, ok := s.synthetic.admissionPayload(pageBytes); ok {
+		return payload, nil
+	}
+	page := contract.Page{
+		PageBytes:  pageBytes,
+		Data:       make([]byte, pageBytes),
+		NextCursor: contract.Cursor(strings.Repeat("A", 192)),
+		Ack:        contract.PageAck{Cursor: contract.Cursor(strings.Repeat("A", 192))},
+	}
+	result, err := successResult(page)
+	if err != nil {
+		return 0, err
+	}
+	payload, err := s.measureResult(result)
+	if err != nil {
+		return 0, err
+	}
+	s.synthetic.recordAdmission(pageBytes, payload)
+	return payload, nil
 }
 
 // minimumFaultBytes measures the exact envelope of the adapter's bounded tool
