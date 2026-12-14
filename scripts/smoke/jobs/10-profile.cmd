@@ -31,3 +31,8 @@ Z:\bin\sallyport-windows-amd64.exe health
 echo health_rc=%ERRORLEVEL%
 Z:\bin\sallyport-windows-amd64.exe --help >nul 2>&1
 echo help_rc=%ERRORLEVEL%
+echo == prebuilt windows/amd64 frame test binary ==
+if not exist Z:\bin\rdp-amd64.test.exe echo TEST_BINARY_ABSENT
+if not exist Z:\bin\rdp-amd64.test.exe exit /b 0
+Z:\bin\rdp-amd64.test.exe -test.run "Frame" -test.v
+echo test_rc=%ERRORLEVEL%

@@ -5636,10 +5636,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests."
+        "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests.",
+        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries."
       ],
       "reason": "W14 guest job 10-profile: reproducible native step run in the interactive session.",
-      "destination_sha256": "b6592227e839fb82ec1682bfab90b88b4891a27b03ce3d752220489b4332b828"
+      "destination_sha256": "620c9149a03afdb2aed82e161b8584cf4bb43c1fc50dace3001d9eb1a702c314"
     },
     {
       "path": "scripts/smoke/jobs/20-fixture-create.cmd",
@@ -5670,9 +5671,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries."
+      ],
       "reason": "W14 guest job: native windows/386 frame tests and 32-bit product binary execution.",
-      "destination_sha256": "cc2a927cf0b5c316e389d8d3840746ca1b045987a00bf3cee8932553a60811fa"
+      "destination_sha256": "51681b6c0fcd9106234ec740124249a6577e827cc665c3f10f0ea6ecb0e83092"
     },
     {
       "path": "scripts/smoke/jobs/40-agent-launch-probe.cmd",
@@ -6752,7 +6755,8 @@
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
         "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs.",
-        "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests."
+        "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests.",
+        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

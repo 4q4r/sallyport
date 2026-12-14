@@ -41,3 +41,8 @@ Z:\bin\sallyport-windows-386.exe health
 echo health_rc=%ERRORLEVEL%
 Z:\bin\sallyport-windows-386.exe --help >nul 2>&1
 echo help_rc=%ERRORLEVEL%
+echo == prebuilt windows/386 frame test binary ==
+if not exist Z:\bin\rdp-386.test.exe echo TEST_BINARY_ABSENT
+if not exist Z:\bin\rdp-386.test.exe exit /b 0
+Z:\bin\rdp-386.test.exe -test.run "Frame" -test.v
+echo test_rc=%ERRORLEVEL%
