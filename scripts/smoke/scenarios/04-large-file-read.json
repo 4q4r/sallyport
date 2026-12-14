@@ -1,0 +1,33 @@
+{
+  "steps": [
+    {
+      "name": "connect",
+      "tool": "rdp_connect",
+      "arguments": {"target_id": "win"},
+      "timeout": 180
+    },
+    {
+      "name": "read",
+      "tool": "rdp_file_read",
+      "arguments": {"connection_id": "@connect.id", "path": "C:/W14/large.bin", "encoding": "base64"},
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 240
+    },
+    {
+      "paginate": {
+        "from": "read",
+        "page_bytes": 262144,
+        "max_pages": 64,
+        "output": "large-readback.bin",
+        "timeout": 120
+      }
+    },
+    {
+      "name": "close",
+      "tool": "rdp_close",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 60
+    }
+  ]
+}

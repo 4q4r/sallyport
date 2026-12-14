@@ -5589,9 +5589,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs."
+      ],
       "reason": "W14 disposable Windows smoke harness: prerequisites, commands, waits and landmines.",
-      "destination_sha256": "033a36fe8280e5ae9d1d89a35d6abad17f2ef90d076f471040c00dd61dd66aa5"
+      "destination_sha256": "2107414d8796cf3882f5575c637a35535b8b0622e84d6b97a0bbe0a29bc2a6ee"
     },
     {
       "path": "scripts/smoke/compose.yaml",
@@ -5605,6 +5607,17 @@
       "destination_sha256": "30e5a666e25f3f650c3e4128776c811aad695cf2011b971ee1023d81025df948"
     },
     {
+      "path": "scripts/smoke/config/sallyport.toml.template",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 controller config template for the disposable Windows guest with pin placeholder.",
+      "destination_sha256": "4ea81d54b8da670d68e5ad25a2151d80d815e569a3bdf38201c36b288835d9c7"
+    },
+    {
       "path": "scripts/smoke/ctl.py",
       "classification": "new",
       "source_repository": null,
@@ -5614,6 +5627,72 @@
       "modifications": [],
       "reason": "W14 WinRM session-0 control client with JSON evidence capture.",
       "destination_sha256": "bef6b0ee2079ce4ad0cf9c183d1225e4cd3adf2dd950e11db3dd45b8daf0ff10"
+    },
+    {
+      "path": "scripts/smoke/jobs/10-profile.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest job 10-profile: reproducible native step run in the interactive session.",
+      "destination_sha256": "85c7be253bc0527a908e933400f9a2a295f3d21e58c842efb887b804b5eaf487"
+    },
+    {
+      "path": "scripts/smoke/jobs/20-fixture-create.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest job 20-fixture-create: reproducible native step run in the interactive session.",
+      "destination_sha256": "284f7c91126f994c097c381e962a8d52a3ff617241b25f9a21d48d91f5f19538"
+    },
+    {
+      "path": "scripts/smoke/jobs/30-native-go-tests.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest job 30-native-go-tests: reproducible native step run in the interactive session.",
+      "destination_sha256": "23ab16f8a0ebe748b92a1f814aafd51924ceba0a55c274226b7c68b2bc2500a6"
+    },
+    {
+      "path": "scripts/smoke/jobs/40-agent-launch-probe.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest job 40-agent-launch-probe: reproducible native step run in the interactive session.",
+      "destination_sha256": "232fb82b454299999850c3ab978f739aa1a85964cd60ae52fb40e8ac319b39c1"
+    },
+    {
+      "path": "scripts/smoke/jobs/50-fixture-cleanup.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest job 50-fixture-cleanup: reproducible native step run in the interactive session.",
+      "destination_sha256": "8310249f374765e40ca9b1ff60796ae6e1df04a402b1ef884fdad56c2e28fa49"
+    },
+    {
+      "path": "scripts/smoke/mcp_client.py",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 stdio MCP scenario client with per-call ledger, raw frames and paged readback.",
+      "destination_sha256": "1ccbed570834a274d2642226dac3f23d99c0a00be055271e8a383ffe887ebed0"
     },
     {
       "path": "scripts/smoke/oem/install.bat",
@@ -5649,15 +5728,61 @@
       "destination_sha256": "4d11ebea4f801f3e68e111fa953162601c83cdb185dea239242aa824d8469569"
     },
     {
-      "path": "scripts/smoke/smoke.sh",
+      "path": "scripts/smoke/scenarios/01-certificate-unpinned.json",
       "classification": "new",
       "source_repository": null,
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
+      "reason": "W14 smoke scenario: 01-certificate-unpinned.",
+      "destination_sha256": "4d9839462972284b37f2491c7cc06f9bc348ac1ed69015d7ab7f6dfac21f0059"
+    },
+    {
+      "path": "scripts/smoke/scenarios/02-connect-desktop.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 smoke scenario: 02-connect-desktop.",
+      "destination_sha256": "aa15668df41f6ab0be47f26b0f45eb29c0867db04f8f679839841a3523071605"
+    },
+    {
+      "path": "scripts/smoke/scenarios/03-agent-tools.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 smoke scenario: 03-agent-tools.",
+      "destination_sha256": "82a9c94c5bf6a2b371cd39655b1da84d8011766348e2046aa0a94cb89ab575a4"
+    },
+    {
+      "path": "scripts/smoke/scenarios/04-large-file-read.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 smoke scenario: 04-large-file-read.",
+      "destination_sha256": "4f24075612b4fae38ee1997a08152ac36e3dea5de80a6b877fdde3fff1e03894"
+    },
+    {
+      "path": "scripts/smoke/smoke.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs."
+      ],
       "reason": "W14 host lifecycle: memory gate, detection wait, jobs, teardown proof.",
-      "destination_sha256": "83dc3504d0c710f3e13556d9a80e103806aee181d0b7ee02738e6a4046c8c919"
+      "destination_sha256": "1bd9cafa962baa679dba944ced1078581af3794c32a955f062f5639111030260"
     },
     {
       "path": "scripts/verify/acceptance.sh",
@@ -6612,7 +6737,8 @@
         "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)",
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
-        "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts."
+        "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
+        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

@@ -1,0 +1,30 @@
+{
+  "steps": [
+    {
+      "name": "connect",
+      "tool": "rdp_connect",
+      "arguments": {"target_id": "win"},
+      "timeout": 180
+    },
+    {
+      "name": "snapshot",
+      "tool": "rdp_snapshot",
+      "arguments": {"connection_id": "@connect.id"},
+      "save_images": "desktop",
+      "timeout": 120
+    },
+    {
+      "name": "annotated",
+      "tool": "rdp_annotated_snapshot",
+      "arguments": {"connection_id": "@connect.id", "max_elements": 40},
+      "save_images": "annotated",
+      "timeout": 120
+    },
+    {
+      "name": "close",
+      "tool": "rdp_close",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 60
+    }
+  ]
+}

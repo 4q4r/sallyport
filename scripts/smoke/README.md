@@ -74,10 +74,38 @@ scripts/smoke/smoke.sh wait      # poll WinRM (up to 4 h), then verify the guest
 scripts/smoke/smoke.sh cmd 'ver' # session-0 command
 scripts/smoke/smoke.sh ps '...'  # session-0 PowerShell
 scripts/smoke/smoke.sh job ./job.cmd   # interactive-session job, waits for .done
+scripts/smoke/smoke.sh config [PIN]    # write the controller config; PIN pins the guest certificate
+scripts/smoke/smoke.sh validate        # config parse + MCP handshake, no guest traffic
+scripts/smoke/smoke.sh mcp NAME SCEN   # run one scenario through the stdio controller
 scripts/smoke/smoke.sh status
 scripts/smoke/smoke.sh down      # stop the guest, keep the disk for a resume
 scripts/smoke/smoke.sh teardown  # remove container, disk, ISO and image; keep evidence
 ```
+
+### The smoke sequence
+
+```sh
+scripts/smoke/smoke.sh config                     # unpinned
+scripts/smoke/smoke.sh mcp 01-cert scripts/smoke/scenarios/01-certificate-unpinned.json
+# the error names the guest certificate; pin exactly that digest
+scripts/smoke/smoke.sh config <sha256-from-the-error>
+scripts/smoke/smoke.sh mcp 02-desktop  scripts/smoke/scenarios/02-connect-desktop.json
+scripts/smoke/smoke.sh job scripts/smoke/jobs/10-profile.cmd
+scripts/smoke/smoke.sh job scripts/smoke/jobs/20-fixture-create.cmd
+scripts/smoke/smoke.sh mcp 03-agent    scripts/smoke/scenarios/03-agent-tools.json
+scripts/smoke/smoke.sh job scripts/smoke/jobs/40-agent-launch-probe.cmd
+scripts/smoke/smoke.sh job scripts/smoke/jobs/30-native-go-tests.cmd
+scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
+scripts/smoke/smoke.sh teardown
+```
+
+`scenarios/04-large-file-read.json` exists for the paged-read path; it only runs
+when the in-session agent comes up, because `rdp_file_read` is an agent tool.
+
+Every `mcp` run writes `<name>.ledger.json` (each request, response and elapsed
+time), `<name>.frames.log` (the raw JSON-RPC lines) and `<name>.stderr.log`.
+Images are saved as PNG files next to the ledger; their semantic interpretation
+is a separate Z.AI Vision MCP call, never a claim made by this client.
 
 Expected waits:
 

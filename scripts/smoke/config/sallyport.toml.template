@@ -1,0 +1,55 @@
+# Controller configuration for the W14 disposable Windows guest.
+#
+# smoke.sh config materializes this template into
+# ${SALLYPORT_SMOKE_ROOT}/config/sallyport.toml and substitutes:
+#   @PASSWORD_FILE@  absolute path of the generated password file (mode 600)
+#   @AGENT_BINARY@   absolute path of the Windows agent executable
+#   @TRUST_BLOCK@    the [targets.win.trust] table, present only after the
+#                    guest certificate has been observed and pinned
+#
+# Paths resolve against this file's directory. The target is loopback-only:
+# compose publishes 127.0.0.1:3389 and nothing else on the network.
+
+[targets.win]
+protocol = "rdp"
+mode = "remote"
+host = "127.0.0.1"
+port = 3389
+username = "sallyport"
+credential_ref = "win-password"
+label = "W14 disposable Windows guest"
+allowed_paths = ["C:/W14", "C:/Users/sallyport"]
+tools = [
+  "rdp_connect", "rdp_snapshot", "rdp_annotated_snapshot", "rdp_get_system_info",
+  "rdp_file_list", "rdp_file_read", "rdp_ping", "rdp_get_clipboard",
+  "rdp_list_processes", "rdp_reconnect_session",
+]
+
+[targets.win.session]
+width = 1280
+height = 800
+
+[targets.win.agent]
+binary = "@AGENT_BINARY@"
+
+[targets.win.limits]
+max_image_width = 1280
+page_bytes_default = 65536
+max_operations = 64
+
+@TRUST_BLOCK@
+
+[credentials.win-password]
+kind = "rdp_password"
+password_file = "@PASSWORD_FILE@"
+
+# FileRead is tier 3, so the tier has to be enabled globally; the target tool
+# list above still narrows what this target exposes.
+[rdp.tools]
+tier2_enabled = true
+tier3_enabled = true
+
+[logging]
+level = "debug"
+destination = "file"
+file_path = "@LOG_FILE@"

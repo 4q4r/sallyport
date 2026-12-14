@@ -12,6 +12,8 @@
 #   scripts/smoke/smoke.sh job FILE  run FILE as an interactive-session job
 #   scripts/smoke/smoke.sh cmd TEXT  run TEXT through WinRM (session 0)
 #   scripts/smoke/smoke.sh ps TEXT   run TEXT as PowerShell through WinRM
+#   scripts/smoke/smoke.sh config [PIN]  write the controller config; PIN adds the trust table
+#   scripts/smoke/smoke.sh mcp NAME SCENARIO  drive the built controller over stdio MCP
 #   scripts/smoke/smoke.sh status    container, ports and the last log lines
 #   scripts/smoke/smoke.sh down      stop the guest, keep storage for a resume
 #   scripts/smoke/smoke.sh teardown  remove container, disk, ISO and image; keep evidence
@@ -23,6 +25,7 @@ ROOT=${SALLYPORT_SMOKE_ROOT:-/home/whoami/.cache/sallyport-w14-vm-host}
 ISO=$ROOT/iso/custom.iso
 ISO_BYTES=5387960320
 NAME=sallyport-w14-windows
+BIN=${SALLYPORT_SMOKE_BIN:-$ROOT/evidence/bin/sallyport}
 COMPOSE="docker compose -f $SCRIPT_DIR/compose.yaml"
 EVIDENCE=$ROOT/evidence
 export SALLYPORT_SMOKE_ROOT=$ROOT SALLYPORT_SMOKE_REPO=$REPO
@@ -138,6 +141,61 @@ cmd_job() {
     exit 1
 }
 
+cmd_config() {
+    pin=${1:-}
+    ensure_credentials
+    mkdir -p "$ROOT/config"
+    password=$(sed -n 's/^PASSWORD=//p' "$ROOT/credentials.env")
+    umask 077
+    printf '%s' "$password" >"$ROOT/config/win.pass"
+    unset password
+    chmod 600 "$ROOT/config/win.pass"
+    if [ -n "$pin" ]; then
+        trust="[targets.win.trust]
+certificate_sha256 = \"$pin\""
+    else
+        trust='# no pinned certificate yet: the first connect reports the guest certificate'
+    fi
+    sed -e "s|@PASSWORD_FILE@|$ROOT/config/win.pass|g" \
+        -e "s|@AGENT_BINARY@|$ROOT/evidence/bin/win-rdp-mcp.exe|g" \
+        -e "s|@LOG_FILE@|$EVIDENCE/controller.log|g" \
+        "$SCRIPT_DIR/config/sallyport.toml.template" >"$ROOT/config/sallyport.toml"
+    # Replace the single trust placeholder line with the assembled block.
+    python3 - "$ROOT/config/sallyport.toml" "$trust" <<'PY'
+import sys
+path, block = sys.argv[1], sys.argv[2]
+lines = open(path, encoding="utf-8").read().splitlines()
+out = []
+for line in lines:
+    if line.strip() == "@TRUST_BLOCK@":
+        out.extend(block.splitlines())
+    else:
+        out.append(line)
+open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+PY
+    $COMPOSE config -q >/dev/null
+    "$BIN" serve --help >/dev/null
+    echo "$ROOT/config/sallyport.toml"
+    grep -n 'certificate_sha256\|binary =\|password_file' "$ROOT/config/sallyport.toml"
+}
+
+# Validate the materialized config without touching the guest: the server loads
+# and checks the whole configuration before it answers initialize, so a clean
+# handshake proves the file parses and every referenced path resolves.
+cmd_validate() {
+    printf '{"steps": []}\n' >"$EVIDENCE/validate-scenario.json"
+    python3 "$SCRIPT_DIR/mcp_client.py" --bin "$BIN" --config "$ROOT/config/sallyport.toml" \
+        --scenario "$EVIDENCE/validate-scenario.json" --evidence "$EVIDENCE" --name config-validate
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("initialize:", d["initialize"]["result"]["serverInfo"]); sys.exit(0 if d["exit_code"]==0 else 1)' \
+        "$(ls -t "$EVIDENCE"/config-validate.ledger.json | head -1)"
+}
+
+cmd_mcp() {
+    [ $# -eq 2 ] || { echo "mcp needs NAME and SCENARIO" >&2; exit 2; }
+    python3 "$SCRIPT_DIR/mcp_client.py" --bin "$BIN" --config "$ROOT/config/sallyport.toml" \
+        --scenario "$2" --evidence "$EVIDENCE" --name "$1"
+}
+
 cmd_status() {
     docker ps -a --filter "name=$NAME" --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
     echo '--- last log lines ---'
@@ -182,6 +240,9 @@ case ${1:-} in
     job) shift; cmd_job "$@" ;;
     cmd) shift; uv run "$SCRIPT_DIR/ctl.py" cmd "$@" ;;
     ps) shift; uv run "$SCRIPT_DIR/ctl.py" ps "$@" ;;
+    config) shift; cmd_config "$@" ;;
+    validate) shift; cmd_validate ;;
+    mcp) shift; cmd_mcp "$@" ;;
     status) shift; cmd_status ;;
     down) shift; cmd_down ;;
     teardown) shift; cmd_teardown ;;

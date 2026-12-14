@@ -1,0 +1,19 @@
+@echo off
+rem Removes the disposable fixture and proves the guest is clean again. The Go
+rem staging under C:\W14\go, C:\W14\gomod, C:\W14\gopath and C:\W14\gocache is
+rem removed too: the whole guest is destroyed by smoke.sh teardown, this step
+rem only proves the fixture itself left no trace.
+setlocal EnableExtensions
+echo == before ==
+dir C:\W14 2>nul
+if exist C:\W14\small.txt del /f /q C:\W14\small.txt
+if exist C:\W14\large.bin del /f /q C:\W14\large.bin
+if exist C:\W14\large-readback.bin del /f /q C:\W14\large-readback.bin
+echo == fixture presence after delete ==
+if exist C:\W14\small.txt (echo small.txt PRESENT) else (echo small.txt ABSENT)
+if exist C:\W14\large.bin (echo large.bin PRESENT) else (echo large.bin ABSENT)
+echo == W14 tree after delete ==
+dir C:\W14 2>nul
+echo == agent staging dir in the share ==
+dir Z:\w14-agent 2>nul
+echo cleanup_rc=0

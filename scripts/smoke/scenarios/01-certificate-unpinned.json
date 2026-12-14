@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {
+      "name": "connect",
+      "tool": "rdp_connect",
+      "arguments": {"target_id": "win"},
+      "expect": "error",
+      "timeout": 120
+    }
+  ]
+}
