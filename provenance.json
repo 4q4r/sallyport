@@ -3637,7 +3637,7 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "d3972bc71788785f22104280bef358f1a087a446df7bd6300f1070fe673770bb",
+      "destination_sha256": "b63c09c3b52eb2f2c0d4ef92a8d37f3a1189042e3e08e3c815b2601355a8fc90",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
@@ -3645,12 +3645,35 @@
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
-        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
+        "2026-12-14: merge main b258fd5 into feat/w14-windows-smoke"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
       "reviewed_base_destination_sha256": "449bc7110c24f50889bc8e7d31483c29ac60f95ad9aebd390b932ba8d47ae5e3"
+    },
+    {
+      "path": "internal/rdp/controller_agent_config_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "PR #40 staged agent config and RDPVC launch grammar tests",
+      "destination_sha256": "758406df5c32aa8fd135c93f3e9eecec35bbf26e4a8f180727803b99c8a7bd55"
+    },
+    {
+      "path": "internal/rdp/controller_agent_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "PR #39 wire-probe regression tests (no controller_generation in the status probe)",
+      "destination_sha256": "cd4f1bfb4a5b0a8255c019d03db3b0abbea73a964e50f459f6ac98e9aa08558b"
     },
     {
       "path": "internal/rdp/controller_input.go",
@@ -3719,12 +3742,13 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_test.go",
       "source_sha256": "2f60c2686a780e197660a6ebb03077b1f54d2c4b37b2c6f70da32164fef81dde",
-      "destination_sha256": "6122ae1e031a73300573f2fc61fba7b7839cd493e38fc21bfdb2c92586a191a3",
+      "destination_sha256": "cb28dae9f5a6f29d6115ba0483537648b4e2ede9b3fd4ccf64145d5f39d6b2e1",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-14: merge main b258fd5 into feat/w14-windows-smoke"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "a8354adf8ee8203e9d0979fed9083c20a3fd2985",
@@ -6935,7 +6959,8 @@
         "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins",
         "2026-12-14: w14: windows smoke evidence and scenario extensions",
         "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary.",
-        "2026-12-14: W14 RUN2: refresh the provenance figures after the docs update."
+        "2026-12-14: W14 RUN2: refresh the provenance figures after the docs update.",
+        "2026-12-14: merge main b258fd5 into feat/w14-windows-smoke"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
