@@ -3797,6 +3797,17 @@
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions"
     },
     {
+      "path": "internal/rdp/earlyresult_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression tests for the managed early result reference and quota-safe draining.",
+      "destination_sha256": "a218088a13367a7ff74a7eddb7211bacff9ee462b7771277fa917c9f7897f9f5"
+    },
+    {
       "path": "internal/rdp/effects.go",
       "classification": "new",
       "source_repository": null,
@@ -4030,10 +4041,11 @@
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "b5e8c846434528b150ccb5a3c3ad7b2d9d7e04418f0835aad7f454cbd7df8bbf"
+      "destination_sha256": "1ed1f24817ace84d3a272276de3b543646eb92ffab48a7ec7919c866365ab724"
     },
     {
       "path": "internal/rdp/oauth.go",
@@ -4079,10 +4091,11 @@
       "modifications": [
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
+        "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "c979fd6acb0f65a7db849148b1a8cb19d84cd8b7bfccc84511a9372e081e5917"
+      "destination_sha256": "8d09e9eeba3c8094b9b68fb20fbf63491615f17133ed7d77c9fd3c78fed21fad"
     },
     {
       "path": "internal/rdp/options_test.go",
@@ -6615,7 +6628,8 @@
         "2026-12-14: rdpvc: drop controller_generation from the wireStatus probe and add the managed-path handshake regression test.",
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config",
         "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite",
-        "2026-12-14: test(rdp): pin the launch command and drive-acceptance order, guard an empty workdir, and clean up the redirected drive in the launch test"
+        "2026-12-14: test(rdp): pin the launch command and drive-acceptance order, guard an empty workdir, and clean up the redirected drive in the launch test",
+        "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

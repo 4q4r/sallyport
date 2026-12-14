@@ -224,6 +224,10 @@ type managedConfig struct {
 	Drop    wireKind
 	Hold    wireKind
 	Tools   []contract.ToolName
+	// Outputs overrides the in-memory writer double with a real output
+	// pipeline (for example the shared output.Store). It is opt-in, so every
+	// existing test keeps the default fake without any behavioural change.
+	Outputs Outputs
 }
 
 type managedHarness struct {
@@ -252,6 +256,10 @@ func newManagedHarness(t *testing.T, cfg managedConfig) *managedHarness {
 		cfg.Tools = managedTools
 	}
 	outputs := &fakeOutputs{}
+	var sink Outputs = outputs
+	if cfg.Outputs != nil {
+		sink = cfg.Outputs
+	}
 	svc, err := NewService(context.Background(), Options{
 		Mode:       contract.ProcessMode("agent"),
 		Generation: "gen-1",
@@ -275,7 +283,7 @@ func newManagedHarness(t *testing.T, cfg managedConfig) *managedHarness {
 				MaxUploads:      4,
 			},
 		},
-	}, Dependencies{Authorizer: allowAllAuthorizer{}, Outputs: outputs})
+	}, Dependencies{Authorizer: allowAllAuthorizer{}, Outputs: sink})
 	if err != nil {
 		t.Fatal(err)
 	}
