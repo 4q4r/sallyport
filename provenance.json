@@ -3633,7 +3633,7 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "d3972bc71788785f22104280bef358f1a087a446df7bd6300f1070fe673770bb",
+      "destination_sha256": "99890b109eb6829f14a5ef6d5ccdb44050554ca0b622f5c78e4d14b76aeb991e",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
@@ -3641,12 +3641,24 @@
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
-        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
+        "2026-12-14: rdpvc: drop controller_generation from the wireStatus probe and add the managed-path handshake regression test."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
       "reviewed_base_destination_sha256": "449bc7110c24f50889bc8e7d31483c29ac60f95ad9aebd390b932ba8d47ae5e3"
+    },
+    {
+      "path": "internal/rdp/controller_agent_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test for the rdpvc wire-status probe handshake driving the managed path; authored for this repository.",
+      "destination_sha256": "cd4f1bfb4a5b0a8255c019d03db3b0abbea73a964e50f459f6ac98e9aa08558b"
     },
     {
       "path": "internal/rdp/controller_input.go",
@@ -6581,7 +6593,8 @@
         "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
         "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary",
-        "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins"
+        "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins",
+        "2026-12-14: rdpvc: drop controller_generation from the wireStatus probe and add the managed-path handshake regression test."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
