@@ -5590,10 +5590,33 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs."
+        "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs.",
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
       ],
       "reason": "W14 disposable Windows smoke harness: prerequisites, commands, waits and landmines.",
-      "destination_sha256": "2107414d8796cf3882f5575c637a35535b8b0622e84d6b97a0bbe0a29bc2a6ee"
+      "destination_sha256": "7194edeb590cd485451e27899615f15441c6a7dd056ca19a880ffd791355b2a8"
+    },
+    {
+      "path": "scripts/smoke/agent/agent.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 agent configuration for the corrected rdpvc launch experiment.",
+      "destination_sha256": "42278e1d9752fd65d711beb3a2972435499c790e9b200a058f223e6a1ff242f6"
+    },
+    {
+      "path": "scripts/smoke/agent/launch-agent.ps1",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 launcher for the corrected agent command shape inside the interactive session.",
+      "destination_sha256": "247e15b440c2bbceb95be80558fa37f5197a5b44b26fd698632a9b7cf3892aa7"
     },
     {
       "path": "scripts/smoke/compose.yaml",
@@ -5613,9 +5636,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
+      ],
       "reason": "W14 controller config template for the disposable Windows guest with pin placeholder.",
-      "destination_sha256": "4ea81d54b8da670d68e5ad25a2151d80d815e569a3bdf38201c36b288835d9c7"
+      "destination_sha256": "be39ba0b2e2105c602e8684848abf2937c6d4a2c3916435ddf00e78736b9b275"
     },
     {
       "path": "scripts/smoke/ctl.py",
@@ -5637,10 +5662,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests.",
-        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries."
+        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries.",
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
       ],
       "reason": "W14 guest job 10-profile: reproducible native step run in the interactive session.",
-      "destination_sha256": "620c9149a03afdb2aed82e161b8584cf4bb43c1fc50dace3001d9eb1a702c314"
+      "destination_sha256": "875c63a86a3f2edf17f93809ae7e5ba7de638a97f6e5e1766210e4ebe1cc2f15"
     },
     {
       "path": "scripts/smoke/jobs/20-fixture-create.cmd",
@@ -5660,9 +5686,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
+      ],
       "reason": "W14 guest job 30-native-go-tests: reproducible native step run in the interactive session.",
-      "destination_sha256": "23ab16f8a0ebe748b92a1f814aafd51924ceba0a55c274226b7c68b2bc2500a6"
+      "destination_sha256": "c947bee020a25a88be6d13b50b5ea03dc8afd8e56c05f808c9a935c51f66ab3e"
     },
     {
       "path": "scripts/smoke/jobs/31-native-go-tests-386.cmd",
@@ -5672,10 +5700,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries."
+        "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries.",
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
       ],
       "reason": "W14 guest job: native windows/386 frame tests and 32-bit product binary execution.",
-      "destination_sha256": "51681b6c0fcd9106234ec740124249a6577e827cc665c3f10f0ea6ecb0e83092"
+      "destination_sha256": "636bff202b5f76a9b8f0dbbf775aeafd178aadc1e7728e7fb93af31a994cfc79"
     },
     {
       "path": "scripts/smoke/jobs/40-agent-launch-probe.cmd",
@@ -5684,9 +5713,22 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
+      ],
       "reason": "W14 guest job 40-agent-launch-probe: reproducible native step run in the interactive session.",
-      "destination_sha256": "232fb82b454299999850c3ab978f739aa1a85964cd60ae52fb40e8ac319b39c1"
+      "destination_sha256": "cc2885ffc6d73bff3e417b79a96aae848fac762e1d60796fc877199cf9b9679e"
+    },
+    {
+      "path": "scripts/smoke/jobs/45-manual-agent.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest job 45-manual-agent: corrected agent launch experiment.",
+      "destination_sha256": "7f29790871886c170036cf56163da15bd34c9c33c826498dc3023d7d4e67d118"
     },
     {
       "path": "scripts/smoke/jobs/50-fixture-cleanup.cmd",
@@ -5695,9 +5737,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
+      ],
       "reason": "W14 guest job 50-fixture-cleanup: reproducible native step run in the interactive session.",
-      "destination_sha256": "8310249f374765e40ca9b1ff60796ae6e1df04a402b1ef884fdad56c2e28fa49"
+      "destination_sha256": "a07e3b75c07e39285391283c375f1a758d1c9f771111fcaceb80645bc753c72c"
     },
     {
       "path": "scripts/smoke/mcp_client.py",
@@ -5706,9 +5750,33 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
+      ],
       "reason": "W14 stdio MCP scenario client with per-call ledger, raw frames and paged readback.",
-      "destination_sha256": "1ccbed570834a274d2642226dac3f23d99c0a00be055271e8a383ffe887ebed0"
+      "destination_sha256": "cb9c11c5055455aab09f95c5cc8f15cafa6cf03b9129cc50d48d3003f3e4fc03"
+    },
+    {
+      "path": "scripts/smoke/oem/fix-setup.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest repair entry point for a missing setup.done marker.",
+      "destination_sha256": "4b14976abca8d5dc0922df0367c60fd85b19c8871a922d15d879036dc3dbf591"
+    },
+    {
+      "path": "scripts/smoke/oem/fix-setup.ps1",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest repair: WinRM, RDP policy, firewall and runner task after an OEM hook failure.",
+      "destination_sha256": "b7bba4956fc25e1da8d80cbc7dcbdd8be1c2d44487a72dc8d0d7b304d0198726"
     },
     {
       "path": "scripts/smoke/oem/install.bat",
@@ -5728,9 +5796,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
+      ],
       "reason": "W14 interactive-session job runner for the SallyportRunner task.",
-      "destination_sha256": "aebd0bbdc3dda886e3151542ac603d13509915c2945fa2d98cf0275007c751f5"
+      "destination_sha256": "ebc7b4286269c1bc9ea59d2120a67edc04434061a6ddaa3b770ce33b9ceb31bb"
     },
     {
       "path": "scripts/smoke/oem/setup.ps1",
@@ -5750,9 +5820,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
+      ],
       "reason": "W14 smoke scenario: 01-certificate-unpinned.",
-      "destination_sha256": "4d9839462972284b37f2491c7cc06f9bc348ac1ed69015d7ab7f6dfac21f0059"
+      "destination_sha256": "a745d76f11aa226e82cfdc797e0e0a1b21f1ad0877e706b8bd038841d524c6bf"
     },
     {
       "path": "scripts/smoke/scenarios/02-connect-desktop.json",
@@ -5788,6 +5860,17 @@
       "destination_sha256": "4f24075612b4fae38ee1997a08152ac36e3dea5de80a6b877fdde3fff1e03894"
     },
     {
+      "path": "scripts/smoke/scenarios/05-agent-corrected.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 smoke scenario: 05-agent-corrected late-agent experiment.",
+      "destination_sha256": "caf78a8fb79e056d1565ac54323fe9781d54062e9281d4034ecadd340be2d501"
+    },
+    {
       "path": "scripts/smoke/smoke.sh",
       "classification": "new",
       "source_repository": null,
@@ -5796,10 +5879,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs.",
-        "2026-12-14: W14 smoke.sh: drop the serve help banner from the config step."
+        "2026-12-14: W14 smoke.sh: drop the serve help banner from the config step.",
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
       ],
       "reason": "W14 host lifecycle: memory gate, detection wait, jobs, teardown proof.",
-      "destination_sha256": "88a80f9ed9b1f9b40201a5ca9b4278d96f189faeaf174b97c76a4f8e12e639b0"
+      "destination_sha256": "0e497f777d6091681a66795627df12c1811fc819bae2ef9fa807571724d1ef3b"
     },
     {
       "path": "scripts/verify/acceptance.sh",
@@ -6758,7 +6842,8 @@
         "2026-12-14: W14 smoke harness: config template, MCP scenario client, scenarios and guest jobs.",
         "2026-12-14: W14 guest jobs: run the windows/amd64 and windows/386 product binaries and the 386 frame tests.",
         "2026-12-14: W14 guest jobs: execute the prebuilt windows/amd64 and windows/386 frame test binaries.",
-        "2026-12-14: W14 smoke.sh: drop the serve help banner from the config step."
+        "2026-12-14: W14 smoke.sh: drop the serve help banner from the config step.",
+        "2026-12-14: W14 smoke: corrected agent launch experiment, guest repair path, TMPDIR staging fix."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

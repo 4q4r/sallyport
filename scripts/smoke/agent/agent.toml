@@ -1,0 +1,18 @@
+# Agent configuration for the W14 disposable Windows guest.
+#
+# The agent only needs the one configuration file the CLI requires; it does not
+# open outbound RDP connections, so the target table here is the guest's own
+# profile and exists to satisfy the shared loader. password_file is relative to
+# this file's directory and is staged next to it on the Samba share.
+
+[targets.win]
+protocol = "rdp"
+mode = "remote"
+host = "127.0.0.1"
+port = 3389
+username = "sallyport"
+credential_ref = "win-password"
+
+[credentials.win-password]
+kind = "rdp_password"
+password_file = "win.pass"
