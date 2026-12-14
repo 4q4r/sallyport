@@ -2536,9 +2536,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary"
+      ],
       "reason": "W9/W12: facade fault mapping and unknown local target dispatch regression, fail-closed for unclassified errors",
-      "destination_sha256": "4ff8cdeb35988e56873e3c80748ebb745422466fba9a8926867a6a5163040732"
+      "destination_sha256": "57eb7adcafc997cb5e75138233b7b0255fb7bb441d6abb410c30699ff0eae249"
     },
     {
       "path": "internal/mcpserver/helpers_test.go",
@@ -3483,9 +3485,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary"
+      ],
       "reason": "Regression coverage: zero-effect agent delivery failures declare connection_lost instead of outcome_unknown.",
-      "destination_sha256": "ab104a21c5f50cc7debf2ed6af1db8eb16dbbc59bdfb3f41edb85080d7f5624b"
+      "destination_sha256": "adad9d87473b5531cbaa8f261f5a26f86c85ba232e9831315e7f83b6ff11978b"
     },
     {
       "path": "internal/rdp/args.go",
@@ -6574,7 +6578,8 @@
         "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
         "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
         "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
-        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
+        "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

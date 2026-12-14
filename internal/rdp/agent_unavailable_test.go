@@ -12,20 +12,38 @@ import (
 	"github.com/4q4r/sallyport/internal/toolargs"
 )
 
-// declaredCode returns the bounded contract code an error declares to the MCP
-// boundary, if any. A plain error declares nothing and the boundary falls back
-// to outcome_unknown.
-func declaredCode(t *testing.T, err error) contract.ErrorCode {
+// facadeCode is a local replica of the MCP boundary's precedence, exactly as
+// mcpserver.facadeFault orders it: context endings first, then a typed fault,
+// then a declared ErrorCode. The order is load-bearing because errors.Join
+// traverses joined children in order and the first match wins, so a replica
+// that reordered the branches could bless a helper result the real boundary
+// maps differently. The authoritative public mapping is pinned by
+// TestFacadeFaultKeepsDeclaredCodesAndFailsClosed in internal/mcpserver; this
+// replica only lets the rdp package assert which code the boundary would derive
+// from a helper result.
+func facadeCode(t *testing.T, err error) contract.ErrorCode {
 	t.Helper()
-	var coded interface{ ErrorCode() contract.ErrorCode }
-	if errors.As(err, &coded) && coded.ErrorCode() != "" {
-		return coded.ErrorCode()
+	if errors.Is(err, context.Canceled) {
+		return "cancelled"
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "deadline_exceeded"
 	}
 	var fault *contract.Fault
-	if errors.As(err, &fault) && fault != nil && fault.Code != "" {
+	if errors.As(err, &fault) {
+		if fault == nil || fault.Code == "" {
+			return "outcome_unknown"
+		}
 		return fault.Code
 	}
-	return ""
+	var coded interface{ ErrorCode() contract.ErrorCode }
+	if errors.As(err, &coded) {
+		if code := coded.ErrorCode(); code != "" {
+			return code
+		}
+		return "outcome_unknown"
+	}
+	return "outcome_unknown"
 }
 
 // TestAnnotatedSnapshotWithoutAgentDeclaresConnectionLost pins the observed
@@ -70,8 +88,8 @@ func TestAnnotatedSnapshotWithoutAgentDeclaresConnectionLost(t *testing.T) {
 	if err == nil {
 		t.Fatal("an annotated snapshot without an agent unexpectedly succeeded")
 	}
-	if code := declaredCode(t, err); code != "connection_lost" {
-		t.Fatalf("declared code = %q, want connection_lost (error: %v)", code, err)
+	if code := facadeCode(t, err); code != "connection_lost" {
+		t.Fatalf("facade code = %q, want connection_lost (error: %v)", code, err)
 	}
 	if !strings.Contains(err.Error(), "needs the in-session agent") {
 		t.Fatalf("the actionable cause is missing from the error: %v", err)
@@ -85,27 +103,41 @@ func (e codedTestError) Error() string                 { return "declared " + st
 func (e codedTestError) ErrorCode() contract.ErrorCode { return e.code }
 
 // TestDeclareUndeliveredKeepsDeclaredCodes proves the annotation only applies
-// to a failure that states nothing: a fault, a declared code or a context
-// ending keeps its own more precise public mapping instead of being remapped.
+// to a failure that states nothing. Every pass-through case asserts identity:
+// the helper must return the very error it was given, because the boundary
+// derives a more precise code from its fields. Each guard in declareUndelivered
+// is therefore load-bearing, and this matrix fails if one is deleted even where
+// the public code would stay the same: errors.Join always returns a new value.
 func TestDeclareUndeliveredKeepsDeclaredCodes(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		err  error
-		want contract.ErrorCode
+		name        string
+		err         error
+		want        contract.ErrorCode
+		passthrough bool
 	}{
-		{"plain transport failure", errors.New("the in-session agent did not connect"), "connection_lost"},
-		{"typed fault", &contract.Fault{Code: "trust_required"}, "trust_required"},
-		{"declared code", codedTestError{code: "not_found"}, "not_found"},
-		{"cancelled", context.Canceled, ""},
-		{"deadline", context.DeadlineExceeded, ""},
+		{"plain transport failure", errors.New("the in-session agent did not connect"), "connection_lost", false},
+		{"typed fault", &contract.Fault{Code: "trust_required"}, "trust_required", true},
+		// An empty-code fault still declares that the boundary must answer
+		// outcome_unknown; without the fault guard the helper would join it and
+		// replace the value the caller was given.
+		{"typed fault without a code", &contract.Fault{}, "outcome_unknown", true},
+		{"declared code", codedTestError{code: "not_found"}, "not_found", true},
+		// The context rows pin the helper's pass-through identity; the public
+		// cancelled/deadline_exceeded mapping itself is pinned by
+		// TestFacadeFaultKeepsDeclaredCodesAndFailsClosed in internal/mcpserver.
+		{"cancelled", context.Canceled, "cancelled", true},
+		{"deadline", context.DeadlineExceeded, "deadline_exceeded", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := declareUndelivered(tc.err)
-			if code := declaredCode(t, got); code != tc.want {
-				t.Fatalf("declared code = %q, want %q (error: %v)", code, tc.want, got)
+			if code := facadeCode(t, got); code != tc.want {
+				t.Fatalf("facade code = %q, want %q (error: %v)", code, tc.want, got)
 			}
-			if tc.want == "" && !errors.Is(got, tc.err) {
-				t.Fatalf("context ending was not preserved: %v", got)
+			if tc.passthrough && got != tc.err {
+				t.Fatalf("the declared failure was replaced instead of passed through: %v", got)
+			}
+			if !tc.passthrough && got == tc.err {
+				t.Fatalf("the plain transport failure was not declared: %v", got)
 			}
 		})
 	}
@@ -132,8 +164,8 @@ func TestAgentCallDeclaresConnectionLostWhenUnreachable(t *testing.T) {
 	if err == nil {
 		t.Fatal("a call to an unreachable agent unexpectedly succeeded")
 	}
-	if code := declaredCode(t, err); code != "connection_lost" {
-		t.Fatalf("declared code = %q, want connection_lost (error: %v)", code, err)
+	if code := facadeCode(t, err); code != "connection_lost" {
+		t.Fatalf("facade code = %q, want connection_lost (error: %v)", code, err)
 	}
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 		t.Fatalf("a transport failure was reported as a context ending: %v", err)

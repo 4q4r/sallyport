@@ -46,6 +46,11 @@ func TestFacadeFaultKeepsDeclaredCodesAndFailsClosed(t *testing.T) {
 		{"declared empty code", declaredCode{}, "outcome_unknown"},
 		{"nil access error", nilAccessError, "outcome_unknown"},
 		{"unknown error", errors.New("dial 192.0.2.1:3389: connection refused"), "outcome_unknown"},
+		// errors.Join traverses children in order, so the first typed fault
+		// wins. This is the precedence declareUndelivered relies on: it joins
+		// connection_lost only after every earlier child has been consulted.
+		{"joined declared fault first", errors.Join(&contract.Fault{Code: "not_found"}, &contract.Fault{Code: "connection_lost"}), "not_found"},
+		{"joined plain then transport fault", errors.Join(errors.New("plain failure"), &contract.Fault{Code: "connection_lost"}), "connection_lost"},
 		{"wrapped cancellation", fmt.Errorf("stopping: %w", context.Canceled), "cancelled"},
 		{"wrapped deadline", fmt.Errorf("slow: %w", context.DeadlineExceeded), "deadline_exceeded"},
 	}
