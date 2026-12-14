@@ -5583,6 +5583,83 @@
       "destination_sha256": "4d1057d1f416e7b06617bc9bf7a8800635191891ba0d2f62400a38106b0f8db1"
     },
     {
+      "path": "scripts/smoke/README.md",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 disposable Windows smoke harness: prerequisites, commands, waits and landmines.",
+      "destination_sha256": "033a36fe8280e5ae9d1d89a35d6abad17f2ef90d076f471040c00dd61dd66aa5"
+    },
+    {
+      "path": "scripts/smoke/compose.yaml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 disposable Windows guest: loopback-only dockur compose definition with OEM and ISO mounts.",
+      "destination_sha256": "30e5a666e25f3f650c3e4128776c811aad695cf2011b971ee1023d81025df948"
+    },
+    {
+      "path": "scripts/smoke/ctl.py",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 WinRM session-0 control client with JSON evidence capture.",
+      "destination_sha256": "bef6b0ee2079ce4ad0cf9c183d1225e4cd3adf2dd950e11db3dd45b8daf0ff10"
+    },
+    {
+      "path": "scripts/smoke/oem/install.bat",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest OEM hook invoking setup.ps1 and retrying until setup.done exists.",
+      "destination_sha256": "1194382f087c8eb6e10773c36772ade5f71ee93b5d00eb0fa1bc195818e5f34b"
+    },
+    {
+      "path": "scripts/smoke/oem/run-job.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 interactive-session job runner for the SallyportRunner task.",
+      "destination_sha256": "aebd0bbdc3dda886e3151542ac603d13509915c2945fa2d98cf0275007c751f5"
+    },
+    {
+      "path": "scripts/smoke/oem/setup.ps1",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 guest setup: RDP, WinRM basic auth, and the interactive runner task.",
+      "destination_sha256": "4d11ebea4f801f3e68e111fa953162601c83cdb185dea239242aa824d8469569"
+    },
+    {
+      "path": "scripts/smoke/smoke.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 host lifecycle: memory gate, detection wait, jobs, teardown proof.",
+      "destination_sha256": "83dc3504d0c710f3e13556d9a80e103806aee181d0b7ee02738e6a4046c8c919"
+    },
+    {
       "path": "scripts/verify/acceptance.sh",
       "classification": "new",
       "source_repository": null,
