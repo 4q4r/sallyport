@@ -585,9 +585,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-15: tests: guard every gate call site, including variable-kind calls, and declare the gate definitions as dynamic"
+      ],
       "reason": "Mechanical guard: every literal-kind effect-gate site in rdp, ssh and input is declared and observed.",
-      "destination_sha256": "6f0dc5f3c7fdd81a992d51567ed1a286adb9fb4304104f22796383a1fb396249"
+      "destination_sha256": "76fc59182ba90a1f1b9972cae0aa1c45747e7b9e678174babd7fd7fcef9a8320"
     },
     {
       "path": "internal/contract/receipts.go",
@@ -6713,7 +6715,8 @@
         "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver",
         "2026-12-15: tests: reformat the ssh fixture after wiring the production input store",
         "2026-12-15: tests: observe the terminal and ready commit echoes of the staging store",
-        "2026-12-15: tests: observe the Connect and Reconnect gate candidates and guard every literal-kind gate site"
+        "2026-12-15: tests: observe the Connect and Reconnect gate candidates and guard every literal-kind gate site",
+        "2026-12-15: tests: guard every gate call site, including variable-kind calls, and declare the gate definitions as dynamic"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

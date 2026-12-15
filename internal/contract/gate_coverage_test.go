@@ -13,8 +13,10 @@ import (
 )
 
 // gateKindArguments maps every callee that presents a state-bearing candidate
-// to the effect gate onto the position of its receipt-kind argument. A call to
-// one of these with a string literal is one gate site this guard owns.
+// to the effect gate onto the position of its receipt-kind argument. Every call
+// to one of these is one gate site this guard owns, whether the kind argument
+// is a literal or a variable: a variable kind must not become an invisible
+// path around the inventory.
 var gateKindArguments = map[string]int{
 	"CheckEffect": 1,
 	"applyGate":   1,
@@ -22,20 +24,22 @@ var gateKindArguments = map[string]int{
 	"gate":        0,
 }
 
-// gateSiteDeclaration states where one literal-kind gate site is observed.
-// sites is the number of literal-kind calls in the enclosing function for that
-// kind: two calls of the same kind in one function collapse into one key, so
-// the count keeps a silently added or removed sibling from hiding behind it.
+// gateSiteDeclaration states where one gate site is observed. sites is the
+// number of calls in the enclosing function for that key: two calls of the same
+// kind in one function collapse into one key, so the count keeps a silently
+// added or removed sibling from hiding behind it.
 type gateSiteDeclaration struct {
 	sites    int
 	observer string
 }
 
-// declaredGateSites is the complete inventory of literal-kind gate sites in
-// internal/rdp, internal/ssh and internal/input. Every entry names the test
-// that observes the candidate, or the reason the candidate carries no state.
-// A new literal-kind gate call elsewhere fails the test until it is declared
-// here, and a declaration whose site disappeared fails as stale.
+// declaredGateSites is the complete inventory of gate sites in internal/rdp,
+// internal/ssh and internal/input. A literal-kind site is keyed by its kind; a
+// call whose kind travels in a variable is keyed "dynamic" and may only be a
+// gate definition or its propagation, never a state-bearing call. Every entry
+// names the test that observes the candidate, or the reason the candidate
+// carries no state. A new gate call elsewhere fails the test until it is
+// declared here, and a declaration whose site disappeared fails as stale.
 var declaredGateSites = map[string]gateSiteDeclaration{
 	// internal/input: the staging store gates every transition it owns.
 	"internal/input/input.go:Store.Abort:upload_abort": {
@@ -55,6 +59,20 @@ var declaredGateSites = map[string]gateSiteDeclaration{
 		sites: 5,
 		observer: "ssh TestCommandUploadProjectionsPublishContractStates (ready echo, destination, integrity failure, terminal echo) " +
 			"and rdp TestLocalUploadProjectionsPublishContractStates (destination, terminal echo, expired)",
+	},
+
+	// internal/rdp/effects.go defines the gate itself. gateFor builds the
+	// caller's check around contract.CheckEffect, and checkGate both fails
+	// closed through CheckEffect and forwards to the caller's check. No state
+	// is minted here: kind and candidate are parameters, which is exactly why
+	// these two sites are dynamic.
+	"internal/rdp/effects.go:gateFor:dynamic": {
+		sites:    1,
+		observer: "gate definition: forwards the caller's kind and candidate to contract.CheckEffect",
+	},
+	"internal/rdp/effects.go:checkGate:dynamic": {
+		sites:    2,
+		observer: "gate definition: fails closed through contract.CheckEffect and forwards to the caller's check",
 	},
 
 	// internal/rdp: the facade and its session/operation/task/upload machines.
@@ -134,17 +152,17 @@ var declaredGateSites = map[string]gateSiteDeclaration{
 	},
 }
 
-// TestEveryLiteralKindGateSiteIsDeclared proves no state-bearing gate call can
-// reach production unobserved. It parses the production sources of the three
-// packages that gate candidates, collects every call to CheckEffect, applyGate,
-// checkGate or gate whose receipt-kind argument is a string literal, and keys
-// each by "<file>:<enclosing func>:<kind>". A call whose kind travels in a
-// variable (the gate definitions themselves and gateFor's propagation) is not a
-// site: it carries no candidate state of its own.
-func TestEveryLiteralKindGateSiteIsDeclared(t *testing.T) {
-	actual := literalKindGateSites(t)
+// TestEveryGateSiteIsDeclared proves no gate call can reach production
+// unobserved. It parses the production sources of the three packages that gate
+// candidates and collects every call to CheckEffect, applyGate, checkGate or
+// gate, whatever shape the arguments take, keying a literal kind by
+// "<file>:<enclosing func>:<kind>" and a variable kind by
+// "<file>:<enclosing func>:dynamic". A dynamic site is permitted only for the
+// gate definitions themselves, which carry no candidate state of their own.
+func TestEveryGateSiteIsDeclared(t *testing.T) {
+	actual := gateSites(t)
 	if len(actual) == 0 {
-		t.Fatal("no literal-kind gate site was parsed out of rdp, ssh and input")
+		t.Fatal("no gate site was parsed out of rdp, ssh and input")
 	}
 
 	var undeclared, stale []string
@@ -186,9 +204,9 @@ func TestDeclaredGateSitesNameTheirObserver(t *testing.T) {
 	}
 }
 
-// literalKindGateSites returns the number of literal-kind gate calls per
-// "<file>:<enclosing func>:<kind>" key.
-func literalKindGateSites(t *testing.T) map[string]int {
+// gateSites returns the number of gate calls per key: the literal kind when the
+// receipt-kind argument is a string literal, "dynamic" otherwise.
+func gateSites(t *testing.T) map[string]int {
 	t.Helper()
 	sites := map[string]int{}
 	for _, pkg := range []string{"../rdp", "../ssh", "../input"} {
@@ -218,17 +236,19 @@ func literalKindGateSites(t *testing.T) map[string]int {
 						return true
 					}
 					index, known := gateKindArgument(call.Fun)
-					if !known || len(call.Args) <= index {
+					if !known {
 						return true
 					}
-					literal, ok := call.Args[index].(*ast.BasicLit)
-					if !ok || literal.Kind != token.STRING {
-						return true
-					}
-					kind, err := strconv.Unquote(literal.Value)
-					if err != nil {
-						t.Errorf("parse the receipt kind in %s: %v", path, err)
-						return true
+					kind := "dynamic"
+					if index < len(call.Args) {
+						if literal, ok := call.Args[index].(*ast.BasicLit); ok && literal.Kind == token.STRING {
+							unquoted, err := strconv.Unquote(literal.Value)
+							if err != nil {
+								t.Errorf("parse the receipt kind in %s: %v", path, err)
+								return true
+							}
+							kind = unquoted
+						}
 					}
 					file := "internal/" + strings.TrimPrefix(filepath.ToSlash(path), "../")
 					sites[file+":"+owner+":"+kind]++
