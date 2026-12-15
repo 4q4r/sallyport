@@ -143,13 +143,31 @@ func TestResumeReceiptPublishesContractState(t *testing.T) {
 }
 
 // TestJobAndCancelReceiptsPublishContractStates proves the job projections and
-// both CancelJob shapes carry a published state: Execute and JobStatus on a
-// running, queued and terminal job, the live cancellation receipt, and the
-// echo a cancel returns when it loses the race against a terminal job.
+// every CancelJob surface carry a published state: Execute and JobStatus on a
+// running, queued and terminal job, the candidate the cancel effect gate
+// inspects, the live cancellation receipt, and the echo a cancel returns when
+// it loses the race against a terminal job.
 func TestJobAndCancelReceiptsPublishContractStates(t *testing.T) {
 	vocabulary := publishedStateVocabulary(t)
 	f := newFixture(t, nil)
 	f.connect()
+
+	// CancelJob gates the receipt it built before it touches the job, and that
+	// candidate is not the value returned on every path, so the gate is captured
+	// directly. The terminal echo returns before applyGate, so a live or queued
+	// cancellation is what must produce a candidate. The fixture's allowing gate
+	// is preserved so the state machine still runs.
+	call := f.call()
+	allow := call.BeforeEffect
+	var gated []contract.State
+	call.BeforeEffect = func(kind contract.ReceiptKind, candidate any) error {
+		if kind == "cancel" {
+			if receipt, ok := candidate.(contract.CancelReceipt); ok {
+				gated = append(gated, receipt.State)
+			}
+		}
+		return allow(kind, candidate)
+	}
 
 	running := f.execute("sleep 5000", toolargs.ExecuteOptions{})
 	assertPublishedState(t, vocabulary["JobInfo"], "Execute", running.State)
@@ -160,21 +178,27 @@ func TestJobAndCancelReceiptsPublishContractStates(t *testing.T) {
 	queued = f.waitJob(queued.ID, func(info contract.JobInfo) bool { return info.State == "queued" })
 	assertPublishedState(t, vocabulary["JobInfo"], "JobStatus queued", queued.State)
 
-	receipt, err := f.mgr.CancelJob(context.Background(), f.call(), queued.ID)
+	receipt, err := f.mgr.CancelJob(context.Background(), call, queued.ID)
 	if err != nil {
 		t.Fatalf("CancelJob queued: %v", err)
 	}
 	assertPublishedState(t, vocabulary["CancelReceipt"], "CancelJob queued", receipt.State)
 
-	live, err := f.mgr.CancelJob(context.Background(), f.call(), running.ID)
+	live, err := f.mgr.CancelJob(context.Background(), call, running.ID)
 	if err != nil {
 		t.Fatalf("CancelJob running: %v", err)
 	}
 	assertPublishedState(t, vocabulary["CancelReceipt"], "CancelJob running", live.State)
+	if len(gated) == 0 {
+		t.Fatal("CancelJob never gated a cancel candidate")
+	}
+	for _, state := range gated {
+		assertPublishedState(t, vocabulary["CancelReceipt"], "CancelJob gate candidate", state)
+	}
 
 	terminal := f.waitTerminal(running.ID)
 	assertPublishedState(t, vocabulary["JobInfo"], "JobStatus terminal", terminal.State)
-	echo, err := f.mgr.CancelJob(context.Background(), f.call(), running.ID)
+	echo, err := f.mgr.CancelJob(context.Background(), call, running.ID)
 	if err != nil {
 		t.Fatalf("CancelJob terminal: %v", err)
 	}

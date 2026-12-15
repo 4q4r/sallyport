@@ -207,13 +207,32 @@ func TestUploadBeginPublishesContractStates(t *testing.T) {
 	}
 }
 
-// TestManagedCancelOperationPublishesContractStates proves both shapes
-// CancelOperation produces carry a published cancel state: the receipt of a
-// live cancellation and the echo of an operation that is already terminal,
-// which is projected through snapshot() instead of being cancelled again.
+// TestManagedCancelOperationPublishesContractStates proves every cancel surface
+// carries a published state: the candidate the effect gate inspects, the
+// receipt of a live cancellation and the echo of an operation that is already
+// terminal, which is projected through snapshot() instead of being cancelled.
 func TestManagedCancelOperationPublishesContractStates(t *testing.T) {
 	vocabulary := publishedStateVocabulary(t)["CancelReceipt"]
 	h := newManagedHarness(t, managedConfig{})
+
+	// The gated candidate is not the returned receipt: cancelIfActive builds its
+	// own CancelReceipt for the gate and CancelOperation later builds another for
+	// the caller, so only a capture at the gate can see what the gate saw. The
+	// terminal echoes never gate (cancelIfActive returns early on a terminal
+	// state, before CheckEffect), so a live cancellation is the one path that
+	// must produce a candidate.
+	call := h.call()
+	var gated []contract.State
+	call.BeforeEffect = func(kind contract.ReceiptKind, candidate any) error {
+		if kind != "cancel" {
+			return nil
+		}
+		if receipt, ok := candidate.(contract.CancelReceipt); ok {
+			gated = append(gated, receipt.State)
+		}
+		return nil
+	}
+
 	started := make(chan struct{}, 1)
 	stubShell(t, func(ctx context.Context, command string, _ time.Duration) (string, error) {
 		if command != "hold" {
@@ -236,13 +255,19 @@ func TestManagedCancelOperationPublishesContractStates(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the held tool never started")
 	}
-	live, err := h.svc.CancelOperation(context.Background(), h.call(), reply.Operation.ID)
+	live, err := h.svc.CancelOperation(context.Background(), call, reply.Operation.ID)
 	if err != nil {
 		t.Fatalf("cancel the live operation: %v", err)
 	}
 	assertPublishedState(t, vocabulary, "CancelOperation live", live.State)
+	if len(gated) == 0 {
+		t.Fatal("CancelOperation never gated a cancel candidate")
+	}
+	for _, state := range gated {
+		assertPublishedState(t, vocabulary, "CancelOperation gate candidate", state)
+	}
 	waitOperation(t, h.svc, h.call().Owner, reply.Operation.ID)
-	echo, err := h.svc.CancelOperation(context.Background(), h.call(), reply.Operation.ID)
+	echo, err := h.svc.CancelOperation(context.Background(), call, reply.Operation.ID)
 	if err != nil {
 		t.Fatalf("cancel the terminal operation: %v", err)
 	}
@@ -258,7 +283,7 @@ func TestManagedCancelOperationPublishesContractStates(t *testing.T) {
 	if done.State != "completed" {
 		t.Fatalf("quick operation state = %q, want completed", done.State)
 	}
-	completed, err := h.svc.CancelOperation(context.Background(), h.call(), quick.Operation.ID)
+	completed, err := h.svc.CancelOperation(context.Background(), call, quick.Operation.ID)
 	if err != nil {
 		t.Fatalf("cancel the completed operation: %v", err)
 	}

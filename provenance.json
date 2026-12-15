@@ -4566,10 +4566,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
-        "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver"
+        "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
+        "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh"
       ],
       "reason": "Published-state conformance test for the RDP operation, task, connection and upload DTOs.",
-      "destination_sha256": "8ef686ff4c8e88e396fca44519c0b32ef2dd955646bbf32d839940fce02879bd"
+      "destination_sha256": "576cb556ed43d97eb92aec694fdec0bd893f70228930266a1c7b314b8e3230cc"
     },
     {
       "path": "internal/rdp/sysadmin.go",
@@ -5241,10 +5242,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-15: Cover the closed-connection gate candidate in the SSH state conformance test.",
-        "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver"
+        "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
+        "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh"
       ],
       "reason": "Published-state conformance test for the SSH connection and resume DTOs.",
-      "destination_sha256": "5d7984fdb1dd477e555bc647d5aa3f0716d5bbd6768f68e62dc4d9c56a66c447"
+      "destination_sha256": "8cbf8ef9d3b0799238d109de1c4f76a983de43e1c238e5ebf9296b79ebfb3ed6"
     },
     {
       "path": "internal/ssh/streams_test.go",
@@ -6687,7 +6689,8 @@
         "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
         "2026-12-15: Cover the closed-connection gate candidate in the SSH state conformance test.",
         "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
-        "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver"
+        "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
+        "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
