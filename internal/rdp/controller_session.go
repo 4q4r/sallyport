@@ -306,6 +306,17 @@ func (s *rdpSession) prepareDrive() error {
 	return nil
 }
 
+// certificatePinKey is the accepted operator configuration location of the RDP
+// certificate pin. The connection hint and its test share it so the message
+// cannot drift from the schema again.
+const certificatePinKey = "targets.<id>.trust.certificate_sha256"
+
+// untrustedCertificateHint points the operator at the accepted pin location
+// when the server presents a certificate the configured trust rejects.
+func untrustedCertificateHint(sha string) string {
+	return `; if that is the certificate you expect, pin it at ` + certificatePinKey + ` = "` + sha + `"`
+}
+
 func (s *rdpSession) connect() (*rdpConn, error) {
 	dialer := &net.Dialer{Timeout: dialTimeout}
 	client := grdp.NewRdpClient(s.host, s.size.width, s.size.height, s.trust, func(addr string) (net.Conn, error) {
@@ -332,7 +343,7 @@ func (s *rdpSession) connect() (*rdpConn, error) {
 		}
 		var untrusted *core.UntrustedCertificateError
 		if errors.As(err, &untrusted) {
-			reason += "; if that is the certificate you expect, pin it with tls_cert_sha256 = \"" + untrusted.SHA256.String() + "\" under [target] or --tls-cert-sha256"
+			reason += untrustedCertificateHint(untrusted.SHA256.String())
 		}
 		return nil, fmt.Errorf("RDP connection to %s as %s failed: %s", s.host, s.user, reason)
 	}
