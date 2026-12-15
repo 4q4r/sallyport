@@ -69,6 +69,10 @@ type rdpSession struct {
 	onDisconnect   func()
 	agentChannel   drdynvc.DvcChannelHandler
 
+	// retireWait is the single budget for the retire step in stop. It is a test
+	// seam: production leaves it zero, which yields agentChannelCloseWait.
+	retireWait time.Duration
+
 	workdir   string
 	drive     *rdpdr.Drive
 	conn      *rdpConn
@@ -421,9 +425,20 @@ func (s *rdpSession) stop() {
 	}
 }
 
+// retireBudget is the one budget for the whole retire step: the bye send and the
+// detach wait share it, so a stalled transport cannot hold teardown.
+func (s *rdpSession) retireBudget() time.Duration {
+	if s.retireWait > 0 {
+		return s.retireWait
+	}
+	return agentChannelCloseWait
+}
+
 // retireAgent asks the connected in-session agent to exit with the protocol bye
-// while the channel is still open, then waits a bounded time for it to detach.
-// Every step is best effort: teardown proceeds whether the agent answers or not.
+// while the channel is still open, then waits for it to detach. One budget
+// covers both steps, so a stalled transport cannot keep stop from reaching the
+// close that unblocks it. Every step is best effort: teardown proceeds whether
+// the agent answers or not.
 func (s *rdpSession) retireAgent() {
 	link, ok := s.agentChannel.(*agentLink)
 	if !ok || link == nil {
@@ -433,15 +448,17 @@ func (s *rdpSession) retireAgent() {
 	if conn == nil {
 		return
 	}
-	if client := conn.wireSession(); client != nil {
-		if err := client.send(wireMessage{Version: wireVersionNumber, Kind: wireBye}); err != nil {
-			logf("retiring the in-session agent: %v", err)
-		}
-	} else if err := conn.write(rpcMessage{Kind: rpcBye}); err != nil {
-		logf("retiring the in-session agent: %v", err)
+	budget := s.retireBudget()
+	start := time.Now()
+	if !conn.sendBye(budget) {
+		logf("retiring the in-session agent: the bye was not sent within %s; closing the channel", budget)
 	}
-	if !link.waitDetached(agentChannelCloseWait) {
-		logf("the in-session agent did not detach within %s; closing the channel anyway", agentChannelCloseWait)
+	remaining := budget - time.Since(start)
+	if remaining <= 0 {
+		return
+	}
+	if !link.waitDetached(remaining) {
+		logf("the in-session agent did not detach within %s; closing the channel anyway", budget)
 	}
 }
 

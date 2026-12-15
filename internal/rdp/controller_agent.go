@@ -417,6 +417,38 @@ func (c *agentConn) retire() {
 	}
 }
 
+// sendBye sends one bye frame without letting a stalled transport hold the
+// caller: the write runs in its own goroutine and is abandoned on timeout,
+// where the transport close that teardown always performs unblocks it. It
+// reports whether the send completed within the budget.
+func (c *agentConn) sendBye(timeout time.Duration) bool {
+	bye := func() {
+		if err := c.write(rpcMessage{Kind: rpcBye}); err != nil {
+			logf("retiring the in-session agent: %v", err)
+		}
+	}
+	if client := c.wireSession(); client != nil {
+		bye = func() {
+			if err := client.send(wireMessage{Version: wireVersionNumber, Kind: wireBye}); err != nil {
+				logf("retiring the in-session agent: %v", err)
+			}
+		}
+	}
+	sent := make(chan struct{})
+	go func() {
+		defer close(sent)
+		bye()
+	}()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-sent:
+		return true
+	case <-timer.C:
+		return false
+	}
+}
+
 func (c *agentConn) request(ctx context.Context, msg rpcMessage, what string) (rpcMessage, error) {
 	id, err := newCallID()
 	if err != nil {

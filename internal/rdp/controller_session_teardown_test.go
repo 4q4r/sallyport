@@ -35,10 +35,16 @@ func (c *recordedReads) sent(t *testing.T) (legacy []rpcKind, v1 []wireKind) {
 	c.mu.Lock()
 	raw := bytes.Clone(c.read)
 	c.mu.Unlock()
+	return decodedFrameKinds(t, raw)
+}
+
+// decodedFrameKinds splits framed bytes into their legacy and v1 kinds.
+func decodedFrameKinds(t *testing.T, raw []byte) (legacy []rpcKind, v1 []wireKind) {
+	t.Helper()
 	var frames frameBodies
 	bodies, err := frames.push(raw)
 	if err != nil {
-		t.Fatalf("decoding the frames the agent read: %v", err)
+		t.Fatalf("decoding framed bytes: %v", err)
 	}
 	for _, body := range bodies {
 		versioned, classErr := wireBodyVersion(body)
@@ -214,5 +220,83 @@ func TestStopWithoutAnAttachedAgentSendsNothing(t *testing.T) {
 	defer mu.Unlock()
 	if len(frames) != 0 {
 		t.Fatalf("stop sent %d frame(s) with no agent attached", len(frames))
+	}
+}
+
+// stallSend reports the first frame it receives, then blocks like a transport
+// write with no deadline. unblock releases it.
+type stallSend struct {
+	entered     chan struct{}
+	release     chan struct{}
+	enterOnce   sync.Once
+	releaseOnce sync.Once
+	frame       []byte
+}
+
+func newStallSend() *stallSend {
+	return &stallSend{entered: make(chan struct{}), release: make(chan struct{})}
+}
+
+func (s *stallSend) send(frame []byte) {
+	s.enterOnce.Do(func() {
+		s.frame = bytes.Clone(frame)
+		close(s.entered)
+	})
+	<-s.release
+}
+
+func (s *stallSend) unblock() {
+	s.releaseOnce.Do(func() { close(s.release) })
+}
+
+// A stalled transport write must not hold stop(): the bye send shares the one
+// retire budget with the detach wait, so the wait is skipped and teardown still
+// reaches the close that unblocks the abandoned send.
+func TestStopBoundsTheRetireSendWhenTheTransportStalls(t *testing.T) {
+	for _, protocol := range []string{"legacy", "v1"} {
+		t.Run(protocol, func(t *testing.T) {
+			link := newAgentLink(testBuild, nil)
+			conn := link.NewChannelHandler().(*agentConn)
+			sink := newStallSend()
+			conn.SetSendFunc(sink.send)
+			if protocol == "v1" {
+				conn.wire = newWireClient(agentFrameWriter{c: conn}, 1)
+			}
+			link.attach(conn, protocol)
+			t.Cleanup(sink.unblock)
+
+			sess := &rdpSession{agentChannel: link, retireWait: 100 * time.Millisecond}
+			start := time.Now()
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				sess.stop()
+			}()
+			select {
+			case <-done:
+			case <-time.After(time.Second):
+				sink.unblock()
+				<-done
+				t.Fatal("stop did not return within 1s while the retire send was stalled")
+			}
+			if elapsed := time.Since(start); elapsed >= time.Second {
+				t.Fatalf("stop took %s while the retire send was stalled", elapsed)
+			}
+			select {
+			case <-sink.entered:
+			case <-time.After(time.Second):
+				t.Fatal("stop returned without attempting the bye")
+			}
+			legacy, v1 := decodedFrameKinds(t, sink.frame)
+			if protocol == "v1" {
+				if !slices.Contains(v1, wireBye) || slices.Contains(legacy, rpcBye) {
+					t.Fatalf("frames the stalled send saw = v1 %v, legacy %v; want a version-1 bye", v1, legacy)
+				}
+				return
+			}
+			if !slices.Contains(legacy, rpcBye) || len(v1) != 0 {
+				t.Fatalf("frames the stalled send saw = legacy %v, v1 %v; want a legacy bye", legacy, v1)
+			}
+		})
 	}
 }

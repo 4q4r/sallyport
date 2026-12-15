@@ -3693,7 +3693,7 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_agent.go",
       "source_sha256": "f9acb865316a6a1fa41fc32055b22cb35a1e7458ca7e35346b83b2b9ae5cce6b",
-      "destination_sha256": "a7e3acf7dc05b78bc9fc87134d8bab5ca5674cb3b8dc60e832552b66539b0bb0",
+      "destination_sha256": "aadbd694b2a74ed843f56558d7f975918075c6e635458fb6dd7f4f3768b0d3d0",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
@@ -3707,7 +3707,8 @@
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config",
         "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite",
         "2026-12-14: test(rdp): pin the launch command and drive-acceptance order, guard an empty workdir, and clean up the redirected drive in the launch test",
-        "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof."
+        "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
+        "2026-12-15: fix: bound the retire send with the shared retire budget so a stalled transport still reaches the close; add the stalled-send test."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "5df5bb1a762ef6be56385719c032300340448786",
@@ -3784,7 +3785,7 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_session.go",
       "source_sha256": "335aac248a5a6745a70395f8f062083e43d71f6cf706b8c129c6f11ac606cdb8",
-      "destination_sha256": "27d9f1920827d130651fa746bc91865e30dffa9467dd5d12198bcb742ce9ce46",
+      "destination_sha256": "767cff0d83060c60f5bda2fb2a1fa2fe1d6f766a093558ebd89740443f86569e",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
@@ -3792,7 +3793,8 @@
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof."
+        "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
+        "2026-12-15: fix: bound the retire send with the shared retire budget so a stalled transport still reaches the close; add the stalled-send test."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d391fc598495170b98d26b6b9f77ad40af1e79dc",
@@ -3806,9 +3808,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-15: fix: bound the retire send with the shared retire budget so a stalled transport still reaches the close; add the stalled-send test."
+      ],
       "reason": "Linux tests proving a graceful session stop retires the in-session agent with the protocol bye.",
-      "destination_sha256": "057ea256f044676f2bbc253f9c6dcd95844205df67353902875ffdaf3125abf8"
+      "destination_sha256": "2607dfdadb598eaa28f1a00e9140df69f74c775f050056dd69f0ea4c88b79b79"
     },
     {
       "path": "internal/rdp/controller_test.go",
@@ -7181,7 +7185,8 @@
         "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
         "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling.",
         "2026-12-15: W14 README: update tracked counts, in-session launch line, platforms/G9 status, and acceptance artifact identity to final main 78e38ee.",
-        "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof."
+        "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
+        "2026-12-15: fix: bound the retire send with the shared retire budget so a stalled transport still reaches the close; add the stalled-send test."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
