@@ -186,10 +186,31 @@
         "2026-12-14: W14: record platform matrix gate results, binary-to-commit mapping and source-archive correspondence; update provenance evidence counts.",
         "2026-12-14: W14: record the confirming gate run at dbe1a3a: rebuilt artifacts, second source archive and native execution evidence.",
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
-        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)"
+        "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
+        "2026-12-14: w14: windows smoke evidence and scenario extensions",
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary.",
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure.",
+        "2026-12-14: W14 run 5: record the live-drain proof, the 8 MiB element-5 pass and the run-5 gate stages.",
+        "2026-12-15: W14 run 6: record the contract-state live-drain proof and the run-6 gate stages.",
+        "2026-12-15: W14 run 6: tighten the wire-quote wording.",
+        "2026-12-15: W14 run 7: record the run-7 element re-proof and the run-7 gate stages.",
+        "2026-12-15: W14 run 7: record the run-7 gate-stage pass lines.",
+        "2026-12-15: W14 run 7: tighten the run-7 wording on agent_generation and the join-cleanup finding.",
+        "2026-12-15: W14 run 7: correct the ledger step counts for the reconnect and close/join scenarios.",
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: record the G9 verdict and the controller-measured element-11 teardown and disk return",
+        "2026-12-15: correct the verdict paragraph wording and its provenance sentence",
+        "2026-12-15: correct the teardown-status statements now that the teardown has run",
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: W14 run 8: reconcile the guest-absence note with the controller's element-11 teardown record.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
+        "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling."
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "ce89f7389ea9c6cc9fd885be9806ad5bc991ffbfc965a4262fe91ee0a3986a29"
+      "destination_sha256": "13e5f936b377c67e7d41cd162c49af0f57bdf2d5d9e0f4de675beee154035c1c"
     },
     {
       "path": "docs/provenance/README.md",
@@ -204,10 +225,14 @@
         "2026-12-14: W14: make the gate-cache wording lifecycle-neutral; refresh the evidence counts.",
         "2026-12-14: W14 phase 1 fix round: close review findings F1/F3/F4/F5/F6 (provenance PENDING sections resolved, citation ranges, dual-license label, verbatim transcript)",
         "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
-        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh"
+        "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
+        "2026-12-14: w14: windows smoke evidence and scenario extensions",
+        "2026-12-14: W14 RUN2: refresh the provenance figures after the docs update.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
+        "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling."
       ],
       "reason": "G10 provenance evidence: pins, classification counts, modification marks, retained notices and dependency-license inventory.",
-      "destination_sha256": "7b96bdf4370f4868104f680f7af208a8cb15036e3bd08d777a6e6599f28b5216"
+      "destination_sha256": "7ac1e29dfddab5c91c9fb87784e466372c559af71c6ae395ee50bc85d4dffc19"
     },
     {
       "path": "go.mod",
@@ -2704,7 +2729,8 @@
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "W9: closed receipt kind map, response budget gate and exported preflight",
       "destination_sha256": "6fff4004d894a7df0ebb23cfa7793e2ff1df93a2bd89a6069e3d2da581d83e66"
@@ -3163,8 +3189,7 @@
       "modifications": [
         "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
         "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
-        "2026-12-15: privatefs: close the root handle before removing the created directory (Windows sharing violation) with an ordering regression test",
-        "2026-12-15: privatefs: correct the Root.Cleanup doc comment about which cleanup failures can be retried"
+        "2026-12-15: merge main 8e33b7c: adopt the privatefs cleanup fix and its regression test"
       ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
       "destination_sha256": "502eccb9e647324a49aabc0d306b81573487368e9356bc6ba2749bc8d9aa6522"
@@ -3189,7 +3214,7 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
-        "2026-12-15: privatefs: close the root handle before removing the created directory (Windows sharing violation) with an ordering regression test"
+        "2026-12-15: merge main 8e33b7c: adopt the privatefs cleanup fix and its regression test"
       ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
       "destination_sha256": "6214c7ac2a4193bdb057aeccf3f16110b8487e84db15937f9d00b36614adfa2b"
@@ -3674,6 +3699,7 @@
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
+        "2026-12-14: merge main b258fd5 into feat/w14-windows-smoke",
         "2026-12-14: rdpvc: drop controller_generation from the wireStatus probe and add the managed-path handshake regression test.",
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config",
         "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite",
@@ -3695,7 +3721,7 @@
         "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite",
         "2026-12-14: test(rdp): pin the launch command and drive-acceptance order, guard an empty workdir, and clean up the redirected drive in the launch test"
       ],
-      "reason": "focused test that the staged agent config loads and the RDPVC launch command carries the agent grammar",
+      "reason": "PR #40 staged agent config and RDPVC launch grammar tests",
       "destination_sha256": "758406df5c32aa8fd135c93f3e9eecec35bbf26e4a8f180727803b99c8a7bd55"
     },
     {
@@ -3706,7 +3732,7 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
-      "reason": "Regression test for the rdpvc wire-status probe handshake driving the managed path; authored for this repository.",
+      "reason": "PR #39 wire-probe regression tests (no controller_generation in the status probe)",
       "destination_sha256": "cd4f1bfb4a5b0a8255c019d03db3b0abbea73a964e50f459f6ac98e9aa08558b"
     },
     {
@@ -3782,6 +3808,7 @@
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
         "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-14: merge main b258fd5 into feat/w14-windows-smoke",
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config"
       ],
       "reason": "RDP foundation characterization import.",
@@ -3858,7 +3885,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "W9 review: per-site gate denial and nil-gate tests",
       "destination_sha256": "783267a3da522bef9fdf1e0387f328269f204ffda5f64697e7a96d771fa257e4"
@@ -4127,7 +4155,8 @@
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
         "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining.",
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
       "destination_sha256": "ad9a422248d26cfccea3245763acb2d14823e607b8de14c69b077886b6e35668"
@@ -4269,7 +4298,8 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
       "destination_sha256": "45572efd88852842c9e05175daf114129b144617bd258af8f458163731b9d306"
@@ -4511,7 +4541,8 @@
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
       "destination_sha256": "70dbd2d272af24fb6547b46124115c6d5aa58f9f8da6c149f81154a104cb1589"
@@ -4551,7 +4582,8 @@
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
       "destination_sha256": "67f0f4098bbfa328f96a048923de3c4eff0a0f36f15be44efc3d788b138b3024"
@@ -4690,7 +4722,8 @@
         "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "613ff85a80e4b5ed65debf5f92ca174724c14ea3",
@@ -4874,7 +4907,8 @@
       "modifications": [
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
       "destination_sha256": "c32e5c536cf0633dd08ff12a26ba11c2b39e1cbbe1400b2d04a5779e55415a37"
@@ -4887,7 +4921,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver"
+        "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "Regression test for the standalone local destination begin",
       "destination_sha256": "2665ab847151de6613a9c011f50468bbe5a76941213ea788c67d7a106b919622"
@@ -5135,7 +5170,8 @@
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
         "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver",
-        "2026-12-15: tests: reformat the ssh fixture after wiring the production input store"
+        "2026-12-15: tests: reformat the ssh fixture after wiring the production input store",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "09d14482486a1c633409137e60a8fd9c599c7d45e46a254dc538413704beebad"
@@ -5159,7 +5195,8 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "6d0e96aa34f74e322ba761569d6b35f365a8695404deb0b99ad3c9bd5d401ddf"
@@ -5173,7 +5210,8 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
       "destination_sha256": "2b0047cb48ee8fc715750fe670d1c31b08b6c893b62a0c32252bf5c98fcb7668"
@@ -5366,7 +5404,8 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
-        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
       "destination_sha256": "bf15f3d5f14dc8487eda40c9c36aa574f68ee02010332a7ff55b5a03670cdfb6"
@@ -5745,6 +5784,382 @@
       "modifications": [],
       "reason": "W11: G1 working-tree, index and base-diff whitespace gate.",
       "destination_sha256": "4d1057d1f416e7b06617bc9bf7a8800635191891ba0d2f62400a38106b0f8db1"
+    },
+    {
+      "path": "scripts/smoke/README.md",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update."
+      ],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "3656bf97463add8c8502d168a8c5c388e4063f7e5da3d3d583b7feb4fea87534"
+    },
+    {
+      "path": "scripts/smoke/agent/agent.toml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures."
+      ],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "a8649756734d5ef1ad83df47bfbc6ce3fb0763f197447ac03065dcd7ae76e23b"
+    },
+    {
+      "path": "scripts/smoke/agent/launch-agent.ps1",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary."
+      ],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "87329b96d990a40eb22c1f46cffa75261ecd2a9b42526232573991a0936bb054"
+    },
+    {
+      "path": "scripts/smoke/compose.yaml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "30e5a666e25f3f650c3e4128776c811aad695cf2011b971ee1023d81025df948"
+    },
+    {
+      "path": "scripts/smoke/config/sallyport.toml.template",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "d143370a113046dcc888ad7ec41b21b123038aa702f02a3d73a690615cdfaaeb"
+    },
+    {
+      "path": "scripts/smoke/ctl.py",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "bef6b0ee2079ce4ad0cf9c183d1225e4cd3adf2dd950e11db3dd45b8daf0ff10"
+    },
+    {
+      "path": "scripts/smoke/jobs/10-profile.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "875c63a86a3f2edf17f93809ae7e5ba7de638a97f6e5e1766210e4ebe1cc2f15"
+    },
+    {
+      "path": "scripts/smoke/jobs/20-fixture-create.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "284f7c91126f994c097c381e962a8d52a3ff617241b25f9a21d48d91f5f19538"
+    },
+    {
+      "path": "scripts/smoke/jobs/30-native-go-tests.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "c947bee020a25a88be6d13b50b5ea03dc8afd8e56c05f808c9a935c51f66ab3e"
+    },
+    {
+      "path": "scripts/smoke/jobs/31-native-go-tests-386.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "636bff202b5f76a9b8f0dbbf775aeafd178aadc1e7728e7fb93af31a994cfc79"
+    },
+    {
+      "path": "scripts/smoke/jobs/40-agent-launch-probe.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary."
+      ],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "23067012b0d0c407ca65506295b16847a2023d05179e68c564842e1473924053"
+    },
+    {
+      "path": "scripts/smoke/jobs/45-manual-agent.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "7f29790871886c170036cf56163da15bd34c9c33c826498dc3023d7d4e67d118"
+    },
+    {
+      "path": "scripts/smoke/jobs/48-install-task.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 smoke job: stages the product binary, runs install, reads the task action back and probes /health and /mcp.",
+      "destination_sha256": "b41b2976172fdf9939fd83fccbfcbba867d89a2ee77302f5f541e54e992bb5f5"
+    },
+    {
+      "path": "scripts/smoke/jobs/50-fixture-cleanup.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "36659c293255332d7fed8a89543998600692639dd6d38514b37e734358647209"
+    },
+    {
+      "path": "scripts/smoke/mcp_client.py",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure.",
+        "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update."
+      ],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "238704128dc3771e73cfe11b5c8f18b46ee3e79e03f239242298f099a55d78bc"
+    },
+    {
+      "path": "scripts/smoke/oem/fix-setup.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "4b14976abca8d5dc0922df0367c60fd85b19c8871a922d15d879036dc3dbf591"
+    },
+    {
+      "path": "scripts/smoke/oem/fix-setup.ps1",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "b7bba4956fc25e1da8d80cbc7dcbdd8be1c2d44487a72dc8d0d7b304d0198726"
+    },
+    {
+      "path": "scripts/smoke/oem/install.bat",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "1194382f087c8eb6e10773c36772ade5f71ee93b5d00eb0fa1bc195818e5f34b"
+    },
+    {
+      "path": "scripts/smoke/oem/run-job.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "ebc7b4286269c1bc9ea59d2120a67edc04434061a6ddaa3b770ce33b9ceb31bb"
+    },
+    {
+      "path": "scripts/smoke/oem/setup.ps1",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "4d11ebea4f801f3e68e111fa953162601c83cdb185dea239242aa824d8469569"
+    },
+    {
+      "path": "scripts/smoke/scenarios/01-certificate-unpinned.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "a745d76f11aa226e82cfdc797e0e0a1b21f1ad0877e706b8bd038841d524c6bf"
+    },
+    {
+      "path": "scripts/smoke/scenarios/02-connect-desktop.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "aa15668df41f6ab0be47f26b0f45eb29c0867db04f8f679839841a3523071605"
+    },
+    {
+      "path": "scripts/smoke/scenarios/03-agent-bootstrap.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
+      ],
+      "reason": "W14 RUN2: strict stock agent-bootstrap scenario (connect, system info, file list, small read, close)",
+      "destination_sha256": "456d8a5183ccbc22dbe281649dd2749e756a48dc18a25806da4d04a86c3ebdc8"
+    },
+    {
+      "path": "scripts/smoke/scenarios/03-agent-tools.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "82a9c94c5bf6a2b371cd39655b1da84d8011766348e2046aa0a94cb89ab575a4"
+    },
+    {
+      "path": "scripts/smoke/scenarios/04-large-file-read.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: W14 RUN2: strict bootstrap scenario; drop the manual-agent launch from scenarios 04 and 09",
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure.",
+        "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update."
+      ],
+      "reason": "W14 smoke scenario: managed 8 MiB read paged through rdp_output_status and two rdp_output_read cursors, plus the direct download.",
+      "destination_sha256": "c40cd9dbf2263e215ad327aefa1683e231aef8e8034f6aa3f1e18c7afe21ea6a"
+    },
+    {
+      "path": "scripts/smoke/scenarios/05-agent-corrected.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "caf78a8fb79e056d1565ac54323fe9781d54062e9281d4034ecadd340be2d501"
+    },
+    {
+      "path": "scripts/smoke/scenarios/06-wire-probe.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "baef59bdcaa5d801856aad37768285ee70ae425445a32b6b1add6230cf82b79a"
+    },
+    {
+      "path": "scripts/smoke/scenarios/07-reconnect.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 smoke scenario: forced in-session reconnect proven by a post-reconnect snapshot.",
+      "destination_sha256": "68f79f3e6e1122656612c416f7195375adaa9b984ad74c5a71bc3a5d86b74616"
+    },
+    {
+      "path": "scripts/smoke/scenarios/08-close-join.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "a2e0162d64d68858fea9d5bac3e9961cff1ede188f52e45074a5f03650c50761"
+    },
+    {
+      "path": "scripts/smoke/scenarios/09-cancel.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-14: W14 RUN2: strict bootstrap scenario; drop the manual-agent launch from scenarios 04 and 09",
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure."
+      ],
+      "reason": "W14 smoke scenario: bounded managed-operation cancellation read back through the operation and output handles.",
+      "destination_sha256": "4efaae0a4354b7dd6d7395285775b3e0684d88d6a1e9b863d793d4fe4f742411"
+    },
+    {
+      "path": "scripts/smoke/scenarios/10-install-task.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "W14 smoke scenario: stock install task registration, action readback and loopback MCP probe.",
+      "destination_sha256": "43c70b770be16447fe0a5f38daeb647b974d1cd9ee1744459e58b5ad236abaf3"
+    },
+    {
+      "path": "scripts/smoke/smoke.sh",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
+        "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling."
+      ],
+      "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
+      "destination_sha256": "1616897bcfcb8bf2c36f4640e1b13883f6bf4e0bdc2588f01371a5b544b9d1d7"
     },
     {
       "path": "scripts/verify/acceptance.sh",
@@ -6707,11 +7122,19 @@
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
         "2026-12-14: annotated snapshot: pin the undelivered-fault guards at the real boundary",
         "2026-12-14: annotated snapshot: pin fault-before-code precedence for mixed fault/code joins",
+        "2026-12-14: w14: windows smoke evidence and scenario extensions",
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary.",
+        "2026-12-14: W14 RUN2: refresh the provenance figures after the docs update.",
+        "2026-12-14: merge main b258fd5 into feat/w14-windows-smoke",
+        "2026-12-14: W14 RUN2: strict bootstrap scenario; drop the manual-agent launch from scenarios 04 and 09",
+        "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure.",
         "2026-12-14: rdpvc: drop controller_generation from the wireStatus probe and add the managed-path handshake regression test.",
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config",
         "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite",
         "2026-12-14: test(rdp): pin the launch command and drive-acceptance order, guard an empty workdir, and clean up the redirected drive in the launch test",
         "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining.",
+        "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update.",
+        "2026-12-14: W14 run 5: record the live-drain proof, the 8 MiB element-5 pass and the run-5 gate stages.",
         "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
         "2026-12-15: Cover the closed-connection gate candidate in the SSH state conformance test.",
         "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
@@ -6722,8 +7145,25 @@
         "2026-12-15: tests: observe the Connect and Reconnect gate candidates and guard every literal-kind gate site",
         "2026-12-15: tests: guard every gate call site, including variable-kind calls, and declare the gate definitions as dynamic",
         "2026-12-15: tests: resolve every declared gate site to a real observer test and scan direct BeforeEffect calls",
-        "2026-12-15: privatefs: close the root handle before removing the created directory (Windows sharing violation) with an ordering regression test",
-        "2026-12-15: privatefs: correct the Root.Cleanup doc comment about which cleanup failures can be retried"
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch",
+        "2026-12-15: W14 run 6: record the contract-state live-drain proof and the run-6 gate stages.",
+        "2026-12-15: W14 run 6: tighten the wire-quote wording.",
+        "2026-12-15: W14 run 7: record the run-7 element re-proof and the run-7 gate stages.",
+        "2026-12-15: W14 run 7: record the run-7 gate-stage pass lines.",
+        "2026-12-15: W14 run 7: tighten the run-7 wording on agent_generation and the join-cleanup finding.",
+        "2026-12-15: W14 run 7: correct the ledger step counts for the reconnect and close/join scenarios.",
+        "2026-12-15: merge main 8e33b7c: adopt the privatefs cleanup fix and its regression test",
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: record the G9 verdict and the controller-measured element-11 teardown and disk return",
+        "2026-12-15: correct the verdict paragraph wording and its provenance sentence",
+        "2026-12-15: correct the teardown-status statements now that the teardown has run",
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: W14 run 8: reconcile the guest-absence note with the controller's element-11 teardown record.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
+        "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
