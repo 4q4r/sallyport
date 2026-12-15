@@ -584,8 +584,9 @@ states at the DTO boundary) and PR #43 (`8e33b7c`, agent-shutdown cleanup
 ordering). Elements 1–10 are proven on that tree: 4, 5 and 7 in run 6, and
 1, 2, 3, 6, 8, 9 and 10 in run 7, with 8 re-proved in run 8 after PR #43
 changed the shutdown path. Element 11 is proven by run 8's fixture cleanup
-plus the controller's teardown and disk-return measurement (below). Every product defect this guest exposed is
-fixed, merged on `main`, and re-proved on the merged tree.**
+plus the controller's teardown and disk-return measurement (below). Every
+product defect this guest exposed is fixed, merged on `main`, and re-proved
+on the merged tree.**
 
 The verdict covers exactly what the runs measured: the stock build
 (`vcs.modified=false`) executed on Windows 11 Enterprise Evaluation 24H2
@@ -595,9 +596,12 @@ returned. It does not extend to native Windows arm64 execution, Windows Server
 26100, or the refusal branches listed under "Unexecuted on Windows, and not
 claimed" below.
 
-Elements 1–3, 6, 8 and 9 were proven in runs 1–3 and remain valid (above).
-Both product defects found on the guest are fixed on `main` and merged into
-this branch: `035ed11` (PR #39, RDPVC wire-probe field) and `b258fd5` (PR #40,
+Runs 1–3 first proved elements 1–3, 6, 8 and 9 on their own branches. Runs 6
+and 7 re-proved them on the post-#42 tree rather than carrying them forward
+across a product change, so the table above rests on the tree the verdict
+names. The product defects found on the guest are all fixed on `main` and
+merged into this branch: `035ed11` (PR #39, RDPVC wire-probe field) and
+`b258fd5` (PR #40,
 automatic agent bootstrap) via `daf89f3` (parents `b252399` + `b258fd5`), and
 `ec7deb96` (PR #41, early result reference) via `3a9e58d` (parents `45c6205` +
 `ec7deb96`). The agent-shutdown cleanup defect that run 7 recorded is fixed by
