@@ -671,6 +671,101 @@ The harness scenarios (`03-agent-bootstrap`, `04-large-file-read`,
 `09-cancel`) stay in `scripts/smoke/`; run 5 retests the per-result quota
 natively through the early-reference live drain, and the guest is kept intact.
 
+### Run 6 at `be930b3` — contract states and the live-drain re-proof
+
+Run 6 is the first guest run on the tree that merges PR #42 (`207fcd7`,
+"publish only contract-enum states at the DTO boundary"). That change maps the
+internal pre-launch name to the published vocabulary where a record becomes a
+public value: `pending` becomes `prepared`, the live RDP endpoint becomes
+`ready`, and a terminal connection becomes `completed`. Internal records and
+comparisons keep their own names, and every wire frame and schema is unchanged.
+The run-4 and run-5 transcripts above quote `operation.state: pending` exactly
+as the wire returned it at their tips; run 6 is on the merged tree, so the
+value quoted here is the contract value. `pending` still appears in run 6 as an
+*integrity* value while a transfer is in progress, which the contract also
+publishes.
+
+Both binaries were rebuilt from `be930b321698ad97004787723589f70c83708eb3`
+(`vcs.modified=false`) instead of reusing the run-5 artifacts: controller
+`sallyport` SHA-256 `2272ed0b8d986b0e17f93081c1eb4245e4e808fa2809d50bcf3b6ed978750779`,
+agent `win-rdp-mcp.exe` SHA-256
+`b86b1d7a175d691ba6674bad815c0a6da4e549d1500e7b61bd6af9a4fb36e4b0`, agent
+build id `b86b1d7a175d691b` (first 16 hex characters of the agent digest).
+Both are staged under `evidence/bin/`, and the agent is copied byte-identically
+to `shared/bin/sallyport-windows-amd64.exe`. Every managed reply in the five
+scenarios below reported `binding.agent_generation: b86b1d7a175d691b`.
+
+Guest fixtures were re-hashed on the guest before the run (`Get-FileHash`,
+`evidence/60-winrm-ps-20261215T082011Z.json`): `large.bin` 8,388,608 bytes
+`7d212b9c…badf7f`, `large5.bin` 5,242,880 bytes `2e7cab63…1cb6`, `small.txt`
+34 bytes `f95633e7…51a6`.
+
+| Scenario | Exit | Operation | Early reply | Pages | Joined / decoded | Decoded SHA-256 | Terminal |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| `r6-03-bootstrap` | 0 | `4079e865c6085dbbde92721ecc378188` | `prepared` / `receiving`, ref `7a6c1268a58c5e3437e72b63c778cf03` | 1 (after completion) | 34 bytes | `f95633e7…51a6` | `completed` / `verified` |
+| `r6-04` (8 MiB) | 0 | `e5f24d298ecd3d01bf85bbb430ea7da4` | `prepared` / `receiving`, ref `9867b72113e2b0b2d0fd6f81fd2c7174` | 171 (90 live) | 11,184,812 b64 → 8,388,608 | `7d212b9c…badf7f` | `completed` / `verified` |
+| `r6-04b-managed` (5 MiB) | 0 | `3aa7cdd1d48c0d0b6710689dc88fd88f` | `prepared` / `receiving`, ref `87c9daa3d865f4858ac59b2ce563e37d` | 107 (after completion) | 6,990,508 b64 → 5,242,880 | `2e7cab63…1cb6` | `completed` / `verified` |
+| `r6-05-download` | 0 | task `20db13b989fc349b0a4a13eec4c08751` | n/a | n/a | 8,388,608-byte file | `7d212b9c…badf7f` | downloaded |
+| `r6-09-cancel` | 0 | `25a391c154a0b6204afa30601732db17` | `prepared` / `receiving`, ref `413266406de98487093323db32c7f018` | 0 | 0 | n/a | `cancelled` |
+
+**Element 5 proof (`r6-04`).** `rdp_file_read` of `C:\W14\large.bin` returned
+at transfer start exactly:
+
+```json
+"state": "prepared"
+"result": {"state": "receiving", "integrity": "pending",
+           "ref": "9867b72113e2b0b2d0fd6f81fd2c7174", "streams": []}
+```
+
+The early reference was non-empty, so the drain started while the operation was
+non-terminal. `rdp_output_status` declared stream 0 at 540,672 accepted bytes,
+and the first returned page carried:
+
+```json
+{"page": 1, "offset": 0, "bytes": 65536, "eof": false,
+ "integrity": "pending", "operation_state": "running",
+ "result_state": "receiving",
+ "cursor": "AZhntyET4rCy0P1vgf0scXQAAAAAAAAAAAAAAAAaXCOX2EcQN1xCawmINZpt",
+ "elapsed_seconds": 0.06}
+```
+
+That is a page read while `rdp_operation_status` reported `running` and the
+result reported `receiving` — the load-bearing element-5 condition. The state
+pairs across all 171 pages were 90 × (`running`, `receiving`) followed by 81 ×
+(`completed`, `completed`); the last live page was page 90, offset 5,832,704,
+integrity already `verified`. No `page_not_ready` retry was needed at
+65,536-byte pages.
+
+The joined 11,184,812 base64 bytes decoded to 8,388,608 bytes with SHA-256
+`7d212b9c884f5c77896de960ae17cc341cda43b14d6a971f34ca29ebd4badf7f`, identical
+to the guest `Get-FileHash` and to the host fixture digest computed inside the
+same scenario. The final `rdp_output_status` reported `state: completed`,
+`integrity: verified` and 11,184,812 accepted bytes; the terminal page was
+43,692 bytes at offset 11,141,120 with `eof: true`. The live drain completed in
+1.784 s, well inside the 180 s run deadline, the operation carried no fault, and
+`deadline_exceeded` appears nowhere in the ledger. The same scenario then moved
+the whole file through `rdp_file_download` to `r6-large-download.bin`
+(8,388,608 bytes, identical SHA-256).
+
+The controls behaved as on the previous tip: the 5 MiB managed read
+(`r6-04b-managed`) completed at 1.002 s, paged 107 reads and decoded to
+5,242,880 bytes with SHA-256 `2e7cab63…1cb6`, equal to the guest hash; the
+whole-file download control (`r6-05-download`) re-transferred 8,388,608 bytes
+with the same digest.
+
+**Element 4 — re-proven** (`r6-03-bootstrap`, rc 0, 8/8 steps ok): the stock
+launch records `… agent -transport rdpvc -build b86b1d7a175d691b -config
+\\tsclient\mcp\agent.toml`; `GetSystemInfo` returned `Microsoft Windows 11
+Enterprise Evaluation 24H2 (x86_64)`; the managed small `FileRead` completed
+(`state: completed`, `integrity: verified`, single 34-byte page, SHA-256
+`f95633e7…51a6`).
+
+**Element 7 — re-proven** (`r6-09-cancel`, rc 0): `rdp_shell` returned
+operation `25a391c154a0b6204afa30601732db17` in `prepared`/`receiving`;
+`rdp_operation_cancel` answered `state: cancelled`, `state_lost: false`; a
+later `rdp_operation_status` returned `state: cancelled` with result ref
+`41326640…`, and `rdp_output_status` on that ref answered `not_found`.
+
 ## Evidence log
 
 Gate command:
@@ -839,4 +934,38 @@ GOCACHE=/home/whoami/.cache/sallyport-w14-vm-go/build \
 
 Raw stage logs live under
 `~/.cache/sallyport-w14-vm-host/evidence/gates-r5/`; the provenance
+pre-refresh failure is kept as `provenance-prerefresh.log`.
+
+### Run 6 gate stages at `be930b3`
+
+The eight required stages were each invoked separately against the run-6 tip,
+with the PR #42 merge as the diff anchor and the mandated scratch caches:
+
+```sh
+SALLYPORT_BASE_REF=207fcd79c8488ce4a548001f9b05b2da5be96e2a \
+TMPDIR=/home/whoami/.cache/sallyport-w14-vm-go/tmp \
+GOCACHE=/home/whoami/.cache/sallyport-w14-vm-go/build \
+./scripts/gates/all.sh <stage>
+```
+
+| Stage | Exit | Recorded line |
+| :-- | :-- | :-- |
+| `format` | 0 | `gate: format PASS (386 Go files)` |
+| `whitespace` | 0 | `gate: base diff checked against 207fcd79…`; `gate: whitespace PASS` |
+| `vet` | 0 | `gate: native vet`, `gate: windows/amd64 vet`, `gate: windows/386 vet`, `gate: windows/arm64 vet`; `gate: vet PASS` |
+| `lint` | 0 | `gate: lint PASS (golangci-lint 2.15.0)` |
+| `imports` | 0 | `ok github.com/4q4r/sallyport/tests/imports 0.013s`; `gate: imports PASS` |
+| `unit` | 0 | all packages `ok`; `gate: unit PASS` |
+| `race` | 0 | `gate: fixture agent PASS`; `gate: race PASS` |
+| `provenance` | 1 → 0 | First run failed only on the modified `docs/platforms.md` record (`destination_hash_mismatch`); after `provenance refresh --date 2026-12-15 --note "W14 run 6: record the contract-state live-drain proof and the run-6 gate stages."` the stage passed: `tracked=508 records=508 non-self=507 destination-hashed=507 sources=143: PASS` |
+
+Windows cross-builds from the same tip:
+
+| Build | Exit | Recorded line |
+| :-- | :-- | :-- |
+| `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./...` | 0 | no output |
+| `GOOS=windows GOARCH=386 CGO_ENABLED=0 go build ./...` | 0 | no output |
+
+Raw stage logs live under
+`~/.cache/sallyport-w14-vm-host/evidence/gates-r6/`; the provenance
 pre-refresh failure is kept as `provenance-prerefresh.log`.
