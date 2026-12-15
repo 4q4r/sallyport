@@ -250,11 +250,11 @@ cmd_teardown() {
     # stubborn tree suppress the proof.
     chmod -R u+w "$ROOT/storage" "$ROOT/shared" "$ROOT/tmp" "$ROOT/gomod" "$ROOT/gates" 2>/dev/null || true
     rm -rf "$ROOT/storage" "$ROOT/shared" "$ROOT/tmp" "$ROOT/gomod" "$ROOT/gates" || true
-    rm -f "$ISO"
+    rm -f "$ISO" || true
     if docker image inspect dockurr/windows:latest >/dev/null 2>&1; then
         docker image rm dockurr/windows:latest >/dev/null 2>&1 || echo "image still in use; not removed" >&2
     fi
-    {
+    post=$( {
         echo "time=$(date -Is)"
         echo '--- docker ps -a ---'; docker ps -a --format '{{.Names}}\t{{.Image}}'
         echo '--- docker images ---'; docker images --format '{{.Repository}}:{{.Tag}}'
@@ -262,8 +262,8 @@ cmd_teardown() {
         echo '--- docker network ls ---'; docker network ls
         echo '--- host tree ---'; du -sh "$ROOT" "$EVIDENCE" 2>/dev/null; ls -la "$ROOT"
         echo '--- df ---'; df -h "$ROOT" | tail -1
-    } | record teardown >/dev/null
-    cat "$EVIDENCE"/teardown-*.log | tail -n 60
+    } | record teardown )
+    cat "$post"
 }
 
 case ${1:-} in

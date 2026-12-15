@@ -46,7 +46,7 @@ The single SSH record is `LICENSES/ssh-mcp-MIT.txt`; no SSH source code is
 shipped at this stage. `provenance.json` records `not_imported.ssh_source` to
 make that boundary explicit.
 
-## Classification method and counts
+## Classification method
 
 The tool defines three classes (`go run ./cmd/provenance add --help`):
 
@@ -55,15 +55,6 @@ The tool defines three classes (`go run ./cmd/provenance add --help`):
   destination SHA-256 must be equal;
 - `imported-modified` — imported with local modifications; source and
   destination SHA-256 must differ and the modifications array explains why.
-
-Current distribution over 500 records (the manifest self-record included):
-
-| Classification | Records | Check performed | Result |
-| :-- | --: | :-- | :-- |
-| `imported-verbatim` | 37 | every record has source repository, commit, path and digest; source digest equals destination digest | 37/37 equal; 0 missing fields |
-| `imported-modified` | 106 | every record has source fields; source and destination digests differ | 106/106 differ; 0 missing fields |
-| `new` | 357 | no source fields present | 357/357 have no source fields |
-| **Total** | **500** | verifier reports no duplicate paths, no stale destination hashes, no missing record for a tracked file | PASS |
 
 The verifier hashes complete destination file bytes; `provenance.json` excludes
 only its own self-record from the destination hash map (`hash_scope`). A
@@ -74,22 +65,24 @@ document requires an explicit `provenance add` record rather than a hand edit.
 
 Per-file modification reasons are stored in `provenance.json` and are never
 rewritten, removed or reordered by `refresh`; a refresh appends one dated note
-to each changed record.
+to each changed record and to the manifest self-record.
 
-| Fact | Value |
-| :-- | :-- |
-| Files carrying at least one modification note | 254 of 500 (the manifest self-record included; 253 non-self) |
-| — of those, `imported-modified` | 106 |
-| — of those, `new` | 148 |
-| Total modification notes | 667 |
-| Notes containing a date | 578 |
-| Notes without an embedded date (legacy/bootstrap wording) | 89 |
-| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 51 |
-| Notes beginning with the `W0-Q` wave prefix | 119 |
+`provenance.json` is the authority for how many notes exist and which dates
+they carry. Every refresh appends notes, so any printed total is a snapshot of
+the moment it was read and this document deliberately prints none. Record
+totals come from the `verify` command above; note counts and their dates come
+from the manifest, where a note is dated when its text begins with
+`YYYY-MM-DD`:
 
-Each evidence refresh appends one dated note to every changed record and to
-the manifest self-record; the table counts the manifest as of the last refresh.
-Earlier notes are untouched and remain append-only.
+```sh
+jq '{total: ([.files[].modifications[]?] | length),
+     dated: ([.files[].modifications[]? | select(test("^[0-9]{4}-[0-9]{2}-[0-9]{2}"))] | length),
+     by_date: ([.files[].modifications[]? | select(test("^[0-9]{4}-[0-9]{2}-[0-9]{2}")) | .[0:10]]
+       | group_by(.) | map({date: .[0], notes: length}))}' provenance.json
+```
+
+A note that does not begin with a date is counted only in `total`, so `dated`
+is smaller than `total` by design.
 
 ## Windows smoke coverage (W14)
 

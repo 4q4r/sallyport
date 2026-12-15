@@ -226,9 +226,10 @@ QEMU `Standard PC (Q35 + ICH9, 2009)`, `TotalPhysicalMemory 3216273408`,
 evaluation ISO (5,387,960,320 bytes, SHA-256
 `755a90d43e826a74b9e1932a34788b898e028272439b777e5593dee8d53622ae`, recorded in
 `evidence/iso-sha256.txt`), driven through the reproducible harness in
-`scripts/smoke/`, and destroyed after the first run; the teardown proof is in
-the W14 report. Runs 2–4 used a second guest on the same ISO/image pairing,
-which is still preserved intact.
+`scripts/smoke/`, and destroyed after the first run. Runs 2–4 used a second
+guest on the same ISO/image pairing; it was kept intact for the fix retest and
+destroyed in the controller teardown recorded below (section "Element 11 —
+teardown and disk-return, measured by the controller").
 
 Recorded before any other check, in this order:
 
@@ -1004,9 +1005,9 @@ pre-refresh failure is kept as `provenance-prerefresh.log`.
 Run 7 repeats elements 1, 2, 3, 6, 8, 9, 10 and 11 on
 `e470b4ef73860980f10d151a7817053ba075cbda`, one documentation-only commit above
 the `be930b3` merge, so the code under test is the run-6 tree and every element
-is re-proved against it. The guest is the preserved `sallyport-w14-windows`
-container (Windows 11 Enterprise Evaluation, 10.0.26100.1742); it was not
-restarted, paused or torn down.
+is re-proved against it. During run 7 the guest was the preserved
+`sallyport-w14-windows` container (Windows 11 Enterprise Evaluation,
+10.0.26100.1742); that session did not restart, pause or tear it down.
 
 Both binaries were rebuilt from this tip (`vcs.modified=false`) instead of
 reusing the run-6 artifacts: controller `sallyport` SHA-256
