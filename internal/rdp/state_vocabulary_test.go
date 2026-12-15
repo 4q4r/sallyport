@@ -129,18 +129,38 @@ func TestManagedFileReadPublishesContractStates(t *testing.T) {
 
 // TestConnectionProjectionsPublishContractStates proves Connect, the
 // Connections page and CloseConnection all emit a published connection state.
+// Connect returns the very struct it gates today, so the return path already
+// witnesses the candidate; the capture is asserted anyway because
+// CloseConnection shows the two can diverge, and only the capture survives
+// such a divergence.
 func TestConnectionProjectionsPublishContractStates(t *testing.T) {
 	vocabulary := stateVocabulary(t, publishedStateVocabulary(t), "ConnectionInfo")
 	svc, _, _ := newFacade(t,
 		[]contract.Target{remoteTestTarget("remote-1", "rdp_wait")},
 		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_wait": true}})
+	var connectGated []contract.State
 	call := callFor(ownerOf("alice"))
+	call.BeforeEffect = func(kind contract.ReceiptKind, candidate any) error {
+		if kind != "connection" {
+			return nil
+		}
+		if gated, ok := candidate.(contract.ConnectionInfo); ok {
+			connectGated = append(connectGated, gated.State)
+		}
+		return nil
+	}
 
 	info, err := svc.Connect(context.Background(), call, "remote-1")
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
 	assertPublishedState(t, vocabulary, "Connect", info.State)
+	if len(connectGated) == 0 {
+		t.Fatal("Connect never gated a connection candidate")
+	}
+	for _, state := range connectGated {
+		assertPublishedState(t, vocabulary, "Connect gate candidate", state)
+	}
 
 	page, err := svc.Connections(context.Background(), call.Owner, contract.ListQuery{})
 	if err != nil {
@@ -176,6 +196,40 @@ func TestConnectionProjectionsPublishContractStates(t *testing.T) {
 	}
 	for _, state := range gated {
 		assertPublishedState(t, vocabulary, "CloseConnection gate candidate", state)
+	}
+}
+
+// TestReconnectGateCandidatePublishesContractStates proves Service.Reconnect
+// presents a published connection state to the effect gate. The method passes
+// connectionInfo(ep) computed at the call site and then returns a second,
+// freshly computed projection (service.go:589 and :596), so the captured
+// candidate is the only witness of what the gate authorized.
+func TestReconnectGateCandidatePublishesContractStates(t *testing.T) {
+	vocabulary := stateVocabulary(t, publishedStateVocabulary(t), "ConnectionInfo")
+	svc, _, _ := newFacade(t, nil, nil)
+	owner := ownerOf("alice")
+	_, id := attachBareSession(t, svc, owner)
+
+	var gated []contract.State
+	call := callFor(owner)
+	call.BeforeEffect = func(kind contract.ReceiptKind, candidate any) error {
+		if kind != "connection" {
+			return nil
+		}
+		if info, ok := candidate.(contract.ConnectionInfo); ok {
+			gated = append(gated, info.State)
+		}
+		return nil
+	}
+	// The gate runs before ensureConnected, so the unreachable host that fails
+	// the dial afterwards cannot hide whether the gate was reached or what it
+	// was shown.
+	_, _ = svc.Reconnect(context.Background(), call, id)
+	if len(gated) == 0 {
+		t.Fatal("Reconnect never gated a connection candidate")
+	}
+	for _, state := range gated {
+		assertPublishedState(t, vocabulary, "Reconnect gate candidate", state)
 	}
 }
 

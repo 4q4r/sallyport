@@ -579,6 +579,17 @@
       "destination_sha256": "7921ad25b2d39908e8101e88e370e1e794dd858373490d737b9298f7133beb63"
     },
     {
+      "path": "internal/contract/gate_coverage_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Mechanical guard: every literal-kind effect-gate site in rdp, ssh and input is declared and observed.",
+      "destination_sha256": "6f0dc5f3c7fdd81a992d51567ed1a286adb9fb4304104f22796383a1fb396249"
+    },
+    {
       "path": "internal/contract/receipts.go",
       "classification": "new",
       "source_repository": null,
@@ -4568,10 +4579,11 @@
       "modifications": [
         "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
         "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh",
-        "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver"
+        "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver",
+        "2026-12-15: tests: observe the Connect and Reconnect gate candidates and guard every literal-kind gate site"
       ],
       "reason": "Published-state conformance test for the RDP operation, task, connection and upload DTOs.",
-      "destination_sha256": "b6907cd9a7e051052522dde9b5147c49cf5ef69dfc2d46c13190bee81ccfa409"
+      "destination_sha256": "437dc834cd958145ec85eb60d725286e0231606c35420df1d08b374f57be18c7"
     },
     {
       "path": "internal/rdp/sysadmin.go",
@@ -6700,7 +6712,8 @@
         "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh",
         "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver",
         "2026-12-15: tests: reformat the ssh fixture after wiring the production input store",
-        "2026-12-15: tests: observe the terminal and ready commit echoes of the staging store"
+        "2026-12-15: tests: observe the terminal and ready commit echoes of the staging store",
+        "2026-12-15: tests: observe the Connect and Reconnect gate candidates and guard every literal-kind gate site"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
