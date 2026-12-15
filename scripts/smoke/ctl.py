@@ -11,9 +11,12 @@ so this client is used only for identity, service state, task triggers and log
 reads; anything desktop/WTS-related goes through the SallyportRunner job
 protocol (smoke.sh job).
 
-Every invocation appends one JSON evidence file with the exact request, return
-code and raw stdout/stderr. Credentials are read from credentials.env and are
-never printed.
+Every invocation appends at least one JSON evidence file with the exact
+request, return code and raw stdout/stderr. A wait whose probe is still
+blocked at the timeout appends the blocked attempt as its own record before
+the timeout record; that record carries the attempt number, the timeout, the
+blocked marker and the history, not a request or stdout.
+Credentials are read from credentials.env and are never printed.
 """
 from __future__ import annotations
 
