@@ -195,10 +195,11 @@
         "2026-12-15: W14 run 6: tighten the wire-quote wording.",
         "2026-12-15: W14 run 7: record the run-7 element re-proof and the run-7 gate stages.",
         "2026-12-15: W14 run 7: record the run-7 gate-stage pass lines.",
-        "2026-12-15: W14 run 7: tighten the run-7 wording on agent_generation and the join-cleanup finding."
+        "2026-12-15: W14 run 7: tighten the run-7 wording on agent_generation and the join-cleanup finding.",
+        "2026-12-15: W14 run 7: correct the ledger step counts for the reconnect and close/join scenarios."
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "7160c96a279b8603020bde0468edbc44643a344b56e01a30500ff148d0594844"
+      "destination_sha256": "2bc8753658c79c0547f9ff22d622ebb0c7d678b169918c8eff507ae0f8f40797"
     },
     {
       "path": "docs/provenance/README.md",
@@ -7130,7 +7131,8 @@
         "2026-12-15: W14 run 6: tighten the wire-quote wording.",
         "2026-12-15: W14 run 7: record the run-7 element re-proof and the run-7 gate stages.",
         "2026-12-15: W14 run 7: record the run-7 gate-stage pass lines.",
-        "2026-12-15: W14 run 7: tighten the run-7 wording on agent_generation and the join-cleanup finding."
+        "2026-12-15: W14 run 7: tighten the run-7 wording on agent_generation and the join-cleanup finding.",
+        "2026-12-15: W14 run 7: correct the ledger step counts for the reconnect and close/join scenarios."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

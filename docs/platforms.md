@@ -1096,7 +1096,7 @@ line `{"ts":"2026-12-15T08:41:57.3779265Z","level":"info","code":"info.server_st
 and "a text cursor (caret) blinks on the line below the log entry, indicating
 the shell is live and idle".
 
-**Element 6 — proven** (`r7-06-reconnect`, rc 0, 7/7 steps). The connection was
+**Element 6 — proven** (`r7-06-reconnect`, rc 0, 10/10 ledger steps). The connection was
 `state: ready`; the pre-reconnect snapshot completed; `rdp_reconnect_session`
 with `force: true` returned `"state":"completed"` and the reply text
 `Reconnected the RDP session to 127.0.0.1:3389`; the post-reconnect snapshot
@@ -1112,7 +1112,7 @@ after:  Uptime 16h37m56s (boot: 2026-12-14 08:06) · CPU 1.6% · Memory 76.0% �
 
 The close returned `"state":"completed"`.
 
-**Element 8 — proven, with a finding** (`r7-08-close-join`, rc 0, 5/5 steps).
+**Element 8 — proven, with a finding** (`r7-08-close-join`, rc 0, 6/6 ledger steps).
 The connect was `state: ready`, the in-session `rdp_get_system_info` completed
 against `agent_generation 56524c5072dbc354`, and `rdp_close` returned
 `"state":"completed"` while the agent was joined. The archived agent log
