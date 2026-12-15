@@ -116,6 +116,26 @@ func (l *agentLink) wait(ctx context.Context, timeout time.Duration) (*agentConn
 	}
 }
 
+// waitDetached waits for the agent to detach from the link, bounded by timeout.
+// It reports whether no agent is attached any more.
+func (l *agentLink) waitDetached(timeout time.Duration) bool {
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	for {
+		l.mu.Lock()
+		current, changed := l.current, l.changed
+		l.mu.Unlock()
+		if current == nil {
+			return true
+		}
+		select {
+		case <-changed:
+		case <-timer.C:
+			return false
+		}
+	}
+}
+
 type agentConn struct {
 	link *agentLink
 
@@ -174,6 +194,14 @@ func (c *agentConn) invalidateWire() {
 	if wire != nil {
 		wire.close(errAgentChannelClosed)
 	}
+}
+
+// wireSession returns the v1 client bound to this stream, or nil while the
+// stream speaks only the legacy protocol.
+func (c *agentConn) wireSession() *wireClient {
+	c.wireMu.Lock()
+	defer c.wireMu.Unlock()
+	return c.wire
 }
 
 func (c *agentConn) Process(data []byte) {
@@ -386,6 +414,38 @@ func (c *agentConn) probeWire(client *wireClient, timeout time.Duration, control
 func (c *agentConn) retire() {
 	if err := c.write(rpcMessage{Kind: rpcBye}); err != nil {
 		slog.Warn("agent channel: retiring an agent", "err", err)
+	}
+}
+
+// sendBye sends one bye frame without letting a stalled transport hold the
+// caller: the write runs in its own goroutine and is abandoned on timeout,
+// where the transport close that teardown always performs unblocks it. It
+// reports whether the send completed within the budget.
+func (c *agentConn) sendBye(timeout time.Duration) bool {
+	bye := func() {
+		if err := c.write(rpcMessage{Kind: rpcBye}); err != nil {
+			logf("retiring the in-session agent: %v", err)
+		}
+	}
+	if client := c.wireSession(); client != nil {
+		bye = func() {
+			if err := client.send(wireMessage{Version: wireVersionNumber, Kind: wireBye}); err != nil {
+				logf("retiring the in-session agent: %v", err)
+			}
+		}
+	}
+	sent := make(chan struct{})
+	go func() {
+		defer close(sent)
+		bye()
+	}()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-sent:
+		return true
+	case <-timer.C:
+		return false
 	}
 }
 

@@ -689,7 +689,10 @@ section below. Unexecuted on Windows, and not claimed:
 - the detached agent's own exit code in scenario 08 — not observable on this
   guest (`Start-Process -PassThru` returns a null `ExitCode`), so run 8 measures
   it through foreground batches that write `%ERRORLEVEL%` to a file;
-- the channel teardown race — still open; run 8 recorded it and did not fix it;
+- the channel teardown race — run 8 recorded it and did not fix it; the
+  controller now retires the connected agent with the protocol bye before it
+  closes the channel (`retireAgent` in `internal/rdp/controller_session.go`),
+  proven by Linux tests only — see the note under the run-8 narrative;
 - elements 1–7, 9 and 10 were not re-executed after PR #43 — the verdict scope
   above says so;
 - the unpinned control's third step (`rdp_connections`) did not run; the
@@ -1349,6 +1352,21 @@ idle in the channel read for 15 s before the close — lost it, printed the line
 above and exited **1**, still with no `cleanup:` line and no leftover pair. That
 is the one non-zero exit in run 8, it is measured rather than inferred, and it
 belongs to the pre-existing teardown race, not to the fixed cleanup path.
+
+**The teardown race now has a code fix, not a new run.** The race was in the
+controller: `rdpSession.stop` closed the RDP transport without telling the agent
+first, so an agent that was still reading the channel saw a transport failure
+instead of a retirement. The controller now sends the protocol bye to the
+connected agent — `wireBye` when the v1 session is active, the legacy `bye`
+otherwise — and waits a bounded `agentChannelCloseWait` for the agent to detach
+before closing the transport (`retireAgent` in
+`internal/rdp/controller_session.go`). Linux unit tests serve a real
+`ServeAgentChannel` over an in-memory channel and cover all three paths: a v1
+agent observes a version-1 bye and its serve loop returns nil, a legacy agent
+observes the legacy bye and returns nil, and a session with no attached agent
+sends nothing. The run-8 transcript and exit codes above stand exactly as
+recorded; this is a code fix proven on Linux, not a native Windows re-proof, so
+the Windows behaviour still awaits a new guest run.
 
 **Agent-shutdown cleanup — proven in both shapes.** The run-7 signature was one
 `cleanup:` line per root plus one leftover pair per agent start. Run 8 measures
