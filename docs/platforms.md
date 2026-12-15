@@ -578,13 +578,22 @@ git archive --format=tar --prefix=sallyport-dbe1a3a/ \
 
 ## G9 status
 
-**G9 status after run 8 — elements 1–10 are proven natively on the tree that
-merges PR #42 (`207fcd7`, contract states at the DTO boundary) and PR #43
-(`8e33b7c`, agent-shutdown cleanup ordering); element 11's fixture cleanup is
-proven. The product defects found on this guest are all fixed and merged, and
-the last of them is re-proved in run 8. Teardown and disk-return are
-withheld at the owner's instruction and remain owed by the controller: no
-teardown is claimed here.**
+**G9 SATISFIED — all eleven elements are proven natively on Windows 11
+Enterprise Evaluation 24H2 on the tree that merges PR #42 (`207fcd7`, contract
+states at the DTO boundary) and PR #43 (`8e33b7c`, agent-shutdown cleanup
+ordering). Elements 1–10 are proven on that tree: 4, 5 and 7 in run 6, and
+1, 2, 3, 6, 8, 9 and 10 in run 7, with 8 re-proved in run 8 after PR #43
+changed the shutdown path. Element 11 is proven by run 8's fixture cleanup
+plus the controller's teardown and disk-return measurement (below). Every product defect this guest exposed is
+fixed, merged on `main`, and re-proved on the merged tree.**
+
+The verdict covers exactly what the runs measured: the stock build
+(`vcs.modified=false`) executed on Windows 11 Enterprise Evaluation 24H2
+(`10.0.26100`) x86_64, with the certificate pin enforced, the RDPVC and stdio
+agent shapes both exercised, and the guest torn down with its disk measured
+returned. It does not extend to native Windows arm64 execution, Windows Server
+26100, or the refusal branches listed under "Unexecuted on Windows, and not
+claimed" below.
 
 Elements 1–3, 6, 8 and 9 were proven in runs 1–3 and remain valid (above).
 Both product defects found on the guest are fixed on `main` and merged into
@@ -1411,3 +1420,47 @@ Windows cross-builds from the same tip:
 
 Raw stage logs live under
 `~/.cache/sallyport-w14-vm-host/evidence/gates-r8/`.
+
+### Element 11 — teardown and disk-return, measured by the controller (2026-12-15)
+
+Element 11 is the only element the operator runs could not close, because
+`scripts/smoke/smoke.sh teardown` destroys the guest and is reserved to the
+controller. Run 8 closed its first half — the fixture cleanup, proven in both
+agent shapes above. The second half was executed by the controller after run 8
+had pushed `600e72d`, and its numbers are the ones recorded below, taken from
+the harness's own `pre-teardown` and `teardown` records rather than from a
+shell echo.
+
+```text
+$ ./scripts/smoke/smoke.sh teardown        # exit 0
+ Container sallyport-w14-windows Stopped
+ Container sallyport-w14-windows Removed
+ Network sallyport-w14_default Removed
+```
+
+Before and after, from `evidence/pre-teardown-20261215T101252Z.log` and
+`evidence/teardown-20261215T101258Z.log`:
+
+| Point | Free on `/` | `$ROOT/storage` | `$ROOT/iso` | `$ROOT/shared` | Container / volume / network / image |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| pre-teardown (13:12:52+03:00) | 113G (88% used) | 13G | 5.1G | 46M | `sallyport-w14-windows` up 18 hours; `sallyport-w14_default`; `dockurr/windows:latest` present |
+| post-teardown (13:12:58+03:00) | 131G (86% used) | ABSENT | ABSENT | ABSENT | no sallyport container, volume, network or image |
+
+That is **18 GiB returned to the host filesystem**, matching the 13G + 5.1G of
+guest storage and install media plus the collapsed image layers. The post-state
+record also lists the full `docker ps -a`, `docker images`, `docker volume ls`
+and `docker network ls` output, and none of them contains a `sallyport` entry.
+
+What was deliberately kept: `$ROOT/evidence` (382M — every run's ledgers, raw
+probe output, the `r8/` and `diag-w14-cleanup/` trees, the gate logs and the
+built binaries' identity records) and `$ROOT/config` with the 61-byte
+`credentials.env` of the now-removed guest. Deleting evidence, VM storage or
+credentials is not part of a teardown and was not done. The host tree after
+teardown is 382M, all of it evidence and config.
+
+**Element 11 — proven**: run 8's cleanup in both shapes (pair observed at
+`TOTAL=82` with the agent's own generation, absent at `TOTAL=80`, name set
+identical to the 80-directory baseline), the teardown above, and the 18 GiB
+disk-return measurement. The preserved guest no longer exists, so no further
+Windows run is possible without a fresh `smoke.sh cmd_up`, which stays behind
+the 4,096,000 kB `MemAvailable` gate and outside this campaign.

@@ -199,10 +199,11 @@
         "2026-12-15: W14 run 7: correct the ledger step counts for the reconnect and close/join scenarios.",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
-        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages."
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: record the G9 verdict and the controller-measured element-11 teardown and disk return"
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "913a60bbb01e5b1cf76b4b9dfdbda7428ef35bb478225507da284e54261d9897"
+      "destination_sha256": "960d3ed11be622e736820928e74fdaffa9adcdc9d7b50e44a1d23812227d7f63"
     },
     {
       "path": "docs/provenance/README.md",
@@ -7141,7 +7142,8 @@
         "2026-12-15: merge main 8e33b7c: adopt the privatefs cleanup fix and its regression test",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
-        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages."
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: record the G9 verdict and the controller-measured element-11 teardown and disk return"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
