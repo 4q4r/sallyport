@@ -247,6 +247,40 @@ func TestCleanupRemovesCreatedDirectory(t *testing.T) {
 	}
 }
 
+func TestCleanupClosesRootBeforeRemovingCreatedDirectory(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "created-root")
+	root, err := OpenRoot(Options{Directory: dir, Generation: "g", Purpose: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := removeRootDir
+	t.Cleanup(func() { removeRootDir = original })
+
+	var called bool
+	var probeErr error
+	removeRootDir = func(path string) error {
+		called = true
+		_, probeErr = root.root.Stat(".")
+		return original(path)
+	}
+
+	if err := root.Cleanup(context.Background()); err != nil {
+		t.Fatalf("Cleanup: %v", err)
+	}
+	if !called {
+		t.Fatal("Cleanup did not remove the created directory through the removal hook")
+	}
+	if probeErr == nil {
+		t.Fatal("created directory was removed while the root handle was still open")
+	}
+	if !errors.Is(probeErr, fs.ErrClosed) {
+		t.Fatalf("root handle probe error = %v, want fs.ErrClosed", probeErr)
+	}
+	if _, err := os.Lstat(dir); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("created root survived cleanup: %v", err)
+	}
+}
+
 func TestCleanupCancellationIsExplicit(t *testing.T) {
 	root, dir := openTestRoot(t)
 	for _, name := range []string{"a", "b"} {

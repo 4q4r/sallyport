@@ -53,6 +53,10 @@ var (
 	checkNewPrivateFile   = checkPrivateFileHandle
 	removePrivateArtifact = func(root *os.Root, name string) error { return root.Remove(name) }
 	removePrivateDir      = os.Remove
+
+	// removeRootDir removes the directory Cleanup created. The ordering test
+	// swaps it to observe the root handle state at that moment.
+	removeRootDir = os.Remove
 )
 
 // pathError keeps operator paths and file names out of error strings while
@@ -317,17 +321,20 @@ func (r *Root) Cleanup(ctx context.Context) error {
 		return errors.Join(errs...)
 	}
 
+	// The root handle is closed before the created directory is removed:
+	// Windows opens it without FILE_SHARE_DELETE, so removing a directory
+	// that is still held fails with a sharing violation.
+	if err := r.root.Close(); err != nil {
+		errs = append(errs, wrap("cleanup", err))
+	}
 	if r.created {
 		if fi, err := os.Lstat(r.dir); err == nil && os.SameFile(r.info, fi) {
-			if err := os.Remove(r.dir); err != nil &&
+			if err := removeRootDir(r.dir); err != nil &&
 				!errors.Is(err, fs.ErrNotExist) &&
 				!isDirectoryNotEmpty(err) {
 				errs = append(errs, wrap("cleanup", err))
 			}
 		}
-	}
-	if err := r.root.Close(); err != nil {
-		errs = append(errs, wrap("cleanup", err))
 	}
 	r.closed = true
 	if len(errs) != 0 {
