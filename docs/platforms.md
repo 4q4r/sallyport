@@ -600,13 +600,13 @@ Runs 1–3 first proved elements 1–3, 6, 8 and 9 on their own branches. Runs 6
 and 7 re-proved them on the post-#42 tree rather than carrying them forward
 across a product change, so the table above rests on the tree the verdict
 names. The product defects found on the guest are all fixed on `main` and
-merged into this branch: `035ed11` (PR #39, RDPVC wire-probe field) and
-`b258fd5` (PR #40,
-automatic agent bootstrap) via `daf89f3` (parents `b252399` + `b258fd5`), and
-`ec7deb96` (PR #41, early result reference) via `3a9e58d` (parents `45c6205` +
-`ec7deb96`). The agent-shutdown cleanup defect that run 7 recorded is fixed by
-`8e33b7c` (PR #43) and re-proved in run 8. Run 4 exercised the stock build of
-the first merged branch (`vcs.modified=false`) on the preserved guest:
+merged into this branch: `035ed11` (PR #39, RDPVC wire-probe field), `b258fd5`
+(PR #40, automatic agent bootstrap) via `daf89f3` (parents `b252399` +
+`b258fd5`), and `ec7deb96` (PR #41, early result reference) via `3a9e58d`
+(parents `45c6205` + `ec7deb96`). The agent-shutdown cleanup defect that run 7
+recorded is fixed by `8e33b7c` (PR #43) and re-proved in run 8. Run 4 exercised
+the stock build of the first merged branch (`vcs.modified=false`) on the
+preserved guest:
 
 - **Element 4 — stock bootstrap** (`r4-03-bootstrap`, rc 0, 5/5 steps ok):
   no manual launch step; controller stderr records
@@ -638,8 +638,9 @@ the first merged branch (`vcs.modified=false`) on the preserved guest:
   rc 0, `evidence/jobs/50-fixture-cleanup.*`): `W14 ABSENT`,
   `cleanup_rc=0`; direct check afterwards: `W14_exists=False`, no
   `sallyport`/`win-rdp-mcp` process, `WinRdpMCP` task absent, port 8090
-  closed. Teardown and disk return were not performed — the guest is kept
-  intact at the owner's instruction.
+  closed. Teardown and disk return were not performed at that point — the
+  guest was kept intact at the owner's instruction, and both were closed later
+  (element 11 section below).
 
 Run 5 re-ran the stock path from the tip that merges the early-reference fix
 (`3a9e58d`, parents `45c6205` + `ec7deb96`; binaries report
@@ -672,19 +673,23 @@ Run 5 re-ran the stock path from the tip that merges the early-reference fix
   `7d781f46…`; `rdp_output_status` on that ref answered `not_found`.
 
 Proven on Windows natively on the post-#42/post-#43 tree (`9405ae4`): elements
-1–10, and element 11's fixture cleanup. Unexecuted on Windows, and not claimed:
+1–11, with element 11 closed by the teardown and disk-return measurement in its
+own section below. Unexecuted on Windows, and not claimed:
 
-- element 11 teardown and disk-return proof — withheld, and still owed by the
-  controller;
 - Windows arm64 native execution — compiled only;
 - Windows Server 26100 / issue 27 — untested; the risk stays open
   (`docs/plans/full-implementation-plan.md:424`);
 - DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW`
-  failure policy.
+  failure policy;
+- the detached agent's own exit code in scenario 08 — not observable on this
+  guest (`Start-Process -PassThru` returns a null `ExitCode`), so run 8 measures
+  it through foreground batches that write `%ERRORLEVEL%` to a file;
+- the channel teardown race — still open; run 8 recorded it and did not fix it.
 
 The harness scenarios (`03-agent-bootstrap`, `04-large-file-read`,
-`09-cancel`) stay in `scripts/smoke/`; run 5 retests the per-result quota
-natively through the early-reference live drain, and the guest is kept intact.
+`09-cancel`) stay in `scripts/smoke/`; run 5 retested the per-result quota
+natively through the early-reference live drain, and the guest was kept intact
+for the runs that followed.
 
 ### Run 6 at `be930b3` — contract states and the live-drain re-proof
 
@@ -1195,7 +1200,7 @@ sallyport: unknown command "--transport"
 sallyport agent: an explicit -config path is required
 ```
 
-**Element 11 — proven for the fixture and task, teardown withheld**
+**Element 11 — proven for the fixture and task, teardown withheld at that point**
 (job `50-fixture-cleanup.cmd`, rc 0, `cleanup_rc=0`). The task was `Running`
 before cleanup; the job stopped the process it had started
 (`stopping_pid=8980`), deleted the task (`delete_rc=0`), deleted the fixture
@@ -1209,10 +1214,11 @@ Get-Process -Name sallyport,win-rdp-mcp → NO_SALLYPORT_OR_WINRDP_PROCESS
 Get-NetTCPConnection -LocalPort 8090 -State Listen → 8090_CLOSED
 ```
 
-Teardown and disk-return remain withheld at the owner's instruction: the guest
-container, its disk and the evidence remain in place, and the fixture files
-(`small.txt`, `large.bin`, `large5.bin`) are gone by design with the smoke
-sequence's last step.
+Teardown and disk-return were still withheld at the time of run 7, at the
+owner's instruction: the guest container, its disk and the evidence remained in
+place, and the fixture files (`small.txt`, `large.bin`, `large5.bin`) were gone
+by design with the smoke sequence's last step. Both were closed after run 8 —
+see the element-11 teardown section.
 
 ### Run 7 gate stages at `e470b4e`
 

@@ -201,10 +201,11 @@
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
         "2026-12-15: record the G9 verdict and the controller-measured element-11 teardown and disk return",
-        "2026-12-15: correct the verdict paragraph wording and its provenance sentence"
+        "2026-12-15: correct the verdict paragraph wording and its provenance sentence",
+        "2026-12-15: correct the teardown-status statements now that the teardown has run"
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "e95aaf5398926363a493f513f1c1d7e522214e13664b33afce380479904ee1e4"
+      "destination_sha256": "ca43727f82415abc33c7de8817fdfc528101c8be171a8130d2b9e5845c55091c"
     },
     {
       "path": "docs/provenance/README.md",
@@ -7145,7 +7146,8 @@
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
         "2026-12-15: record the G9 verdict and the controller-measured element-11 teardown and disk return",
-        "2026-12-15: correct the verdict paragraph wording and its provenance sentence"
+        "2026-12-15: correct the verdict paragraph wording and its provenance sentence",
+        "2026-12-15: correct the teardown-status statements now that the teardown has run"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
