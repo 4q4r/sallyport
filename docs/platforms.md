@@ -969,3 +969,267 @@ Windows cross-builds from the same tip:
 Raw stage logs live under
 `~/.cache/sallyport-w14-vm-host/evidence/gates-r6/`; the provenance
 pre-refresh failure is kept as `provenance-prerefresh.log`.
+
+### Run 7 at `e470b4e` — the element set re-proved on the run-6 tree
+
+Run 7 repeats elements 1, 2, 3, 6, 8, 9, 10 and 11 on
+`e470b4ef73860980f10d151a7817053ba075cbda`, one documentation-only commit above
+the `be930b3` merge, so the code under test is the run-6 tree and every element
+is re-proved against it. The guest is the preserved `sallyport-w14-windows`
+container (Windows 11 Enterprise Evaluation, 10.0.26100.1742); it was not
+restarted, paused or torn down.
+
+Both binaries were rebuilt from this tip (`vcs.modified=false`) instead of
+reusing the run-6 artifacts: controller `sallyport` SHA-256
+`dad90f91949700b4a87840c45f31eec928e9bde9da68cf9194f09701e5b87b9e`, agent
+`win-rdp-mcp.exe` SHA-256
+`56524c5072dbc35402ae3102f500c7e78664b216d7b7961c012fcdc684d2184f`, agent build
+id `56524c5072dbc354` (first 16 hex characters of the agent digest). The agent
+is copied byte-identically to `shared/bin/sallyport-windows-amd64.exe`; every
+managed reply after the in-session agent joined reported
+`binding.agent_generation: 56524c5072dbc354`.
+
+State vocabulary: the run-4/run-5 transcripts above quote the internal
+pre-launch name `operation.state: pending`, and the pre-#42 `01-cert` ledger of
+2026-12-14 recorded `state: configured` for a live connection. Run 7 is on the
+merged tree, so the values quoted here are the contract values: `prepared` for
+a pre-launch operation, `ready` for a live connection, `completed` for a
+terminal connection. Internal records and every wire frame are unchanged.
+
+| Element | Scenario / job | Exit | Wire state | Decisive evidence |
+| :-- | :-- | :-- | :-- | :-- |
+| 1 | `r7-01-system-info2` (`rdp_get_system_info`, then a managed `cmd /c systeminfo`) | 0 | connect `ready`; shell operation `prepared` / result `receiving`; wait polls `running` ×4 then `completed`; result `completed` / `verified`, 2,827 accepted bytes | `OS Name: Microsoft Windows 11 Enterprise Evaluation`, `OS Version: 10.0.26100 N/A Build 26100`, `System Type: x64-based PC` |
+| 2 | `r7-02-unpinned` (`01-certificate-unpinned`) against an unpinned config, then the pin restored | 0 (error expected) | connect `ready`; `rdp_snapshot` refused | wire `{"code":"outcome_unknown","message":"outcome unknown","recovery":"inspect existing state before any new operation"}`; stderr names `SHA-256 3715cbd9…68a73`, the pinned digest |
+| 3 | `r7-03-desktop` (`02-connect-desktop`) | 0 | connect `ready`; `rdp_snapshot` `completed`; `rdp_annotated_snapshot` `completed`; close `completed` | 60,879-byte and 55,497-byte JPEG frames; `**Annotated 6 elements:**` |
+| 6 | `r7-06-reconnect` (`07-reconnect`, `force: true`) | 0 | connect `ready`; `rdp_reconnect_session` `completed`; `rdp_snapshot` after `completed`; `rdp_get_system_info` before/after `completed`; close `completed` | `Reconnected the RDP session to 127.0.0.1:3389`; uptime 16h37m34s → 16h37m56s |
+| 8 | `r7-08-close-join` (`08-close-join`) | 0 | connect `ready`; `rdp_get_system_info` `completed`; close `completed` | agent bridge log: `info.server_started` → `info.server_stopped`, then a cleanup finding (below) |
+| 9 | `r7-09-install-task` (`10-install-task` → job `48-install-task.cmd`) | 0 | not applicable (guest-local task store) | `args=agent -transport streamable-http -config C:\W14\agent.toml`; `/health` 200 `{"status":"ok"}`; `/mcp` initialize 200 |
+| 10 | job `40-agent-launch-probe.cmd` | 0 (`launch_rc=2`, `agent_rc=2`) | not applicable | binary `sha256=56524c…2184f`; stdout and stderr archived |
+| 11 | job `50-fixture-cleanup.cmd` | 0 | not applicable | `W14 ABSENT`, `TASK_ABSENT`, `NO_SALLYPORT_OR_WINRDP_PROCESS`, `8090_CLOSED` |
+
+**Element 1 — proven** (`r7-01-system-info2`, rc 0). The live managed shell
+returned `{"state": "prepared", "result": {"state": "receiving", …}}`, the
+operation-status polls reported `running` four times and then `completed`, and
+the result closed `{"state": "completed", "integrity": "verified",
+"accepted_bytes": 2827}`. The guest's own `systeminfo` output, decoded from the
+managed result, carries the edition, build and architecture:
+
+```text
+OS Name:                       Microsoft Windows 11 Enterprise Evaluation
+OS Version:                    10.0.26100 N/A Build 26100
+System Type:                   x64-based PC
+```
+
+The first probe of this element drove nested PowerShell through `rdp_shell`;
+the quoting stripped the `$k` variable, PowerShell failed to parse, and that
+operation terminated `failed` with a 2,504-byte result (kept as
+`r7-01-system-info.ledger.json`). The corrected probe above avoids PowerShell
+variables and is the one quoted. The failure is recorded, not hidden.
+
+**Element 2 — proven** (`r7-02-unpinned`, rc 0 with the refusal expected).
+With the trust table removed (`scripts/smoke/smoke.sh config`, no pin),
+`rdp_connect` returned `state: ready` and the first desktop call was refused:
+
+```json
+{"code":"outcome_unknown","message":"outcome unknown",
+ "recovery":"inspect existing state before any new operation"}
+```
+
+The controller stderr names the certificate the guest presented:
+
+```text
+ERROR start NLA failed: err="the TLS certificate of RDP server 127.0.0.1
+(SHA-256 3715cbd90f81b4bf7a5a642bb4c49cd84fa8920493047be0e83ad9a61c368a73)
+is not trusted: x509: cannot validate certificate for 127.0.0.1 because it
+doesn't contain any IP SANs"
+```
+
+That digest is exactly the value pinned in `[targets.win.trust]` after
+`scripts/smoke/smoke.sh config 3715cbd9…68a73`, and the pinned positive control
+is element 3 below, which connected and captured a desktop frame under the pin.
+The scenario's third step (`rdp_connections`) did not run: the scenario client
+stops after a refused call even when the refusal is the expected outcome, so the
+negative control rests on the two steps above. The refused call is the product
+behaviour under test; the extra step is harness bookkeeping.
+
+**Element 3 — proven** (`r7-03-desktop`, rc 0, 4/4 steps). The pinned connect
+returned `state: ready`, `rdp_snapshot` and `rdp_annotated_snapshot` returned
+`"state":"completed"`, and `rdp_close` returned `"state":"completed"`. The
+annotated reply named its elements verbatim:
+
+```text
+**Annotated 6 elements:**
+  [1] Pane — center (804,99)
+  [2] TabItem "C:\WINDOWS\system32\cmd.exe" — center (229,103)
+  [3] SplitButton "New Tab" — center (386,103)
+  [4] Text "Command Prompt" — center (634,412)
+  [5] MenuBar "System" — center (89,97)
+  [6] MenuItem "System" — center (89,97)
+```
+
+Semantic interpretation is the Z.AI Vision MCP tool `analyze_image`, called
+with `image_source` on the saved frames; no other vision path was used. Its
+tool description, quoted verbatim:
+
+> General-purpose image analysis for scenarios not covered by specialized tools.
+>
+> Use this tool as a FALLBACK when none of the other specialized tools
+> (ui_to_artifact, extract_text_from_screenshot, diagnose_error_screenshot,
+> understand_technical_diagram, analyze_data_visualization, ui_diff_check) fit
+> the user's need.
+>
+> This tool provides flexible image understanding for any visual content.
+
+On `evidence/r7-03-desktop-desktop-img1.jpg` (60,879 bytes, SHA-256
+`5cb2a2ec90429c72bcb0af476435deaf08bbcb155277d50b738641c94998ffd9`) it
+reported a "functional, usable Windows 11 desktop (not a lock screen, not a
+black/frozen session)", one elevated Windows Terminal window showing a
+directory listing of `\\host.lan\Data` and an idle prompt at
+`C:\Windows\System32>`, plus the normal taskbar. On
+`evidence/r7-03-desktop-annotated-img1.jpg` (55,497 bytes, SHA-256
+`421024107edc7352e4d1aef36a91ad7e81a9ce4ce7146b09818538650be53781`) it
+reported a "real, live interactive Windows 11 desktop session", the numbered
+accessibility markers over the terminal title bar and tab strip, the terminal
+line `{"ts":"2026-12-15T08:41:57.3779265Z","level":"info","code":"info.server_started",…}`,
+and "a text cursor (caret) blinks on the line below the log entry, indicating
+the shell is live and idle".
+
+**Element 6 — proven** (`r7-06-reconnect`, rc 0, 7/7 steps). The connection was
+`state: ready`; the pre-reconnect snapshot completed; `rdp_reconnect_session`
+with `force: true` returned `"state":"completed"` and the reply text
+`Reconnected the RDP session to 127.0.0.1:3389`; the post-reconnect snapshot
+completed and produced `r7-06-reconnect-reconnect-post-img1.jpg` (61,165 bytes,
+SHA-256 `56e2dbb9981984c8…`), a frame that can only come from a re-established
+session. The connection info before and after the forced reconnect, both
+`"state":"completed"` tasks bound to `agent_generation 56524c5072dbc354`:
+
+```text
+before: Uptime 16h37m34s (boot: 2026-12-14 08:06) · CPU 0.0% · Memory 78.0% — 2416MB / 3067MB
+after:  Uptime 16h37m56s (boot: 2026-12-14 08:06) · CPU 1.6% · Memory 76.0% — 2343MB / 3067MB
+```
+
+The close returned `"state":"completed"`.
+
+**Element 8 — proven, with a finding** (`r7-08-close-join`, rc 0, 5/5 steps).
+The connect was `state: ready`, the in-session `rdp_get_system_info` completed
+against `agent_generation 56524c5072dbc354`, and `rdp_close` returned
+`"state":"completed"` while the agent was joined. The archived agent log
+(`evidence/08-agent.err`, pid `1104`) records the join and the stop:
+
+```text
+{"ts":"2026-12-15T08:45:19.3567003Z","level":"info","code":"info.server_started","reference":"4e47bce504d8efacfd0a8091787ae6e2"}
+{"ts":"2026-12-15T08:45:20.7475651Z","level":"info","code":"info.server_stopped","reference":"4e47bce504d8efacfd0a8091787ae6e2"}
+```
+
+The same log ends with a finding, recorded as observed: the agent's private
+roots could not be cleaned after the join because the share still held the
+files open.
+
+```text
+sallyport agent: cleanup: app: cleaning the output root: privatefs: cleanup: The process cannot access the file because it is being used by another process.
+app: cleaning the input root: privatefs: cleanup: The process cannot access the file because it is being used by another process.
+```
+
+The close itself succeeded and the agent process ended; only the post-exit
+cleanup of the redirected share failed. No fix is claimed here.
+
+**Element 9 — proven** (`r7-09-install-task`, rc 0; job `48-install-task.cmd`
+rc 0). The staged binary's SHA-256 matched the controller's agent
+(`56524c…2184f`) and `sallyport install` read back from the OS task store:
+
+```text
+TaskName:                             \WinRdpMCP
+Status:                               Ready
+Logon Mode:                           Interactive only
+Task To Run:                          C:\W14\sallyport.exe agent -transport streamable-http -config C:\W14\agent.toml
+Schedule Type:                        At system start up
+exec=C:\W14\sallyport.exe
+args=agent -transport streamable-http -config C:\W14\agent.toml
+logon_type=Interactive
+run_level=Limited
+trigger=MSFT_TaskBootTrigger
+```
+
+The registered task started (`SUCCESS: Attempted to run the scheduled task
+"WinRdpMCP".`, `run_rc=0`), the loopback health endpoint answered
+`health_status=200` / `health_body={"status":"ok"}`, and an MCP `initialize`
+POST to `/mcp` answered 200:
+
+```text
+event: message
+data: {"jsonrpc":"2.0","id":1,"result":{"capabilities":{"logging":{},"tools":{"listChanged":true}},"protocolVersion":"2025-11-25","serverInfo":{"name":"sallyport","version":"702d919f709c463f19e40ef74ff1041c"}}}
+```
+
+**Element 10 — proven** (job `40-agent-launch-probe.cmd`, rc 0; stdout, stderr,
+rc and meta archived as `evidence/r7-10-launch-probe-j40.*`). The probe ran the
+freshly staged binary and reproduced the controller's launch shape:
+
+```text
+sha256=56524c5072dbc35402ae3102f500c7e78664b216d7b7961c012fcdc684d2184f
+build=56524c5072dbc354
+help_rc=0
+launch_rc=2
+agent_rc=2
+agent_help_rc=0
+sallyport: unknown command "--transport"
+sallyport agent: an explicit -config path is required
+```
+
+**Element 11 — proven for the fixture and task, teardown withheld**
+(job `50-fixture-cleanup.cmd`, rc 0, `cleanup_rc=0`). The task was `Running`
+before cleanup; the job stopped the process it had started
+(`stopping_pid=8980`), deleted the task (`delete_rc=0`), deleted the fixture
+tree and reported `W14 ABSENT`. Independent WinRM checks after the job, not the
+job's own claims:
+
+```text
+if exist C:\W14 … → W14_ABSENT
+schtasks /query /tn WinRdpMCP → TASK_ABSENT
+Get-Process -Name sallyport,win-rdp-mcp → NO_SALLYPORT_OR_WINRDP_PROCESS
+Get-NetTCPConnection -LocalPort 8090 -State Listen → 8090_CLOSED
+```
+
+Teardown and disk-return remain withheld at the owner's instruction: the guest
+container, its disk and the evidence remain in place, and the fixture files
+(`small.txt`, `large.bin`, `large5.bin`) are gone by design with the smoke
+sequence's last step.
+
+### Run 7 gate stages at `e470b4e`
+
+The eight required stages were each invoked separately against the run-7 tip,
+with the PR #42 merge as the diff anchor and the mandated scratch caches:
+
+```sh
+SALLYPORT_BASE_REF=207fcd79c8488ce4a548001f9b05b2da5be96e2a \
+TMPDIR=/home/whoami/.cache/sallyport-w14-vm-go/tmp \
+GOCACHE=/home/whoami/.cache/sallyport-w14-vm-go/build \
+./scripts/gates/all.sh <stage>
+```
+
+| Stage | Exit | Recorded line |
+| :-- | :-- | :-- |
+| `format` | 0 | `gate: format PASS (386 Go files)` |
+| `whitespace` | 0 | `gate: base diff checked against 207fcd79…`; `gate: whitespace PASS` |
+| `vet` | 0 | `gate: native vet`, `gate: windows/amd64 vet`, `gate: windows/386 vet`, `gate: windows/arm64 vet`; `gate: vet PASS` |
+| `lint` | 0 | `gate: lint PASS (golangci-lint 2.15.0)` |
+| `imports` | 0 | `ok github.com/4q4r/sallyport/tests/imports 0.018s`; `gate: imports PASS` |
+| `unit` | 0 | every package `ok`; `gate: unit PASS` |
+| `race` | 0 | `gate: fixture agent PASS (controlled production route, production adapter excluded)`; `gate: race PASS` |
+| `provenance` | 1 → 0 | First run failed only on the modified `docs/platforms.md` record (`destination_hash_mismatch`); after `provenance refresh --date 2026-12-15 --note "W14 run 7: record the run-7 element re-proof and the run-7 gate stages."` the stage passed: `tracked=508 records=508 non-self=507 destination-hashed=507 sources=143: PASS` |
+
+Windows cross-builds from the same tip:
+
+| Build | Exit | Recorded line |
+| :-- | :-- | :-- |
+| `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./...` | 0 | no output |
+| `GOOS=windows GOARCH=386 CGO_ENABLED=0 go build ./...` | 0 | no output |
+
+Raw stage logs live under
+`~/.cache/sallyport-w14-vm-host/evidence/gates-r7/`; the provenance
+pre-refresh failure is kept as `provenance-prerefresh.log`.
+
+Unexecuted and not claimed: element 11 teardown and disk-return proof; Windows
+arm64 native execution (compiled only); Windows Server 26100 / issue 27; the
+DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW`
+failure policy; and the agent's post-join cleanup error above is a recorded
+finding, not a fix.
