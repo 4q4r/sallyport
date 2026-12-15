@@ -2689,10 +2689,11 @@
         "2026-12-12: W9: add minimum-feasibility boundary preflights for RDP mutations and the preserved reply surface",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages."
+        "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
       ],
       "reason": "W9: closed receipt kind map, response budget gate and exported preflight",
-      "destination_sha256": "22e8ed97ff5d8cdb584b52fa5e4a34a277792811b8a6511baad7faf887aa2e38"
+      "destination_sha256": "6fff4004d894a7df0ebb23cfa7793e2ff1df93a2bd89a6069e3d2da581d83e66"
     },
     {
       "path": "internal/mcpserver/receipts_test.go",
@@ -2782,6 +2783,17 @@
       ],
       "reason": "W9: Options, Dependencies and NewServer registering the 75-tool surface",
       "destination_sha256": "602b69097a1d58a54dfb52dc5f73433a05f893278cf3358ba0df1be83c739128"
+    },
+    {
+      "path": "internal/mcpserver/state_vocabulary_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Published-state conformance test for the MCP minimal receipt shapes.",
+      "destination_sha256": "77aaf8f7aa5aff0724739a0b01a7215f18aeb1f2dfc5e8c4575b9b19b4941965"
     },
     {
       "path": "internal/mcpserver/stdio.go",
@@ -3825,9 +3837,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+      ],
       "reason": "W9 review: per-site gate denial and nil-gate tests",
-      "destination_sha256": "6980ecc82cad3aafbe7b39391923c1397b4b7bae76c23962ac042f3ac3159bbd"
+      "destination_sha256": "783267a3da522bef9fdf1e0387f328269f204ffda5f64697e7a96d771fa257e4"
     },
     {
       "path": "internal/rdp/elements.go",
@@ -4092,10 +4106,11 @@
         "2026-12-12: W8: canonical publication fault plus its failure-path test.",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
-        "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining."
+        "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining.",
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "8d09e9eeba3c8094b9b68fb20fbf63491615f17133ed7d77c9fd3c78fed21fad"
+      "destination_sha256": "ad9a422248d26cfccea3245763acb2d14823e607b8de14c69b077886b6e35668"
     },
     {
       "path": "internal/rdp/options_test.go",
@@ -4233,10 +4248,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status"
+        "2026-12-12: W8: fix cancel propagation, agent operation eviction, canceled status",
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "ef802522c0d79a952637f46d1758691ecfcb7376a026b375b88e6f2f71d2447e"
+      "destination_sha256": "45572efd88852842c9e05175daf114129b144617bd258af8f458163731b9d306"
     },
     {
       "path": "internal/rdp/rdpvc_test.go",
@@ -4474,10 +4490,11 @@
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W11 review P2: Service.Close joins bounded by the caller context; unresolved stages reported truthfully; late native opener stays exactly-once.",
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
-        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost"
+        "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "8914b59637651da2b63a2233548f589e1199aede749995e09b8417172a2b7572"
+      "destination_sha256": "70dbd2d272af24fb6547b46124115c6d5aa58f9f8da6c149f81154a104cb1589"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -4513,10 +4530,11 @@
       "modifications": [
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
       ],
       "reason": "Facade ownership, two-principal isolation, local and remote routing, admission and cancellation tests.",
-      "destination_sha256": "dc7f23887ec6fc6ef2b696c4e6f4d87fa8d1823e69d0c14d3535fdaa16a5268b"
+      "destination_sha256": "67f0f4098bbfa328f96a048923de3c4eff0a0f36f15be44efc3d788b138b3024"
     },
     {
       "path": "internal/rdp/smoke_test.go",
@@ -4536,6 +4554,17 @@
       "source_git_blob": "add5b751521f0cffe9bb80f70af6133ac62dc5ed",
       "license_basis": "GPL-3.0-only as declared by upstream package.json; retain inline and nested upstream attributions",
       "reviewed_base_destination_sha256": "10a210a34b856ca984bb391536ca052bc50b3e39e935fd854c916d139cfda723"
+    },
+    {
+      "path": "internal/rdp/state_vocabulary_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Published-state conformance test for the RDP operation, task, connection and upload DTOs.",
+      "destination_sha256": "257336383787e420e4473f0dab0f69fc97a26d49bc0e2105981a1080dd447b6a"
     },
     {
       "path": "internal/rdp/sysadmin.go",
@@ -4628,14 +4657,15 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "tasks.go",
       "source_sha256": "85be789a8af45f534bafb3f32e56fcc3abe8500a419ecb29925a01f3a1f1aff4",
-      "destination_sha256": "d1f3b2a3478167227fa3cab699bd2a8555bad4c178bc44547cba1fe62cc87fec",
+      "destination_sha256": "e26e483d55e26e14a5426aac58a52d5d96a2fafb7de197bca9e9a674e33f5d42",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
         "2026-12-11: W7 independent-review fix round F1-F10: command/connect budgets, MIME, selectors, Close join, frame cap, agent generation, stale cursor, write encoding",
         "2026-12-11: W7 follow-up race fix: copy the endpoint binding and public projection under the task manager mutex in run and add the concurrent -race regression test.",
         "2026-12-12: W8: bidirectional RDPVC transfer and response-independent managed work.",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "613ff85a80e4b5ed65debf5f92ca174724c14ea3",
@@ -4818,10 +4848,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
       ],
       "reason": "W8: response-independent managed operations over the self-contained v1 RDPVC wire.",
-      "destination_sha256": "a34e17a9e8c41182e1afea274f982e1b1d4ec7a5ca7bc63c92758f9e739a43fd"
+      "destination_sha256": "c32e5c536cf0633dd08ff12a26ba11c2b39e1cbbe1400b2d04a5779e55415a37"
     },
     {
       "path": "internal/rdp/uploads_test.go",
@@ -5098,9 +5129,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
+      ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "8dfcf9e31bcff44bfb1a7b12ba7d4162e0c48c949622e952850a5c936f4b5d79"
+      "destination_sha256": "6d0e96aa34f74e322ba761569d6b35f365a8695404deb0b99ad3c9bd5d401ddf"
     },
     {
       "path": "internal/ssh/manager.go",
@@ -5110,10 +5143,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "3bad3ca333372c981a061a97240995f4f31c37ca20cabf205330b21f54ef0892"
+      "destination_sha256": "2b0047cb48ee8fc715750fe670d1c31b08b6c893b62a0c32252bf5c98fcb7668"
     },
     {
       "path": "internal/ssh/manager_test.go",
@@ -5192,6 +5226,17 @@
       ],
       "reason": "Real-sshd PTY completion and history-preservation tests for the two fixed defects.",
       "destination_sha256": "bbab40fd793f8c994d28938e2116bc021502f6b761ae3bed7e9c11a81fa8df0c"
+    },
+    {
+      "path": "internal/ssh/state_vocabulary_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Published-state conformance test for the SSH connection and resume DTOs.",
+      "destination_sha256": "6f3bb4553066fddc38b582c3e23cf343c0ab1b11d4ad392df61b27bdbd461ed6"
     },
     {
       "path": "internal/ssh/streams_test.go",
@@ -5284,10 +5329,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "559bd5781147eea88569557468fe726abbd412a01dd3a88d8750abed7d401be6"
+      "destination_sha256": "bf15f3d5f14dc8487eda40c9c36aa574f68ee02010332a7ff55b5a03670cdfb6"
     },
     {
       "path": "internal/ssh/upload.go",
@@ -6629,7 +6675,8 @@
         "2026-12-14: fix(rdp): stage a private minimal agent config and launch the in-session RDPVC agent with the agent subcommand and -transport/-build/-config",
         "2026-12-14: fix(rdp): pin the launch staging with a real-launch test and acceptDrive seam; reject an empty drive directory and enforce 0600 on overwrite",
         "2026-12-14: test(rdp): pin the launch command and drive-acceptance order, guard an empty workdir, and clean up the redirected drive in the launch test",
-        "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining."
+        "2026-12-14: Publish the managed result reference at transfer start for quota-safe draining.",
+        "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
