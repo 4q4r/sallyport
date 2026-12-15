@@ -1283,8 +1283,10 @@ id `ab5c6c2f29f17efe` (first 16 hex characters of the agent digest). The agent i
 copied byte-identically to `shared/bin/sallyport-windows-amd64.exe` (`cmp`
 clean, 24,002,560 bytes) and the guest derives the same build from
 `Get-FileHash`. Every managed reply after the agent joined reported
-`binding.agent_generation: ab5c6c2f29f17efe`. The guest is the preserved
-`sallyport-w14-windows` container; it was not restarted, paused or torn down.
+`binding.agent_generation: ab5c6c2f29f17efe`. During the run the guest was the
+preserved `sallyport-w14-windows` container; this session did not restart, pause
+or tear it down (it was observed absent afterwards — see the end of this
+section).
 
 | Element / probe | Scenario / job | Exit | Wire state | Decisive evidence |
 | :-- | :-- | :-- | :-- | :-- |
@@ -1360,7 +1362,7 @@ directories are provably the agent's and provably gone afterwards. The other fou
 RDPVC instances created and removed their pairs inside their serving windows, so
 no directory ever carries those generations; they are visible only in the agent
 logs (`8826a53a`, `8581337f`, `f7d166be`, `7fcaba09`). The 80 pre-existing
-directories belong to the disposable guest and are left untouched.
+directories belonged to the disposable guest and were left untouched.
 
 Exit codes are measured, not inferred. `Start-Process -PassThru` returns a null
 `ExitCode` on this guest — verified against a `cmd /c exit 7` control — so every
@@ -1391,12 +1393,27 @@ own values (exit `0`, `2026-12-15T09:56:48.4660808Z`, 258-byte stderr with
 reference `f7d166be…`) are preserved verbatim in its ledger and in that note. No
 run-4/5/6/7 artifact was touched.
 
-Guest state at the end of run 8 (`r8-07`, re-checked after `08b2`): `ROOTS=80`,
-`NONEMPTY_ROOTS=0`, `SALLYPORT_FILES=0`, `AGENT_PROCS=0`, `SallyportRunner`
-`Ready`, the `WinRdpMCP` task absent, port 8090 closed, `C:\W14` absent. Seven
-probe files (`r8-rdpvc.*`, `r8s1.*`, `r8s2.*`, `r8s2-empty.txt`) remain in the
-guest `%TEMP%`; they are the probes' own redirect targets, reported and not
-deleted.
+Guest state at the end of run 8. The full cleanliness probe (`r8-07`, taken
+`2026-12-15T10:03:03Z`, after the stdio EOF instance and before `08b2`) reported
+`ROOTS=80`, `NONEMPTY_ROOTS=0`, `SALLYPORT_FILES=0`, `AGENT_PROCS=0`,
+`SallyportRunner` `Ready`, the `WinRdpMCP` task absent, port 8090 closed and
+`C:\W14` absent. After `08b2` only the directory count and the name set were
+re-measured (`r8-08`, `TOTAL=80`, byte-identical name list to the baseline); the
+rest of that state was not re-probed in that window. Seven probe files
+(`r8-rdpvc.*`, `r8s1.*`, `r8s2.*`, `r8s2-empty.txt`) were present in the guest
+`%TEMP%`; they are the probes' own redirect targets, reported and not deleted.
+
+After the run the guest was no longer present on the host: at
+`2026-12-15T10:39:25Z` `docker ps -a` listed no containers at all
+(`Containers=0`, daemon 29.10.1), `docker inspect sallyport-w14-windows`
+answered `no such object`, nothing listened on `127.0.0.1:5985`, `3389` or
+`8006`, and the runtime root held only `config/`, `credentials.env`,
+`evidence/` and `iso/` — `storage/` and `shared/` were gone. This session did
+not start, stop, restart, remove or tear down the guest and did not delete those
+paths; the removal happened outside it, after every run-8 measurement was
+complete. The probe records under `evidence/` are therefore the last
+observations of that guest, and element 11 teardown and disk-return can no
+longer be proven on it.
 
 ### Run 8 gate stages at `9405ae4`
 
