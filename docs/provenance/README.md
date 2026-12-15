@@ -9,8 +9,8 @@ creation, deployment or upstream mutation is part of this record.
 The manifest verifier passes against the two immutable source checkouts:
 
 ```text
-tracked=500 records=500 non-self=499 destination-hashed=499 sources=143: PASS
-classes: imported-modified=106 imported-verbatim=37 new=357
+tracked=508 records=508 non-self=507 destination-hashed=507 sources=143: PASS
+classes: imported-modified=106 imported-verbatim=37 new=365
 pins: ssh-mcp=672cb2971c470b8ecfc7a7148b9b80261b7b2469 win-rdp-mcp=bf2faaf5a7001b420f19259e17f9c627eea0c723
 ```
 
@@ -93,24 +93,27 @@ Earlier notes are untouched and remain append-only.
 
 ## Windows smoke coverage (W14)
 
-The 31 records under `scripts/smoke/` are `new`: the disposable-guest control
+The 32 records under `scripts/smoke/` are `new`: the disposable-guest control
 (`compose.yaml`, `oem/`, `agent/`), the evidence drivers (`smoke.sh`, `ctl.py`,
-`mcp_client.py`), the job files and the ten scenarios. This round adds
-`scenarios/09-cancel.json`, `scenarios/10-install-task.json` and
-`jobs/48-install-task.cmd`, and extends `04-large-file-read.json`,
-`07-reconnect.json`, the target tool grants and the cleanup job. They drive the
-built product on a Windows 11 guest; the guest disk, ISO, credentials and
-evidence stay outside the repository (`scripts/smoke/README.md`).
+`mcp_client.py`), the job files and the eleven scenarios. This round adds
+`scenarios/03-agent-bootstrap.json`, `scenarios/09-cancel.json`,
+`scenarios/10-install-task.json` and `jobs/48-install-task.cmd`, and extends
+`04-large-file-read.json`, `07-reconnect.json`, the target tool grants and the
+cleanup job. They drive the built product on a Windows 11 guest; the guest
+disk, ISO, credentials and evidence stay outside the repository
+(`scripts/smoke/README.md`).
 
 The executed native evidence is recorded in `docs/platforms.md`, section
-"Native Windows execution (W14 smoke)" (`:218-491`). The second authorized run
-on the same preserved guest is recorded there as well: forced reconnect,
-close/join, the stock install task and the managed-path wire-probe defect; the
-guest is kept intact for the fix retest. The `windows/amd64` and `windows/386`
-target rows and the G9 status (`docs/platforms.md:492`) state exactly which
-elements ran and which remain unexecuted. No binary, archive, notice or
-dependency figure in this document changed in this round: the smoke added
-harness files and the agent's loopback `server.http` boundary only.
+"Native Windows execution (W14 smoke)". The second authorized run on the same
+preserved guest is recorded there as well: forced reconnect, close/join, the
+stock install task and the managed-path wire-probe defect; the guest was kept
+intact until the fix retest and has since been torn down (`docs/platforms.md`,
+section "Element 11 — teardown and disk-return, measured by the controller").
+The `windows/amd64` and `windows/386` target rows and the G9 status
+(`docs/platforms.md`, section "G9 status") state exactly which elements ran and
+which remain unexecuted. No binary, archive, notice or dependency figure in
+this document changed in this round: the smoke added harness files and the
+agent's loopback `server.http` boundary only.
 
 The top-level `NOTICE` summarizes the bootstrap and quality-wave changes in
 narrative form; `provenance.json` is the per-file authority. The `README.md`

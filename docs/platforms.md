@@ -579,14 +579,17 @@ git archive --format=tar --prefix=sallyport-dbe1a3a/ \
 ## G9 status
 
 **G9 SATISFIED — all eleven elements are proven natively on Windows 11
-Enterprise Evaluation 24H2 on the tree that merges PR #42 (`207fcd7`, contract
-states at the DTO boundary) and PR #43 (`8e33b7c`, agent-shutdown cleanup
-ordering). Elements 1–10 are proven on that tree: 4, 5 and 7 in run 6, and
-1, 2, 3, 6, 8, 9 and 10 in run 7, with 8 re-proved in run 8 after PR #43
-changed the shutdown path. Element 11 is proven by run 8's fixture cleanup
-plus the controller's teardown and disk-return measurement (below). Every
-product defect this guest exposed is fixed, merged on `main`, and re-proved
-on the merged tree.**
+Enterprise Evaluation 24H2, each on the tree its own run built. Runs 6 and 7
+built `be930b3` and `e470b4e`, which carry PR #42 (`207fcd7`, contract states
+at the DTO boundary) but not PR #43: elements 4, 5 and 7 were proven in run 6,
+and 1, 2, 3, 6, 9 and 10 in run 7. Run 8 built `9405ae4`, which carries #43
+(`8e33b7c`, agent-shutdown cleanup ordering) as well, and re-proved element 8
+there — the only element whose observed behaviour the privatefs cleanup path
+can change. Element 11 is proven by run 8's fixture cleanup plus the
+controller's teardown and disk-return measurement (below). `git show --stat
+8e33b7c` is the privatefs file, its test and the manifest, so the earlier
+elements' observations are unaffected by #43 — but they were not re-executed
+after it, and this verdict does not claim they were.**
 
 The verdict covers exactly what the runs measured: the stock build
 (`vcs.modified=false`) executed on Windows 11 Enterprise Evaluation 24H2
@@ -598,15 +601,15 @@ claimed" below.
 
 Runs 1–3 first proved elements 1–3, 6, 8 and 9 on their own branches. Runs 6
 and 7 re-proved them on the post-#42 tree rather than carrying them forward
-across a product change, so the table above rests on the tree the verdict
-names. The product defects found on the guest are all fixed on `main` and
-merged into this branch: `035ed11` (PR #39, RDPVC wire-probe field), `b258fd5`
-(PR #40, automatic agent bootstrap) via `daf89f3` (parents `b252399` +
-`b258fd5`), and `ec7deb96` (PR #41, early result reference) via `3a9e58d`
-(parents `45c6205` + `ec7deb96`). The agent-shutdown cleanup defect that run 7
-recorded is fixed by `8e33b7c` (PR #43) and re-proved in run 8. Run 4 exercised
-the stock build of the first merged branch (`vcs.modified=false`) on the
-preserved guest:
+across a product change, so the table above rests on `be930b3` and `e470b4e`,
+with element 8 additionally on `9405ae4`. The product defects found on the
+guest are all fixed on `main` and merged into this branch: `035ed11` (PR #39,
+RDPVC wire-probe field), `b258fd5` (PR #40, automatic agent bootstrap) via
+`daf89f3` (parents `b252399` + `b258fd5`), and `ec7deb96` (PR #41, early result
+reference) via `3a9e58d` (parents `45c6205` + `ec7deb96`). The agent-shutdown
+cleanup defect that run 7 recorded is fixed by `8e33b7c` (PR #43) and re-proved
+in run 8. Run 4 exercised the stock build of the first merged branch
+(`vcs.modified=false`) on the preserved guest:
 
 - **Element 4 — stock bootstrap** (`r4-03-bootstrap`, rc 0, 5/5 steps ok):
   no manual launch step; controller stderr records
@@ -672,9 +675,10 @@ Run 5 re-ran the stock path from the tip that merges the early-reference fix
   `rdp_operation_status` returned `state: cancelled` with result ref
   `7d781f46…`; `rdp_output_status` on that ref answered `not_found`.
 
-Proven on Windows natively on the post-#42/post-#43 tree (`9405ae4`): elements
-1–11, with element 11 closed by the teardown and disk-return measurement in its
-own section below. Unexecuted on Windows, and not claimed:
+Proven on Windows natively: elements 1–7 and 9–10 on `be930b3`/`e470b4e`
+(post-#42), and elements 8 and 11 on `9405ae4` (post-#42 and post-#43), with
+element 11 closed by the teardown and disk-return measurement in its own
+section below. Unexecuted on Windows, and not claimed:
 
 - Windows arm64 native execution — compiled only;
 - Windows Server 26100 / issue 27 — untested; the risk stays open
@@ -684,7 +688,12 @@ own section below. Unexecuted on Windows, and not claimed:
 - the detached agent's own exit code in scenario 08 — not observable on this
   guest (`Start-Process -PassThru` returns a null `ExitCode`), so run 8 measures
   it through foreground batches that write `%ERRORLEVEL%` to a file;
-- the channel teardown race — still open; run 8 recorded it and did not fix it.
+- the channel teardown race — still open; run 8 recorded it and did not fix it;
+- elements 1–7, 9 and 10 were not re-executed after PR #43 — the verdict scope
+  above says so;
+- the unpinned control's third step (`rdp_connections`) did not run; the
+  negative control rests on the connect and the refusal (`01-certificate-
+  unpinned.json` has three steps, the run-7 ledger two).
 
 The harness scenarios (`03-agent-bootstrap`, `04-large-file-read`,
 `09-cancel`) stay in `scripts/smoke/`; run 5 retested the per-result quota
@@ -1455,9 +1464,17 @@ Element 11 is the only element the operator runs could not close, because
 `scripts/smoke/smoke.sh teardown` destroys the guest and is reserved to the
 controller. Run 8 closed its first half — the fixture cleanup, proven in both
 agent shapes above. The second half was executed by the controller after run 8
-had pushed `600e72d`, and its numbers are the ones recorded below, taken from
-the harness's own `pre-teardown` and `teardown` records rather than from a
-shell echo.
+had pushed `600e72d`. The disk, storage, ISO and image figures below come from
+the harness's own `pre-teardown` and `teardown` records. The container, volume
+and network state at teardown time comes from the harness's stdout during the
+same run, not from those records: at this commit `cmd_teardown` took its
+pre-record *after* `$COMPOSE down`, so the record cannot show the container it
+removes. That ordering defect is fixed in this PR (`scripts/smoke/smoke.sh`),
+but the guest is gone, so the 13:12:52 container state remains an observation
+rather than a recorded fact.
+
+Printed on stdout by that run; `record` archives only its own block, so this
+transcript is an observation rather than a record:
 
 ```text
 $ ./scripts/smoke/smoke.sh teardown        # exit 0
@@ -1471,11 +1488,12 @@ Before and after, from `evidence/pre-teardown-20261215T101252Z.log` and
 
 | Point | Free on `/` | `$ROOT/storage` | `$ROOT/iso` | `$ROOT/shared` | Container / volume / network / image |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| pre-teardown (13:12:52+03:00) | 113G (88% used) | 13G | 5.1G | 46M | `sallyport-w14-windows` up 18 hours; `sallyport-w14_default`; `dockurr/windows:latest` present |
-| post-teardown (13:12:58+03:00) | 131G (86% used) | ABSENT | ABSENT | ABSENT | no sallyport container, volume, network or image |
+| pre-teardown (13:12:52+03:00) | 113G (88% used) | 13G | 5.1G | 46M | `dockurr/windows:latest` present (recorded); `sallyport-w14-windows` and `sallyport-w14_default` present at that moment, observed in the run's stdout — the container's age is ≈18 h from `pre-up-20261214T160653Z` and run 8's `17h45m54s` uptime, not from the record |
+| post-teardown (13:12:58+03:00) | 131G (86% used) | ABSENT | 5.1G freed; `custom.iso` ABSENT, the `iso/` directory itself kept with its fetch logs | ABSENT | no sallyport container, volume, network or image |
 
-That is **18 GiB returned to the host filesystem**, matching the 13G + 5.1G of
-guest storage and install media plus the collapsed image layers. The post-state
+That is an **18G df delta**, which matches the 13G of guest storage plus the
+5.1G ISO file; the `dockurr/windows` image layers are freed too but were not
+measured separately, so no split between them is claimed. The post-state
 record also lists the full `docker ps -a`, `docker images`, `docker volume ls`
 and `docker network ls` output, and none of them contains a `sallyport` entry.
 
@@ -1484,11 +1502,12 @@ probe output, the `r8/` and `diag-w14-cleanup/` trees, the gate logs and the
 built binaries' identity records) and `$ROOT/config` with the 61-byte
 `credentials.env` of the now-removed guest. Deleting evidence, VM storage or
 credentials is not part of a teardown and was not done. The host tree after
-teardown is 382M, all of it evidence and config.
+teardown is 382M: `$ROOT/evidence`, `$ROOT/config` with the guest credential
+file, and `$ROOT/iso` holding the ISO fetch logs.
 
 **Element 11 — proven**: run 8's cleanup in both shapes (pair observed at
 `TOTAL=82` with the agent's own generation, absent at `TOTAL=80`, name set
-identical to the 80-directory baseline), the teardown above, and the 18 GiB
+identical to the 80-directory baseline), the teardown above, and the 18G
 disk-return measurement. The preserved guest no longer exists, so no further
 Windows run is possible without a fresh `smoke.sh cmd_up`, which stays behind
 the 4,096,000 kB `MemAvailable` gate and outside this campaign.

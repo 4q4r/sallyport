@@ -204,10 +204,12 @@
         "2026-12-15: correct the verdict paragraph wording and its provenance sentence",
         "2026-12-15: correct the teardown-status statements now that the teardown has run",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
-        "2026-12-15: W14 run 8: reconcile the guest-absence note with the controller's element-11 teardown record."
+        "2026-12-15: W14 run 8: reconcile the guest-absence note with the controller's element-11 teardown record.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures."
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "a18c017a810989c71969278f0dc7c8b8010b76ec40de3c4bb533e3db5f4844fc"
+      "destination_sha256": "3647014029b7da458604aa51c9fce1a2028a62f1a6f4ab43086b3193b9efe94a"
     },
     {
       "path": "docs/provenance/README.md",
@@ -224,10 +226,11 @@
         "2026-12-14: W14 phase 1: close review nit N1 — state exactly which archive checks this document records and where the others live",
         "2026-12-14: W14 phase 1: recount the modification-note distribution after the N1 refresh",
         "2026-12-14: w14: windows smoke evidence and scenario extensions",
-        "2026-12-14: W14 RUN2: refresh the provenance figures after the docs update."
+        "2026-12-14: W14 RUN2: refresh the provenance figures after the docs update.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures."
       ],
       "reason": "G10 provenance evidence: pins, classification counts, modification marks, retained notices and dependency-license inventory.",
-      "destination_sha256": "e958184e754acb3ef5eeaf12138b07a0d787c01e33c10aa629140a2c2f02b44e"
+      "destination_sha256": "36da6947cb007e819bad244c75ba1a834c18c4b94677c074d13097f0be4267bb"
     },
     {
       "path": "go.mod",
@@ -5801,10 +5804,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary."
+        "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures."
       ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "40b9001aea2ca32e9fa8bca47e5e98c26e6329f8a695aed22f47cc81b9ad4ba7"
+      "destination_sha256": "a8649756734d5ef1ad83df47bfbc6ce3fb0763f197447ac03065dcd7ae76e23b"
     },
     {
       "path": "scripts/smoke/agent/launch-agent.ps1",
@@ -6148,9 +6152,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "639dcf85fc157905d1e7804b0fe89780f116fc08901d030858b5525483b7490a"
+      "destination_sha256": "2d055dc2330d5f633ce50ff330ffae7787b50a778c00e7cf6856bc86207c5b61"
     },
     {
       "path": "scripts/verify/acceptance.sh",
@@ -7151,7 +7157,9 @@
         "2026-12-15: correct the verdict paragraph wording and its provenance sentence",
         "2026-12-15: correct the teardown-status statements now that the teardown has run",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
-        "2026-12-15: W14 run 8: reconcile the guest-absence note with the controller's element-11 teardown record."
+        "2026-12-15: W14 run 8: reconcile the guest-absence note with the controller's element-11 teardown record.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
+        "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

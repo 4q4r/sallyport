@@ -232,16 +232,18 @@ cmd_down() {
 }
 
 cmd_teardown() {
-    $COMPOSE down --remove-orphans || true
+    # The pre-record must run before `down`, or it documents a state in which
+    # the container it removes no longer exists.
     {
         echo "time=$(date -Is)"
         df -h "$ROOT" | tail -1
         du -sh "$ROOT/storage" "$ROOT/shared" "$ROOT/iso" 2>/dev/null || true
-        docker ps -a --filter "name=$NAME" --format '{{.Names}}'
+        docker ps -a --filter "name=$NAME" --format '{{.Names}}\t{{.Status}}'
         docker volume ls --filter "name=sallyport-w14"
         docker network ls --filter "name=sallyport-w14"
         docker images --format '{{.Repository}}:{{.Tag}}' | grep -x 'dockurr/windows:latest' || true
     } | record pre-teardown >/dev/null
+    $COMPOSE down --remove-orphans || true
     # The Go module cache uses read-only directories (0555), so a plain rm -rf
     # fails with EACCES and, under `set -e`, aborts the teardown before the
     # post-state is recorded. Restore write permission first and never let one
