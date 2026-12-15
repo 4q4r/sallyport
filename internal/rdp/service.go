@@ -563,10 +563,10 @@ func (ep *endpoint) publicSnapshot() contract.PublicBinding {
 }
 
 func connectionInfo(ep *endpoint) contract.ConnectionInfo {
-	state := contract.State("configured")
+	state := contract.State("ready")
 	ep.mu.Lock()
 	if ep.closed {
-		state = contract.State("closed")
+		state = contract.State("completed")
 	}
 	ep.mu.Unlock()
 	return contract.ConnectionInfo{
@@ -605,7 +605,7 @@ func (s *Service) CloseConnection(ctx context.Context, call contract.Call, id co
 		return contract.ConnectionInfo{}, fmt.Errorf("rdp: connection %q not found", id)
 	}
 	info := connectionInfo(ep)
-	info.State = contract.State("closed")
+	info.State = contract.State("completed")
 	// The gate runs under the registry lock immediately before the association
 	// is removed, so a denied close leaves the endpoint untouched.
 	if err := contract.CheckEffect(call, "connection", info); err != nil {
@@ -626,7 +626,7 @@ func (s *Service) CloseConnection(ctx context.Context, call contract.Call, id co
 	ep.mu.Lock()
 	ep.closed = true
 	ep.mu.Unlock()
-	info.State = contract.State("closed")
+	info.State = contract.State("completed")
 	if err := s.joinEndpointOperations(ctx, ep); err != nil {
 		return info, err
 	}

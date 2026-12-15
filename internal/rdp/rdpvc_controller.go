@@ -871,7 +871,7 @@ func (c *wireClient) beginUpload(ctx context.Context, begin contract.UploadBegin
 		Purpose:    begin.Purpose,
 		SizeBytes:  begin.SizeBytes,
 		ChunkBytes: wireChunkBytes,
-		State:      "preparing",
+		State:      "prepared",
 	})
 	c.mu.Lock()
 	if len(c.uploads) >= c.maxUploads {
