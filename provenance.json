@@ -191,10 +191,11 @@
         "2026-12-14: W14 RUN2: record the managed-path defect, the second-run evidence and the harness agent HTTP boundary.",
         "2026-12-14: Run 4 retest: wait_operation and step assertions in the smoke runner, stock-bootstrap scenarios 03/04/09, platforms.md records the fixed wire-probe/bootstrap defects and the 8 MiB per-result quota failure.",
         "2026-12-14: W14 run 5: record the live-drain proof, the 8 MiB element-5 pass and the run-5 gate stages.",
-        "2026-12-15: W14 run 6: record the contract-state live-drain proof and the run-6 gate stages."
+        "2026-12-15: W14 run 6: record the contract-state live-drain proof and the run-6 gate stages.",
+        "2026-12-15: W14 run 6: tighten the wire-quote wording."
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "be33f4a086f494d41e3e5dd2a4d1c925a33a427542593029ad0a1a926700163a"
+      "destination_sha256": "41cad1274b2e15601412e239267c27c5a4b0b8efd00da81531625f8da6efc0f8"
     },
     {
       "path": "docs/provenance/README.md",
@@ -7122,7 +7123,8 @@
         "2026-12-15: tests: guard every gate call site, including variable-kind calls, and declare the gate definitions as dynamic",
         "2026-12-15: tests: resolve every declared gate site to a real observer test and scan direct BeforeEffect calls",
         "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch",
-        "2026-12-15: W14 run 6: record the contract-state live-drain proof and the run-6 gate stages."
+        "2026-12-15: W14 run 6: record the contract-state live-drain proof and the run-6 gate stages.",
+        "2026-12-15: W14 run 6: tighten the wire-quote wording."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

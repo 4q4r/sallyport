@@ -709,7 +709,7 @@ Guest fixtures were re-hashed on the guest before the run (`Get-FileHash`,
 | `r6-09-cancel` | 0 | `25a391c154a0b6204afa30601732db17` | `prepared` / `receiving`, ref `413266406de98487093323db32c7f018` | 0 | 0 | n/a | `cancelled` |
 
 **Element 5 proof (`r6-04`).** `rdp_file_read` of `C:\W14\large.bin` returned
-at transfer start exactly:
+these `operation` fields at transfer start (other binding fields omitted):
 
 ```json
 "state": "prepared"
