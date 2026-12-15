@@ -79,11 +79,28 @@ func TestConnectionProjectionsPublishContractStates(t *testing.T) {
 		assertPublishedState(t, connections, "Connections item", item.State)
 	}
 
-	closed, err := f.mgr.CloseConnection(context.Background(), f.call(), connection.ID)
+	var gated []contract.State
+	closeCall := f.call()
+	closeCall.BeforeEffect = func(kind contract.ReceiptKind, candidate any) error {
+		if kind != "connection" {
+			return nil
+		}
+		if info, ok := candidate.(contract.ConnectionInfo); ok {
+			gated = append(gated, info.State)
+		}
+		return nil
+	}
+	closed, err := f.mgr.CloseConnection(context.Background(), closeCall, connection.ID)
 	if err != nil {
 		t.Fatalf("CloseConnection: %v", err)
 	}
 	assertPublishedState(t, connections, "CloseConnection", closed.State)
+	if len(gated) == 0 {
+		t.Fatal("CloseConnection never gated a connection candidate")
+	}
+	for _, state := range gated {
+		assertPublishedState(t, connections, "CloseConnection gate candidate", state)
+	}
 
 	// The terminal handle stays listable, so the page must publish it too.
 	closedPage, err := f.mgr.Connections(context.Background(), f.owner, contract.ListQuery{})
