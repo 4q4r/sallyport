@@ -5895,10 +5895,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-16: smoke wait: bound ctl.py wait by its timeout across blocking WinRM calls.",
-        "2026-12-16: docs: state the evidence contract of a blocked wait in the ctl.py docstring."
+        "2026-12-16: docs: state the evidence contract of a blocked wait in the ctl.py docstring.",
+        "2026-12-16: docs: correct the ctl.py evidence-contract wording"
       ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "4599970c50152c80cf325670e8f4e981efc2af9610e868e83cb2694c4a966874"
+      "destination_sha256": "4a3e03e3d3b9adc4b299ab550cac2359256a86fedf14e130e4b3e8fb2f398fc4"
     },
     {
       "path": "scripts/smoke/jobs/10-profile.cmd",
@@ -7223,7 +7224,8 @@
         "2026-12-16: install: require an explicit -config path for the scheduled task.",
         "2026-12-16: rdp: point the certificate hint at the accepted config key",
         "2026-12-16: smoke wait: bound ctl.py wait by its timeout across blocking WinRM calls.",
-        "2026-12-16: docs: state the evidence contract of a blocked wait in the ctl.py docstring."
+        "2026-12-16: docs: state the evidence contract of a blocked wait in the ctl.py docstring.",
+        "2026-12-16: docs: correct the ctl.py evidence-contract wording"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
