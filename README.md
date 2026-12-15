@@ -65,7 +65,7 @@ What ships in this repository:
 - **Local TOFU trust.** An unknown SSH host key is parked as pending and can only be approved by an explicit local CLI action that presents the fingerprint.
 - **Machine-checked provenance and fail-closed gates.** Every tracked file is mapped to a pinned upstream commit or classified as new; the gate runner has 13 stages and no warn-only step.
 
-What this document does **not** claim: results outside the scope recorded in [docs/platforms.md](docs/platforms.md) — native Windows arm64 execution, Windows Server 26100, the Windows refusal branches, the open channel teardown race and the other unexecuted surfaces listed there remain unproven; any performance figure; any release, deployment or production-readiness statement.
+What this document does **not** claim: results outside the scope recorded in [docs/platforms.md](docs/platforms.md) — native Windows arm64 execution, Windows Server 26100, the Windows refusal branches, the channel teardown race (fixed in code and proven by Linux tests, but not re-run on a native Windows guest) and the other unexecuted surfaces listed there remain unproven; any performance figure; any release, deployment or production-readiness statement.
 
 ## 🏗 System architecture
 
@@ -653,7 +653,7 @@ Three different facts are easy to conflate, and this project keeps them apart: a
 
 - The product builds for eight targets: **3 executed natively** (`linux/amd64`, `windows/amd64`, `windows/386`) and **5 compiled only** (`linux/arm64`, `linux/arm`, `darwin/amd64`, `darwin/arm64`, `windows/arm64`). The test-only `linux/386` frame test executes natively on this host. Four sets of 29 = **116 test binaries** compile; the Windows amd64 and 386 sets were executed and the arm64 set was not. Windows arm64 remains compiled only.
 - Native Windows evidence is measured on a disposable Windows 11 Enterprise Evaluation 24H2 (`10.0.26100`) x86_64 guest: **G9 SATISFIED** — all eleven elements are proven natively, each on the tree its own run built (elements 1–7, 9 and 10 on `be930b3`/`e470b4e`; element 8 re-proved on `9405ae4` after PR #43; element 11 by the run-8 fixture cleanup and the controller's teardown and disk-return measurement). That verdict covers the stock build (`vcs.modified=false`), the certificate-pin-enforced path, both agent shapes (RDPVC and stdio) and the torn-down guest; it does not extend to native Windows arm64, Windows Server 26100 or the refusal branches.
-- Not proven, and therefore not claimed: elements 1–7, 9 and 10 were not re-executed after PR #43; the DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW` failure policy; the detached agent's own exit code in scenario 08; the channel teardown race, which remains open; and the unpinned control's third step (`rdp_connections`). The evidence and the full unexecuted list are in [docs/platforms.md](docs/platforms.md).
+- Not proven, and therefore not claimed: elements 1–7, 9 and 10 were not re-executed after PR #43; the DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW` failure policy; the detached agent's own exit code in scenario 08; the channel teardown race, which now has a code fix that retires the agent with the protocol bye before teardown and is proven by Linux tests, but has not been re-run on a native Windows guest; and the unpinned control's third step (`rdp_connections`). The evidence and the full unexecuted list are in [docs/platforms.md](docs/platforms.md).
 
 Nothing in this README upgrades a compiled-only cell into a runtime claim.
 
@@ -786,7 +786,7 @@ Not proven by this suite, and therefore not claimed here: native Windows executi
 
 Open, and deliberately not dressed up:
 
-- **Unproven surfaces remain inside a proven Windows path.** G9 is satisfied at the scope recorded in [docs/platforms.md](docs/platforms.md): not claimed are Windows arm64 native execution, Windows Server 26100 / issue 27, the DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW` failure policy, the detached agent's own exit code in scenario 08, the open channel teardown race, and the unpinned control's third step (`rdp_connections`); elements 1–7, 9 and 10 were not re-executed after PR #43.
+- **Unproven surfaces remain inside a proven Windows path.** G9 is satisfied at the scope recorded in [docs/platforms.md](docs/platforms.md): not claimed are Windows arm64 native execution, Windows Server 26100 / issue 27, the DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW` failure policy, the detached agent's own exit code in scenario 08, the channel teardown race (code-fixed and Linux-tested, not re-run natively), and the unpinned control's third step (`rdp_connections`); elements 1–7, 9 and 10 were not re-executed after PR #43.
 - **`tier2_enabled` / `tier3_enabled` are accepted but not applied** by the unified surface; the per-target `tools` list is the authority.
 
 There is no release tag, no deployment and no production-readiness claim. `health` reporting `version: 0.3.1` is embedded upstream metadata, not a Sallyport release.

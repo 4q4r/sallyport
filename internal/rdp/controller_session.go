@@ -405,6 +405,7 @@ func (s *rdpSession) capture(ctx context.Context) (*image.RGBA, error) {
 func (s *rdpSession) stop() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.retireAgent()
 	var errs []error
 	if s.conn != nil {
 		s.conn.client.Close()
@@ -417,6 +418,30 @@ func (s *rdpSession) stop() {
 	}
 	if err := errors.Join(errs...); err != nil {
 		logf("cleaning up the RDP session: %v", err)
+	}
+}
+
+// retireAgent asks the connected in-session agent to exit with the protocol bye
+// while the channel is still open, then waits a bounded time for it to detach.
+// Every step is best effort: teardown proceeds whether the agent answers or not.
+func (s *rdpSession) retireAgent() {
+	link, ok := s.agentChannel.(*agentLink)
+	if !ok || link == nil {
+		return
+	}
+	conn := link.connection()
+	if conn == nil {
+		return
+	}
+	if client := conn.wireSession(); client != nil {
+		if err := client.send(wireMessage{Version: wireVersionNumber, Kind: wireBye}); err != nil {
+			logf("retiring the in-session agent: %v", err)
+		}
+	} else if err := conn.write(rpcMessage{Kind: rpcBye}); err != nil {
+		logf("retiring the in-session agent: %v", err)
+	}
+	if !link.waitDetached(agentChannelCloseWait) {
+		logf("the in-session agent did not detach within %s; closing the channel anyway", agentChannelCloseWait)
 	}
 }
 

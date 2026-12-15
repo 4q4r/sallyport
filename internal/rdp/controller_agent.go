@@ -116,6 +116,26 @@ func (l *agentLink) wait(ctx context.Context, timeout time.Duration) (*agentConn
 	}
 }
 
+// waitDetached waits for the agent to detach from the link, bounded by timeout.
+// It reports whether no agent is attached any more.
+func (l *agentLink) waitDetached(timeout time.Duration) bool {
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	for {
+		l.mu.Lock()
+		current, changed := l.current, l.changed
+		l.mu.Unlock()
+		if current == nil {
+			return true
+		}
+		select {
+		case <-changed:
+		case <-timer.C:
+			return false
+		}
+	}
+}
+
 type agentConn struct {
 	link *agentLink
 
@@ -174,6 +194,14 @@ func (c *agentConn) invalidateWire() {
 	if wire != nil {
 		wire.close(errAgentChannelClosed)
 	}
+}
+
+// wireSession returns the v1 client bound to this stream, or nil while the
+// stream speaks only the legacy protocol.
+func (c *agentConn) wireSession() *wireClient {
+	c.wireMu.Lock()
+	defer c.wireMu.Unlock()
+	return c.wire
 }
 
 func (c *agentConn) Process(data []byte) {
