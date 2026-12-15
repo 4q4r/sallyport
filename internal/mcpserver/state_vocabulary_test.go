@@ -2,6 +2,8 @@ package mcpserver
 
 import (
 	"encoding/json"
+	"os"
+	"regexp"
 	"testing"
 
 	"github.com/4q4r/sallyport/internal/contract"
@@ -92,6 +94,45 @@ func receiptSchema(t *testing.T, candidate any) (string, contract.State, bool) {
 var readOnlyReceiptKinds = map[contract.ReceiptKind]string{
 	"output_page":      "the output store gates the page itself (internal/output/page.go:204)",
 	"page_pending_ack": "the output store gates the acknowledgement (internal/output/page.go:155)",
+}
+
+// TestReadOnlyReceiptKindsMatchDispatchCallSites proves the read-only exemption
+// list is not a comment-only claim. A declared read-only kind must never appear
+// at a preflightMutation call site in dispatch.go, every preflighted kind must
+// be a published receipt kind, and every preflighted kind must have a minimal
+// mutation shape, because preflightMutation answers a missing shape with
+// response_budget and would deny every such mutation at runtime.
+//
+// The gate-only kinds the ssh and rdp managers publish (task, job, operation,
+// resume) are deliberately absent from dispatch.go: they are candidates the
+// managers gate themselves, not minimal receipts this server prepares.
+func TestReadOnlyReceiptKindsMatchDispatchCallSites(t *testing.T) {
+	raw, err := os.ReadFile("dispatch.go")
+	if err != nil {
+		t.Fatalf("read the dispatch source: %v", err)
+	}
+	callSites := map[contract.ReceiptKind]bool{}
+	for _, match := range regexp.MustCompile(`preflightMutation\(ctx, "([a-z_]+)"`).FindAllStringSubmatch(string(raw), -1) {
+		callSites[contract.ReceiptKind(match[1])] = true
+	}
+	if len(callSites) == 0 {
+		t.Fatal("no preflightMutation call site was parsed out of dispatch.go")
+	}
+	published := map[contract.ReceiptKind]bool{}
+	for _, kind := range contract.ReceiptKinds() {
+		published[kind] = true
+	}
+	for kind := range callSites {
+		if _, readOnly := readOnlyReceiptKinds[kind]; readOnly {
+			t.Errorf("%q is declared read-only but dispatch.go preflights it", kind)
+		}
+		if !published[kind] {
+			t.Errorf("dispatch.go preflights %q, which is not a published receipt kind", kind)
+		}
+		if _, err := minimalReceipt(kind, "0123456789abcdef0123456789abcdef"); err != nil {
+			t.Errorf("dispatch.go preflights %q but no minimal mutation receipt exists: %v", kind, err)
+		}
+	}
 }
 
 // TestMinimalReceiptsUsePublishedStates proves every kind in the closed contract

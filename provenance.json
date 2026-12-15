@@ -2792,10 +2792,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver"
+        "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
+        "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver"
       ],
       "reason": "Published-state conformance test for the MCP minimal receipt shapes.",
-      "destination_sha256": "3a6d47475030c2c52aff091a0357661474cdcd2141c53b2a52586326c8940fdc"
+      "destination_sha256": "b7de34f22097faf106e969bd1f5cd59320ccb73cbea1b04e9ba7aca3b1d8e648"
     },
     {
       "path": "internal/mcpserver/stdio.go",
@@ -4566,11 +4567,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
-        "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
-        "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh"
+        "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh",
+        "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver"
       ],
       "reason": "Published-state conformance test for the RDP operation, task, connection and upload DTOs.",
-      "destination_sha256": "576cb556ed43d97eb92aec694fdec0bd893f70228930266a1c7b314b8e3230cc"
+      "destination_sha256": "b6907cd9a7e051052522dde9b5147c49cf5ef69dfc2d46c13190bee81ccfa409"
     },
     {
       "path": "internal/rdp/sysadmin.go",
@@ -4867,9 +4868,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver"
+      ],
       "reason": "Regression test for the standalone local destination begin",
-      "destination_sha256": "094d979d17dd4e6471c5b216a750f62cfd9b3f786ee5220598c4a8ab6135fbc8"
+      "destination_sha256": "2665ab847151de6613a9c011f50468bbe5a76941213ea788c67d7a106b919622"
     },
     {
       "path": "internal/rdp/win-rdp-mcp.example.toml",
@@ -5112,10 +5115,12 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver",
+        "2026-12-15: tests: reformat the ssh fixture after wiring the production input store"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "aeab8e0dafd712a4a2a6a188ddb64c831b71e2e565879ba1b4127accf9e5ca07"
+      "destination_sha256": "09d14482486a1c633409137e60a8fd9c599c7d45e46a254dc538413704beebad"
     },
     {
       "path": "internal/ssh/ids.go",
@@ -5243,10 +5248,13 @@
       "modifications": [
         "2026-12-15: Cover the closed-connection gate candidate in the SSH state conformance test.",
         "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
-        "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh"
+        "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh",
+        "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver",
+        "2026-12-15: tests: reformat the ssh fixture after wiring the production input store",
+        "2026-12-15: tests: observe the terminal and ready commit echoes of the staging store"
       ],
       "reason": "Published-state conformance test for the SSH connection and resume DTOs.",
-      "destination_sha256": "8cbf8ef9d3b0799238d109de1c4f76a983de43e1c238e5ebf9296b79ebfb3ed6"
+      "destination_sha256": "4db9a76254ff6f002f70104c787f7d04b0ef6a5fb896f35aa2d0489e122e3f78"
     },
     {
       "path": "internal/ssh/streams_test.go",
@@ -6689,8 +6697,10 @@
         "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
         "2026-12-15: Cover the closed-connection gate candidate in the SSH state conformance test.",
         "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
-        "2026-12-15: tests: observe the unobserved contract-state candidates in rdp, ssh and mcpserver",
-        "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh"
+        "2026-12-15: tests: observe the cancel effect-gate candidates in rdp and ssh",
+        "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver",
+        "2026-12-15: tests: reformat the ssh fixture after wiring the production input store",
+        "2026-12-15: tests: observe the terminal and ready commit echoes of the staging store"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

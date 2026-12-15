@@ -2,10 +2,12 @@ package rdp
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,7 +17,8 @@ import (
 
 // publishedStateVocabulary reads the state enum of every public DTO that
 // carries one from the frozen output-schema fixture. The vocabulary is data,
-// never a literal, so this test cannot drift from the published contract.
+// never a literal, and it is derived from every schema in the fixture, so a
+// schema added with a state property is loaded without editing this file.
 func publishedStateVocabulary(t *testing.T) map[string]map[string]bool {
 	t.Helper()
 	raw, err := os.ReadFile("../../testdata/contracts/output-schemas.json")
@@ -23,27 +26,54 @@ func publishedStateVocabulary(t *testing.T) map[string]map[string]bool {
 		t.Fatalf("read the published output schemas: %v", err)
 	}
 	var schemas map[string]struct {
-		Properties struct {
-			State struct {
-				Enum []string `json:"enum"`
-			} `json:"state"`
+		Properties map[string]struct {
+			Enum []string `json:"enum"`
 		} `json:"properties"`
 	}
 	if err := json.Unmarshal(raw, &schemas); err != nil {
 		t.Fatalf("parse the published output schemas: %v", err)
 	}
 	out := map[string]map[string]bool{}
-	for _, name := range []string{"CancelReceipt", "Completion", "ConnectionInfo", "OperationInfo", "ResultInfo", "TaskInfo", "UploadInfo"} {
-		values := schemas[name].Properties.State.Enum
-		if len(values) == 0 {
-			t.Fatalf("%s publishes no state enum", name)
+	for name, schema := range schemas {
+		state, ok := schema.Properties["state"]
+		if !ok {
+			continue
+		}
+		if len(state.Enum) == 0 {
+			t.Fatalf("%s publishes a state property with no enum", name)
 		}
 		out[name] = map[string]bool{}
-		for _, value := range values {
+		for _, value := range state.Enum {
 			out[name][value] = true
 		}
 	}
 	return out
+}
+
+// stateVocabulary resolves one schema's enum out of the derived vocabulary. A
+// name that the fixture does not publish a state for is a hard failure rather
+// than an empty enum, so a renamed or dropped schema cannot silently weaken
+// every assertion that used to target it.
+func stateVocabulary(t *testing.T, all map[string]map[string]bool, schema string) map[string]bool {
+	t.Helper()
+	enum, ok := all[schema]
+	if !ok {
+		t.Fatalf("%s publishes no state property in the frozen output schemas", schema)
+	}
+	return enum
+}
+
+// TestPublishedStateVocabularyDerivesEveryStatefulSchema proves the derived
+// vocabulary is not vacuous and does not invent an entry for a schema that
+// publishes no state, such as the stateless local-target projection.
+func TestPublishedStateVocabularyDerivesEveryStatefulSchema(t *testing.T) {
+	all := publishedStateVocabulary(t)
+	if len(all) == 0 {
+		t.Fatal("the derived vocabulary is empty")
+	}
+	if _, ok := all["LocalTargetInfo"]; ok {
+		t.Error("LocalTargetInfo publishes no state property but was loaded into the vocabulary")
+	}
 }
 
 func assertPublishedState(t *testing.T, vocabulary map[string]bool, at string, state contract.State) {
@@ -92,7 +122,7 @@ func TestManagedFileReadPublishesContractStates(t *testing.T) {
 			t.Fatalf("the managed file read never gated a %s candidate", expect.kind)
 		}
 		for _, state := range states {
-			assertPublishedState(t, vocabulary[expect.schema], string(expect.kind)+" candidate", state)
+			assertPublishedState(t, stateVocabulary(t, vocabulary, expect.schema), string(expect.kind)+" candidate", state)
 		}
 	}
 }
@@ -100,7 +130,7 @@ func TestManagedFileReadPublishesContractStates(t *testing.T) {
 // TestConnectionProjectionsPublishContractStates proves Connect, the
 // Connections page and CloseConnection all emit a published connection state.
 func TestConnectionProjectionsPublishContractStates(t *testing.T) {
-	vocabulary := publishedStateVocabulary(t)["ConnectionInfo"]
+	vocabulary := stateVocabulary(t, publishedStateVocabulary(t), "ConnectionInfo")
 	svc, _, _ := newFacade(t,
 		[]contract.Target{remoteTestTarget("remote-1", "rdp_wait")},
 		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_wait": true}})
@@ -154,7 +184,7 @@ func TestConnectionProjectionsPublishContractStates(t *testing.T) {
 // gate sees before the wire call and the placeholder carried until the target
 // acknowledges the reservation.
 func TestUploadBeginPublishesContractStates(t *testing.T) {
-	vocabulary := publishedStateVocabulary(t)["UploadInfo"]
+	vocabulary := stateVocabulary(t, publishedStateVocabulary(t), "UploadInfo")
 	h := newManagedHarness(t, managedConfig{Hold: wireUploadReady})
 	gated := make(chan contract.State, 1)
 	call := h.call()
@@ -212,7 +242,7 @@ func TestUploadBeginPublishesContractStates(t *testing.T) {
 // receipt of a live cancellation and the echo of an operation that is already
 // terminal, which is projected through snapshot() instead of being cancelled.
 func TestManagedCancelOperationPublishesContractStates(t *testing.T) {
-	vocabulary := publishedStateVocabulary(t)["CancelReceipt"]
+	vocabulary := stateVocabulary(t, publishedStateVocabulary(t), "CancelReceipt")
 	h := newManagedHarness(t, managedConfig{})
 
 	// The gated candidate is not the returned receipt: cancelIfActive builds its
@@ -295,7 +325,7 @@ func TestManagedCancelOperationPublishesContractStates(t *testing.T) {
 // the transfer is live and after its terminal close. The store is the production
 // one; only its disk and clock are fixtures.
 func TestManagedResultStatusPublishesContractStates(t *testing.T) {
-	vocabulary := publishedStateVocabulary(t)["ResultInfo"]
+	vocabulary := stateVocabulary(t, publishedStateVocabulary(t), "ResultInfo")
 	store := newEarlyResultStore(t, earlyResultLimits())
 	h := newManagedHarness(t, managedConfig{Outputs: storeOutputs{store: store}})
 	release := make(chan struct{})
@@ -350,7 +380,7 @@ func TestManagedResultStatusPublishesContractStates(t *testing.T) {
 // production port both cross, so the assertion sits on the boundary the result
 // record is published through.
 func TestManagedCompletionPublishesContractStates(t *testing.T) {
-	vocabulary := publishedStateVocabulary(t)["Completion"]
+	vocabulary := stateVocabulary(t, publishedStateVocabulary(t), "Completion")
 
 	observe := func(t *testing.T, h *managedHarness, operation contract.OperationID, what string) contract.State {
 		t.Helper()
@@ -413,4 +443,267 @@ func TestManagedCompletionPublishesContractStates(t *testing.T) {
 		}
 		observe(t, h, reply.Operation.ID, "streamed completion")
 	})
+}
+
+// TestManagedWireUploadProjectionsPublishContractStates proves the remote-agent
+// upload path carries a published state on every surface: the three effect-gate
+// candidates the controller inspects before it speaks to the agent (chunk,
+// commit, abort) and the values those calls return. The begin candidate is
+// already observed by TestUploadBeginPublishesContractStates.
+func TestManagedWireUploadProjectionsPublishContractStates(t *testing.T) {
+	vocabulary := stateVocabulary(t, publishedStateVocabulary(t), "UploadInfo")
+	h := newManagedHarness(t, managedConfig{})
+	captured := map[contract.ReceiptKind][]contract.State{}
+	call := h.call()
+	call.BeforeEffect = func(kind contract.ReceiptKind, candidate any) error {
+		switch value := candidate.(type) {
+		case contract.UploadInfo:
+			captured[kind] = append(captured[kind], value.State)
+		case contract.ChunkReceipt:
+			captured[kind] = append(captured[kind], value.Upload.State)
+		}
+		return nil
+	}
+	ctx := context.Background()
+	endpoint := contract.Endpoint{ConnectionID: h.ep.binding.ConnectionID}
+
+	content := []byte("staged bytes")
+	digest := sha256.Sum256(content)
+	dest := filepath.Join(t.TempDir(), "incoming", "payload.bin")
+	info, err := h.svc.BeginUpload(ctx, call, endpoint, dest, int64(len(content)), digest)
+	if err != nil {
+		t.Fatalf("begin upload: %v", err)
+	}
+	assertPublishedState(t, vocabulary, "BeginUpload", info.State)
+
+	chunk, err := h.svc.UploadChunk(ctx, call, contract.UploadChunk{ID: info.ID, Offset: 0, Data: content})
+	if err != nil {
+		t.Fatalf("upload chunk: %v", err)
+	}
+	assertPublishedState(t, vocabulary, "UploadChunk", chunk.Upload.State)
+
+	committed, err := h.svc.CommitUpload(ctx, call, info.ID)
+	if err != nil {
+		t.Fatalf("commit upload: %v", err)
+	}
+	assertPublishedState(t, vocabulary, "CommitUpload", committed.State)
+
+	// A second stage reaches the abort candidate; a committed stage is already
+	// terminal and would answer from the retained receipt instead.
+	second, err := h.svc.BeginUpload(ctx, call, endpoint, filepath.Join(t.TempDir(), "incoming", "second.bin"), 3, [32]byte{})
+	if err != nil {
+		t.Fatalf("begin the second upload: %v", err)
+	}
+	aborted, err := h.svc.AbortUpload(ctx, call, second.ID)
+	if err != nil {
+		t.Fatalf("abort upload: %v", err)
+	}
+	assertPublishedState(t, vocabulary, "AbortUpload", aborted.State)
+
+	for _, kind := range []contract.ReceiptKind{"upload_begin", "upload_chunk", "upload_commit", "upload_abort"} {
+		states := captured[kind]
+		if len(states) == 0 {
+			t.Fatalf("the wire path never gated a %s candidate", kind)
+		}
+		for _, state := range states {
+			assertPublishedState(t, vocabulary, string(kind)+" gate candidate", state)
+		}
+	}
+}
+
+// TestLocalUploadProjectionsPublishContractStates proves the local receiver
+// path carries a published state on every surface: the candidates the
+// controller gates and the store's own candidates, which run behind them on the
+// same call, plus every value returned to the caller. The store is the
+// production one; only its root and authorizer are fixtures.
+func TestLocalUploadProjectionsPublishContractStates(t *testing.T) {
+	vocabulary := stateVocabulary(t, publishedStateVocabulary(t), "UploadInfo")
+	clock := &stageClock{now: time.Now()}
+	svc, _, destination, _ := localUploadFacadeClock(t, clock)
+	captured := map[contract.ReceiptKind][]contract.State{}
+	call := callFor(ownerOf("alice"))
+	call.BeforeEffect = func(kind contract.ReceiptKind, candidate any) error {
+		switch value := candidate.(type) {
+		case contract.UploadInfo:
+			captured[kind] = append(captured[kind], value.State)
+		case contract.ChunkReceipt:
+			captured[kind] = append(captured[kind], value.Upload.State)
+		}
+		return nil
+	}
+	ctx := context.Background()
+	open, err := svc.OpenLocalTarget(ctx, call, "local-1")
+	if err != nil {
+		t.Fatalf("opening the local target: %v", err)
+	}
+	endpoint := contract.Endpoint{LocalTargetRef: open.Ref}
+
+	payload := []byte("staged payload")
+	digest := sha256.Sum256(payload)
+	info, err := svc.BeginUpload(ctx, call, endpoint, filepath.Join(destination, "payload.bin"), int64(len(payload)), digest)
+	if err != nil {
+		t.Fatalf("begin upload: %v", err)
+	}
+	assertPublishedState(t, vocabulary, "BeginUpload", info.State)
+
+	chunk, err := svc.UploadChunk(ctx, call, contract.UploadChunk{ID: info.ID, Offset: 0, Data: payload})
+	if err != nil {
+		t.Fatalf("upload chunk: %v", err)
+	}
+	assertPublishedState(t, vocabulary, "UploadChunk", chunk.Upload.State)
+
+	committed, err := svc.CommitUpload(ctx, call, info.ID)
+	if err != nil {
+		t.Fatalf("commit upload: %v", err)
+	}
+	assertPublishedState(t, vocabulary, "CommitUpload", committed.State)
+
+	status, err := svc.UploadStatus(ctx, call.Owner, info.ID)
+	if err != nil {
+		t.Fatalf("upload status: %v", err)
+	}
+	assertPublishedState(t, vocabulary, "UploadStatus", status.State)
+
+	second, err := svc.BeginUpload(ctx, call, endpoint, filepath.Join(destination, "second.bin"), 3, [32]byte{})
+	if err != nil {
+		t.Fatalf("begin the second upload: %v", err)
+	}
+	aborted, err := svc.AbortUpload(ctx, call, second.ID)
+	if err != nil {
+		t.Fatalf("abort upload: %v", err)
+	}
+	assertPublishedState(t, vocabulary, "AbortUpload", aborted.State)
+
+	// A second abort on the terminal record answers from the retained receipt,
+	// which is the store's other upload_abort gate.
+	echo, err := svc.AbortUpload(ctx, call, second.ID)
+	if err != nil {
+		t.Fatalf("abort the terminal upload: %v", err)
+	}
+	assertPublishedState(t, vocabulary, "AbortUpload terminal echo", echo.State)
+
+	// Past the idle TTL the store refuses the commit and still returns the
+	// expired projection, so this producer is observable only by its return
+	// value; the controller gate ahead of it publishes no state.
+	expiring, err := svc.BeginUpload(ctx, call, endpoint, filepath.Join(destination, "expiring.bin"), 3, [32]byte{})
+	if err != nil {
+		t.Fatalf("begin the expiring upload: %v", err)
+	}
+	clock.advance(2 * time.Minute)
+	expired, err := svc.CommitUpload(ctx, call, expiring.ID)
+	if err == nil {
+		t.Fatal("an expired stage committed")
+	}
+	if code := faultCodeOf(t, err); code != "result_expired" {
+		t.Fatalf("expired commit code = %q, want result_expired", code)
+	}
+	assertPublishedState(t, vocabulary, "CommitUpload expired", expired.State)
+
+	for _, kind := range []contract.ReceiptKind{"upload_begin", "upload_chunk", "upload_commit", "upload_abort"} {
+		states := captured[kind]
+		if len(states) == 0 {
+			t.Fatalf("the local path never gated a %s candidate", kind)
+		}
+		// The controller gates first and the store gates the same call again on
+		// its own boundary, so one candidate per kind would mean the store's
+		// gate escaped the capture.
+		if len(states) < 2 {
+			t.Fatalf("the local path gated only %d %s candidate(s); the store gate was not reached", len(states), kind)
+		}
+		for _, state := range states {
+			assertPublishedState(t, vocabulary, string(kind)+" gate candidate", state)
+		}
+	}
+}
+
+// stageClock drives the staging idle TTL without waiting on wall time. Timers
+// fall through to the real clock; only Now is advanced.
+type stageClock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func (c *stageClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *stageClock) NewTimer(duration time.Duration) contract.Timer {
+	return wallTimer{t: time.NewTimer(duration)}
+}
+
+func (c *stageClock) advance(duration time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(duration)
+}
+
+// TestManagedTaskCancelPublishesContractStates proves the candidate the task
+// cancellation gate inspects carries a published cancel state. CancelTask
+// returns a receipt built from the task projection after the gate ran, so only
+// a capture at the gate can see the value that was approved. The task admission
+// gate is captured alongside it so both task-family candidates are observed.
+func TestManagedTaskCancelPublishesContractStates(t *testing.T) {
+	vocabulary := publishedStateVocabulary(t)
+	h := newManagedHarness(t, managedConfig{})
+	started := make(chan struct{}, 1)
+	stubShell(t, func(ctx context.Context, command string, _ time.Duration) (string, error) {
+		if command != "hold" {
+			return "done:" + command, nil
+		}
+		select {
+		case started <- struct{}{}:
+		default:
+		}
+		<-ctx.Done()
+		return "", ctx.Err()
+	})
+
+	var gatedTasks, gatedCancels []contract.State
+	call := h.call()
+	call.BeforeEffect = func(kind contract.ReceiptKind, candidate any) error {
+		switch kind {
+		case "task":
+			if info, ok := candidate.(contract.TaskInfo); ok {
+				gatedTasks = append(gatedTasks, info.State)
+			}
+		case "cancel":
+			if receipt, ok := candidate.(contract.CancelReceipt); ok {
+				gatedCancels = append(gatedCancels, receipt.State)
+			}
+		}
+		return nil
+	}
+
+	reply, err := h.svc.Invoke(context.Background(), call, h.shellRequest("hold"))
+	if err != nil {
+		t.Fatalf("invoke the held tool: %v", err)
+	}
+	if reply.Task == nil {
+		t.Fatal("the held tool exposed no task")
+	}
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the held tool never started")
+	}
+	receipt, err := h.svc.CancelTask(context.Background(), call, reply.Task.ID)
+	if err != nil {
+		t.Fatalf("cancel the held task: %v", err)
+	}
+	assertPublishedState(t, stateVocabulary(t, vocabulary, "CancelReceipt"), "CancelTask", receipt.State)
+	if len(gatedCancels) == 0 {
+		t.Fatal("CancelTask never gated a cancel candidate")
+	}
+	for _, state := range gatedCancels {
+		assertPublishedState(t, stateVocabulary(t, vocabulary, "CancelReceipt"), "CancelTask gate candidate", state)
+	}
+	if len(gatedTasks) == 0 {
+		t.Fatal("the task admission gate saw no task candidate")
+	}
+	for _, state := range gatedTasks {
+		assertPublishedState(t, stateVocabulary(t, vocabulary, "TaskInfo"), "task gate candidate", state)
+	}
+	waitOperation(t, h.svc, h.call().Owner, reply.Operation.ID)
 }
