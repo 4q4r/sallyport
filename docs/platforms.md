@@ -1254,11 +1254,12 @@ Raw stage logs live under
 `~/.cache/sallyport-w14-vm-host/evidence/gates-r7/`; the provenance
 pre-refresh failure is kept as `provenance-prerefresh.log`.
 
-Unexecuted and not claimed: element 11 teardown and disk-return proof; Windows
-arm64 native execution (compiled only); Windows Server 26100 / issue 27; the
-DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW`
-failure policy. The agent's post-join cleanup error recorded above is fixed by
-`8e33b7c` (PR #43) and re-proved in run 8 below.
+Not claimed by run 7: element 11 teardown and disk-return (closed later by the
+controller's teardown, below); Windows arm64 native execution (compiled only);
+Windows Server 26100 / issue 27; the DACL/ACL refusal branches, reparse-point
+rejection and the `ReplaceFileW` failure policy. The agent's post-join cleanup
+error recorded above is fixed by `8e33b7c` (PR #43) and re-proved in run 8
+below.
 
 ### Run 8 at `9405ae4` — element 8 re-proved, and the agent-shutdown cleanup defect closed
 
@@ -1403,17 +1404,17 @@ rest of that state was not re-probed in that window. Seven probe files
 (`r8-rdpvc.*`, `r8s1.*`, `r8s2.*`, `r8s2-empty.txt`) were present in the guest
 `%TEMP%`; they are the probes' own redirect targets, reported and not deleted.
 
-After the run the guest was no longer present on the host: at
-`2026-12-15T10:39:25Z` `docker ps -a` listed no containers at all
-(`Containers=0`, daemon 29.10.1), `docker inspect sallyport-w14-windows`
-answered `no such object`, nothing listened on `127.0.0.1:5985`, `3389` or
-`8006`, and the runtime root held only `config/`, `credentials.env`,
-`evidence/` and `iso/` — `storage/` and `shared/` were gone. This session did
-not start, stop, restart, remove or tear down the guest and did not delete those
-paths; the removal happened outside it, after every run-8 measurement was
-complete. The probe records under `evidence/` are therefore the last
-observations of that guest, and element 11 teardown and disk-return can no
-longer be proven on it.
+After the run the controller tore the guest down at `2026-12-15T10:12:58Z` (see
+"Element 11 — teardown and disk-return" below), which is why the following
+observation finds it gone: at `2026-12-15T10:39:25Z` `docker ps -a` listed no
+containers at all (`Containers=0`, daemon 29.10.1), `docker inspect
+sallyport-w14-windows` answered `no such object`, nothing listened on
+`127.0.0.1:5985`, `3389` or `8006`, and the runtime root held only `config/`,
+`credentials.env`, `evidence/` and `iso/` — `storage/` and `shared/` were gone.
+The run-8 worker neither started, stopped, removed nor tore the guest down; the
+removal is the controller's teardown, and this observation is independent
+corroboration of its post-state. The probe records under `evidence/` are the
+last observations of that guest.
 
 ### Run 8 gate stages at `9405ae4`
 
