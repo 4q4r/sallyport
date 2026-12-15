@@ -9,8 +9,8 @@ creation, deployment or upstream mutation is part of this record.
 The manifest verifier passes against the two immutable source checkouts:
 
 ```text
-tracked=467 records=467 non-self=466 destination-hashed=466 sources=143: PASS
-classes: imported-modified=106 imported-verbatim=37 new=324
+tracked=508 records=508 non-self=507 destination-hashed=507 sources=143: PASS
+classes: imported-modified=106 imported-verbatim=37 new=365
 pins: ssh-mcp=672cb2971c470b8ecfc7a7148b9b80261b7b2469 win-rdp-mcp=bf2faaf5a7001b420f19259e17f9c627eea0c723
 ```
 
@@ -56,14 +56,14 @@ The tool defines three classes (`go run ./cmd/provenance add --help`):
 - `imported-modified` — imported with local modifications; source and
   destination SHA-256 must differ and the modifications array explains why.
 
-Current distribution over 467 records (the manifest self-record included):
+Current distribution over 500 records (the manifest self-record included):
 
 | Classification | Records | Check performed | Result |
 | :-- | --: | :-- | :-- |
 | `imported-verbatim` | 37 | every record has source repository, commit, path and digest; source digest equals destination digest | 37/37 equal; 0 missing fields |
 | `imported-modified` | 106 | every record has source fields; source and destination digests differ | 106/106 differ; 0 missing fields |
-| `new` | 324 | no source fields present | 324/324 have no source fields |
-| **Total** | **467** | verifier reports no duplicate paths, no stale destination hashes, no missing record for a tracked file | PASS |
+| `new` | 357 | no source fields present | 357/357 have no source fields |
+| **Total** | **500** | verifier reports no duplicate paths, no stale destination hashes, no missing record for a tracked file | PASS |
 
 The verifier hashes complete destination file bytes; `provenance.json` excludes
 only its own self-record from the destination hash map (`hash_scope`). A
@@ -78,18 +78,42 @@ to each changed record.
 
 | Fact | Value |
 | :-- | :-- |
-| Files carrying at least one modification note | 247 of 467 |
+| Files carrying at least one modification note | 254 of 500 (the manifest self-record included; 253 non-self) |
 | — of those, `imported-modified` | 106 |
-| — of those, `new` | 141 |
-| Total modification notes | 644 |
-| Notes containing a date | 555 |
+| — of those, `new` | 148 |
+| Total modification notes | 667 |
+| Notes containing a date | 578 |
 | Notes without an embedded date (legacy/bootstrap wording) | 89 |
-| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 28 |
+| Dated note distribution | 2026-12-06: 64; 2026-12-08: 44; 2026-12-09: 11; 2026-12-10: 77; 2026-12-11: 137; 2026-12-12: 127; 2026-12-13: 67; 2026-12-14: 51 |
 | Notes beginning with the `W0-Q` wave prefix | 119 |
 
 Each evidence refresh appends one dated note to every changed record and to
 the manifest self-record; the table counts the manifest as of the last refresh.
 Earlier notes are untouched and remain append-only.
+
+## Windows smoke coverage (W14)
+
+The 32 records under `scripts/smoke/` are `new`: the disposable-guest control
+(`compose.yaml`, `oem/`, `agent/`), the evidence drivers (`smoke.sh`, `ctl.py`,
+`mcp_client.py`), the job files and the eleven scenarios. This round adds
+`scenarios/03-agent-bootstrap.json`, `scenarios/09-cancel.json`,
+`scenarios/10-install-task.json` and `jobs/48-install-task.cmd`, and extends
+`04-large-file-read.json`, `07-reconnect.json`, the target tool grants and the
+cleanup job. They drive the built product on a Windows 11 guest; the guest
+disk, ISO, credentials and evidence stay outside the repository
+(`scripts/smoke/README.md`).
+
+The executed native evidence is recorded in `docs/platforms.md`, section
+"Native Windows execution (W14 smoke)". The second authorized run on the same
+preserved guest is recorded there as well: forced reconnect, close/join, the
+stock install task and the managed-path wire-probe defect; the guest was kept
+intact until the fix retest and has since been torn down (`docs/platforms.md`,
+section "Element 11 — teardown and disk-return, measured by the controller").
+The `windows/amd64` and `windows/386` target rows and the G9 status
+(`docs/platforms.md`, section "G9 status") state exactly which elements ran and
+which remain unexecuted. No binary, archive, notice or dependency figure in
+this document changed in this round: the smoke added harness files and the
+agent's loopback `server.http` boundary only.
 
 The top-level `NOTICE` summarizes the bootstrap and quality-wave changes in
 narrative form; `provenance.json` is the per-file authority. The `README.md`
@@ -201,7 +225,7 @@ those sixteen artifacts reports `vcs.revision` equal to the commit it was
 built from, `vcs.modified=false` and `-trimpath=true`; none reported a
 modified VCS state. Per-artifact SHA-256 tables for all eight artifacts of
 each run, one `go version -m` sample per run and the gate `meta.txt` are in
-`docs/platforms.md`, section "Binary → commit mapping" (`:128-207`).
+`docs/platforms.md`, section "Binary → commit mapping" (`:137-217`).
 
 Two later gate runs — at `d8d92b8` and at the final commit `1e11fdf` — also
 built the eight artifacts, but this document holds no per-artifact table for
@@ -225,7 +249,7 @@ the manifest of the same commit:
   `go.sum`, `LICENSE`, `LICENSES/ssh-mcp-MIT.txt`, `NOTICE`,
   `cmd/sallyport/main.go`, `cmd/provenance/main.go`) are all present;
 - archive SHA-256, sizes, entry counts and per-run results are recorded in
-  `docs/platforms.md`, section "Source archive correspondence" (`:241-287`).
+  `docs/platforms.md`, section "Source archive correspondence" (`:362-409`).
 
 Two further archives were taken and checked the same way — at `d8d92b8` and
 at the final commit `1e11fdf` — with the same 1:1 path set, 466 files hashed

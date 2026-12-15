@@ -1,0 +1,65 @@
+{
+  "steps": [
+    {
+      "name": "connect",
+      "tool": "rdp_connect",
+      "arguments": {"target_id": "win"},
+      "timeout": 180
+    },
+    {
+      "name": "pre",
+      "tool": "rdp_snapshot",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 120
+    },
+    {
+      "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd",
+      "sleep": 12,
+      "host_timeout": 120
+    },
+    {
+      "name": "info-before",
+      "tool": "rdp_get_system_info",
+      "arguments": {"connection_id": "@connect.id"},
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 120
+    },
+    {
+      "name": "reconnect",
+      "tool": "rdp_reconnect_session",
+      "arguments": {"connection_id": "@connect.id", "force": true},
+      "timeout": 180
+    },
+    {
+      "host": "sleep 5",
+      "host_timeout": 20
+    },
+    {
+      "name": "snapshot-after",
+      "tool": "rdp_snapshot",
+      "arguments": {"connection_id": "@connect.id"},
+      "save_images": "reconnect-post",
+      "timeout": 120
+    },
+    {
+      "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd",
+      "sleep": 14,
+      "host_timeout": 120
+    },
+    {
+      "name": "info-after",
+      "tool": "rdp_get_system_info",
+      "arguments": {"connection_id": "@connect.id"},
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 120
+    },
+    {
+      "name": "close",
+      "tool": "rdp_close",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 60
+    }
+  ]
+}
