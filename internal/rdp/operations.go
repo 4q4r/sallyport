@@ -52,13 +52,24 @@ type managedOperation struct {
 	once sync.Once
 }
 
+// publicState projects one internal operation or task state onto the published
+// vocabulary. Only the pre-launch name differs: the internal machine keeps
+// comparing "pending", while a public DTO may only carry a value the contract
+// state enum publishes.
+func publicState(state contract.State) contract.State {
+	if state == "pending" {
+		return "prepared"
+	}
+	return state
+}
+
 func (o *managedOperation) snapshot() contract.OperationInfo {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	info := contract.OperationInfo{
 		ID:               o.id,
 		Binding:          o.public,
-		State:            o.state,
+		State:            publicState(o.state),
 		TaskID:           o.task,
 		Result:           o.result,
 		CreatedAt:        o.created,

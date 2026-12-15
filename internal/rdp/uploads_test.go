@@ -19,7 +19,7 @@ import (
 // application does, so a local begin exercises the real destination receiver
 // instead of a double. The root is a child path OpenRoot creates itself with
 // owner-only permissions; a test temp directory is group-readable already.
-func localStageReceiver(t *testing.T, generation contract.Generation, rootDir string, authorizer input.Authorizer) (*input.Store, string) {
+func localStageReceiver(t *testing.T, generation contract.Generation, rootDir string, authorizer input.Authorizer, clock contract.Clock) (*input.Store, string) {
 	t.Helper()
 	root, err := privatefs.OpenRoot(privatefs.Options{Directory: rootDir, Generation: generation, Purpose: "input"})
 	if err != nil {
@@ -43,7 +43,7 @@ func localStageReceiver(t *testing.T, generation contract.Generation, rootDir st
 				return privatefs.PrepareAtomic(ctx, root, destination, allowedRoots, size)
 			},
 			Authorizer: authorizer,
-			Clock:      wallClock{},
+			Clock:      clock,
 			NewID:      newTaskID,
 		},
 	)
@@ -66,15 +66,25 @@ func localStageReceiver(t *testing.T, generation contract.Generation, rootDir st
 // consumer-owned store this process actually receives into.
 func localUploadFacade(t *testing.T) (*Service, *input.Store, string, string) {
 	t.Helper()
+	return localUploadFacadeClock(t, wallClock{})
+}
+
+// localUploadFacadeClock is localUploadFacade with an explicit store clock, so
+// a conformance observer can drive the idle expiry without waiting on wall time.
+func localUploadFacadeClock(t *testing.T, clock contract.Clock) (*Service, *input.Store, string, string) {
+	t.Helper()
 	destination := t.TempDir()
-	target := localTestTarget("local-1", "rdp_wait", "rdp_upload_begin", "rdp_upload_status")
+	target := localTestTarget("local-1", "rdp_wait", "rdp_upload_begin", "rdp_upload_status", "rdp_upload_chunk", "rdp_upload_commit", "rdp_upload_abort")
 	target.AllowedPaths = []string{destination}
 	svc, authorizer, _ := newFacade(t,
 		[]contract.Target{target},
 		map[contract.PrincipalID]map[contract.ToolName]bool{
-			"alice": {"rdp_wait": true, "rdp_upload_begin": true, "rdp_upload_status": true},
+			"alice": {
+				"rdp_wait": true, "rdp_upload_begin": true, "rdp_upload_status": true,
+				"rdp_upload_chunk": true, "rdp_upload_commit": true, "rdp_upload_abort": true,
+			},
 		})
-	store, rootDir := localStageReceiver(t, svc.opts.Generation, filepath.Join(t.TempDir(), "input"), authorizer)
+	store, rootDir := localStageReceiver(t, svc.opts.Generation, filepath.Join(t.TempDir(), "input"), authorizer, clock)
 	svc.deps.Uploads = store
 	return svc, store, destination, rootDir
 }

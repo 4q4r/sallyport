@@ -117,7 +117,7 @@ func (t taskInfo) toContract() contract.TaskInfo {
 		OperationID: t.OperationID,
 		Tool:        t.Tool,
 		Category:    string(t.Category),
-		State:       contract.State(t.Status),
+		State:       publicState(contract.State(t.Status)),
 		CreatedAt:   t.createdAt,
 	}
 	if !t.startedAt.IsZero() {

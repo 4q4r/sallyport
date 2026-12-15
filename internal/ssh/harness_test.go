@@ -653,16 +653,20 @@ type fixture struct {
 	material contract.SecretMaterial
 	limits   contract.Limits
 
-	log      *eventLog
-	auth     *fakeAuthorizer
-	creds    *fakeCredentials
-	outs     *fakeOutputs
-	ins      *fakeInputs
-	resolver *fakeResolver
-	dialer   *fakeDialer
-	server   *testSSHServer
-	ids      *seqID
-	mgr      *Manager
+	log   *eventLog
+	auth  *fakeAuthorizer
+	creds *fakeCredentials
+	outs  *fakeOutputs
+	ins   *fakeInputs
+	// inputPort overrides the staging port wired into the manager, so a test can
+	// drive the production input store through the same facade instead of the
+	// in-memory double. The double stays the default for every other test.
+	inputPort Inputs
+	resolver  *fakeResolver
+	dialer    *fakeDialer
+	server    *testSSHServer
+	ids       *seqID
+	mgr       *Manager
 
 	knownHosts string
 	pending    string
@@ -854,11 +858,15 @@ func newFixture(t *testing.T, configure func(*fixture)) *fixture {
 	}
 	f.creds.material = f.material
 	f.life, f.lifeCancel = context.WithCancel(context.Background())
+	var inputs Inputs = f.ins
+	if f.inputPort != nil {
+		inputs = f.inputPort
+	}
 	mgr, err := NewManager(f.life, Options{Limits: f.limits, Generation: f.owner.ServerGeneration}, Dependencies{
 		Authorizer:   f.auth,
 		Credentials:  f.creds,
 		Outputs:      f.outs,
-		Inputs:       f.ins,
+		Inputs:       inputs,
 		Resolver:     f.resolver,
 		Dialer:       f.dialer,
 		Clock:        realClock{},
