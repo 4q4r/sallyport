@@ -986,8 +986,10 @@ reusing the run-6 artifacts: controller `sallyport` SHA-256
 `56524c5072dbc35402ae3102f500c7e78664b216d7b7961c012fcdc684d2184f`, agent build
 id `56524c5072dbc354` (first 16 hex characters of the agent digest). The agent
 is copied byte-identically to `shared/bin/sallyport-windows-amd64.exe`; every
-managed reply after the in-session agent joined reported
-`binding.agent_generation: 56524c5072dbc354`.
+managed task reply that carries an agent binding after the in-session agent
+joined reported `binding.agent_generation: 56524c5072dbc354`. As in run 6,
+`rdp_output_status` replies carry an empty `agent_generation` field while the
+operation and result states are populated.
 
 State vocabulary: the run-4/run-5 transcripts above quote the internal
 pre-launch name `operation.state: pending`, and the pre-#42 `01-cert` ledger of
@@ -1002,7 +1004,7 @@ terminal connection. Internal records and every wire frame are unchanged.
 | 2 | `r7-02-unpinned` (`01-certificate-unpinned`) against an unpinned config, then the pin restored | 0 (error expected) | connect `ready`; `rdp_snapshot` refused | wire `{"code":"outcome_unknown","message":"outcome unknown","recovery":"inspect existing state before any new operation"}`; stderr names `SHA-256 3715cbd9…68a73`, the pinned digest |
 | 3 | `r7-03-desktop` (`02-connect-desktop`) | 0 | connect `ready`; `rdp_snapshot` `completed`; `rdp_annotated_snapshot` `completed`; close `completed` | 60,879-byte and 55,497-byte JPEG frames; `**Annotated 6 elements:**` |
 | 6 | `r7-06-reconnect` (`07-reconnect`, `force: true`) | 0 | connect `ready`; `rdp_reconnect_session` `completed`; `rdp_snapshot` after `completed`; `rdp_get_system_info` before/after `completed`; close `completed` | `Reconnected the RDP session to 127.0.0.1:3389`; uptime 16h37m34s → 16h37m56s |
-| 8 | `r7-08-close-join` (`08-close-join`) | 0 | connect `ready`; `rdp_get_system_info` `completed`; close `completed` | agent bridge log: `info.server_started` → `info.server_stopped`, then a cleanup finding (below) |
+| 8 | `r7-08-close-join` (`08-close-join`) | 0 | connect `ready`; `rdp_get_system_info` `completed`; close `completed` | agent log: `info.server_started` → `info.server_stopped`, then a cleanup finding (below) |
 | 9 | `r7-09-install-task` (`10-install-task` → job `48-install-task.cmd`) | 0 | not applicable (guest-local task store) | `args=agent -transport streamable-http -config C:\W14\agent.toml`; `/health` 200 `{"status":"ok"}`; `/mcp` initialize 200 |
 | 10 | job `40-agent-launch-probe.cmd` | 0 (`launch_rc=2`, `agent_rc=2`) | not applicable | binary `sha256=56524c…2184f`; stdout and stderr archived |
 | 11 | job `50-fixture-cleanup.cmd` | 0 | not applicable | `W14 ABSENT`, `TASK_ABSENT`, `NO_SALLYPORT_OR_WINRDP_PROCESS`, `8090_CLOSED` |
@@ -1121,17 +1123,16 @@ against `agent_generation 56524c5072dbc354`, and `rdp_close` returned
 {"ts":"2026-12-15T08:45:20.7475651Z","level":"info","code":"info.server_stopped","reference":"4e47bce504d8efacfd0a8091787ae6e2"}
 ```
 
-The same log ends with a finding, recorded as observed: the agent's private
-roots could not be cleaned after the join because the share still held the
-files open.
+The same log ends with a finding, recorded as observed: cleanup of the agent's
+private roots after the join hit Windows sharing violations.
 
 ```text
 sallyport agent: cleanup: app: cleaning the output root: privatefs: cleanup: The process cannot access the file because it is being used by another process.
 app: cleaning the input root: privatefs: cleanup: The process cannot access the file because it is being used by another process.
 ```
 
-The close itself succeeded and the agent process ended; only the post-exit
-cleanup of the redirected share failed. No fix is claimed here.
+The close itself succeeded and the agent logged `info.server_stopped`; only the
+post-exit cleanup of the redirected share failed. No fix is claimed here.
 
 **Element 9 — proven** (`r7-09-install-task`, rc 0; job `48-install-task.cmd`
 rc 0). The staged binary's SHA-256 matched the controller's agent
