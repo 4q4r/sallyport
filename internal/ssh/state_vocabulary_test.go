@@ -30,7 +30,7 @@ func publishedStateVocabulary(t *testing.T) map[string]map[string]bool {
 		t.Fatalf("parse the published output schemas: %v", err)
 	}
 	out := map[string]map[string]bool{}
-	for _, name := range []string{"ConnectionInfo", "ResumeReceipt"} {
+	for _, name := range []string{"CancelReceipt", "Completion", "ConnectionInfo", "JobInfo", "ResumeReceipt"} {
 		values := schemas[name].Properties.State.Enum
 		if len(values) == 0 {
 			t.Fatalf("%s publishes no state enum", name)
@@ -140,4 +140,66 @@ func TestResumeReceiptPublishesContractState(t *testing.T) {
 		t.Fatalf("Resume: %v", err)
 	}
 	assertPublishedState(t, vocabulary["ResumeReceipt"], "Resume", receipt.State)
+}
+
+// TestJobAndCancelReceiptsPublishContractStates proves the job projections and
+// both CancelJob shapes carry a published state: Execute and JobStatus on a
+// running, queued and terminal job, the live cancellation receipt, and the
+// echo a cancel returns when it loses the race against a terminal job.
+func TestJobAndCancelReceiptsPublishContractStates(t *testing.T) {
+	vocabulary := publishedStateVocabulary(t)
+	f := newFixture(t, nil)
+	f.connect()
+
+	running := f.execute("sleep 5000", toolargs.ExecuteOptions{})
+	assertPublishedState(t, vocabulary["JobInfo"], "Execute", running.State)
+	running = f.waitJob(running.ID, func(info contract.JobInfo) bool { return info.State == "running" })
+	assertPublishedState(t, vocabulary["JobInfo"], "JobStatus running", running.State)
+	f.waitDispatched("sleep 5000")
+	queued := f.execute("tag queued", toolargs.ExecuteOptions{})
+	queued = f.waitJob(queued.ID, func(info contract.JobInfo) bool { return info.State == "queued" })
+	assertPublishedState(t, vocabulary["JobInfo"], "JobStatus queued", queued.State)
+
+	receipt, err := f.mgr.CancelJob(context.Background(), f.call(), queued.ID)
+	if err != nil {
+		t.Fatalf("CancelJob queued: %v", err)
+	}
+	assertPublishedState(t, vocabulary["CancelReceipt"], "CancelJob queued", receipt.State)
+
+	live, err := f.mgr.CancelJob(context.Background(), f.call(), running.ID)
+	if err != nil {
+		t.Fatalf("CancelJob running: %v", err)
+	}
+	assertPublishedState(t, vocabulary["CancelReceipt"], "CancelJob running", live.State)
+
+	terminal := f.waitTerminal(running.ID)
+	assertPublishedState(t, vocabulary["JobInfo"], "JobStatus terminal", terminal.State)
+	echo, err := f.mgr.CancelJob(context.Background(), f.call(), running.ID)
+	if err != nil {
+		t.Fatalf("CancelJob terminal: %v", err)
+	}
+	assertPublishedState(t, vocabulary["CancelReceipt"], "CancelJob terminal echo", echo.State)
+}
+
+// TestCompletionProducerPublishesContractStates proves the completion finishJob
+// builds for the output writer carries a published state. The writer is the
+// production port every completion crosses, so the observation needs no direct
+// call into the unexported producer.
+func TestCompletionProducerPublishesContractStates(t *testing.T) {
+	vocabulary := publishedStateVocabulary(t)["Completion"]
+	f := newFixture(t, nil)
+	f.connect()
+	job := f.execute("pwd", toolargs.ExecuteOptions{})
+	f.waitTerminal(job.ID)
+	writer := f.outs.lastWriter()
+	if writer == nil {
+		t.Fatal("the job prepared no output writer")
+	}
+	writer.mu.Lock()
+	finished, completion := writer.finished, writer.completion
+	writer.mu.Unlock()
+	if !finished {
+		t.Fatal("the terminal job never finished its output writer")
+	}
+	assertPublishedState(t, vocabulary, "finishJob completion", completion.State)
 }
