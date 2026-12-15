@@ -578,22 +578,22 @@ git archive --format=tar --prefix=sallyport-dbe1a3a/ \
 
 ## G9 status
 
-**G9 status after run 5 — elements 1–9 are proven natively. Element 5 (the
-paged 8 MiB managed read plus byte-exact `rdp_file_download`) now passes:
-scenario `04-large-file-read` drains the managed result through the early
-reference while the operation is still running, and the joined pages decode to
-the guest fixture hash. Element 10's archived launch probe is on file
-(`evidence/jobs/40-agent-launch-probe.out`, `launch_rc=2`, `agent_rc=2`);
-element 11's cleanup is proven while teardown/disk-return is withheld at the
-owner's instruction.**
+**G9 status after run 8 — elements 1–10 are proven natively on the tree that
+merges PR #42 (`207fcd7`, contract states at the DTO boundary) and PR #43
+(`8e33b7c`, agent-shutdown cleanup ordering); element 11's fixture cleanup is
+proven. The product defects found on this guest are all fixed and merged, and
+the last of them is re-proved in run 8. Teardown and disk-return are
+withheld at the owner's instruction and remain owed by the controller: no
+teardown is claimed here.**
 
 Elements 1–3, 6, 8 and 9 were proven in runs 1–3 and remain valid (above).
 Both product defects found on the guest are fixed on `main` and merged into
 this branch: `035ed11` (PR #39, RDPVC wire-probe field) and `b258fd5` (PR #40,
 automatic agent bootstrap) via `daf89f3` (parents `b252399` + `b258fd5`), and
 `ec7deb96` (PR #41, early result reference) via `3a9e58d` (parents `45c6205` +
-`ec7deb96`). Run 4 exercised the stock build of the first merged branch
-(`vcs.modified=false`) on the preserved guest:
+`ec7deb96`). The agent-shutdown cleanup defect that run 7 recorded is fixed by
+`8e33b7c` (PR #43) and re-proved in run 8. Run 4 exercised the stock build of
+the first merged branch (`vcs.modified=false`) on the preserved guest:
 
 - **Element 4 — stock bootstrap** (`r4-03-bootstrap`, rc 0, 5/5 steps ok):
   no manual launch step; controller stderr records
@@ -658,9 +658,11 @@ Run 5 re-ran the stock path from the tip that merges the early-reference fix
   `rdp_operation_status` returned `state: cancelled` with result ref
   `7d781f46…`; `rdp_output_status` on that ref answered `not_found`.
 
-Unexecuted on Windows, and not claimed:
+Proven on Windows natively on the post-#42/post-#43 tree (`9405ae4`): elements
+1–10, and element 11's fixture cleanup. Unexecuted on Windows, and not claimed:
 
-- element 11 teardown and disk-return proof — withheld;
+- element 11 teardown and disk-return proof — withheld, and still owed by the
+  controller;
 - Windows arm64 native execution — compiled only;
 - Windows Server 26100 / issue 27 — untested; the risk stays open
   (`docs/plans/full-implementation-plan.md:424`);
@@ -1132,7 +1134,11 @@ app: cleaning the input root: privatefs: cleanup: The process cannot access the 
 ```
 
 The close itself succeeded and the agent logged `info.server_stopped`; only the
-post-exit cleanup of the redirected share failed. No fix is claimed here.
+post-exit cleanup of the redirected share failed. The finding is closed rather
+than left open: `8e33b7c` (PR #43) closes each private root's handle before
+removing its directory and pins the ordering through a regression test, and run
+8 re-proves this scenario plus two further agent shapes on that tree with no
+`cleanup:` line and no leftover pair (below).
 
 **Element 9 — proven** (`r7-09-install-task`, rc 0; job `48-install-task.cmd`
 rc 0). The staged binary's SHA-256 matched the controller's agent
@@ -1232,5 +1238,165 @@ pre-refresh failure is kept as `provenance-prerefresh.log`.
 Unexecuted and not claimed: element 11 teardown and disk-return proof; Windows
 arm64 native execution (compiled only); Windows Server 26100 / issue 27; the
 DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW`
-failure policy; and the agent's post-join cleanup error above is a recorded
-finding, not a fix.
+failure policy. The agent's post-join cleanup error recorded above is fixed by
+`8e33b7c` (PR #43) and re-proved in run 8 below.
+
+### Run 8 at `9405ae4` — element 8 re-proved, and the agent-shutdown cleanup defect closed
+
+Run 8 re-proves element 8 (close/join) together with the Windows agent-shutdown
+defect that run 7 recorded: after the agent joined, cleanup of its private roots
+failed with a Windows sharing violation and left one empty
+`sallyport-output-<generation>-<hex>` / `sallyport-input-<generation>-<hex>` pair
+in `%TEMP%` per agent start. The defect is fixed by `8e33b7c` (PR #43):
+`(*Root).Cleanup` now closes the root handle *before* `os.Remove` on the
+directory, and the ordering is pinned by a regression test through a
+`removeRootDir` seam. Run 8 sits on
+`9405ae48be62ed56219b32741ca6b54319030f47`, whose
+`git diff --name-only 8e33b7c..HEAD -- internal/ cmd/ tests/` is empty, so the
+code under test is exactly the post-#43 tree.
+
+Both binaries were rebuilt from this tip (`vcs.modified=false`) instead of
+reusing the run-7 artifacts: controller `sallyport` SHA-256
+`9c4523673cb250a61c3db68fa703a3a187a305c6e27c479566f402fcb19658e9`, agent
+`win-rdp-mcp.exe` SHA-256
+`ab5c6c2f29f17efec51e3c7c67d94318996839eb9fe91edef65e00ad113b28e4`, agent build
+id `ab5c6c2f29f17efe` (first 16 hex characters of the agent digest). The agent is
+copied byte-identically to `shared/bin/sallyport-windows-amd64.exe` (`cmp`
+clean, 24,002,560 bytes) and the guest derives the same build from
+`Get-FileHash`. Every managed reply after the agent joined reported
+`binding.agent_generation: ab5c6c2f29f17efe`. The guest is the preserved
+`sallyport-w14-windows` container; it was not restarted, paused or torn down.
+
+| Element / probe | Scenario / job | Exit | Wire state | Decisive evidence |
+| :-- | :-- | :-- | :-- | :-- |
+| 8 | `r8-08-close-join` (`08-close-join`) | 0 | connect `ready`; `rdp_snapshot` `completed`; `rdp_get_system_info` `completed`; close `completed` | agent log `info.server_started` → `info.server_stopped`; **no `cleanup:` line**; pid `6904` |
+| cleanup, RDPVC shape | `r8-08b-rdpvc`, `r8-08c-share-redirect`, `r8-08d-share-redirect` | 0, 0, 0 | connect `ready`; info `completed`; close `completed` | `%ERRORLEVEL%` exit file `0`; stderr 258 bytes, two lines; `TOTAL=80` before and after |
+| cleanup, stdio shape | jobs `r8s1-stdio-hold.cmd` and `r8s2-stdio-eof.cmd` | 0 | not applicable: session 0, no RDP session | pair `94687c42` observed at `TOTAL=82`, absent at `TOTAL=80`; exit file `0` |
+
+**Element 8 — proven** (`r8-08-close-join`, rc 0, 6/6 ledger steps). The connect
+returned `state: ready`, the in-session `rdp_get_system_info` completed against
+`agent_generation ab5c6c2f29f17efe`, and `rdp_close` returned
+`"state":"completed"` while the agent was joined:
+
+```json
+{"binding": {"agent_generation": "ab5c6c2f29f17efe",
+             "connection_id": "73829df8da7bc2e877f2519b96f3594e",
+             "server_generation": "78b880ef668011a74fec044958a5e691",
+             "target_id": "win",
+             "target_ref": "b68dd8cf37be2ccef6db6b8a81cfe6d6"},
+ "blocked_reason": "", "retry_exhausted": false,
+ "state": "completed", "state_lost": false}
+```
+
+The in-session task record and its payload, quoted from the ledger:
+
+```text
+state: completed · agent_generation: ab5c6c2f29f17efe · category: query
+[task:be9ac0f1e540ddc24ebc3617a5279973] [task:a539b6bb03b77657188f761e19f1efa7] **win-rdp-mcp:** 0.3.1
+**System:** Microsoft Windows 11 Enterprise Evaluation 24H2 (x86_64)
+**Uptime:** 17h45m54s (boot: 2026-12-14 08:06)
+```
+
+The archived agent log (`r8-08-close-join-agent.err`, 377 bytes) records the
+join and the stop, and carries no `cleanup:` line:
+
+```text
+{"ts":"2026-12-15T09:52:53.0922443Z","level":"info","code":"info.server_started","reference":"8826a53ac63bafff4ba3a0e2441ef989"}
+{"ts":"2026-12-15T09:52:53.7941594Z","level":"info","code":"info.server_stopped","reference":"8826a53ac63bafff4ba3a0e2441ef989"}
+sallyport agent: reading from the controller: reading the virtual channel: No process is on the other end of the pipe.
+```
+
+The third line is quoted as observed and is not new: run 7's log carried it too.
+It is the channel teardown race, not a cleanup failure — `app.Main` prints it
+from `runErr` (no `cleanup:` prefix) and returns 1 when it is what ends the serve
+loop, while a `closeErr` prints with the `cleanup:` prefix. Scenario 08 launches
+the agent detached (`Start-Process`), so that instance's exit code is not
+observable; the same launcher shape run in the foreground (`08c`, `08d`) did not
+lose the race and exited 0. Both facts are recorded as measured, not smoothed
+over.
+
+**Agent-shutdown cleanup — proven in both shapes.** The run-7 signature was one
+`cleanup:` line per root plus one leftover pair per agent start. Run 8 measures
+the count of `C:\Users\sallyport\AppData\Local\Temp\sallyport-*` directories
+before and after, with a measure-only probe that deletes nothing:
+
+| Point | `TOTAL` | Generation pairs |
+| :-- | :-- | :-- |
+| before any run-8 agent (`r8-00`) | 80 | 40 pairs, every one `entries=0 bytes=0`; newest created `2026-12-15T08:45:51Z` |
+| after element 8, `08b`, `08c` and `08d` (`r8-02`) | 80 | identical name set to the start; nothing created in the `09:5x` window |
+| stdio shape, mid-flight (`r8-03`) | 82 | this run's own pair: `sallyport-output-94687c42-64964dbb49296f63`, `sallyport-input-94687c42-18f788c9708edef0` |
+| after that instance (`r8-04`) | 80 | generation `94687c42` absent; name set identical to the start |
+| after the EOF instance (`r8-06`) | 80 | generation `5faf92b6` absent; the same 40 pairs as the start |
+
+The mid-flight observation is what makes "no new pair" a measurement rather than
+an absence: the pair exists while the agent serves (`TOTAL=82`) and its
+generation is the same value the agent logs as its own `reference`
+(`94687c427dec5e2f8c8412592c457d58`), so the directories are provably the agent's
+and provably gone afterwards. Each RDPVC instance created and removed its pair
+within the run, so no directory ever carries those generations; the four
+generations are visible only in their logs (`8826a53a`, `8581337f`, `f7d166be`,
+`7fcaba09`). The 80 pre-existing directories belong to the disposable guest and
+are left untouched.
+
+Exit codes are measured, not inferred. `Start-Process -PassThru` returns a null
+`ExitCode` on this guest — verified against a `cmd /c exit 7` control — so every
+exit below comes from a foreground batch that writes `%ERRORLEVEL%` to a file on
+the share:
+
+| Shape | Launcher | Exit | stderr |
+| :-- | :-- | :-- | :-- |
+| RDPVC, `%TEMP%` redirects | `r8-rdpvc-launch.cmd` (`08b`) | 0 | 258 bytes: `info.server_started` → `info.server_stopped` |
+| RDPVC, share redirects | `r8-08c-launch.cmd` (`08c`) | 0 | 258 bytes, same two lines |
+| RDPVC, share redirects, repeat | `r8-08d-launch.cmd` (`08d`) | 0 | 258 bytes, same two lines |
+| stdio, session 0, stdin held open | `r8s1-stdio-hold.cmd` | not taken (its purpose is to name the pair) | 258 bytes, no `cleanup:` |
+| stdio, session 0, stdin at EOF | `r8s2-stdio-eof.cmd` | 0 | 258 bytes, no `cleanup:` |
+
+`08c` and `08d` are the same probe twice. The stock scenario 08 launches the
+agent detached with the Samba share as its stderr target, which hides the exit
+code, so `08c` reproduces that launcher shape in the foreground and `08d`
+repeats it to sample the teardown race; both show the clean two-line lifecycle
+and exit 0. One archiving slip happened between them, recorded in
+`evidence/r8/r8-archiving-note.md`: 08d's archiving step reused 08c's
+destination names, so the files were relabeled to `r8-08d-agent.*`, and 08c's
+own values (exit `0`, `2026-12-15T09:56:48.4660808Z`, 258-byte stderr with
+reference `f7d166be…`) are preserved verbatim in its ledger and in that note. No
+run-4/5/6/7 artifact was touched.
+
+Guest state at the end of run 8 (`r8-07`): `ROOTS=80`, `NONEMPTY_ROOTS=0`,
+`SALLYPORT_FILES=0`, `AGENT_PROCS=0`, `SallyportRunner` `Ready`, the `WinRdpMCP`
+task absent, port 8090 closed, `C:\W14` absent. Seven probe files
+(`r8-rdpvc.*`, `r8s1.*`, `r8s2.*`, `r8s2-empty.txt`) remain in the guest
+`%TEMP%`; they are the probes' own redirect targets, reported and not deleted.
+
+### Run 8 gate stages at `9405ae4`
+
+The eight required stages were each invoked separately against the run-8 tip,
+with the PR #42 merge as the diff anchor and the mandated scratch caches:
+
+```sh
+SALLYPORT_BASE_REF=207fcd79c8488ce4a548001f9b05b2da5be96e2a \
+TMPDIR=/home/whoami/.cache/sallyport-w14-vm-go/tmp \
+GOCACHE=/home/whoami/.cache/sallyport-w14-vm-go/build \
+./scripts/gates/all.sh <stage>
+```
+
+| Stage | Exit | Recorded line |
+| :-- | :-- | :-- |
+| `format` | 0 | `gate: format PASS (386 Go files)` |
+| `whitespace` | 0 | `gate: base diff checked against 207fcd79…`; `gate: whitespace PASS` |
+| `vet` | 0 | `gate: native vet`, `gate: windows/amd64 vet`, `gate: windows/386 vet`, `gate: windows/arm64 vet`; `gate: vet PASS` |
+| `lint` | 0 | `gate: golangci-lint 2.15.0 at /home/whoami/go/bin/golangci-lint (required >= 2.15.0)`; `gate: lint PASS (golangci-lint 2.15.0)` |
+| `imports` | 0 | `ok github.com/4q4r/sallyport/tests/imports 0.014s`; `gate: imports PASS` |
+| `unit` | 0 | every package `ok`; `gate: unit PASS` |
+| `race` | 0 | `gate: fixture agent PASS (controlled production route, production adapter excluded)`; `gate: race PASS` |
+| `provenance` | 1 → 0 | The first run failed only on the modified `docs/platforms.md` record (`destination_hash_mismatch`); after `provenance refresh --date 2026-12-15 --note "W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages."` the stage passed |
+
+Windows cross-builds from the same tip:
+
+| Build | Exit | Recorded line |
+| :-- | :-- | :-- |
+| `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./...` | 0 | no output |
+| `GOOS=windows GOARCH=386 CGO_ENABLED=0 go build ./...` | 0 | no output |
+
+Raw stage logs live under
+`~/.cache/sallyport-w14-vm-host/evidence/gates-r8/`.
