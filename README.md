@@ -13,7 +13,7 @@ Sallyport is a single Go binary that opens one guarded door from an MCP client t
 
 [![Protocols](https://img.shields.io/badge/protocols-SSH%20%2B%20RDP-0078D4?style=for-the-badge)](#-system-architecture)
 [![Acceptance](https://img.shields.io/badge/acceptance-78%20records%20%C2%B7%200%20fail-success?style=for-the-badge)](#-testing-and-acceptance)
-[![Provenance](https://img.shields.io/badge/provenance-467%20files%20mapped-6e7781?style=for-the-badge)](#-provenance-and-licensing)
+[![Provenance](https://img.shields.io/badge/provenance-508%20files%20mapped-6e7781?style=for-the-badge)](#-provenance-and-licensing)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=for-the-badge)](LICENSE)
 
 [What is Sallyport](#-what-is-sallyport) · [Architecture](#-system-architecture) · [Quick Start](#-quick-start) · [Tools](#-mcp-tool-surface) · [Configuration](#-configuration) · [Security](#-security-model) · [Platforms](#-platforms) · [Migration](#-migration-from-the-legacy-configuration) · [Provenance](#-provenance-and-licensing)
@@ -52,20 +52,20 @@ Sallyport is one executable with three roles:
 | :-- | :-- | :-- | :-- |
 | **Integrated controller** | `sallyport serve` | `stdio` or `streamable-http` | Operator machine or a server |
 | **Standalone agent** | `sallyport agent` | `stdio` or `streamable-http` | The managed host itself |
-| **In-session agent** | `sallyport agent -transport rdpvc -build <16 hex>` | RDPVC virtual channel inside an RDP session | Windows desktop, pushed by the controller |
+| **In-session agent** | `sallyport agent -transport rdpvc -build <16 hex> -config <path>` | RDPVC virtual channel inside an RDP session | Windows desktop, pushed by the controller |
 
 The two MCP-facing roles advertise the same 75-tool registry. What differs is policy: `serve` is the controller and rejects `mode = "local"` target profiles; `agent` accepts remote and local profiles, and the in-session agent receives its effective tool list over the RDPVC channel and answers only for the subset that policy enables. RDP work reaches a Windows desktop either through an RDP connection with an in-session agent, or through a local-target handle when the agent already runs on that desktop. SSH work never uses the desktop channel: the controller dials the SSH host itself.
 
 What ships in this repository:
 
 - **SSH that works and was proven on the wire.** The `internal/ssh` package owns connections, asynchronous jobs, connection loss and ordered resume, staged command uploads, TOFU host-key trust and paged output. The full acceptance ledger is green on the merged tree, including three live rows against a real OpenSSH host (see [Testing and acceptance](#-testing-and-acceptance)).
-- **Windows desktop control over RDP.** 45 preserved capabilities — screenshots, pointer and keyboard, PowerShell, files, registry, services, scheduled tasks, event logs, OCR, screen recording — plus the controller-side push of the in-session agent through `\\tsclient\mcp\win-rdp-mcp.exe --transport rdpvc --build <id>`.
+- **Windows desktop control over RDP.** 45 preserved capabilities — screenshots, pointer and keyboard, PowerShell, files, registry, services, scheduled tasks, event logs, OCR, screen recording — plus the controller-side push of the in-session agent through `cmd /c \\tsclient\mcp\win-rdp-mcp.exe agent -transport rdpvc -build <id> -config \\tsclient\mcp\agent.toml`.
 - **One strict configuration surface.** A single TOML file, a single parser, no environment overrides, no flag precedence, no fallback chain. Unknown, duplicate or wrongly typed keys are startup errors.
 - **Bounded I/O in both directions.** Large results leave through paged reads with an explicit cursor; large inputs enter through staged, offset-addressed uploads whose commit is the only moment they become usable.
 - **Local TOFU trust.** An unknown SSH host key is parked as pending and can only be approved by an explicit local CLI action that presents the fingerprint.
 - **Machine-checked provenance and fail-closed gates.** Every tracked file is mapped to a pinned upstream commit or classified as new; the gate runner has 13 stages and no warn-only step.
 
-What this document does **not** claim: native execution on Windows, WTS virtual channels or RDPVC at runtime (compile-only — see [Platforms](#-platforms)); a working `install` task (see the [known limitation](#7-register-the-windows-scheduled-task)); any performance figure; any release, deployment or production-readiness statement.
+What this document does **not** claim: results outside the scope recorded in [docs/platforms.md](docs/platforms.md) — native Windows arm64 execution, Windows Server 26100, the Windows refusal branches, the open channel teardown race and the other unexecuted surfaces listed there remain unproven; any performance figure; any release, deployment or production-readiness statement.
 
 ## 🏗 System architecture
 
@@ -113,14 +113,14 @@ Request flows, numbered:
 
 1. **`serve` over stdio — startup to first call.** The MCP client spawns `sallyport serve -transport stdio -config <file>`. The process loads the one TOML file, derives a 32-hex process generation, opens its private spool and staging roots, builds the access policy and registers all 75 tools. Nothing dials at startup: an RDP or SSH connection is opened by its own `*_connect` call. Stdout carries JSON-RPC only; diagnostics never go to stdout.
 2. **`serve` over streamable HTTP.** `-transport streamable-http` binds `server.http.address` (loopback by default). `/mcp` is the transport route and `/health` returns exactly `{"status":"ok"}`. A non-loopback bind requires `network_enabled = true`, both TLS files, and verified resource-server OAuth; `allowed_hosts`, `allowed_origins` and the optional `client_ip_allowlist` are checked before dispatch. The OAuth protected-resource metadata at `oauth.metadata_path` is Bearer-exempt but stays inside the IP allowlist.
-3. **RDP desktop path.** `rdp_connect` resolves the target through the policy, negotiates RDP with TLS/NLA, verifies the certificate pin when one is configured, exposes the redirected drive named `mcp`, uploads the agent binary from `targets.<id>.agent.binary`, hashes it into a 16-hex build identity and launches `\\tsclient\mcp\win-rdp-mcp.exe --transport rdpvc --build <id>` inside the authenticated session. The agent joins an RDPVC virtual channel and answers with exactly the tool names its policy enables. Eight capabilities are driven by the controller itself over RDP — `rdp_snapshot`, `rdp_click`, `rdp_type`, `rdp_move`, `rdp_scroll`, `rdp_shortcut`, `rdp_wait` and `rdp_reconnect_session` — and every other RDP tool is proxied to the in-session agent; a failed launch is a named failure, never a fabricated result.
+3. **RDP desktop path.** `rdp_connect` resolves the target through the policy, negotiates RDP with TLS/NLA, verifies the certificate pin when one is configured, exposes the redirected drive named `mcp`, uploads the agent binary from `targets.<id>.agent.binary`, hashes it into a 16-hex build identity and launches `cmd /c \\tsclient\mcp\win-rdp-mcp.exe agent -transport rdpvc -build <id> -config \\tsclient\mcp\agent.toml` inside the authenticated session. The agent joins an RDPVC virtual channel and answers with exactly the tool names its policy enables. Eight capabilities are driven by the controller itself over RDP — `rdp_snapshot`, `rdp_click`, `rdp_type`, `rdp_move`, `rdp_scroll`, `rdp_shortcut`, `rdp_wait` and `rdp_reconnect_session` — and every other RDP tool is proxied to the in-session agent; a failed launch is a named failure, never a fabricated result.
 4. **SSH path.** `ssh_connect` accepts a registered target or an authorized raw endpoint. A hostname must match a `ssh.allowed_hosts` glob and every dialed address must be in the effective `allowed_resolved_ips` set; the credential kind must authenticate SSH. `ssh_execute` admits an asynchronous job and returns its record immediately; `ssh_output_read` advances a consuming cursor page by page. A dropped connection keeps its jobs in order: `ssh_reconnect` re-establishes transport, `ssh_jobs_resume` resumes status tracking, and no command is ever replayed. An unknown host key parks the connection in `trust_required` until a local `sallyport trust approve` pins the fingerprint.
 5. **Staged input path.** `ssh_upload_*` and `rdp_upload_*` reserve a staged upload, append canonical base64 chunks at fixed offsets (an identical retry returns the same receipt), and only `commit` makes the body usable — one later `ssh_execute`, or one atomic replacement attempt for an RDP file. `abort` discards the staging area.
 6. **Local target path (`agent` only).** `rdp_local_target_open` acquires a handle for a `mode = "local"` profile. It dials nothing and reads no remote credential; the tools behind it work on the desktop the agent already runs in. `serve` rejects that profile at startup.
 
 ## 📦 Project tree
 
-The tracked tree is 467 files: 377 Go files with 115,520 lines of Go, and 90 non-Go files (contract fixtures, gate scripts, acceptance rows, notices, the provenance manifest).
+The tracked tree is 508 files: 386 Go files with 118,625 lines of Go, and 122 non-Go files (contract fixtures, gate scripts, acceptance rows, notices, the provenance manifest).
 
 ```text
 sallyport/
@@ -253,10 +253,10 @@ The endpoint is `/mcp` and the probe is `/health`. A loopback address may run un
 You do not start it by hand in the normal flow: `rdp_connect` copies the configured binary into the session through the redirected drive `mcp` and runs it with the build identity it derived from the file's SHA-256. For a manual launch or a diagnosis, the in-session command line is:
 
 ```powershell
-\\tsclient\mcp\win-rdp-mcp.exe --transport rdpvc --build 0123456789abcdef
+cmd /c \\tsclient\mcp\win-rdp-mcp.exe agent -transport rdpvc -build 0123456789abcdef -config \\tsclient\mcp\agent.toml
 ```
 
-`-build` must be exactly 16 hex characters; the agent refuses `rdpvc` without it, and `serve` refuses every transport except `stdio` and `streamable-http`.
+`agent` requires an explicit `-transport` and `-config` path; for `rdpvc`, `-build` must be exactly 16 hex characters, and `serve` refuses every transport except `stdio` and `streamable-http`. The controller stages the configuration file as `\\tsclient\mcp\agent.toml`.
 
 ### 7. Register the Windows scheduled task
 
@@ -265,9 +265,7 @@ You do not start it by hand in the normal flow: `rdp_connect` copies the configu
 .\sallyport.exe uninstall
 ```
 
-`install` creates the scheduled task `WinRdpMCP`, triggered at boot and registered with an interactive-token logon type: it runs only in an existing interactive user session and never as SYSTEM, because a SYSTEM session has no desktop to capture. `uninstall` removes the task.
-
-> **Known limitation.** The registered action is the binary plus `-config <path>` and nothing else, while the binary requires an explicit mode and transport. The task therefore exits with the usage message (`sallyport: unknown command "-config"`, exit 2) instead of starting the agent. Until the installer records the agent launch line, start the agent with an explicit command line or a wrapper script and leave the task disabled.
+`install` creates the scheduled task `WinRdpMCP`, triggered at boot and registered with an interactive-token logon type: it runs only in an existing interactive user session and never as SYSTEM, because a SYSTEM session has no desktop to capture. With `-config <path>`, the registered action is the binary plus `agent -transport streamable-http -config <path>`; `uninstall` removes the task.
 
 ### 8. Approve a first-seen SSH host key
 
@@ -653,11 +651,11 @@ Three different facts are easy to conflate, and this project keeps them apart: a
 
 **The matrix lives in [docs/platforms.md](docs/platforms.md), and that document is the sole authority.** It is a separate workstream with its own evidence log, so it is not restated here; the summary that matters for reading this README is:
 
-- The product builds for eight targets and 116 test binaries compile across the native host and the three Windows targets; only `linux/amd64` runs the product natively, and the test-only `linux/386` frame test also executes on this host. No other target runs.
-- Windows is **compiled only**. Native Windows execution, WTS virtual-channel behaviour and the Windows-specific filesystem and syscall paths (DACL/ACL handling, reparse points, `ReplaceFileW`) are not proven on this host, and no emulator is installed.
-- RDPVC is exercised in-process by the channel and wire suites; a live Windows desktop remains unproven in the current pass.
+- The product builds for eight targets: **3 executed natively** (`linux/amd64`, `windows/amd64`, `windows/386`) and **5 compiled only** (`linux/arm64`, `linux/arm`, `darwin/amd64`, `darwin/arm64`, `windows/arm64`). The test-only `linux/386` frame test executes natively on this host. Four sets of 29 = **116 test binaries** compile; the Windows amd64 and 386 sets were executed and the arm64 set was not. Windows arm64 remains compiled only.
+- Native Windows evidence is measured on a disposable Windows 11 Enterprise Evaluation 24H2 (`10.0.26100`) x86_64 guest: **G9 SATISFIED** — all eleven elements are proven natively, each on the tree its own run built (elements 1–7, 9 and 10 on `be930b3`/`e470b4e`; element 8 re-proved on `9405ae4` after PR #43; element 11 by the run-8 fixture cleanup and the controller's teardown and disk-return measurement). That verdict covers the stock build (`vcs.modified=false`), the certificate-pin-enforced path, both agent shapes (RDPVC and stdio) and the torn-down guest; it does not extend to native Windows arm64, Windows Server 26100 or the refusal branches.
+- Not proven, and therefore not claimed: elements 1–7, 9 and 10 were not re-executed after PR #43; the DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW` failure policy; the detached agent's own exit code in scenario 08; the channel teardown race, which remains open; and the unpinned control's third step (`rdp_connections`). The evidence and the full unexecuted list are in [docs/platforms.md](docs/platforms.md).
 
-Nothing in this README upgrades a compile-only cell into a runtime claim.
+Nothing in this README upgrades a compiled-only cell into a runtime claim.
 
 ## 🔁 Migration from the legacy configuration
 
@@ -715,8 +713,8 @@ Every tracked file is mapped in `provenance.json` to a pinned upstream commit, a
 At this tree the verifier reports:
 
 ```text
-tracked=467 records=467 non-self=466 destination-hashed=466 sources=143: PASS
-classes: imported-modified=106 imported-verbatim=37 new=324
+tracked=508 records=508 non-self=507 destination-hashed=507 sources=143: PASS
+classes: imported-modified=106 imported-verbatim=37 new=365
 pins: ssh-mcp=672cb2971c470b8ecfc7a7148b9b80261b7b2469 win-rdp-mcp=bf2faaf5a7001b420f19259e17f9c627eea0c723
 ```
 
@@ -765,13 +763,14 @@ The acceptance ledger is the end-to-end proof. `scripts/verify/acceptance.sh` bu
 | :-- | :-- |
 | Inventory | `testdata/acceptance/rows.tsv` — 64 rows (`wc -l < testdata/acceptance/rows.tsv`) |
 | Records in the accepted run | 78 = 64 rows + 1 health probe + 13 gates |
-| Verdict on the merged tree | **78 PASS · 0 FAIL · 0 BLOCKED**, including three live SSH rows |
-| Artifact identity | rebuilt from the merged head, `vcs.modified=false`, embedded `vcs.revision` equal to that head |
-| Reproduce | `scripts/verify/acceptance.sh` (add `--gates-only`, `--rows-only`, `--no-build`, `--match <section\|row>`) |
+| Verdict on the merged tree | **78 PASS, 0 FAIL, 0 BLOCKED**, including three live SSH rows |
+| Artifact identity | accepted run built fresh (`build mode: built now`) at `78e38eeb86b4a4f7758c96aecbbccde3f0cde207`; binary SHA-256 `057d8c1b53ab72faf58d6fc8923e30861d7f1cfaecac9f153ce910aad54759cb`, 23526076 bytes; embedded `vcs.revision=78e38eeb86b4a4f7758c96aecbbccde3f0cde207`, `vcs.modified=false`; toolchain `go1.27.5-X:nodwarf5` |
+| Accepted ledger | `testdata/acceptance/summary.md` SHA-256 `ccfb1cbb7767f63b48d6dd9586a126b20e1648e3b10e11ff13770519bdb0e241`; `ledger.tsv` SHA-256 `eb662defd323566d7658ffac1f5472d600e4b3dfb36bcf92255866f787143d8f` (both runner outputs, gitignored) |
+| Reproduce | `scripts/verify/acceptance.sh` (builds fresh; add `--gates-only`, `--rows-only`, `--no-build`, `--match <section\|row>`) |
 
 Two properties make the ledger hard to fake: a `test` or `product` row whose log contains `--- SKIP:` or `no tests to run` is a FAIL even when the command exits 0, and a selector that matches nothing is recorded as a `SEL` failure — a run that executes no row never reports PASS. The runner exits non-zero unless every selected row and gate passes. The live SSH rows exercise a persistent shell (cwd, environment, exact PTY dimensions, byte-exact binary streams), a staged command upload that executes exactly once, and TOFU trust from pending to approval to a changed key being rejected.
 
-Not proven by this suite, and therefore not claimed: native Windows execution, WTS virtual channels, RDPVC against a live Windows desktop, and any performance characteristic. The performance harness under `tests/performance` exists to measure, not to publish.
+Not proven by this suite, and therefore not claimed here: native Windows execution, WTS virtual channels, RDPVC against a live Windows desktop, and any performance characteristic — Windows runtime evidence is a separate workstream recorded in [docs/platforms.md](docs/platforms.md), with its own scope and unexecuted list. The performance harness under `tests/performance` exists to measure, not to publish.
 
 ## 🗺 Status
 
@@ -782,13 +781,12 @@ Not proven by this suite, and therefore not claimed: native Windows execution, W
 | RDP facade: preserved 45 capabilities, in-session agent push, staged uploads, retained results | merged |
 | MCP adapters: stdio and streamable HTTP, receipts, progress, response budget | merged |
 | Full acceptance ledger, 78 records | green on the merged tree |
-| Platform matrix and provenance evidence | merged; Windows remains compile-only |
+| Platform matrix and provenance evidence | merged; matrix in [docs/platforms.md](docs/platforms.md), native Windows at G9 SATISFIED scope |
 | Performance profiling and measurement reuse | merged; no figures published in this document |
 
 Open, and deliberately not dressed up:
 
-- **`install` registers a task that cannot start the agent** (see [Quick Start § 7](#7-register-the-windows-scheduled-task)). The task exists and is removable; its action line needs the mode and transport before it is a startup path.
-- **Native Windows execution and RDPVC at runtime are unproven.** See [docs/platforms.md](docs/platforms.md).
+- **Unproven surfaces remain inside a proven Windows path.** G9 is satisfied at the scope recorded in [docs/platforms.md](docs/platforms.md): not claimed are Windows arm64 native execution, Windows Server 26100 / issue 27, the DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW` failure policy, the detached agent's own exit code in scenario 08, the open channel teardown race, and the unpinned control's third step (`rdp_connections`); elements 1–7, 9 and 10 were not re-executed after PR #43.
 - **`tier2_enabled` / `tier3_enabled` are accepted but not applied** by the unified surface; the per-target `tools` list is the authority.
 
 There is no release tag, no deployment and no production-readiness claim. `health` reporting `version: 0.3.1` is embedded upstream metadata, not a Sallyport release.
