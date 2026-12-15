@@ -287,7 +287,9 @@ func (r *Root) Remove(name string) error {
 }
 
 // Cleanup removes every file still owned by this generation. Failures and
-// cancellation stay visible; a failed cleanup can be retried.
+// cancellation stay visible. A cleanup that fails before the root handle is
+// closed can be retried; a failure after the handle is closed is reported once,
+// because every later Cleanup returns nil.
 func (r *Root) Cleanup(ctx context.Context) error {
 	if r == nil {
 		return fail("cleanup", errClosed)

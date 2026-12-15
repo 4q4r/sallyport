@@ -3163,10 +3163,11 @@
       "modifications": [
         "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
         "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
-        "2026-12-15: privatefs: close the root handle before removing the created directory (Windows sharing violation) with an ordering regression test"
+        "2026-12-15: privatefs: close the root handle before removing the created directory (Windows sharing violation) with an ordering regression test",
+        "2026-12-15: privatefs: correct the Root.Cleanup doc comment about which cleanup failures can be retried"
       ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "372415f51ed5b1548c05944823e158bac60614b5270ba6748f08793aba7aee4e"
+      "destination_sha256": "502eccb9e647324a49aabc0d306b81573487368e9356bc6ba2749bc8d9aa6522"
     },
     {
       "path": "internal/privatefs/privatefs_acl_linux_test.go",
@@ -6721,7 +6722,8 @@
         "2026-12-15: tests: observe the Connect and Reconnect gate candidates and guard every literal-kind gate site",
         "2026-12-15: tests: guard every gate call site, including variable-kind calls, and declare the gate definitions as dynamic",
         "2026-12-15: tests: resolve every declared gate site to a real observer test and scan direct BeforeEffect calls",
-        "2026-12-15: privatefs: close the root handle before removing the created directory (Windows sharing violation) with an ordering regression test"
+        "2026-12-15: privatefs: close the root handle before removing the created directory (Windows sharing violation) with an ordering regression test",
+        "2026-12-15: privatefs: correct the Root.Cleanup doc comment about which cleanup failures can be retried"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
