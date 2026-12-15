@@ -120,10 +120,11 @@
         "2026-12-11: R5 review fix round 2: pre-validate the prospective manifest before refresh writes it.",
         "2026-12-11: R5 review fix round 3: report verification failures when refresh has nothing to write.",
         "2026-12-11: merge main (README and W3) into W2 branch",
-        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text"
+        "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
+        "2026-12-15: W14 README: update tracked counts, in-session launch line, platforms/G9 status, and acceptance artifact identity to final main 78e38ee."
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "2349a7dda947acab0e33f9f67bef23786a78e77ad5af1337c31fd08e857fdd07"
+      "destination_sha256": "f15bf60261d304e4be70fcf23e012e0cf87cee9ba8dc282b9a9662451c101d36"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -7163,7 +7164,8 @@
         "2026-12-15: W14 run 8: reconcile the guest-absence note with the controller's element-11 teardown record.",
         "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
         "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
-        "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling."
+        "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling.",
+        "2026-12-15: W14 README: update tracked counts, in-session launch line, platforms/G9 status, and acceptance artifact identity to final main 78e38ee."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
