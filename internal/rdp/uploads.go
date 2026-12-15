@@ -122,7 +122,7 @@ func (s *Service) BeginUpload(ctx context.Context, call contract.Call, endpoint 
 		if err != nil {
 			return contract.UploadInfo{}, fmt.Errorf("rdp: a staged upload needs the in-session v1 agent: %w", err)
 		}
-		candidate := contract.UploadInfo{Binding: publicBinding(ep.binding), SizeBytes: size, State: "pending"}
+		candidate := contract.UploadInfo{Binding: publicBinding(ep.binding), SizeBytes: size, State: "prepared"}
 		if err := contract.CheckEffect(call, "upload_begin", candidate); err != nil {
 			return contract.UploadInfo{}, err
 		}
@@ -141,7 +141,7 @@ func (s *Service) BeginUpload(ctx context.Context, call contract.Call, endpoint 
 	if s.deps.Uploads == nil {
 		return contract.UploadInfo{}, errors.New("rdp: staged uploads are not configured for this process")
 	}
-	candidate := contract.UploadInfo{Binding: publicBinding(ep.binding), SizeBytes: size, State: "pending"}
+	candidate := contract.UploadInfo{Binding: publicBinding(ep.binding), SizeBytes: size, State: "prepared"}
 	if err := contract.CheckEffect(call, "upload_begin", candidate); err != nil {
 		return contract.UploadInfo{}, err
 	}

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -50,11 +49,16 @@ func TestAgentInstallerUsesInjectedTaskAdapters(t *testing.T) {
 	if created.Path != binary {
 		t.Fatalf("task binary = %q, want %q", created.Path, binary)
 	}
-	if !strings.Contains(created.Args, "--config") && !strings.Contains(created.Args, "-config") {
-		t.Fatalf("task args = %q, want the config path", created.Args)
+	wantArgs := `agent -transport streamable-http -config "` + config + `"`
+	if created.Args != wantArgs {
+		t.Fatalf("task args = %q, want %q", created.Args, wantArgs)
 	}
-	if !strings.Contains(created.Args, `"`+config+`"`) {
-		t.Fatalf("a config path with a space was not quoted: %q", created.Args)
+	parsed, err := splitCommandLine(`"` + created.Path + `" ` + created.Args)
+	if err != nil {
+		t.Fatalf("the task command line does not round-trip: %v", err)
+	}
+	if parsed.Path != created.Path || parsed.Args != created.Args {
+		t.Fatalf("task command line round-trips to %+v, want %q %q", parsed, created.Path, created.Args)
 	}
 	if err := installer.Uninstall(context.Background()); err != nil {
 		t.Fatal(err)

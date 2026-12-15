@@ -1,0 +1,39 @@
+{
+  "steps": [
+    {
+      "name": "connect",
+      "tool": "rdp_connect",
+      "arguments": {"target_id": "win"},
+      "timeout": 180
+    },
+    {
+      "name": "pre",
+      "tool": "rdp_snapshot",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 120
+    },
+    {
+      "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd",
+      "sleep": 12,
+      "host_timeout": 120
+    },
+    {
+      "name": "info",
+      "tool": "rdp_get_system_info",
+      "arguments": {"connection_id": "@connect.id"},
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 120
+    },
+    {
+      "name": "close",
+      "tool": "rdp_close",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 60
+    },
+    {
+      "host": "sleep 8; cp /home/whoami/.cache/sallyport-w14-vm-host/shared/agent/agent.err /home/whoami/.cache/sallyport-w14-vm-host/evidence/08-agent.err; cp /home/whoami/.cache/sallyport-w14-vm-host/shared/agent/agent.out /home/whoami/.cache/sallyport-w14-vm-host/evidence/08-agent.out; cp /home/whoami/.cache/sallyport-w14-vm-host/shared/agent/agent.pid /home/whoami/.cache/sallyport-w14-vm-host/evidence/08-agent.pid; echo archived",
+      "host_timeout": 120
+    }
+  ]
+}

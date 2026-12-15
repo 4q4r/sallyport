@@ -120,15 +120,15 @@ func minimalReceipt(kind contract.ReceiptKind, reference string) (any, error) {
 	case "job":
 		return contract.JobInfo{ID: contract.JobID(zeroHandle()), ConnectionID: contract.ConnectionID(zeroHandle()), Binding: minimalBinding(), State: contract.State("running"), CreatedAt: at}, nil
 	case "resume":
-		return contract.ResumeReceipt{ConnectionID: contract.ConnectionID(zeroHandle()), State: contract.State("tracking")}, nil
+		return contract.ResumeReceipt{ConnectionID: contract.ConnectionID(zeroHandle()), State: contract.State("queued")}, nil
 	case "operation":
 		return contract.OperationInfo{ID: contract.OperationID(zeroHandle()), Binding: minimalBinding(), State: contract.State("running"), CreatedAt: at, AbsoluteDeadline: at}, nil
 	case "task":
 		return contract.TaskInfo{ID: contract.TaskID(zeroHandle()), Binding: minimalBinding(), OperationID: contract.OperationID(zeroHandle()), Tool: "rdp_snapshot", Category: "read", State: contract.State("running"), Integrity: contract.Integrity("ok"), CreatedAt: at}, nil
 	case "upload_begin", "upload_commit", "upload_abort":
-		return contract.UploadInfo{ID: contract.UploadID(zeroHandle()), Binding: minimalBinding(), State: contract.State("staging"), ExpiresAt: at}, nil
+		return contract.UploadInfo{ID: contract.UploadID(zeroHandle()), Binding: minimalBinding(), State: contract.State("prepared"), ExpiresAt: at}, nil
 	case "upload_chunk":
-		upload := contract.UploadInfo{ID: contract.UploadID(zeroHandle()), Binding: minimalBinding(), State: contract.State("staging"), ExpiresAt: at}
+		upload := contract.UploadInfo{ID: contract.UploadID(zeroHandle()), Binding: minimalBinding(), State: contract.State("prepared"), ExpiresAt: at}
 		return contract.ChunkReceipt{Upload: upload}, nil
 	case "cancel":
 		return contract.CancelReceipt{Reference: reference, State: contract.State("cancelled")}, nil

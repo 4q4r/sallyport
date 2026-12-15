@@ -379,13 +379,23 @@ func signal(ch chan struct{}) {
 	}
 }
 
+// publicConnectionState projects the internal connection state onto the
+// published vocabulary. A terminal connection is "completed" on the wire; the
+// record keeps its own "closed" name for the internal comparisons.
+func publicConnectionState(state contract.State) contract.State {
+	if state == "closed" {
+		return "completed"
+	}
+	return state
+}
+
 // connectionInfoFrom builds the public connection projection. Manager.mu must
 // be held by the caller.
 func connectionInfoFrom(conn *connRecord) contract.ConnectionInfo {
 	return contract.ConnectionInfo{
 		ID:             conn.id,
 		Binding:        conn.public,
-		State:          conn.state,
+		State:          publicConnectionState(conn.state),
 		BlockedReason:  conn.blockedReason,
 		StateLost:      conn.stateLost,
 		RetryExhausted: conn.retryExhausted,

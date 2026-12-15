@@ -52,13 +52,24 @@ type managedOperation struct {
 	once sync.Once
 }
 
+// publicState projects one internal operation or task state onto the published
+// vocabulary. Only the pre-launch name differs: the internal machine keeps
+// comparing "pending", while a public DTO may only carry a value the contract
+// state enum publishes.
+func publicState(state contract.State) contract.State {
+	if state == "pending" {
+		return "prepared"
+	}
+	return state
+}
+
 func (o *managedOperation) snapshot() contract.OperationInfo {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	info := contract.OperationInfo{
 		ID:               o.id,
 		Binding:          o.public,
-		State:            o.state,
+		State:            publicState(o.state),
 		TaskID:           o.task,
 		Result:           o.result,
 		CreatedAt:        o.created,
@@ -79,6 +90,18 @@ func (o *managedOperation) mark(state contract.State) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.state = state
+}
+
+// recordEarlyResult publishes the result reference as soon as the output is
+// discoverable, so a consumer can drain pages while production continues. It
+// never overwrites the terminal result recorded by finishOperation.
+func (o *managedOperation) recordEarlyResult(result contract.ResultInfo) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.state == "completed" || o.state == "failed" || o.state == "cancelled" {
+		return
+	}
+	o.result = result
 }
 
 func (o *managedOperation) active() bool {
@@ -215,6 +238,27 @@ func (s *Service) findOperation(owner contract.PrincipalID, id contract.Operatio
 		return nil
 	}
 	return op
+}
+
+// declareUndelivered marks a failure that provably produced no effect because
+// the call never reached the agent. The original text stays the actionable
+// cause, while the bounded transport code tells the MCP boundary the outcome is
+// known instead of outcome_unknown. A context ending or an error that already
+// declares a fault or code is returned unchanged: those carry a more precise
+// public code and must not be masked.
+func declareUndelivered(err error) error {
+	if err == nil {
+		return nil
+	}
+	var fault *contract.Fault
+	var coded interface{ ErrorCode() contract.ErrorCode }
+	if errors.Is(err, context.Canceled) ||
+		errors.Is(err, context.DeadlineExceeded) ||
+		errors.As(err, &fault) ||
+		errors.As(err, &coded) {
+		return err
+	}
+	return errors.Join(err, &contract.Fault{Code: "connection_lost"})
 }
 
 // faultForError maps a worker failure onto the closed public fault set. A
@@ -506,6 +550,11 @@ func (s *Service) invokeManaged(ctx context.Context, call contract.Call, ep *end
 		s.finishOperation(op, "failed", writer.Info(), faultForError(err))
 		return contract.RDPReply{}, true, err
 	}
+	// The result reference is part of the early handles: a consumer must be
+	// able to drain pages while production continues, because a result larger
+	// than the unread quota otherwise waits for acknowledgements that can never
+	// arrive. The terminal pass still owns the final state and integrity.
+	op.recordEarlyResult(writer.Info())
 	start <- taskInfo.ID
 	go func() {
 		<-run.done

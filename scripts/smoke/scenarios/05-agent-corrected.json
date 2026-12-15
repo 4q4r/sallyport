@@ -1,0 +1,52 @@
+{
+  "steps": [
+    {
+      "name": "connect",
+      "tool": "rdp_connect",
+      "arguments": {"target_id": "win"},
+      "timeout": 180
+    },
+    {
+      "name": "pre",
+      "tool": "rdp_snapshot",
+      "arguments": {"connection_id": "@connect.id"},
+      "save_images": "manual-pre",
+      "timeout": 120
+    },
+    {
+      "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd",
+      "sleep": 20,
+      "host_timeout": 120
+    },
+    {
+      "name": "system",
+      "tool": "rdp_get_system_info",
+      "arguments": {"connection_id": "@connect.id"},
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 120
+    },
+    {
+      "name": "filelist",
+      "tool": "rdp_file_list",
+      "arguments": {"connection_id": "@connect.id", "path": "C:/W14"},
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 120
+    },
+    {
+      "name": "fileread",
+      "tool": "rdp_file_read",
+      "arguments": {"connection_id": "@connect.id", "path": "C:/W14/small.txt"},
+      "expect": "any",
+      "stop_on_error": false,
+      "timeout": 120
+    },
+    {
+      "name": "close",
+      "tool": "rdp_close",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 60
+    }
+  ]
+}

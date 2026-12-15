@@ -367,7 +367,7 @@ func (m *Manager) CloseConnection(ctx context.Context, call contract.Call, id co
 		return info, nil
 	}
 	candidate := connectionInfoFrom(conn)
-	candidate.State = "closed"
+	candidate.State = "completed"
 	m.mu.Unlock()
 	if err := applyGate(call, "connection", candidate); err != nil {
 		return contract.ConnectionInfo{}, err

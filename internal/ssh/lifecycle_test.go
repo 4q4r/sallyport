@@ -176,7 +176,7 @@ func TestTrueCloseRetainsBlockedIDs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CloseConnection: %v", err)
 	}
-	if closed.State != "closed" || closed.BlockedReason != "connection_closed" {
+	if closed.State != "completed" || closed.BlockedReason != "connection_closed" {
 		t.Fatalf("closed connection = %+v", closed)
 	}
 	if info := f.job(retained.ID); info.State != "queued" {

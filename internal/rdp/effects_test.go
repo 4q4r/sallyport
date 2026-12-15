@@ -200,7 +200,7 @@ func TestCloseConnectionGateDenialKeepsTheEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("allowed close: %v", err)
 	}
-	if closed.State != contract.State("closed") {
+	if closed.State != contract.State("completed") {
 		t.Fatalf("closed state = %q", closed.State)
 	}
 	if _, err := svc.endpointByConnection(owner, info.ID); err == nil {

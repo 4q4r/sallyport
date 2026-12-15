@@ -398,7 +398,7 @@ func TestConnectSelectsTheRemoteProfileAndRoutesCapabilities(t *testing.T) {
 	}
 
 	closed, err := svc.CloseConnection(context.Background(), call, info.ID)
-	if err != nil || closed.State != contract.State("closed") {
+	if err != nil || closed.State != contract.State("completed") {
 		t.Fatalf("close = %+v, %v", closed, err)
 	}
 	if page, err := svc.Connections(context.Background(), call.Owner, contract.ListQuery{}); err != nil || len(page.Items) != 0 {
