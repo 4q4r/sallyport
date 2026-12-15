@@ -1270,7 +1270,7 @@ clean, 24,002,560 bytes) and the guest derives the same build from
 | Element / probe | Scenario / job | Exit | Wire state | Decisive evidence |
 | :-- | :-- | :-- | :-- | :-- |
 | 8 | `r8-08-close-join` (`08-close-join`) | 0 | connect `ready`; `rdp_snapshot` `completed`; `rdp_get_system_info` `completed`; close `completed` | agent log `info.server_started` → `info.server_stopped`; **no `cleanup:` line**; pid `6904` |
-| cleanup, RDPVC shape | `r8-08b-rdpvc`, `r8-08c-share-redirect`, `r8-08d-share-redirect` | 0, 0, 0 | connect `ready`; info `completed`; close `completed` | `%ERRORLEVEL%` exit file `0`; stderr 258 bytes, two lines; `TOTAL=80` before and after |
+| cleanup, RDPVC shape | `r8-08b-rdpvc`, `r8-08c-share-redirect`, `r8-08d-share-redirect`, `r8-08b2-rdpvc-midflight` | 0, 0, 0, 1 | connect `ready`; info `completed`; close `completed` | `%ERRORLEVEL%` exit file per probe; stderr 258 bytes when the teardown race was won, 377 bytes when it was lost (exit 1); **no `cleanup:` line in any of them**; `TOTAL=80` before and after |
 | cleanup, stdio shape | jobs `r8s1-stdio-hold.cmd` and `r8s2-stdio-eof.cmd` | 0 | not applicable: session 0, no RDP session | pair `94687c42` observed at `TOTAL=82`, absent at `TOTAL=80`; exit file `0` |
 
 **Element 8 — proven** (`r8-08-close-join`, rc 0, 6/6 ledger steps). The connect
@@ -1311,9 +1311,12 @@ It is the channel teardown race, not a cleanup failure — `app.Main` prints it
 from `runErr` (no `cleanup:` prefix) and returns 1 when it is what ends the serve
 loop, while a `closeErr` prints with the `cleanup:` prefix. Scenario 08 launches
 the agent detached (`Start-Process`), so that instance's exit code is not
-observable; the same launcher shape run in the foreground (`08c`, `08d`) did not
-lose the race and exited 0. Both facts are recorded as measured, not smoothed
-over.
+observable. The race was sampled deliberately in the foreground: `08c` and `08d`
+won it and exited 0, and `08b2` — the same launcher, but with the agent left
+idle in the channel read for 15 s before the close — lost it, printed the line
+above and exited **1**, still with no `cleanup:` line and no leftover pair. That
+is the one non-zero exit in run 8, it is measured rather than inferred, and it
+belongs to the pre-existing teardown race, not to the fixed cleanup path.
 
 **Agent-shutdown cleanup — proven in both shapes.** The run-7 signature was one
 `cleanup:` line per root plus one leftover pair per agent start. Run 8 measures
@@ -1327,16 +1330,18 @@ before and after, with a measure-only probe that deletes nothing:
 | stdio shape, mid-flight (`r8-03`) | 82 | this run's own pair: `sallyport-output-94687c42-64964dbb49296f63`, `sallyport-input-94687c42-18f788c9708edef0` |
 | after that instance (`r8-04`) | 80 | generation `94687c42` absent; name set identical to the start |
 | after the EOF instance (`r8-06`) | 80 | generation `5faf92b6` absent; the same 40 pairs as the start |
+| RDPVC shape, mid-flight (`08b2`) | 82 | this run's own pair: `sallyport-output-c082c88e-1dc91f4f3384949c`, `sallyport-input-c082c88e-6e1fe9a3c20ad2c3` |
+| after that instance (`08b2`) | 80 | generation `c082c88e` absent; name set identical to the start |
 
-The mid-flight observation is what makes "no new pair" a measurement rather than
-an absence: the pair exists while the agent serves (`TOTAL=82`) and its
-generation is the same value the agent logs as its own `reference`
-(`94687c427dec5e2f8c8412592c457d58`), so the directories are provably the agent's
-and provably gone afterwards. Each RDPVC instance created and removed its pair
-within the run, so no directory ever carries those generations; the four
-generations are visible only in their logs (`8826a53a`, `8581337f`, `f7d166be`,
-`7fcaba09`). The 80 pre-existing directories belong to the disposable guest and
-are left untouched.
+The mid-flight observations are what make "no new pair" a measurement rather than
+an absence: in each shape the pair exists while the agent serves (`TOTAL=82`) and
+its generation is the same value the agent logs as its own `reference`
+(`94687c427dec5e2f8c8412592c457d58`, `c082c88e9aa69fe343e9dec8e50915cd`), so the
+directories are provably the agent's and provably gone afterwards. The other four
+RDPVC instances created and removed their pairs inside their serving windows, so
+no directory ever carries those generations; they are visible only in the agent
+logs (`8826a53a`, `8581337f`, `f7d166be`, `7fcaba09`). The 80 pre-existing
+directories belong to the disposable guest and are left untouched.
 
 Exit codes are measured, not inferred. `Start-Process -PassThru` returns a null
 `ExitCode` on this guest — verified against a `cmd /c exit 7` control — so every
@@ -1348,25 +1353,31 @@ the share:
 | RDPVC, `%TEMP%` redirects | `r8-rdpvc-launch.cmd` (`08b`) | 0 | 258 bytes: `info.server_started` → `info.server_stopped` |
 | RDPVC, share redirects | `r8-08c-launch.cmd` (`08c`) | 0 | 258 bytes, same two lines |
 | RDPVC, share redirects, repeat | `r8-08d-launch.cmd` (`08d`) | 0 | 258 bytes, same two lines |
+| RDPVC, share redirects, 15 s idle | `r8-rdpvc-launch.cmd` (`08b2`) | 1 | 377 bytes: the two lifecycle lines plus the teardown-race line; no `cleanup:` |
 | stdio, session 0, stdin held open | `r8s1-stdio-hold.cmd` | not taken (its purpose is to name the pair) | 258 bytes, no `cleanup:` |
 | stdio, session 0, stdin at EOF | `r8s2-stdio-eof.cmd` | 0 | 258 bytes, no `cleanup:` |
 
-`08c` and `08d` are the same probe twice. The stock scenario 08 launches the
-agent detached with the Samba share as its stderr target, which hides the exit
-code, so `08c` reproduces that launcher shape in the foreground and `08d`
-repeats it to sample the teardown race; both show the clean two-line lifecycle
-and exit 0. One archiving slip happened between them, recorded in
+`08c`, `08d` and `08b2` are the same launcher shape sampled three times. The
+stock scenario 08 launches the agent detached with the Samba share as its stderr
+target, which hides the exit code, so `08c` reproduces that launcher shape in the
+foreground, `08d` repeats it, and `08b2` repeats it while an inserted host step
+lists `%TEMP%` mid-flight. `08c` and `08d` won the teardown race and exited 0;
+`08b2` lost it and exited 1, with the pair named at `TOTAL=82` and absent at
+`TOTAL=80` — the same probe, and the only difference from `08d` is 12 extra
+seconds of the agent sitting idle in the channel read. One archiving slip
+happened between the first two, recorded in
 `evidence/r8/r8-archiving-note.md`: 08d's archiving step reused 08c's
 destination names, so the files were relabeled to `r8-08d-agent.*`, and 08c's
 own values (exit `0`, `2026-12-15T09:56:48.4660808Z`, 258-byte stderr with
 reference `f7d166be…`) are preserved verbatim in its ledger and in that note. No
 run-4/5/6/7 artifact was touched.
 
-Guest state at the end of run 8 (`r8-07`): `ROOTS=80`, `NONEMPTY_ROOTS=0`,
-`SALLYPORT_FILES=0`, `AGENT_PROCS=0`, `SallyportRunner` `Ready`, the `WinRdpMCP`
-task absent, port 8090 closed, `C:\W14` absent. Seven probe files
-(`r8-rdpvc.*`, `r8s1.*`, `r8s2.*`, `r8s2-empty.txt`) remain in the guest
-`%TEMP%`; they are the probes' own redirect targets, reported and not deleted.
+Guest state at the end of run 8 (`r8-07`, re-checked after `08b2`): `ROOTS=80`,
+`NONEMPTY_ROOTS=0`, `SALLYPORT_FILES=0`, `AGENT_PROCS=0`, `SallyportRunner`
+`Ready`, the `WinRdpMCP` task absent, port 8090 closed, `C:\W14` absent. Seven
+probe files (`r8-rdpvc.*`, `r8s1.*`, `r8s2.*`, `r8s2-empty.txt`) remain in the
+guest `%TEMP%`; they are the probes' own redirect targets, reported and not
+deleted.
 
 ### Run 8 gate stages at `9405ae4`
 

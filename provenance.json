@@ -198,10 +198,11 @@
         "2026-12-15: W14 run 7: tighten the run-7 wording on agent_generation and the join-cleanup finding.",
         "2026-12-15: W14 run 7: correct the ledger step counts for the reconnect and close/join scenarios.",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages."
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "4f833e1a994da59e7f6d29f411de54e08bf04931a65370ae953661b4eef6c097"
+      "destination_sha256": "913a60bbb01e5b1cf76b4b9dfdbda7428ef35bb478225507da284e54261d9897"
     },
     {
       "path": "docs/provenance/README.md",
@@ -7138,6 +7139,7 @@
         "2026-12-15: W14 run 7: tighten the run-7 wording on agent_generation and the join-cleanup finding.",
         "2026-12-15: W14 run 7: correct the ledger step counts for the reconnect and close/join scenarios.",
         "2026-12-15: merge main 8e33b7c: adopt the privatefs cleanup fix and its regression test",
+        "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages.",
         "2026-12-15: W14 run 8: record the element-8 re-proof, the agent-shutdown cleanup fix and the run-8 gate stages."
       ],
