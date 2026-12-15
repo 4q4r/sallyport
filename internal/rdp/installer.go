@@ -64,20 +64,19 @@ func (i *AgentInstaller) command() (commandLine, error) {
 	if info.IsDir() {
 		return commandLine{}, fmt.Errorf("rdp installer: %s is a directory", abs)
 	}
-	cmd := commandLine{Path: abs}
-	if i.config != "" {
-		cfg, err := i.absPath(i.config)
-		if err != nil {
-			return commandLine{}, fmt.Errorf("rdp installer: resolving the config path: %w", err)
-		}
-		args := AgentTaskArgs(cfg)
-		quoted := make([]string, len(args))
-		for n, arg := range args {
-			quoted[n] = quoteCommandArg(arg)
-		}
-		cmd.Args = strings.Join(quoted, " ")
+	if i.config == "" {
+		return commandLine{}, errors.New("rdp installer: a config path is required")
 	}
-	return cmd, nil
+	cfg, err := i.absPath(i.config)
+	if err != nil {
+		return commandLine{}, fmt.Errorf("rdp installer: resolving the config path: %w", err)
+	}
+	args := AgentTaskArgs(cfg)
+	quoted := make([]string, len(args))
+	for n, arg := range args {
+		quoted[n] = quoteCommandArg(arg)
+	}
+	return commandLine{Path: abs, Args: strings.Join(quoted, " ")}, nil
 }
 
 // Install creates the scheduled task that starts the binary at boot. It runs

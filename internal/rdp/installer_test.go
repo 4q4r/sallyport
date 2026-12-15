@@ -86,8 +86,27 @@ func TestAgentInstallerRejectsMissingBinaryWithoutCreatingATask(t *testing.T) {
 	}
 }
 
-func TestAgentInstallerReportsAdapterFailure(t *testing.T) {
+func TestAgentInstallerRejectsMissingConfigWithoutCreatingATask(t *testing.T) {
 	installer, err := NewAgentInstaller(InstallerOptions{BinaryPath: tempBinary(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	called := false
+	installer.create = func(string, commandLine, taskTrigger) error { called = true; return nil }
+	if err := installer.Install(context.Background()); err == nil {
+		t.Fatal("a scheduled task was installed without a config path")
+	}
+	if called {
+		t.Fatal("the task adapter ran for an empty config path")
+	}
+}
+
+func TestAgentInstallerReportsAdapterFailure(t *testing.T) {
+	config := filepath.Join(t.TempDir(), "agent.toml")
+	if err := os.WriteFile(config, []byte("mode = \"agent\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	installer, err := NewAgentInstaller(InstallerOptions{BinaryPath: tempBinary(t), ConfigPath: config})
 	if err != nil {
 		t.Fatal(err)
 	}

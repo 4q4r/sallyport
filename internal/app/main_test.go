@@ -291,12 +291,42 @@ func TestMainInstallRejectsMissingBinaryBeforeConstructingAnInstaller(t *testing
 	}
 }
 
+func TestMainInstallRejectsMissingConfigBeforeConstructingAnInstaller(t *testing.T) {
+	constructed := false
+	original := productionDependencies
+	productionDependencies = func() dependencies {
+		return dependencies{
+			newInstaller: func(rdp.InstallerOptions) (installer, error) {
+				constructed = true
+				return nil, errInstallerGuard
+			},
+		}
+	}
+	defer func() { productionDependencies = original }()
+	code, _, stderr := runMain(t, context.Background(), []string{
+		"install", "-binary", filepath.Join(t.TempDir(), "sallyport"),
+	}, "")
+	if code != 2 {
+		t.Fatalf("exit = %d, want 2 (stderr %q)", code, stderr)
+	}
+	if constructed {
+		t.Fatal("an installer was constructed without a config path")
+	}
+	if !strings.Contains(stderr, "-config") {
+		t.Fatalf("stderr = %q, want a -config requirement", stderr)
+	}
+}
+
 func TestMainInstallSurfacesAnInstallerFailure(t *testing.T) {
 	recorder := &recordingInstaller{err: errors.New("task scheduler unavailable")}
 	useInstaller(t, recorder)
 	binary := filepath.Join(t.TempDir(), "sallyport")
+	configPath := filepath.Join(t.TempDir(), "sallyport.toml")
+	if err := os.WriteFile(configPath, []byte("mode = \"serve\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	code, stdout, stderr := runMain(t, context.Background(), []string{
-		"install", "-binary", binary,
+		"install", "-binary", binary, "-config", configPath,
 	}, "")
 	if code != 1 {
 		t.Fatalf("exit = %d, want 1 (stderr %q)", code, stderr)
@@ -310,8 +340,12 @@ func TestMainInstallSurfacesAnInstallerFailure(t *testing.T) {
 }
 
 func TestMainInstallUsesTheFailClosedGuardByDefault(t *testing.T) {
+	configPath := filepath.Join(t.TempDir(), "sallyport.toml")
+	if err := os.WriteFile(configPath, []byte("mode = \"serve\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	code, _, stderr := runMain(t, context.Background(), []string{
-		"install", "-binary", filepath.Join(t.TempDir(), "sallyport"),
+		"install", "-binary", filepath.Join(t.TempDir(), "sallyport"), "-config", configPath,
 	}, "")
 	if code != 2 {
 		t.Fatalf("exit = %d, want the guard rejection (stderr %q)", code, stderr)

@@ -122,10 +122,11 @@
         "2026-12-11: merge main (README and W3) into W2 branch",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-15: W14 README: update tracked counts, in-session launch line, platforms/G9 status, and acceptance artifact identity to final main 78e38ee.",
-        "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof."
+        "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
+        "2026-12-16: install: require an explicit -config path for the scheduled task."
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "e5b2b37ac40573ec7a4736b844b89db4777befc4bb1f838ffd5a6e8cdaa39a28"
+      "destination_sha256": "29da7331b77875c23d074ffa1c970bb73d7b97a725ed6db219aa3990c248c7dc"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -349,9 +350,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: install: require an explicit -config path for the scheduled task."
+      ],
       "reason": "W11: health, install, uninstall and trust actions behind the installer seam.",
-      "destination_sha256": "295be85d3782000b60f65c156a6521fc71a675d2807480941bd37c8e10f9847d"
+      "destination_sha256": "fc3ca0880c382d92bb555bf31219b96837bdb319771099552f2cdb632ae5bdbc"
     },
     {
       "path": "internal/app/app.go",
@@ -439,9 +442,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: install: require an explicit -config path for the scheduled task."
+      ],
       "reason": "W11: real Main routing tests with a substituted installer that never touches the host.",
-      "destination_sha256": "0bf644846756623156c5c7cceaf770c8ca29ddc5f097a6d123b5e5c24e6e073a"
+      "destination_sha256": "aa48fc453942d3172fce7b75f23a5e14a1ec34b5380fa66fa85fa022e75d6fc7"
     },
     {
       "path": "internal/app/platform_test.go",
@@ -4046,10 +4051,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
+        "2026-12-16: install: require an explicit -config path for the scheduled task."
       ],
       "reason": "IF-1 AgentInstaller facade over the retained scheduled-task adapter for W11 composition.",
-      "destination_sha256": "af1862962edd340727ce4c64f402b0074f70272f995e3073150238823e4720f9"
+      "destination_sha256": "cbc846956a72b55f690afe915190ebbf3e6d3e43563e6ef0df1b5d849a0f6440"
     },
     {
       "path": "internal/rdp/installer_test.go",
@@ -4059,10 +4065,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
+        "2026-12-16: install: require an explicit -config path for the scheduled task."
       ],
       "reason": "Injected-adapter tests for the IF-1 AgentInstaller install and uninstall contract.",
-      "destination_sha256": "44bf12e48c005c6a507b2455993974a7d626f1dc2a3fef49c1a1d7e67ba8538f"
+      "destination_sha256": "6e792b888a459d8cc92479f801fec89e737c074f2cfaf3a33c11b2302c45616c"
     },
     {
       "path": "internal/rdp/keys.go",
@@ -7186,7 +7193,8 @@
         "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling.",
         "2026-12-15: W14 README: update tracked counts, in-session launch line, platforms/G9 status, and acceptance artifact identity to final main 78e38ee.",
         "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
-        "2026-12-15: fix: bound the retire send with the shared retire budget so a stalled transport still reaches the close; add the stalled-send test."
+        "2026-12-15: fix: bound the retire send with the shared retire budget so a stalled transport still reaches the close; add the stalled-send test.",
+        "2026-12-16: install: require an explicit -config path for the scheduled task."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
