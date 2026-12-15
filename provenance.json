@@ -3175,10 +3175,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W3 review fixes: unknown outcome for ReplaceFileW 1176/1177, fail-closed atomic capability and ACL/DACL policy, tracked creation cleanup, typed Commit-after-Abort outcome.",
-        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
+        "2026-12-15: merge main 8e33b7c: adopt the privatefs cleanup fix and its regression test"
       ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "bca6bda28c2a767fa4bf62d28699f0081224364d9720513240ba521d1680550d"
+      "destination_sha256": "502eccb9e647324a49aabc0d306b81573487368e9356bc6ba2749bc8d9aa6522"
     },
     {
       "path": "internal/privatefs/privatefs_acl_linux_test.go",
@@ -3199,10 +3200,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
+        "2026-12-15: merge main 8e33b7c: adopt the privatefs cleanup fix and its regression test"
       ],
       "reason": "W3 private filesystem root, private-source checks and same-volume atomic target adapters.",
-      "destination_sha256": "b8ee9f0620d864697286542448ac76161cd637e4146cc4a466328f58dd830662"
+      "destination_sha256": "6214c7ac2a4193bdb057aeccf3f16110b8487e84db15937f9d00b36614adfa2b"
     },
     {
       "path": "internal/privatefs/replace_error.go",
@@ -7132,7 +7134,8 @@
         "2026-12-15: W14 run 7: record the run-7 element re-proof and the run-7 gate stages.",
         "2026-12-15: W14 run 7: record the run-7 gate-stage pass lines.",
         "2026-12-15: W14 run 7: tighten the run-7 wording on agent_generation and the join-cleanup finding.",
-        "2026-12-15: W14 run 7: correct the ledger step counts for the reconnect and close/join scenarios."
+        "2026-12-15: W14 run 7: correct the ledger step counts for the reconnect and close/join scenarios.",
+        "2026-12-15: merge main 8e33b7c: adopt the privatefs cleanup fix and its regression test"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
