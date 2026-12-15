@@ -11,9 +11,15 @@ so this client is used only for identity, service state, task triggers and log
 reads; anything desktop/WTS-related goes through the SallyportRunner job
 protocol (smoke.sh job).
 
-Every invocation appends one JSON evidence file with the exact request, return
-code and raw stdout/stderr. Credentials are read from credentials.env and are
-never printed.
+Each command invocation appends at least one JSON evidence file. cmd, ps,
+task-run and verify-guest records carry the exact request (the command or
+script), the return code and raw stdout/stderr; a wait records the attempt
+history instead — each attempt's return code and raw output when the probe
+answered, or its tcp/error marker when it did not. A wait whose probe is
+still blocked at the timeout appends the blocked attempt as its own record
+before the timeout record; that record carries the attempt number, the
+timeout, the blocked marker and the history, but no request, return code or
+stdout. Credentials are read from credentials.env and are never printed.
 """
 from __future__ import annotations
 
@@ -24,6 +30,7 @@ import json
 import os
 import socket
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -141,26 +148,51 @@ def tcp_open(host: str, port: int, timeout: float = 2.0) -> bool:
         return False
 
 
+def probe_winrm(outcome: dict) -> None:
+    """Run one readiness attempt in a worker thread; evidence stays on the main thread."""
+    try:
+        if not tcp_open("127.0.0.1", 5985):
+            outcome["tcp"] = "closed"
+            return
+        result = session().run_cmd("cmd.exe", ["/d", "/c", "ver"])
+    except Exception as exc:  # noqa: BLE001 - transient before the profile is ready
+        outcome["error"] = f"{type(exc).__name__}: {exc}"
+        return
+    outcome.update(result_payload(result))
+
+
 def command_wait(args: argparse.Namespace) -> int:
     deadline = time.monotonic() + args.timeout
     attempt = 0
     history = []
     while time.monotonic() < deadline:
         attempt += 1
-        if tcp_open("127.0.0.1", 5985):
-            try:
-                result = session().run_cmd("cmd.exe", ["/d", "/c", "ver"])
-                payload = result_payload(result)
-                history.append({"attempt": attempt, **payload})
-                if result.status_code == 0:
-                    record("winrm-ready", {"attempts": attempt, "history": history[-5:]})
-                    print(payload["stdout"].strip())
-                    return 0
-            except Exception as exc:  # noqa: BLE001 - transient before the profile is ready
-                history.append({"attempt": attempt, "error": f"{type(exc).__name__}: {exc}"})
-        else:
-            history.append({"attempt": attempt, "tcp": "closed"})
-        time.sleep(15)
+        outcome: dict = {}
+        worker = threading.Thread(target=probe_winrm, args=(outcome,), daemon=True)
+        worker.start()
+        worker.join(max(0.0, deadline - time.monotonic()))
+        if worker.is_alive():
+            # A WinRM call can block indefinitely; abandon it instead of letting
+            # it stretch the timeout. Only the main thread writes evidence.
+            history.append({"attempt": attempt, "blocked_at_expiry": True})
+            record(
+                "winrm-wait-attempt",
+                {
+                    "attempt": attempt,
+                    "timeout": args.timeout,
+                    "blocked_at_expiry": True,
+                    "history": history[-20:],
+                },
+            )
+            break
+        history.append({"attempt": attempt, **(outcome or {"error": "probe produced no result"})})
+        if outcome.get("status_code") == 0:
+            record("winrm-ready", {"attempts": attempt, "history": history[-5:]})
+            print(outcome["stdout"].strip())
+            return 0
+        remaining = deadline - time.monotonic()
+        if remaining > 0:
+            time.sleep(min(15.0, remaining))
     record("winrm-timeout", {"attempts": attempt, "history": history[-20:]})
     sys.stderr.write(f"WinRM not ready after {args.timeout}s ({attempt} attempts)\n")
     return 1

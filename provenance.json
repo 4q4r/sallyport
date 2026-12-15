@@ -5893,9 +5893,13 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: smoke wait: bound ctl.py wait by its timeout across blocking WinRM calls.",
+        "2026-12-16: docs: state the evidence contract of a blocked wait in the ctl.py docstring.",
+        "2026-12-16: docs: correct the ctl.py evidence-contract wording"
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "bef6b0ee2079ce4ad0cf9c183d1225e4cd3adf2dd950e11db3dd45b8daf0ff10"
+      "destination_sha256": "4a3e03e3d3b9adc4b299ab550cac2359256a86fedf14e130e4b3e8fb2f398fc4"
     },
     {
       "path": "scripts/smoke/jobs/10-profile.cmd",
@@ -6199,6 +6203,17 @@
       ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
       "destination_sha256": "1616897bcfcb8bf2c36f4640e1b13883f6bf4e0bdc2588f01371a5b544b9d1d7"
+    },
+    {
+      "path": "scripts/smoke/test_ctl.py",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test: the ctl.py wait timeout bounds a blocked WinRM call without a guest.",
+      "destination_sha256": "3068905776d4948eedd3f774bc459c1b4cb6eed3757f19bc88ace830655252b2"
     },
     {
       "path": "scripts/verify/acceptance.sh",
@@ -7207,7 +7222,10 @@
         "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
         "2026-12-15: fix: bound the retire send with the shared retire budget so a stalled transport still reaches the close; add the stalled-send test.",
         "2026-12-16: install: require an explicit -config path for the scheduled task.",
-        "2026-12-16: rdp: point the certificate hint at the accepted config key"
+        "2026-12-16: rdp: point the certificate hint at the accepted config key",
+        "2026-12-16: smoke wait: bound ctl.py wait by its timeout across blocking WinRM calls.",
+        "2026-12-16: docs: state the evidence contract of a blocked wait in the ctl.py docstring.",
+        "2026-12-16: docs: correct the ctl.py evidence-contract wording"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
