@@ -265,7 +265,7 @@ cmd /c \\tsclient\mcp\win-rdp-mcp.exe agent -transport rdpvc -build 0123456789ab
 .\sallyport.exe uninstall
 ```
 
-`install` creates the scheduled task `WinRdpMCP`, triggered at boot and registered with an interactive-token logon type: it runs only in an existing interactive user session and never as SYSTEM, because a SYSTEM session has no desktop to capture. With `-config <path>`, the registered action is the binary plus `agent -transport streamable-http -config <path>`; `uninstall` removes the task.
+`install` creates the scheduled task `WinRdpMCP`, triggered at boot and registered with an interactive-token logon type: it runs only in an existing interactive user session and never as SYSTEM, because a SYSTEM session has no desktop to capture. `install` requires an explicit `-config <path>`: without it the command exits 2 before constructing an installer and registers nothing. The registered action is the binary plus `agent -transport streamable-http -config <path>`. `uninstall` needs no `-config`: it removes the fixed task name and takes `-binary <path>` or defaults to the running executable.
 
 ### 8. Approve a first-seen SSH host key
 

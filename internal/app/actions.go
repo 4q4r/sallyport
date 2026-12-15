@@ -110,7 +110,7 @@ func installAction(ctx context.Context, args []string, r *reporter, deps depende
 	flags := flag.NewFlagSet("install", flag.ContinueOnError)
 	flags.SetOutput(r.stderr)
 	binary := flags.String("binary", "", "path to the sallyport binary")
-	configPath := flags.String("config", "", "optional path to the configuration file")
+	configPath := flags.String("config", "", "path to the configuration file")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -123,6 +123,10 @@ func installAction(ctx context.Context, args []string, r *reporter, deps depende
 	}
 	if *binary == "" {
 		r.err("sallyport install: -binary is required\n")
+		return 2
+	}
+	if *configPath == "" {
+		r.err("sallyport install: -config is required\n")
 		return 2
 	}
 	if deps.newInstaller == nil {
