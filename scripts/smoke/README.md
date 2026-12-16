@@ -195,6 +195,70 @@ time), `<name>.frames.log` (the raw JSON-RPC lines) and `<name>.stderr.log`.
 Images are saved as PNG files next to the ledger; their semantic interpretation
 is a separate Z.AI Vision MCP call, never a claim made by this client.
 
+### Run 9: native re-verification
+
+Run 9 re-checks the five post-campaign fixes on a fresh guest without touching
+the product. The controller's verdicts and the exact command list live in
+`docs/platforms.md`; these are the harness pieces it uses.
+
+```sh
+scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
+scripts/smoke/smoke.sh mcp 12-install-no-config scripts/smoke/scenarios/12-install-no-config.json
+scripts/smoke/smoke.sh mcp 13-retire    scripts/smoke/scenarios/13-retire-bye.json
+scripts/smoke/smoke.sh job scripts/smoke/jobs/32-native-mcpserver.cmd
+scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
+```
+
+The cleanup runs first because scenario 12 needs an empty task store: the
+refusal it measures registers nothing, so a task left behind by scenario 10
+would be read as a product failure. The job prints the `WinRdpMCP` state before
+the call as well, so that case is visible in its own output.
+
+`jobs/32-native-mcpserver.cmd` stages the toolchain, module cache and source
+exactly as `jobs/30-native-go-tests.cmd` does, then runs three stages: the
+`internal/mcpserver` suite, the controller retire tests
+(`-run "TestStopRetires|TestStopBounds|TestStopWithout"`), and
+`BenchmarkPreflightPayload` with `-benchmem -count=5`. Each stage prints its own
+`stageN_rc=` line and a failure does not stop the next stage, so one run yields
+all three verdicts; the job exits nonzero when any stage failed.
+
+`jobs/49-install-no-config.cmd` stages the binary and a local agent config the
+way `jobs/48-install-task.cmd` does, then runs
+`sallyport install -binary <dest>` with no `-config`. The refusal must print on
+stderr (folded into the job's own stdout with `2>&1`) and exit 2, and the task
+store must stay empty. The job exits 0 only when the code is 2 and both the
+`schtasks` and `Get-ScheduledTask` reads report the task absent.
+
+`jobs/52-agent-retire.cmd` is the retire measurement for fix 1. It derives the
+build id from the staged binary exactly as `jobs/45-manual-agent.cmd` does, then
+runs the agent in the FOREGROUND of the job - no `Start-Process`, no `start /b`,
+no redirection. The launcher path cannot report the agent's exit status on this
+guest: `Start-Process -PassThru` hands back an object whose `ExitCode` is null
+once the launching shell has exited, so `%ERRORLEVEL%` is observable only when
+cmd itself waits. The runner's `> <id>.out 2> <id>.err` then carries
+`agent_rc=<n>` and the agent's diagnostics. The negative control is the job
+hanging until the harness timeout: if the controller's `bye` is never delivered
+the agent does not exit, no `agent_rc` line appears, and the scenario fails at
+its `.done` wait instead of passing on a detached process. In `controller.log`,
+`No process is on the other end of the pipe` and `did not detach` are the
+failure signal; neither may appear.
+
+`scenarios/12-install-no-config.json` is guest-local and runs job 49 only.
+
+`scenarios/13-retire-bye.json` connects, snapshots, launches job 52 through
+`smoke.sh launch`, waits 12 s before the agent-backed call (the same delay
+scenario 08 uses) so the controller can adopt the manually launched agent, makes
+one `rdp_get_system_info` call, and closes the session. A host step then reads
+the job id from `shared/jobs/current.txt`, waits at most 60 s for `<id>.done`,
+copies `.out/.err/.rc` to `evidence/13-retire-job.*`, prints all three and fails
+unless the stdout carries `agent_rc=0`. That `.done` wait is the negative
+control: a retire that never reaches the agent leaves the job running and the
+step exits nonzero with `JOB_NOT_DONE`. The final step runs
+`jobs/53-retire-check.cmd`, which covers `win-rdp-mcp.exe`,
+`sallyport-windows-amd64.exe` and `sallyport.exe` through `tasklist` and prints
+`WINRDP_PROCESSES=<n>` from `Get-Process`, so the agent is shown gone and not
+merely detached. That job always exits 0; the printed count is the verdict.
+
 Expected waits:
 
 - **First installation**: roughly 3 hours 15 minutes before WinRM answers
