@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -365,15 +366,20 @@ func agentWireLen(t *testing.T, blocks []contract.InlineBlock) int64 {
 // response for every legal escaping class when the agent fills the whole
 // encoded allowance. The agent wire leaves '<', '>', '&' as one raw byte each;
 // the success response serializes the structured copy through the SDK's
-// HTML-escaping v1 encoder (six bytes per '<') and the duplicated JSON text
-// through that encoder a second time (seven bytes, the escaped backslash), so
-// the worst class expands thirteen bytes per wire byte. At the exact
-// thirteen-copy boundary (13 * 20_000 + 4_096 = 264_096) every class must fit,
-// and the three one-byte classes must measure above twelve times the wire
-// allowance, which the old three-copy model rejected.
+// HTML-escaping v1 encoder (six bytes per '<'), the duplicated JSON text
+// through that encoder a second time (seven bytes, the escaped backslash), and
+// an image block's MIME a third time as mcp.ImageContent.mimeType (six more
+// bytes), so the worst class expands nineteen bytes per wire byte. The image
+// MIME classes are reachable from legal agent wire: the inline schema bounds
+// mime only by maxLength 4096, decodeInline accepts it unchanged, inlineImages
+// only checks the "image/" prefix and non-empty data, and the reply path keeps
+// a small image's MIME byte-for-byte unchanged. At the exact nineteen-copy
+// boundary (19 * 20_000 + 4_096 = 384_096) every class must fit, and the three
+// one-byte classes in an image MIME must measure above eighteen times the wire
+// allowance.
 func TestInlineEscapingClassesFitTheValidatedBudget(t *testing.T) {
-	// 13 * 20_000 + 4_096 = 264_096: the exact thirteen-copy boundary.
-	const toml = "[output]\nmax_response_bytes = 264096\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20000\n"
+	// 19 * 20_000 + 4_096 = 384_096: the exact nineteen-copy boundary.
+	const toml = "[output]\nmax_response_bytes = 384096\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20000\n"
 	path := filepath.Join(t.TempDir(), "sallyport.toml")
 	if err := os.WriteFile(path, []byte(toml), 0o600); err != nil {
 		t.Fatal(err)
@@ -387,6 +393,20 @@ func TestInlineEscapingClassesFitTheValidatedBudget(t *testing.T) {
 
 	textBlock := func(s string) []contract.InlineBlock {
 		return []contract.InlineBlock{{Kind: contract.BlockKind("text"), Text: s, MIME: "text/plain"}}
+	}
+	// imageBlock builds five image blocks whose MIME carries n units of the
+	// class after the required "image/" prefix. The JSON schema bounds mime
+	// only by maxLength 4096, inlineImages checks only that prefix and a
+	// non-empty data field, and the reply path keeps a small image's MIME
+	// unchanged, so these schema-legal MIMEs are reachable from legal agent
+	// wire.
+	imageBlock := func(unit string, n int) []contract.InlineBlock {
+		mime := "image/" + strings.Repeat(unit, n)
+		blocks := make([]contract.InlineBlock, 5)
+		for i := range blocks {
+			blocks[i] = contract.InlineBlock{Kind: contract.BlockKind("image"), MIME: mime, Data: []byte("A")}
+		}
+		return blocks
 	}
 	classes := []struct {
 		name string
@@ -417,6 +437,15 @@ func TestInlineEscapingClassesFitTheValidatedBudget(t *testing.T) {
 			}
 			return blocks
 		}, 0},
+		{"image-mime-less-than", func(n int) []contract.InlineBlock { return imageBlock("<", n) }, 18},
+		{"image-mime-greater-than", func(n int) []contract.InlineBlock { return imageBlock(">", n) }, 18},
+		{"image-mime-ampersand", func(n int) []contract.InlineBlock { return imageBlock("&", n) }, 18},
+		{"image-mime-line-separator-u2028", func(n int) []contract.InlineBlock { return imageBlock("\u2028", n) }, 0},
+		{"image-mime-paragraph-separator-u2029", func(n int) []contract.InlineBlock { return imageBlock("\u2029", n) }, 0},
+		{"image-mime-control-u0001", func(n int) []contract.InlineBlock { return imageBlock("\x01", n) }, 0},
+		{"image-mime-quote", func(n int) []contract.InlineBlock { return imageBlock(`"`, n) }, 0},
+		{"image-mime-backslash", func(n int) []contract.InlineBlock { return imageBlock(`\`, n) }, 0},
+		{"image-mime-non-bmp", func(n int) []contract.InlineBlock { return imageBlock("\U0001F600", n) }, 0},
 	}
 
 	hex := strings.Repeat("0123456789abcdef", 2)
@@ -464,6 +493,11 @@ func TestInlineEscapingClassesFitTheValidatedBudget(t *testing.T) {
 				}
 			}
 			blocks := tc.blocks(lo)
+			for _, block := range blocks {
+				if n := utf8.RuneCountInString(block.MIME); n > 4096 {
+					t.Fatalf("block MIME is %d characters, over the schema maxLength 4096", n)
+				}
+			}
 			wireLen := agentWireLen(t, blocks)
 			if wireLen > inlineLimit {
 				t.Fatalf("wire payload %d bytes exceeds the %d-byte allowance", wireLen, inlineLimit)
@@ -493,15 +527,15 @@ func TestInlineEscapingClassesFitTheValidatedBudget(t *testing.T) {
 	// One byte below the analytic boundary, or one byte more allowance at it,
 	// must be rejected: the measurements above are what that boundary protects.
 	for _, bad := range []string{
-		"[output]\nmax_response_bytes = 264095\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20000\n",
-		"[output]\nmax_response_bytes = 264096\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20001\n",
+		"[output]\nmax_response_bytes = 384095\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20000\n",
+		"[output]\nmax_response_bytes = 384096\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20001\n",
 	} {
 		badPath := filepath.Join(t.TempDir(), "sallyport.toml")
 		if err := os.WriteFile(badPath, []byte(bad), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := config.Load(badPath); err == nil {
-			t.Fatalf("config above the thirteen-copy boundary was accepted: %q", bad)
+			t.Fatalf("config above the nineteen-copy boundary was accepted: %q", bad)
 		}
 	}
 }

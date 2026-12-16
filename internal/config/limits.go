@@ -292,11 +292,13 @@ func validateLimitRelations(l contract.Limits) error {
 	// conversion applies. The success response serializes the structured copy
 	// and the duplicated JSON text through Go's HTML-escaping v1 encoder: each
 	// raw '<', '>', '&' becomes six bytes (\u003c) in the structured copy plus
-	// seven bytes (\\u003c) in the re-escaped duplicated text, thirteen bytes
-	// per wire byte, while quotes/backslashes cost three times and
-	// U+2028/U+2029 4.33 times. Thirteen is the worst legal expansion.
+	// seven bytes (\\u003c) in the re-escaped duplicated text, and an image
+	// block's MIME is emitted a third time as mcp.ImageContent.MIMEType (six
+	// more bytes), nineteen bytes per wire byte, while quotes/backslashes cost
+	// at most four times and U+2028/U+2029 6.33 times. Nineteen is the worst
+	// legal expansion.
 	if !fitsEnvelopeCopies(l.RDP.InlineResultBytes, inlineEmittedCopies, l.Output.MaxResponseBytes) {
-		return fmt.Errorf("rdp.inline_result_bytes: worst-case response expansion of %d copies (structured result plus the HTML-escaped duplicated JSON text) of the encoded inline result allowance (%d bytes each) plus envelope reserve exceeds output.max_response_bytes (%d)", inlineEmittedCopies, l.RDP.InlineResultBytes, l.Output.MaxResponseBytes)
+		return fmt.Errorf("rdp.inline_result_bytes: worst-case response expansion of %d copies (structured result, duplicated JSON text, and the image MIME copy for image blocks) of the encoded inline result allowance (%d bytes each) plus envelope reserve exceeds output.max_response_bytes (%d)", inlineEmittedCopies, l.RDP.InlineResultBytes, l.Output.MaxResponseBytes)
 	}
 	encodedChunk, err := base64Len(l.Input.ChunkBytes)
 	if err != nil {

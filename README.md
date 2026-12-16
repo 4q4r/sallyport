@@ -500,7 +500,7 @@ SSH is enabled by `allow_raw_targets`, any SSH profile, or any SSH host/resolved
 
 | Key | Default | Notes |
 | :-- | :-- | :-- |
-| `inline_result_bytes` | `32768` | Encoded wire allowance for one inline result; thirteen copies in the worst case (the HTML-escaped structured copy plus the duplicated JSON text, where one raw `<`, `>`, or `&` byte costs six bytes in the structured copy and seven in the re-escaped text) plus the envelope reserve must fit `output.max_response_bytes`. |
+| `inline_result_bytes` | `32768` | Encoded wire allowance for one inline result. The worst legal case expands nineteen copies: one raw `<`, `>`, or `&` byte costs six bytes in the HTML-escaped structured copy, seven in the re-escaped duplicated JSON text, and six more when an image block's MIME is emitted a third time as `mcp.ImageContent.mimeType`. With the envelope reserve this gives `19 × inline_result_bytes + 4096 ≤ output.max_response_bytes`. Quotes and backslashes cost at most four times, U+2028/U+2029 at most 6.33 times, and base64 data twice. |
 | `connect_timeout_seconds` | `20` | Establishment attempt. |
 | `shell_timeout_seconds` · `shell_timeout_max_seconds` | `30` · `600` | Default and ceiling for one shell run. |
 | `tool_timeout_seconds` · `tool_timeout_max_seconds` | `180` · `600` | Default and ceiling for one tool run. |
@@ -620,7 +620,7 @@ A shorter `request_seconds` is rejected at startup instead of silently truncatin
 
 - `page_bytes_default ≤ page_bytes_max`, and two encoded copies of `page_bytes_max` (structured content plus duplicated JSON text) plus the envelope reserve must fit `max_response_bytes`.
 - `input.chunk_bytes ≤ input.max_upload_bytes ≤ input.max_staging_bytes`, and an encoded chunk plus the reserve must fit the argument budget (`MaxArgumentBytes = min(4 MiB, HTTP body cap, stdio message cap)`).
-- Thirteen copies of `rdp.inline_result_bytes` (the encoded wire allowance for one inline result — the HTML-escaped structured copy plus the duplicated JSON text, where one raw `<`, `>`, or `&` byte costs six bytes in the structured copy and seven in the re-escaped text) plus the reserve must fit `max_response_bytes`: `13 × rdp.inline_result_bytes + 4096 ≤ max_response_bytes`.
+- Nineteen copies of `rdp.inline_result_bytes` (the encoded wire allowance for one inline result — the HTML-escaped structured copy plus the duplicated JSON text, where one raw `<`, `>`, or `&` byte costs six bytes in the structured copy and seven in the re-escaped text, plus the six-byte copy when an image block's MIME is emitted a third time as `mcp.ImageContent.mimeType`) plus the reserve must fit `max_response_bytes`: `19 × rdp.inline_result_bytes + 4096 ≤ max_response_bytes`. Quotes and backslashes cost at most four times, U+2028/U+2029 at most 6.33 times, and base64 data twice.
 - `max_jobs_per_connection ≤ max_jobs`; `max_queued_per_connection ≤ max_jobs_per_connection`.
 - `max_pending_tasks ≤ max_task_records`; `max_task_history ≤ max_task_records`.
 - Default run timeouts must not exceed their maxima; reconnect `max_delay_ms ≥ initial_delay_ms`.

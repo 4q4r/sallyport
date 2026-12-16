@@ -51,11 +51,17 @@ const (
 	// and the SDK's CallToolResult.MarshalJSON), so each of those characters
 	// costs six bytes (\u003c) in the structured copy and seven bytes
 	// (\\u003c, the escaped backslash) in the duplicated text: thirteen bytes
-	// per wire byte. Quotes and backslashes cost three times their wire size
-	// (two wire bytes become two structured plus four duplicated bytes),
-	// U+2028/U+2029 cost 4.33x (three wire bytes become six plus seven), and
-	// base64 data costs twice; thirteen is the worst legal class.
-	inlineEmittedCopies = 13
+	// per wire byte. An image block emits its MIME a third time: inlineImages
+	// passes the same string to mcp.ImageContent.MIMEType, whose MarshalJSON
+	// escapes it again, for six more bytes per character and nineteen bytes
+	// per wire byte. Quotes and backslashes cost at most four times in an
+	// image MIME (two wire bytes become two structured, four duplicated and
+	// two MIME bytes) and three times in text fields, U+2028/U+2029 cost 6.33x
+	// in an image MIME (three wire bytes become six, seven and six) and 4.33x
+	// in text fields, and base64 data costs twice; nineteen is the worst legal
+	// class. Image data does not raise it: the bytes are emitted once as
+	// ImageContent base64 and stripped from the structured and text copies.
+	inlineEmittedCopies = 19
 	maxTargetNameBytes  = 128
 )
 

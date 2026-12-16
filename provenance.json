@@ -127,10 +127,11 @@
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "88af6147aca04d1d055b231e94d12704f9633be57be438a7288d63ef6693f365"
+      "destination_sha256": "17b3e0f7a35eaa3130eb5ec928ee16324886410677b63b0b8db7363f22fa2829"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -170,10 +171,11 @@
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "0df1735c24a1e0a67ae32439e30d5627a0b332e9a7bf09770e5b19143f89d968"
+      "destination_sha256": "00bca81cb5974412dcfb9b2e6fb0e0a51094d727ba2714fe44b5a573afdc8114"
     },
     {
       "path": "docs/migration.md",
@@ -512,10 +514,11 @@
       "modifications": [
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "f73c3bbede4ea45e9990d328738be11d7d48f225eb5f0ddde81130e55d5d7c9c"
+      "destination_sha256": "52994f9b0c4d9af5897ed8189b4380d895ff7b48f2e775a14e850b75d1404b85"
     },
     {
       "path": "internal/config/config_test.go",
@@ -530,10 +533,11 @@
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "493f5e44bc237fd98df7abb1e585dec43009baf65c72e553332b6cd970f70c79"
+      "destination_sha256": "469fa14034c42f2a8ebce88bf84396d248ce5a601de6423c9936a61e1b219d59"
     },
     {
       "path": "internal/config/http.go",
@@ -580,10 +584,11 @@
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "39ac876518843d75df2c923b0f5c05165a9e90363511e5dd06ed7bbbfa5cafd2"
+      "destination_sha256": "4500ba46300a6f62c06159589a2fc24371100993a73cd63a3d339687a6114800"
     },
     {
       "path": "internal/config/logging.go",
@@ -2881,10 +2886,11 @@
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "W9: result shape, image ordering, fault sanitizing and measurement tests",
-      "destination_sha256": "a26aefd99c87986fed5e55496985c18873ad45e630b2a36472d688337b4b6fdf"
+      "destination_sha256": "14cf331989a76d2bdafbafbc1ce5715b055997c793bb06577a7be03905f1ff3e"
     },
     {
       "path": "internal/mcpserver/server.go",
@@ -7319,7 +7325,8 @@
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
