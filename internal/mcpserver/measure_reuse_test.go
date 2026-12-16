@@ -158,7 +158,7 @@ func TestSyntheticCacheSharedAcrossPrincipalClones(t *testing.T) {
 		size   int64
 	}
 	var cases []preflightCase
-	wantPreflight := make(map[string]int64)
+	wantPreflight := make(map[preflightKey]int64)
 	for i, size := range sizes {
 		ref, cursor := refs[i], cursors[i]
 		payload, err := oraclePreflightPayload(server, ref, cursor, size)
@@ -199,7 +199,7 @@ func TestSyntheticCacheSharedAcrossPrincipalClones(t *testing.T) {
 				}
 				key, _ := preflightPageKey(tc.ref, tc.cursor, tc.size)
 				if preflight != wantPreflight[key] {
-					t.Errorf("preflightPagePayload(%s) = %d, want oracle %d", key, preflight, wantPreflight[key])
+					t.Errorf("preflightPagePayload(%v) = %d, want oracle %d", key, preflight, wantPreflight[key])
 					return
 				}
 			}
@@ -223,10 +223,10 @@ func TestSyntheticCacheSharedAcrossPrincipalClones(t *testing.T) {
 	for key, want := range wantPreflight {
 		cached, ok := cloneB.synthetic.preflightPayload(key)
 		if !ok {
-			t.Fatalf("preflight cache missed %s after the concurrent run", key)
+			t.Fatalf("preflight cache missed %v after the concurrent run", key)
 		}
 		if cached != want {
-			t.Fatalf("cached preflight payload for %s = %d, want %d", key, cached, want)
+			t.Fatalf("cached preflight payload for %v = %d, want %d", key, cached, want)
 		}
 	}
 }
