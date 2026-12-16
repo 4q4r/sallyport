@@ -2651,9 +2651,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: Bound the preflight cache as an LRU-by-touch window keyed by a comparable value; add residency, order-invariant and benchmark tests."
+      ],
       "reason": "W13 fix-round regression tests: memo-hit serverInfo equality and shared synthetic-cache concurrency.",
-      "destination_sha256": "31736ccb7b65f45c836d825f7999ecd6a0e42603a1a95f20c2e164dd99344f6d"
+      "destination_sha256": "4b96f4183e00b327d8021647229d5c96809b0cbddddd0b4a034d678a75ff2102"
     },
     {
       "path": "internal/mcpserver/oauth.go",
@@ -2702,6 +2704,39 @@
       "modifications": [],
       "reason": "W9: consumer-owned MCP port interfaces from IF-1 section 12",
       "destination_sha256": "509a6cc683ca64241224a797a9b02d185f5172bf7504bda4131388fe69b85c3f"
+    },
+    {
+      "path": "internal/mcpserver/preflight_cache_bench_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Warm preflight lookup benchmark reporting allocations for the comparable struct key.",
+      "destination_sha256": "ccd9a01cd58c160f6b9d92e08da37e732b9fee9b5da8a7f9be23a4216fb239ff"
+    },
+    {
+      "path": "internal/mcpserver/preflight_cache_order_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Preflight cache recency-slice invariant: length, duplicate and membership checks under mixed hit/insert churn.",
+      "destination_sha256": "4d7c5311e862a387244faac93ce51f5a202182d2c708fdf47d639092e2c45c06"
+    },
+    {
+      "path": "internal/mcpserver/preflight_cache_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Bounded preflight cache residency tests: coldest-entry eviction, LRU refresh, re-record, oversized key; compiles against BASE.",
+      "destination_sha256": "7bbbfabb8c72fc02ecd9d749df10a35d4ead73528d2873fb8585354704dac8f0"
     },
     {
       "path": "internal/mcpserver/progress.go",
@@ -2797,10 +2832,11 @@
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
         "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests.",
-        "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)"
+        "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)",
+        "2026-12-16: Bound the preflight cache as an LRU-by-touch window keyed by a comparable value; add residency, order-invariant and benchmark tests."
       ],
       "reason": "W9: bounded success and fault results with exact wire measurement",
-      "destination_sha256": "c9efd0889c6dade6b3a85846c3a21740e52deae27f9767c0f293db4083311779"
+      "destination_sha256": "24ac51bd420d6fd1b15d18faa13e9c30f1949c4d064a6042734f972aef9a378f"
     },
     {
       "path": "internal/mcpserver/results_test.go",
@@ -7225,7 +7261,8 @@
         "2026-12-16: rdp: point the certificate hint at the accepted config key",
         "2026-12-16: smoke wait: bound ctl.py wait by its timeout across blocking WinRM calls.",
         "2026-12-16: docs: state the evidence contract of a blocked wait in the ctl.py docstring.",
-        "2026-12-16: docs: correct the ctl.py evidence-contract wording"
+        "2026-12-16: docs: correct the ctl.py evidence-contract wording",
+        "2026-12-16: Bound the preflight cache as an LRU-by-touch window keyed by a comparable value; add residency, order-invariant and benchmark tests."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

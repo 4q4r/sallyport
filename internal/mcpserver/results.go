@@ -7,8 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"strconv"
-	"strings"
 	"sync"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
@@ -307,6 +305,16 @@ func (m *measureMemo) gatedCount() int {
 	return len(m.gated)
 }
 
+// preflightKey identifies one measured preflight page. It is comparable by
+// value — the reference, the cursor and the page size are compared field by
+// field — so two different (ref, cursor, pageBytes) triples can never share a
+// key.
+type preflightKey struct {
+	ref       contract.ResultRef
+	cursor    contract.Cursor
+	pageBytes int64
+}
+
 // syntheticPageCache memoizes the measured payloads of the two synthetic pages
 // this adapter constructs for itself: the admission reserve page and the page
 // preflight. Neither page carries a request identifier, and both are pure
@@ -314,13 +322,21 @@ func (m *measureMemo) gatedCount() int {
 // measurement. Without the cache a page read serializes the same reserve page
 // on every request, on top of the effect gate measuring the real page.
 //
-// The preflight key embeds client-controlled strings, so each map is bounded.
-// A key that cannot be cached is measured normally every call; a payload is
-// never truncated, evicted into a different key or approximated.
+// Both maps are bounded. The preflight key embeds client-controlled strings, so
+// that map is a least-recently-used window of syntheticCacheEntries entries: a
+// hit refreshes recency and the coldest entry is the one evicted when a new
+// triple arrives. Eviction is safe because a miss re-measures the same pure
+// function. A key whose variable part exceeds syntheticCacheKeyCap is never
+// stored and never evicts anything, and a payload is never truncated, never
+// stored under a different key and never approximated.
 type syntheticPageCache struct {
 	mu        sync.Mutex
 	admission map[int64]int64
-	preflight map[string]int64
+	preflight map[preflightKey]int64
+	// preflightOrder holds the resident preflight keys, coldest first. It has
+	// the same length as the preflight map and no duplicates; both properties
+	// are maintained under mu.
+	preflightOrder []preflightKey
 }
 
 const (
@@ -361,56 +377,72 @@ func (c *syntheticPageCache) recordAdmission(pageBytes, payload int64) {
 	c.admission[pageBytes] = payload
 }
 
-// preflightPayload returns the cached payload for one preflight page key.
-func (c *syntheticPageCache) preflightPayload(key string) (int64, bool) {
+// preflightPayload returns the cached payload for one preflight page key and
+// marks that key as the most recently used entry of the window.
+func (c *syntheticPageCache) preflightPayload(key preflightKey) (int64, bool) {
 	if c == nil {
 		return 0, false
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	payload, ok := c.preflight[key]
-	return payload, ok
+	if !ok {
+		return 0, false
+	}
+	c.touchPreflightLocked(key)
+	return payload, true
 }
 
-// recordPreflight caches one measured preflight payload. This is an
-// explicitly bounded retry-window cache, not a general-purpose one: the map
-// holds at most syntheticCacheEntries keys and never evicts or re-inserts. A
-// full map keeps what it has, so once sixteen distinct (ref, cursor, pageBytes)
-// triples have been seen, every later distinct read is measured on each call
-// until the process restarts. Correctness is unaffected (a miss measures the
-// same page), and the window still covers short retries of the same read. A
-// bounded eviction policy is a separate change, not an accident of this one.
-func (c *syntheticPageCache) recordPreflight(key string, payload int64) {
+// touchPreflightLocked moves one resident key to the back of preflightOrder,
+// the most recently used end. The caller holds c.mu.
+func (c *syntheticPageCache) touchPreflightLocked(key preflightKey) {
+	for i, resident := range c.preflightOrder {
+		if resident != key {
+			continue
+		}
+		copy(c.preflightOrder[i:], c.preflightOrder[i+1:])
+		c.preflightOrder[len(c.preflightOrder)-1] = key
+		return
+	}
+}
+
+// recordPreflight caches one measured preflight payload in the bounded
+// least-recently-used window. Re-recording a resident key only refreshes its
+// recency: the measurement is a pure function of the same key, so the stored
+// payload already equals the new one. A new key on a full window first evicts
+// the coldest entry from the map and from the order together, so the window
+// holds exactly syntheticCacheEntries entries and never grows with the keys an
+// adversarial client sends.
+func (c *syntheticPageCache) recordPreflight(key preflightKey, payload int64) {
 	if c == nil {
 		return
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.preflight == nil {
-		c.preflight = make(map[string]int64, syntheticCacheEntries)
+		c.preflight = make(map[preflightKey]int64, syntheticCacheEntries)
 	}
-	if _, exists := c.preflight[key]; exists || len(c.preflight) >= syntheticCacheEntries {
+	if _, exists := c.preflight[key]; exists {
+		c.touchPreflightLocked(key)
 		return
 	}
+	if len(c.preflight) >= syntheticCacheEntries {
+		coldest := c.preflightOrder[0]
+		delete(c.preflight, coldest)
+		copy(c.preflightOrder, c.preflightOrder[1:])
+		c.preflightOrder = c.preflightOrder[:len(c.preflightOrder)-1]
+	}
 	c.preflight[key] = payload
+	c.preflightOrder = append(c.preflightOrder, key)
 }
 
-// preflightPageKey builds the injective cache key of one preflight page. Both
-// variable-length strings are length-prefixed, so two different (ref, cursor,
-// pageBytes) triples can never produce the same key. A key whose variable part
-// exceeds the cap is reported uncacheable rather than folded.
-func preflightPageKey(ref contract.ResultRef, cursor contract.Cursor, pageBytes int64) (string, bool) {
+// preflightPageKey builds the cache key of one preflight page. The key is a
+// comparable value, so two different (ref, cursor, pageBytes) triples can never
+// produce the same key. A key whose variable part exceeds the cap is reported
+// uncacheable rather than folded.
+func preflightPageKey(ref contract.ResultRef, cursor contract.Cursor, pageBytes int64) (preflightKey, bool) {
 	if len(ref)+len(cursor) > syntheticCacheKeyCap {
-		return "", false
+		return preflightKey{}, false
 	}
-	var builder strings.Builder
-	builder.Grow(len(ref) + len(cursor) + 24)
-	builder.WriteString(strconv.Itoa(len(ref)))
-	builder.WriteByte(':')
-	builder.WriteString(string(ref))
-	builder.WriteString(strconv.Itoa(len(cursor)))
-	builder.WriteByte(':')
-	builder.WriteString(string(cursor))
-	builder.WriteString(strconv.FormatInt(pageBytes, 10))
-	return builder.String(), true
+	return preflightKey{ref: ref, cursor: cursor, pageBytes: pageBytes}, true
 }
