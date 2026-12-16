@@ -131,7 +131,9 @@ func TestPreflightCacheHitRefreshesRecency(t *testing.T) {
 
 // TestPreflightCacheReRecordKeepsPayloadAndWindow re-records resident keys and
 // checks that the stored payload is unchanged and that the window neither
-// shrinks nor drops entries.
+// shrinks nor drops entries. The direct re-record at the end exercises the
+// resident-key branch of recordPreflight itself, which production reaches only
+// through two concurrent misses of the same key.
 func TestPreflightCacheReRecordKeepsPayloadAndWindow(t *testing.T) {
 	server := admissionTestServer(t, 4<<20, testLimits().Output.PageBytesDefault, testLimits().Output.PageBytesMax)
 	probes := preflightProbes(syntheticCacheEntries)
@@ -146,10 +148,40 @@ func TestPreflightCacheReRecordKeepsPayloadAndWindow(t *testing.T) {
 			t.Fatalf("triple %d was dropped by a re-record", i)
 		}
 	}
+
+	// A re-record of a resident key must keep the stored measurement instead of
+	// overwriting it. Record a deliberately wrong payload and check that the
+	// cache still answers with the oracle value.
+	probe := probes[5]
+	key, cacheable := preflightPageKey(probe.ref, probe.cursor, probe.pageB)
+	if !cacheable {
+		t.Fatalf("resident probe %v is unexpectedly uncacheable", probe)
+	}
+	oracle, err := oraclePreflightPayload(server, probe.ref, probe.cursor, probe.pageB)
+	if err != nil {
+		t.Fatalf("oracle preflight payload(%v): %v", probe, err)
+	}
+	server.synthetic.recordPreflight(key, oracle+1)
+	stored, ok := server.synthetic.preflightPayload(key)
+	if !ok {
+		t.Fatalf("re-record dropped the resident key")
+	}
+	if stored != oracle {
+		t.Fatalf("re-record overwrote the stored payload: got %d, want %d", stored, oracle)
+	}
+	for i, probe := range probes {
+		if !preflightResident(t, server, probe) {
+			t.Fatalf("triple %d was evicted by a re-record", i)
+		}
+	}
 }
 
-// TestPreflightCacheOversizedKeyDoesNotEvict proves an uncacheable key is
-// measured every call and never takes room from a resident entry.
+// TestPreflightCacheOversizedKeyDoesNotEvict checks the observable consequences
+// of an uncacheable key: preflightPageKey reports it uncacheable, both calls
+// still return the oracle payload, and no resident entry is evicted. Whether a
+// call was measured or served from the cache is not observable from payload
+// equality, so this test asserts what the payloads show, not the code path that
+// produced them.
 func TestPreflightCacheOversizedKeyDoesNotEvict(t *testing.T) {
 	server := admissionTestServer(t, 4<<20, testLimits().Output.PageBytesDefault, testLimits().Output.PageBytesMax)
 	probes := preflightProbes(syntheticCacheEntries)

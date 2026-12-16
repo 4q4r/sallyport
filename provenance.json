@@ -2734,9 +2734,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: Exercise the preflight re-record branch directly and state the oversized-key test's observable claims."
+      ],
       "reason": "Bounded preflight cache residency tests: coldest-entry eviction, LRU refresh, re-record, oversized key; compiles against BASE.",
-      "destination_sha256": "7bbbfabb8c72fc02ecd9d749df10a35d4ead73528d2873fb8585354704dac8f0"
+      "destination_sha256": "3a49c78bc428c6c7eeb61764ca16b5c23454a73c7662ceb8d6ca7c6a988a553d"
     },
     {
       "path": "internal/mcpserver/progress.go",
@@ -7262,7 +7264,8 @@
         "2026-12-16: smoke wait: bound ctl.py wait by its timeout across blocking WinRM calls.",
         "2026-12-16: docs: state the evidence contract of a blocked wait in the ctl.py docstring.",
         "2026-12-16: docs: correct the ctl.py evidence-contract wording",
-        "2026-12-16: Bound the preflight cache as an LRU-by-touch window keyed by a comparable value; add residency, order-invariant and benchmark tests."
+        "2026-12-16: Bound the preflight cache as an LRU-by-touch window keyed by a comparable value; add residency, order-invariant and benchmark tests.",
+        "2026-12-16: Exercise the preflight re-record branch directly and state the oversized-key test's observable claims."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
