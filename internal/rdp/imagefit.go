@@ -23,7 +23,7 @@ import (
 const (
 	// rdpDefaultMaxResponseBytes mirrors the configuration default, used only
 	// when a Service is constructed without limits (tests, embedded callers).
-	rdpDefaultMaxResponseBytes = 2 << 20
+	rdpDefaultMaxResponseBytes = 3 << 20
 
 	// rdpImageEnvelopeReserve is the slack reserved out of the response budget
 	// for everything that is not the base64 image payload: the JSON copy of the

@@ -24,6 +24,9 @@ const (
 	testAt         = "2026-01-02T03:04:05Z"
 )
 
+// testLimits is an explicit small-budget fixture for adapter unit tests, not
+// the shipped defaults; shipped-default admission is covered by
+// TestShippedDefaultsServeCallsThroughStdio.
 func testLimits() contract.Limits {
 	return contract.Limits{
 		MaxArgumentBytes: 4 << 20,

@@ -282,11 +282,15 @@ func validateLimitRelations(l contract.Limits) error {
 	if err != nil {
 		return fmt.Errorf("output.page_bytes_max: %w", err)
 	}
-	if !fitsEnvelope(encodedPage, l.Output.MaxResponseBytes) {
-		return fmt.Errorf("output.page_bytes_max: worst-case encoded page (%d bytes) plus envelope reserve exceeds output.max_response_bytes (%d)", encodedPage, l.Output.MaxResponseBytes)
+	if !fitsEnvelopeCopies(encodedPage, emittedPayloadCopies, l.Output.MaxResponseBytes) {
+		return fmt.Errorf("output.page_bytes_max: %d encoded copies of the worst-case page (%d bytes each) plus envelope reserve exceed output.max_response_bytes (%d)", emittedPayloadCopies, encodedPage, l.Output.MaxResponseBytes)
 	}
-	if !fitsEnvelope(l.RDP.InlineResultBytes, l.Output.MaxResponseBytes) {
-		return fmt.Errorf("rdp.inline_result_bytes: %d plus envelope reserve exceeds output.max_response_bytes (%d)", l.RDP.InlineResultBytes, l.Output.MaxResponseBytes)
+	encodedInline, err := base64Len(l.RDP.InlineResultBytes)
+	if err != nil {
+		return fmt.Errorf("rdp.inline_result_bytes: %w", err)
+	}
+	if !fitsEnvelopeCopies(encodedInline, emittedPayloadCopies, l.Output.MaxResponseBytes) {
+		return fmt.Errorf("rdp.inline_result_bytes: %d encoded copies of %d bytes plus envelope reserve exceed output.max_response_bytes (%d)", emittedPayloadCopies, l.RDP.InlineResultBytes, l.Output.MaxResponseBytes)
 	}
 	encodedChunk, err := base64Len(l.Input.ChunkBytes)
 	if err != nil {
@@ -320,6 +324,26 @@ func validateLimitRelations(l contract.Limits) error {
 // representable and stays within limit. A wrap-around sum must never pass.
 func fitsEnvelope(value, limit int64) bool {
 	sum, ok := checkedAdd(value, envelopeReserveBytes)
+	return ok && sum <= limit
+}
+
+// fitsEnvelopeCopies reports whether copies encoded payloads of value plus the
+// envelope reserve are representable and stay within limit. Every outbound
+// payload is emitted twice (structured content and duplicated JSON text), so a
+// single-copy sum would accept a configuration the adapter must then refuse.
+func fitsEnvelopeCopies(value, copies, limit int64) bool {
+	if copies < 1 {
+		return false
+	}
+	total := int64(0)
+	for range copies {
+		sum, ok := checkedAdd(total, value)
+		if !ok {
+			return false
+		}
+		total = sum
+	}
+	sum, ok := checkedAdd(total, envelopeReserveBytes)
 	return ok && sum <= limit
 }
 

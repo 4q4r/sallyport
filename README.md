@@ -461,9 +461,9 @@ This is MCP **resource-server** OAuth: the server validates externally issued ac
 
 | Key | Default | Notes |
 | :-- | :-- | :-- |
-| `output.max_response_bytes` | `2097152` | Whole serialized JSON-RPC response. |
+| `output.max_response_bytes` | `3145728` | Whole serialized JSON-RPC response. |
 | `output.page_bytes_default` | `1048576` | Must not exceed `page_bytes_max`. |
-| `output.page_bytes_max` | `1048576` | Encoded page plus envelope must fit `max_response_bytes`. |
+| `output.page_bytes_max` | `1048576` | Two encoded copies (structured content plus duplicated JSON text) plus envelope reserve must fit `max_response_bytes`. |
 | `output.max_unread_bytes` | `67108864` | Aggregate unread spool quota. |
 | `output.max_unread_bytes_per_result` | `8388608` | Per-result quota. |
 | `output.initial_bytes_per_stream` | `65536` | First inline slice per stream. |
@@ -500,7 +500,7 @@ SSH is enabled by `allow_raw_targets`, any SSH profile, or any SSH host/resolved
 
 | Key | Default | Notes |
 | :-- | :-- | :-- |
-| `inline_result_bytes` | `32768` | Plus envelope must fit `output.max_response_bytes`. |
+| `inline_result_bytes` | `32768` | Two encoded copies plus envelope reserve must fit `output.max_response_bytes`. |
 | `connect_timeout_seconds` | `20` | Establishment attempt. |
 | `shell_timeout_seconds` · `shell_timeout_max_seconds` | `30` · `600` | Default and ceiling for one shell run. |
 | `tool_timeout_seconds` · `tool_timeout_max_seconds` | `180` · `600` | Default and ceiling for one tool run. |
@@ -618,9 +618,9 @@ request_seconds 660 = queue_wait 30 + RDP connect 20 + max run 600 + shutdown gr
 
 A shorter `request_seconds` is rejected at startup instead of silently truncating a 600-second run. The other hard relationships are checked the same way, and arithmetic that would overflow is rejected rather than wrapped:
 
-- `page_bytes_default ≤ page_bytes_max`, and an encoded `page_bytes_max` plus the envelope reserve must fit `max_response_bytes`.
+- `page_bytes_default ≤ page_bytes_max`, and two encoded copies of `page_bytes_max` (structured content plus duplicated JSON text) plus the envelope reserve must fit `max_response_bytes`.
 - `input.chunk_bytes ≤ input.max_upload_bytes ≤ input.max_staging_bytes`, and an encoded chunk plus the reserve must fit the argument budget (`MaxArgumentBytes = min(4 MiB, HTTP body cap, stdio message cap)`).
-- `rdp.inline_result_bytes` plus the reserve must fit `max_response_bytes`.
+- Two encoded copies of `rdp.inline_result_bytes` plus the reserve must fit `max_response_bytes`.
 - `max_jobs_per_connection ≤ max_jobs`; `max_queued_per_connection ≤ max_jobs_per_connection`.
 - `max_pending_tasks ≤ max_task_records`; `max_task_history ≤ max_task_records`.
 - Default run timeouts must not exceed their maxima; reconnect `max_delay_ms ≥ initial_delay_ms`.

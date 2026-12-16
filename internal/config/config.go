@@ -36,7 +36,13 @@ const (
 	maxConfigArgumentBytes = 4 << 20
 	maxRDPFrameBytes       = 64 << 20
 	envelopeReserveBytes   = 4096
-	maxTargetNameBytes     = 128
+	// emittedPayloadCopies is how many times one outbound payload appears in a
+	// success response. The adapter emits the typed projection as structured
+	// content and duplicates the same projection as JSON text (a deliberate
+	// client-compatibility shape), and both copies base64-encode page data and
+	// non-image inline data.
+	emittedPayloadCopies = 2
+	maxTargetNameBytes   = 128
 )
 
 // Snapshot is one validated configuration generation. It never exposes a

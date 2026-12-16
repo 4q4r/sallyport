@@ -9,6 +9,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/4q4r/sallyport/internal/config"
 	"github.com/4q4r/sallyport/internal/contract"
 )
 
@@ -305,18 +306,23 @@ func TestFitsResponseBoundary(t *testing.T) {
 
 // TestBackendFitTargetFitsTheMeasuredBudget cross-checks the conservative
 // backend target pinned in internal/rdp (imagefit.go) with the adapter's
-// authoritative measurement. The backend reserves 64 KiB of the response
-// budget for the reply envelope and gives the image the remaining three
-// quarters as binary bytes; a single-copy result at that limit must measure
-// inside the public budget with a realistic caption attached.
+// authoritative measurement. The budget is loaded from the documented
+// no-override configuration fixture, so the check follows the shipped
+// max_response_bytes instead of pinning a stale copy. The backend reserves
+// 64 KiB of the response budget for the reply envelope and gives the image
+// the remaining three quarters as binary bytes; a single-copy result at that
+// limit must measure inside the public budget with a realistic caption
+// attached.
 func TestBackendFitTargetFitsTheMeasuredBudget(t *testing.T) {
-	const (
-		maxResponseBytes = 1 << 20
-		envelopeReserve  = 64 << 10
-		imageBytes       = (maxResponseBytes - envelopeReserve) * 3 / 4
-	)
+	snap, err := config.Load("../../testdata/config/minimal.toml")
+	if err != nil {
+		t.Fatalf("load shipped defaults: %v", err)
+	}
+	maxResponseBytes := snap.Limits().Output.MaxResponseBytes
+	const envelopeReserve = 64 << 10
+	imageBytes := (maxResponseBytes - envelopeReserve) * 3 / 4
 	reply := contract.RDPReply{Inline: []contract.InlineBlock{
-		{Kind: contract.BlockKind("image"), Data: bytes.Repeat([]byte{0xa5}, imageBytes), MIME: "image/jpeg"},
+		{Kind: contract.BlockKind("image"), Data: bytes.Repeat([]byte{0xa5}, int(imageBytes)), MIME: "image/jpeg"},
 		{Kind: contract.BlockKind("text"), Text: strings.Repeat("element - center (100,200)\n", 160), MIME: "text/plain"},
 	}}
 	result, err := successResult(reply)

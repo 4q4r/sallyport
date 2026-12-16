@@ -261,7 +261,7 @@ func defaultRaw() rawConfig {
 			Limits: rawServerLimits{ListItemsMax: 1000},
 		},
 		Output: rawOutput{
-			MaxResponseBytes:        2_097_152,
+			MaxResponseBytes:        3_145_728,
 			PageBytesDefault:        1_048_576,
 			PageBytesMax:            1_048_576,
 			MaxUnreadBytes:          64 << 20,

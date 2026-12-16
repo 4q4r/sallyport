@@ -79,7 +79,7 @@ func TestLoadDefaults(t *testing.T) {
 			ShutdownGrace: 10 * time.Second,
 		},
 		Output: contract.OutputLimits{
-			MaxResponseBytes:        2_097_152,
+			MaxResponseBytes:        3_145_728,
 			PageBytesDefault:        1_048_576,
 			PageBytesMax:            1_048_576,
 			MaxUnreadBytes:          67_108_864,
@@ -175,11 +175,10 @@ func TestLoadDefaults(t *testing.T) {
 }
 
 // TestShippedOutputLimitsBuildTheRealStore proves the documented output
-// defaults reach the runtime spool validator, not just the config package's
+// defaults reach the runtime spool constructor, not just the config package's
 // own feasibility arithmetic. The fixture omits every output key, so the
-// limits below are the shipped values, and output.NewStore rejects a page
-// maximum whose encoded form plus the envelope reserve exceeds the response
-// ceiling.
+// limits below are the shipped values, and the store's own budget check must
+// accept them.
 func TestShippedOutputLimitsBuildTheRealStore(t *testing.T) {
 	snap := loadFixture(t, "minimal.toml")
 	store, err := output.NewStore(
@@ -536,28 +535,59 @@ func TestExplicitZeroNegativeOverflow(t *testing.T) {
 }
 
 func TestGlobalFeasibility(t *testing.T) {
-	cases := []string{
-		"[output]\npage_bytes_default = 70000\npage_bytes_max = 60000\n",
-		"[output]\nmax_response_bytes = 262144\npage_bytes_max = 262144\n",
-		"[output]\npage_bytes_max = 900000\nmax_response_bytes = 1000000\n",
-		"[output]\nmax_unread_bytes_per_result = 70000000\nmax_unread_bytes = 67108864\n",
-		"[output]\ninitial_bytes_per_stream = 9000000\n",
-		"[input]\nmax_upload_bytes = 2147483648\nmax_staging_bytes = 1073741824\n",
-		"[input]\nchunk_bytes = 4194304\nserver.http.max_request_body_bytes = 4194304\n",
-		"[rdp]\ninline_result_bytes = 2097152\n",
-		"[rdp]\ninline_result_bytes = 4194304\n",
-		"[rdp.transfers]\nchunk_bytes = 67108865\n",
-		"[server.timeouts]\nrequest_seconds = 100\n",
-		"[ssh]\ncommand_timeout_seconds = 700\n",
-		"[ssh]\ncommand_timeout_max_seconds = 20\n",
-		"[rdp]\nshell_timeout_seconds = 700\n",
-		"[rdp]\ntool_timeout_max_seconds = 60\n",
-		"[ssh.reconnect]\ninitial_delay_ms = 5000\nmax_delay_ms = 100\n",
+	cases := []struct {
+		body string
+		want string
+	}{
+		{"[output]\npage_bytes_default = 70000\npage_bytes_max = 60000\n", "output.page_bytes_default must not exceed output.page_bytes_max"},
+		{"[output]\nmax_response_bytes = 262144\npage_bytes_default = 65536\npage_bytes_max = 262144\n", "output.page_bytes_max"},
+		{"[output]\npage_bytes_default = 65536\npage_bytes_max = 900000\nmax_response_bytes = 1000000\n", "output.page_bytes_max"},
+		{"[output]\nmax_unread_bytes_per_result = 70000000\nmax_unread_bytes = 67108864\n", "output.max_unread_bytes_per_result"},
+		{"[output]\ninitial_bytes_per_stream = 9000000\n", "output.initial_bytes_per_stream"},
+		{"[input]\nmax_upload_bytes = 2147483648\nmax_staging_bytes = 1073741824\n", "input.max_upload_bytes"},
+		{"[input]\nchunk_bytes = 4194304\n[server.http]\nmax_request_body_bytes = 4194304\n", "input.chunk_bytes"},
+		{"[rdp]\ninline_result_bytes = 2097152\n", "rdp.inline_result_bytes"},
+		{"[rdp]\ninline_result_bytes = 4194304\n", "rdp.inline_result_bytes"},
+		{"[rdp.transfers]\nchunk_bytes = 67108865\n", "rdp.transfers.chunk_bytes"},
+		{"[server.timeouts]\nrequest_seconds = 100\n", "server.timeouts.request_seconds"},
+		{"[ssh]\ncommand_timeout_seconds = 700\n", "ssh.command_timeout_seconds"},
+		{"[ssh]\ncommand_timeout_max_seconds = 20\n", "ssh.command_timeout_seconds"},
+		{"[rdp]\nshell_timeout_seconds = 700\n", "rdp.shell_timeout_seconds"},
+		{"[rdp]\ntool_timeout_max_seconds = 60\n", "rdp.tool_timeout_seconds"},
+		{"[ssh.reconnect]\ninitial_delay_ms = 5000\nmax_delay_ms = 100\n", "reconnect"},
 	}
-	for _, body := range cases {
-		if _, err := loadBody(t, body); err == nil {
-			t.Fatalf("infeasible config accepted:\n%s", body)
+	for _, tc := range cases {
+		_, err := loadBody(t, tc.body)
+		if err == nil {
+			t.Fatalf("infeasible config accepted:\n%s", tc.body)
 		}
+		if !strings.Contains(err.Error(), tc.want) {
+			t.Fatalf("error %q does not contain %q for:\n%s", err, tc.want, tc.body)
+		}
+	}
+}
+
+// TestOutputBudgetCoversBothEmittedCopies pins the real response shape: the
+// adapter emits every outbound payload twice, as structured content and as
+// duplicated JSON text. The old 1 MiB page with a 2 MiB response budget is
+// therefore infeasible, while the shipped 1 MiB page with a 3 MiB budget is
+// accepted.
+func TestOutputBudgetCoversBothEmittedCopies(t *testing.T) {
+	const legacy = "[output]\nmax_response_bytes = 2097152\npage_bytes_default = 1048576\npage_bytes_max = 1048576\n"
+	_, err := loadBody(t, legacy)
+	if err == nil {
+		t.Fatal("the old 2 MiB response budget accepted a 1 MiB page")
+	}
+	if !strings.Contains(err.Error(), "output.page_bytes_max") {
+		t.Fatalf("old combination error = %q, want the page-budget rule", err)
+	}
+	const shipped = "[output]\nmax_response_bytes = 3145728\npage_bytes_default = 1048576\npage_bytes_max = 1048576\n"
+	snap, err := loadBody(t, shipped)
+	if err != nil {
+		t.Fatalf("shipped combination rejected: %v", err)
+	}
+	if got := snap.Limits().Output.MaxResponseBytes; got != 3_145_728 {
+		t.Fatalf("max_response_bytes = %d, want 3145728", got)
 	}
 }
 
