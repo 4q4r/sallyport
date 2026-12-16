@@ -202,17 +202,32 @@ the product. The controller's verdicts and the exact command list live in
 `docs/platforms.md`; these are the harness pieces it uses.
 
 ```sh
-scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
 scripts/smoke/smoke.sh mcp 12-install-no-config scripts/smoke/scenarios/12-install-no-config.json
 scripts/smoke/smoke.sh mcp 13-retire    scripts/smoke/scenarios/13-retire-bye.json
 scripts/smoke/smoke.sh job scripts/smoke/jobs/32-native-mcpserver.cmd
 scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
 ```
 
-The cleanup runs first because scenario 12 needs an empty task store: the
-refusal it measures registers nothing, so a task left behind by scenario 10
-would be read as a product failure. The job prints the `WinRdpMCP` state before
-the call as well, so that case is visible in its own output.
+The campaign order is scenario 12, then 13, then scenario 10
+(`10-install-task.json`), the other standard scenarios in their usual places,
+then job 32, with the job 50 cleanup last. Two constraints force it:
+
+- Scenario 12 needs an empty task store. `48-install-task.cmd` registers and
+  runs the `WinRdpMCP` task and nothing removes it until
+  `50-fixture-cleanup.cmd`; the refusal `sallyport install` without `-config`
+  registers nothing, so a leftover task would be read as a product failure.
+  The job prints the `WinRdpMCP` state before the call as well, so that case
+  is visible in its own output. Run 12 before scenario 10, or only after a
+  cleanup.
+- Scenario 13's last job counts every `sallyport*` and `win-rdp-mcp*` process.
+  Scenario 10's install starts the `WinRdpMCP` task, which is a running
+  `C:\W14\sallyport.exe` (process name `sallyport`) that nothing stops until
+  `50-fixture-cleanup.cmd`, so the count would include it. Run 13 before
+  scenario 10 too, or only after a cleanup stopped the task.
+
+The cleanup also deletes the whole `C:\W14` (toolchain, module cache, repo),
+so placing it before job 32 would force the job to robocopy the module cache
+again. That is why job 50 stays last.
 
 `jobs/32-native-mcpserver.cmd` stages the toolchain, module cache and source
 exactly as `jobs/30-native-go-tests.cmd` does, then runs three stages: the
