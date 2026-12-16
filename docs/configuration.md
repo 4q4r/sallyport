@@ -99,9 +99,9 @@ lifetime is rejected instead of silently truncating a 600-second maximum run.
 
 | Key | Default | Rules |
 | --- | --- | --- |
-| `max_response_bytes` | `1048576` | Positive; whole serialized JSON-RPC response. |
-| `page_bytes_default` | `65536` | Positive; must not exceed `page_bytes_max`. |
-| `page_bytes_max` | `262144` | Positive; worst-case base64 encoding plus 4096-byte envelope reserve must fit `max_response_bytes`. |
+| `max_response_bytes` | `2097152` | Positive; whole serialized JSON-RPC response. |
+| `page_bytes_default` | `1048576` | Positive; must not exceed `page_bytes_max`. |
+| `page_bytes_max` | `1048576` | Positive; worst-case base64 encoding plus 4096-byte envelope reserve must fit `max_response_bytes`. |
 | `max_unread_bytes` | `67108864` | Positive aggregate unread spool quota. |
 | `max_unread_bytes_per_result` | `8388608` | Positive; must not exceed `max_unread_bytes`. |
 | `initial_bytes_per_stream` | `65536` | Positive; must not exceed `max_unread_bytes_per_result`. |

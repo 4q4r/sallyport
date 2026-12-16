@@ -52,7 +52,7 @@ func outputSchema(typ reflect.Type) map[string]any {
 				properties[name] = map[string]any{"type": "string", "maxLength": 32768}
 			}
 			if typ == reflect.TypeFor[Page]() && name == "data" {
-				properties[name] = map[string]any{"type": "string", "contentEncoding": "base64", "maxLength": 349528}
+				properties[name] = map[string]any{"type": "string", "contentEncoding": "base64", "maxLength": 1398104}
 			}
 			if !strings.Contains(opts, "omitempty") {
 				required = append(required, name)
@@ -63,7 +63,7 @@ func outputSchema(typ reflect.Type) map[string]any {
 			required = append(required, "run_timeout_seconds")
 		}
 		if typ == reflect.TypeFor[Page]() {
-			properties["decoded_bytes"] = map[string]any{"type": "integer", "minimum": 0, "maximum": 262144}
+			properties["decoded_bytes"] = map[string]any{"type": "integer", "minimum": 0, "maximum": 1048576}
 			properties["encoding"] = map[string]any{"type": "string", "const": "base64"}
 			required = append(required, "decoded_bytes", "encoding")
 		}

@@ -461,9 +461,9 @@ This is MCP **resource-server** OAuth: the server validates externally issued ac
 
 | Key | Default | Notes |
 | :-- | :-- | :-- |
-| `output.max_response_bytes` | `1048576` | Whole serialized JSON-RPC response. |
-| `output.page_bytes_default` | `65536` | Must not exceed `page_bytes_max`. |
-| `output.page_bytes_max` | `262144` | Encoded page plus envelope must fit `max_response_bytes`. |
+| `output.max_response_bytes` | `2097152` | Whole serialized JSON-RPC response. |
+| `output.page_bytes_default` | `1048576` | Must not exceed `page_bytes_max`. |
+| `output.page_bytes_max` | `1048576` | Encoded page plus envelope must fit `max_response_bytes`. |
 | `output.max_unread_bytes` | `67108864` | Aggregate unread spool quota. |
 | `output.max_unread_bytes_per_result` | `8388608` | Per-result quota. |
 | `output.initial_bytes_per_stream` | `65536` | First inline slice per stream. |

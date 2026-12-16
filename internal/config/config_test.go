@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/4q4r/sallyport/internal/contract"
+	"github.com/4q4r/sallyport/internal/output"
 )
 
 func fixturePath(name string) string {
@@ -77,9 +79,9 @@ func TestLoadDefaults(t *testing.T) {
 			ShutdownGrace: 10 * time.Second,
 		},
 		Output: contract.OutputLimits{
-			MaxResponseBytes:        1_048_576,
-			PageBytesDefault:        65_536,
-			PageBytesMax:            262_144,
+			MaxResponseBytes:        2_097_152,
+			PageBytesDefault:        1_048_576,
+			PageBytesMax:            1_048_576,
 			MaxUnreadBytes:          67_108_864,
 			MaxUnreadBytesPerResult: 8_388_608,
 			InitialBytesPerStream:   65_536,
@@ -171,6 +173,55 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatalf("default RDP tool policy = %#v", tools)
 	}
 }
+
+// TestShippedOutputLimitsBuildTheRealStore proves the documented output
+// defaults reach the runtime spool validator, not just the config package's
+// own feasibility arithmetic. The fixture omits every output key, so the
+// limits below are the shipped values, and output.NewStore rejects a page
+// maximum whose encoded form plus the envelope reserve exceeds the response
+// ceiling.
+func TestShippedOutputLimitsBuildTheRealStore(t *testing.T) {
+	snap := loadFixture(t, "minimal.toml")
+	store, err := output.NewStore(
+		output.Options{
+			Limits:     snap.Limits().Output,
+			Generation: contract.Generation("shipped-defaults"),
+		},
+		output.Dependencies{
+			OpenFile: func(string) (*os.File, error) {
+				return nil, errors.New("shipped defaults must not touch the filesystem")
+			},
+			RemoveFile: func(string) error { return nil },
+			Authorizer: shippedLimitsAuthorizer{},
+			Clock:      shippedLimitsClock{},
+			NewID:      func() (string, error) { return "shipped-defaults", nil },
+		},
+	)
+	if err != nil {
+		t.Fatalf("output.NewStore with the shipped defaults: %v", err)
+	}
+	if err := store.Close(context.Background()); err != nil {
+		t.Fatalf("closing the store: %v", err)
+	}
+}
+
+type shippedLimitsAuthorizer struct{}
+
+func (shippedLimitsAuthorizer) Check(context.Context, contract.Owner, contract.Binding, contract.ToolName) error {
+	return nil
+}
+
+type shippedLimitsClock struct{}
+
+func (shippedLimitsClock) Now() time.Time { return time.Unix(0, 0).UTC() }
+
+func (shippedLimitsClock) NewTimer(time.Duration) contract.Timer { return shippedLimitsTimer{} }
+
+type shippedLimitsTimer struct{}
+
+func (shippedLimitsTimer) C() <-chan time.Time { return nil }
+
+func (shippedLimitsTimer) Stop() bool { return true }
 
 func TestLoadIntegrated(t *testing.T) {
 	snap := loadFixture(t, "integrated.toml")
@@ -493,8 +544,8 @@ func TestGlobalFeasibility(t *testing.T) {
 		"[output]\ninitial_bytes_per_stream = 9000000\n",
 		"[input]\nmax_upload_bytes = 2147483648\nmax_staging_bytes = 1073741824\n",
 		"[input]\nchunk_bytes = 4194304\nserver.http.max_request_body_bytes = 4194304\n",
-		"[rdp]\ninline_result_bytes = 1048576\n",
-		"[rdp]\ninline_result_bytes = 2000000\n",
+		"[rdp]\ninline_result_bytes = 2097152\n",
+		"[rdp]\ninline_result_bytes = 4194304\n",
 		"[rdp.transfers]\nchunk_bytes = 67108865\n",
 		"[server.timeouts]\nrequest_seconds = 100\n",
 		"[ssh]\ncommand_timeout_seconds = 700\n",
@@ -543,7 +594,7 @@ password_file = "secrets/win.pass"
 
 	invalid := []string{
 		"[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\n[targets.win.limits]\nmax_operations = 129\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n",
-		"[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\n[targets.win.limits]\npage_bytes_default = 65537\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n",
+		"[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\n[targets.win.limits]\npage_bytes_default = 1048577\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n",
 		"[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\n[targets.win.limits]\nshell_timeout_seconds = 31\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n",
 		"[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\n[targets.win.limits]\nmax_operations = 0\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n",
 		"[targets.host]\nprotocol = \"ssh\"\nmode = \"remote\"\nhost = \"host.example.test\"\nusername = \"u\"\ncredential_ref = \"c\"\n[targets.host.limits]\nmax_operations = 4\n[credentials.c]\nkind = \"ssh_password\"\npassword_file = \"p\"\n[ssh]\nallowed_hosts = [\"host.example.test\"]\nallowed_resolved_ips = [\"192.0.2.30\"]\n",
