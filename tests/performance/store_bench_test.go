@@ -68,14 +68,19 @@ func benchBinding() contract.Binding {
 }
 
 func benchLimits(pageBytes int64) contract.OutputLimits {
+	// The benchmark clock never advances, so every drained result stays resident
+	// with its final page charged until the store closes. One default-benchtime
+	// run leaves hundreds to thousands of results, so the aggregate byte quota
+	// and the result slot cap must both sit above that total or admission, not
+	// the measured code, ends the loop.
 	return contract.OutputLimits{
 		MaxResponseBytes:        8 << 20,
 		PageBytesDefault:        pageBytes,
 		PageBytesMax:            pageBytes,
-		MaxUnreadBytes:          64 << 20,
+		MaxUnreadBytes:          8 << 30,
 		MaxUnreadBytesPerResult: 64 << 20,
 		InitialBytesPerStream:   64 << 10,
-		MaxResults:              1024,
+		MaxResults:              1 << 16,
 		MaxBlocks:               8,
 		ResultIdleTTL:           time.Hour,
 	}

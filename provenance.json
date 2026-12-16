@@ -7103,9 +7103,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: tests/performance: size the store benchmark quotas above one default-benchtime run so both page sizes drain without admission truncation."
+      ],
       "reason": "W13 performance harness: whole-flow SSH profiles, in-process composition probe, RDP boundary attempt and store benchmarks.",
-      "destination_sha256": "dfc6c76af8db773ad500eb256dbf34f4517ad03e2b54dd22a762e1f10b1a55e0"
+      "destination_sha256": "b34a356dfb14d2cc3e0b9fe8c09ad2b6c1988e849cdba60f7feb704234b03aaf"
     },
     {
       "path": "tests/performance/workload_test.go",
@@ -7265,7 +7267,8 @@
         "2026-12-16: docs: state the evidence contract of a blocked wait in the ctl.py docstring.",
         "2026-12-16: docs: correct the ctl.py evidence-contract wording",
         "2026-12-16: Bound the preflight cache as an LRU-by-touch window keyed by a comparable value; add residency, order-invariant and benchmark tests.",
-        "2026-12-16: Exercise the preflight re-record branch directly and state the oversized-key test's observable claims."
+        "2026-12-16: Exercise the preflight re-record branch directly and state the oversized-key test's observable claims.",
+        "2026-12-16: tests/performance: size the store benchmark quotas above one default-benchtime run so both page sizes drain without admission truncation."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
