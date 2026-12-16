@@ -124,10 +124,11 @@
         "2026-12-15: W14 README: update tracked counts, in-session launch line, platforms/G9 status, and acceptance artifact identity to final main 78e38ee.",
         "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
         "2026-12-16: install: require an explicit -config path for the scheduled task.",
-        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "b1e4227471176c8951dcfd5b17f946d4bd9650a6bfd0424861e52c0e3361fb79"
+      "destination_sha256": "9fc8dcce95f7496919592de06ebeb8a7fdb515959d303c4a7a8468aedb42a1ae"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -164,10 +165,11 @@
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
-        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces"
       ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "408333f1c0e9caee7f14434f7ec5a207cda469b91e661ab4d426d642c85a4b4e"
+      "destination_sha256": "059ff3c8ac2fcd001fc66cf4a9f871adfd76a9c7127d3ed2993d0c587db63b79"
     },
     {
       "path": "docs/migration.md",
@@ -519,10 +521,11 @@
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
-        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "e2d38509c39b6876c08b32454ced8cb9e3a8147218d4d658684aafb20502f499"
+      "destination_sha256": "43e3a12e348fc1fca9a558f79052dc7c3d4a497f311b217bcd179e9d7335a382"
     },
     {
       "path": "internal/config/http.go",
@@ -566,10 +569,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
-        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "58f95d43436b1d60e044db7b101c2e23edc55b62de3ee395232176ab211235da"
+      "destination_sha256": "5941b67d29adf4dbae56112674da7b4a8345fb70bd173599a62b751e93fcbaf4"
     },
     {
       "path": "internal/config/logging.go",
@@ -7300,7 +7304,8 @@
         "2026-12-16: Bound the preflight cache as an LRU-by-touch window keyed by a comparable value; add residency, order-invariant and benchmark tests.",
         "2026-12-16: Exercise the preflight re-record branch directly and state the oversized-key test's observable claims.",
         "2026-12-16: tests/performance: size the store benchmark quotas above one default-benchtime run so both page sizes drain without admission truncation.",
-        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

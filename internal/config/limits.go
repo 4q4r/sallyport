@@ -285,12 +285,12 @@ func validateLimitRelations(l contract.Limits) error {
 	if !fitsEnvelopeCopies(encodedPage, emittedPayloadCopies, l.Output.MaxResponseBytes) {
 		return fmt.Errorf("output.page_bytes_max: %d encoded copies of the worst-case page (%d bytes each) plus envelope reserve exceed output.max_response_bytes (%d)", emittedPayloadCopies, encodedPage, l.Output.MaxResponseBytes)
 	}
-	encodedInline, err := base64Len(l.RDP.InlineResultBytes)
-	if err != nil {
-		return fmt.Errorf("rdp.inline_result_bytes: %w", err)
-	}
-	if !fitsEnvelopeCopies(encodedInline, emittedPayloadCopies, l.Output.MaxResponseBytes) {
-		return fmt.Errorf("rdp.inline_result_bytes: %d encoded copies of %d bytes plus envelope reserve exceed output.max_response_bytes (%d)", emittedPayloadCopies, l.RDP.InlineResultBytes, l.Output.MaxResponseBytes)
+	// internal/rdp's inlineBound compares this limit against the JSON-encoded
+	// wireInlinePayload (whose InlineBlock.Data is base64), so the configured
+	// value is already the encoded per-copy allowance and no second base64
+	// conversion applies.
+	if !fitsEnvelopeCopies(l.RDP.InlineResultBytes, emittedPayloadCopies, l.Output.MaxResponseBytes) {
+		return fmt.Errorf("rdp.inline_result_bytes: %d copies of the encoded inline result allowance (%d bytes each) plus envelope reserve exceed output.max_response_bytes (%d)", emittedPayloadCopies, l.RDP.InlineResultBytes, l.Output.MaxResponseBytes)
 	}
 	encodedChunk, err := base64Len(l.Input.ChunkBytes)
 	if err != nil {

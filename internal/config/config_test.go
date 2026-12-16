@@ -591,6 +591,30 @@ func TestOutputBudgetCoversBothEmittedCopies(t *testing.T) {
 	}
 }
 
+// TestInlineResultBudgetMatchesTheEncodedWireAllowance pins the runtime
+// meaning of rdp.inline_result_bytes: internal/rdp compares it directly with
+// the JSON-encoded wireInlinePayload, so the feasibility rule must not encode
+// it a second time. Under the shipped 3 MiB response budget the exact
+// boundary is (3_145_728 - 4096) / 2 = 1_570_816 encoded bytes per copy.
+func TestInlineResultBudgetMatchesTheEncodedWireAllowance(t *testing.T) {
+	body := func(inline int64) string {
+		return fmt.Sprintf("[output]\nmax_response_bytes = 3145728\n[rdp]\ninline_result_bytes = %d\n", inline)
+	}
+	for _, value := range []int64{1_310_720, 1_500_000, 1_570_816} {
+		snap := mustLoad(t, body(value))
+		if got := snap.Limits().RDP.InlineResultBytes; got != value {
+			t.Fatalf("inline_result_bytes = %d, want %d", got, value)
+		}
+	}
+	_, err := loadBody(t, body(1_570_817))
+	if err == nil {
+		t.Fatal("inline_result_bytes above the encoded wire allowance was accepted")
+	}
+	if !strings.Contains(err.Error(), "rdp.inline_result_bytes") {
+		t.Fatalf("error %q does not name rdp.inline_result_bytes", err)
+	}
+}
+
 func TestProfileNarrowing(t *testing.T) {
 	valid := `
 [targets.win]
