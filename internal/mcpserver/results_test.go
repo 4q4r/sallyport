@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -342,17 +343,38 @@ func TestBackendFitTargetFitsTheMeasuredBudget(t *testing.T) {
 	}
 }
 
-// TestWorstCaseInlineReplyFitsTheValidatedBudget pins the three-copy inline
-// budget against the real adapter measurement. A legal agent reply spends
-// nearly the whole encoded wire allowance on text made of raw quotes; the
-// success response duplicates that JSON as text, and the outer JSON string
-// escaping turns each two-byte escaped quote into four bytes, so the measured
-// payload lands above twice the wire allowance and must still fit the
-// configured response ceiling with a populated task attached.
-func TestWorstCaseInlineReplyFitsTheValidatedBudget(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "sallyport.toml")
-	const toml = "[output]\nmax_response_bytes = 64096\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20000\n"
+// inlineWirePayloadForTest mirrors internal/rdp's wireInlinePayload: the exact
+// struct the agent sizes against rdp.inline_result_bytes. The agent encodes it
+// with encoding/json/v2, which leaves '<', '>', '&' and U+2028/U+2029 as raw
+// bytes, so the wire measurement here must use the same encoder.
+type inlineWirePayloadForTest struct {
+	Inline  []contract.InlineBlock `json:"inline,omitempty"`
+	IsError bool                   `json:"is_error,omitempty"`
+}
+
+func agentWireLen(t *testing.T, blocks []contract.InlineBlock) int64 {
+	t.Helper()
+	encoded, err := jsonv2.Marshal(inlineWirePayloadForTest{Inline: blocks})
+	if err != nil {
+		t.Fatalf("marshal agent wire payload: %v", err)
+	}
+	return int64(len(encoded))
+}
+
+// TestInlineEscapingClassesFitTheValidatedBudget measures the real success
+// response for every legal escaping class when the agent fills the whole
+// encoded allowance. The agent wire leaves '<', '>', '&' as one raw byte each;
+// the success response serializes the structured copy through the SDK's
+// HTML-escaping v1 encoder (six bytes per '<') and the duplicated JSON text
+// through that encoder a second time (seven bytes, the escaped backslash), so
+// the worst class expands thirteen bytes per wire byte. At the exact
+// thirteen-copy boundary (13 * 20_000 + 4_096 = 264_096) every class must fit,
+// and the three one-byte classes must measure above twelve times the wire
+// allowance, which the old three-copy model rejected.
+func TestInlineEscapingClassesFitTheValidatedBudget(t *testing.T) {
+	// 13 * 20_000 + 4_096 = 264_096: the exact thirteen-copy boundary.
+	const toml = "[output]\nmax_response_bytes = 264096\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20000\n"
+	path := filepath.Join(t.TempDir(), "sallyport.toml")
 	if err := os.WriteFile(path, []byte(toml), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -361,69 +383,65 @@ func TestWorstCaseInlineReplyFitsTheValidatedBudget(t *testing.T) {
 		t.Fatalf("config.Load: %v", err)
 	}
 	limits := snap.Limits()
-	const inlineLimit = 20000
+	const inlineLimit = int64(20000)
 
-	blockFor := func(q int) contract.InlineBlock {
-		return contract.InlineBlock{Kind: contract.BlockKind("text"), Text: strings.Repeat("\"", q), MIME: "text/plain"}
+	textBlock := func(s string) []contract.InlineBlock {
+		return []contract.InlineBlock{{Kind: contract.BlockKind("text"), Text: s, MIME: "text/plain"}}
 	}
-	wireLenFor := func(q int) int {
-		encoded, err := json.Marshal([]contract.InlineBlock{blockFor(q)})
-		if err != nil {
-			t.Fatalf("marshal inline block: %v", err)
-		}
-		return len(`{"inline":`) + len(encoded) + len(`}`)
-	}
-	lo, hi := 0, inlineLimit
-	for lo < hi {
-		mid := (lo + hi + 1) / 2
-		if wireLenFor(mid) <= inlineLimit {
-			lo = mid
-		} else {
-			hi = mid - 1
-		}
-	}
-	block := blockFor(lo)
-	encodedInline, err := json.Marshal([]contract.InlineBlock{block})
-	if err != nil {
-		t.Fatalf("marshal inline blocks: %v", err)
-	}
-	wireLen := len(`{"inline":`) + len(encodedInline) + len(`}`)
-	if wireLen > inlineLimit || wireLen <= inlineLimit-200 {
-		t.Fatalf("wire payload %d bytes, want within 200 bytes of the %d-byte allowance", wireLen, inlineLimit)
+	classes := []struct {
+		name string
+		// blocks builds a reply from units of the class; units is the binary
+		// search variable and costs at least one wire byte each.
+		blocks func(units int) []contract.InlineBlock
+		// minRatio, when non-zero, requires payload > minRatio*wireLen.
+		minRatio int64
+	}{
+		{"less-than", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat("<", n)) }, 12},
+		{"greater-than", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat(">", n)) }, 12},
+		{"ampersand", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat("&", n)) }, 12},
+		{"line-separator-u2028", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat("\u2028", n)) }, 0},
+		{"paragraph-separator-u2029", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat("\u2029", n)) }, 0},
+		{"quote", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat(`"`, n)) }, 0},
+		{"backslash", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat(`\`, n)) }, 0},
+		{"control-u0001", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat("\x01", n)) }, 0},
+		{"newline", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat("\n", n)) }, 0},
+		{"latin-1-supplement", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat("é", n)) }, 0},
+		{"cjk", func(n int) []contract.InlineBlock { return textBlock(strings.Repeat("漢", n)) }, 0},
+		{"base64-data", func(n int) []contract.InlineBlock {
+			return []contract.InlineBlock{{Kind: contract.BlockKind("binary"), Data: make([]byte, n), MIME: "application/octet-stream"}}
+		}, 0},
+		{"thirty-two-blocks", func(n int) []contract.InlineBlock {
+			blocks := make([]contract.InlineBlock, 32)
+			for i := range blocks {
+				blocks[i] = contract.InlineBlock{Kind: contract.BlockKind("text"), Text: strings.Repeat("<", n), MIME: "text/plain"}
+			}
+			return blocks
+		}, 0},
 	}
 
 	hex := strings.Repeat("0123456789abcdef", 2)
-	reply := contract.RDPReply{
-		Inline: []contract.InlineBlock{block},
-		Task: &contract.TaskInfo{
-			ID: contract.TaskID(hex),
-			Binding: contract.PublicBinding{
-				TargetID:         contract.TargetID(hex),
-				TargetRef:        contract.TargetRef(hex),
-				ConnectionID:     contract.ConnectionID(hex),
-				LocalTargetRef:   contract.LocalTargetRef(hex),
-				ServerGeneration: contract.Generation(hex),
-				AgentGeneration:  contract.Generation(hex),
+	replyFor := func(blocks []contract.InlineBlock) contract.RDPReply {
+		return contract.RDPReply{
+			Inline: blocks,
+			Task: &contract.TaskInfo{
+				ID: contract.TaskID(hex),
+				Binding: contract.PublicBinding{
+					TargetID:         contract.TargetID(hex),
+					TargetRef:        contract.TargetRef(hex),
+					ConnectionID:     contract.ConnectionID(hex),
+					LocalTargetRef:   contract.LocalTargetRef(hex),
+					ServerGeneration: contract.Generation(hex),
+					AgentGeneration:  contract.Generation(hex),
+				},
+				OperationID: contract.OperationID(hex),
+				ResultRef:   contract.ResultRef(hex),
+				Tool:        contract.ToolName("GetClipboard"),
+				Category:    "clipboard",
+				State:       contract.State("completed"),
+				Integrity:   contract.Integrity("verified"),
+				CreatedAt:   time.Date(2026, 12, 16, 0, 0, 0, 0, time.UTC),
 			},
-			OperationID: contract.OperationID(hex),
-			ResultRef:   contract.ResultRef(hex),
-			Tool:        contract.ToolName("GetClipboard"),
-			Category:    "clipboard",
-			State:       contract.State("completed"),
-			Integrity:   contract.Integrity("verified"),
-			CreatedAt:   time.Date(2026, 12, 16, 0, 0, 0, 0, time.UTC),
-		},
-	}
-	result, err := successResult(reply)
-	if err != nil {
-		t.Fatalf("success result: %v", err)
-	}
-	payload, err := measureResultForTest(t, result)
-	if err != nil {
-		t.Fatalf("measure: %v", err)
-	}
-	if payload <= 2*int64(wireLen) {
-		t.Fatalf("measured payload %d bytes, want above twice the %d-byte wire allowance", payload, wireLen)
+		}
 	}
 	id, err := jsonrpc.MakeID(json.Number("1"))
 	if err != nil {
@@ -433,9 +451,57 @@ func TestWorstCaseInlineReplyFitsTheValidatedBudget(t *testing.T) {
 	if !exact {
 		t.Fatal("response envelope is not exact for a numeric request id")
 	}
-	if !fitsWire(payload, envelope, limits.Output.MaxResponseBytes) {
-		t.Fatalf("measured payload %d bytes + %d-byte envelope exceeds max_response_bytes %d", payload, envelope, limits.Output.MaxResponseBytes)
+
+	for _, tc := range classes {
+		t.Run(tc.name, func(t *testing.T) {
+			lo, hi := 0, int(inlineLimit)
+			for lo < hi {
+				mid := (lo + hi + 1) / 2
+				if agentWireLen(t, tc.blocks(mid)) <= inlineLimit {
+					lo = mid
+				} else {
+					hi = mid - 1
+				}
+			}
+			blocks := tc.blocks(lo)
+			wireLen := agentWireLen(t, blocks)
+			if wireLen > inlineLimit {
+				t.Fatalf("wire payload %d bytes exceeds the %d-byte allowance", wireLen, inlineLimit)
+			}
+			if wireLen < inlineLimit-256 {
+				t.Fatalf("wire payload %d bytes leaves more than 256 bytes of the %d-byte allowance unused", wireLen, inlineLimit)
+			}
+			result, err := successResult(replyFor(blocks))
+			if err != nil {
+				t.Fatalf("success result: %v", err)
+			}
+			payload, err := measureResultForTest(t, result)
+			if err != nil {
+				t.Fatalf("measure: %v", err)
+			}
+			if tc.minRatio > 0 && payload <= tc.minRatio*wireLen {
+				t.Fatalf("measured payload %d bytes, want above %d times the %d-byte wire allowance", payload, tc.minRatio, wireLen)
+			}
+			if !fitsWire(payload, envelope, limits.Output.MaxResponseBytes) {
+				t.Fatalf("measured payload %d bytes + %d-byte envelope exceeds max_response_bytes %d", payload, envelope, limits.Output.MaxResponseBytes)
+			}
+			t.Logf("%-24s wire=%5d payload=%7d envelope=%d max_response_bytes=%d expansion=%.2fx",
+				tc.name, wireLen, payload, envelope, limits.Output.MaxResponseBytes, float64(payload)/float64(wireLen))
+		})
 	}
-	t.Logf("inline_result_bytes=%d wire=%d bytes measured payload=%d bytes envelope=%d bytes max_response_bytes=%d",
-		limits.RDP.InlineResultBytes, wireLen, payload, envelope, limits.Output.MaxResponseBytes)
+
+	// One byte below the analytic boundary, or one byte more allowance at it,
+	// must be rejected: the measurements above are what that boundary protects.
+	for _, bad := range []string{
+		"[output]\nmax_response_bytes = 264095\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20000\n",
+		"[output]\nmax_response_bytes = 264096\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20001\n",
+	} {
+		badPath := filepath.Join(t.TempDir(), "sallyport.toml")
+		if err := os.WriteFile(badPath, []byte(bad), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := config.Load(badPath); err == nil {
+			t.Fatalf("config above the thirteen-copy boundary was accepted: %q", bad)
+		}
+	}
 }

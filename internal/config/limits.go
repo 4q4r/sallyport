@@ -285,14 +285,18 @@ func validateLimitRelations(l contract.Limits) error {
 	if !fitsEnvelopeCopies(encodedPage, emittedPayloadCopies, l.Output.MaxResponseBytes) {
 		return fmt.Errorf("output.page_bytes_max: %d encoded copies of the worst-case page (%d bytes each) plus envelope reserve exceed output.max_response_bytes (%d)", emittedPayloadCopies, encodedPage, l.Output.MaxResponseBytes)
 	}
-	// internal/rdp's inlineBound compares this limit against the JSON-encoded
-	// wireInlinePayload (whose InlineBlock.Data is base64), so the configured
+	// internal/rdp's inlineBound compares this limit against the payload the
+	// agent encodes with encoding/json/v2 (whose InlineBlock.Data is base64
+	// and which leaves '<', '>', '&' and U+2028/U+2029 raw), so the configured
 	// value is already the encoded per-copy allowance and no second base64
-	// conversion applies. The success response can cost three of those copies:
-	// the structured copy plus the duplicated JSON text copy, which re-escapes
-	// every escaped quote and backslash and can therefore double that copy.
+	// conversion applies. The success response serializes the structured copy
+	// and the duplicated JSON text through Go's HTML-escaping v1 encoder: each
+	// raw '<', '>', '&' becomes six bytes (\u003c) in the structured copy plus
+	// seven bytes (\\u003c) in the re-escaped duplicated text, thirteen bytes
+	// per wire byte, while quotes/backslashes cost three times and
+	// U+2028/U+2029 4.33 times. Thirteen is the worst legal expansion.
 	if !fitsEnvelopeCopies(l.RDP.InlineResultBytes, inlineEmittedCopies, l.Output.MaxResponseBytes) {
-		return fmt.Errorf("rdp.inline_result_bytes: %d copies (structured result plus the JSON-escaped duplicated text copy) of the encoded inline result allowance (%d bytes each) plus envelope reserve exceed output.max_response_bytes (%d)", inlineEmittedCopies, l.RDP.InlineResultBytes, l.Output.MaxResponseBytes)
+		return fmt.Errorf("rdp.inline_result_bytes: worst-case response expansion of %d copies (structured result plus the HTML-escaped duplicated JSON text) of the encoded inline result allowance (%d bytes each) plus envelope reserve exceeds output.max_response_bytes (%d)", inlineEmittedCopies, l.RDP.InlineResultBytes, l.Output.MaxResponseBytes)
 	}
 	encodedChunk, err := base64Len(l.Input.ChunkBytes)
 	if err != nil {

@@ -42,13 +42,20 @@ const (
 	// client-compatibility shape), and both copies base64-encode page data and
 	// non-image inline data.
 	emittedPayloadCopies = 2
-	// inlineEmittedCopies is how many times the encoded inline result
-	// allowance can appear in a success response. Unlike base64 page data, an
-	// inline result is duplicated as JSON text whose own JSON string escaping
-	// doubles quotes and backslashes, so the duplicated copy can cost twice
-	// the encoded allowance (one structured copy plus up to two escaped-text
-	// copies).
-	inlineEmittedCopies = 3
+	// inlineEmittedCopies is the worst-case expansion of the encoded inline
+	// result allowance in a success response. The agent encodes its wire
+	// payload with encoding/json/v2, which leaves '<', '>', '&' as raw
+	// one-byte characters and U+2028/U+2029 as raw three-byte UTF-8. The
+	// success response serializes the structured copy and the duplicated JSON
+	// text through Go's HTML-escaping v1 encoder (successResult's json.Marshal
+	// and the SDK's CallToolResult.MarshalJSON), so each of those characters
+	// costs six bytes (\u003c) in the structured copy and seven bytes
+	// (\\u003c, the escaped backslash) in the duplicated text: thirteen bytes
+	// per wire byte. Quotes and backslashes cost three times their wire size
+	// (two wire bytes become two structured plus four duplicated bytes),
+	// U+2028/U+2029 cost 4.33x (three wire bytes become six plus seven), and
+	// base64 data costs twice; thirteen is the worst legal class.
+	inlineEmittedCopies = 13
 	maxTargetNameBytes  = 128
 )
 

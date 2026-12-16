@@ -126,10 +126,11 @@
         "2026-12-16: install: require an explicit -config path for the scheduled task.",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
-        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "ad924c7b89227daf2abde7ce94fff72f655576c3b74cf2a6e0a467cde818a56a"
+      "destination_sha256": "88af6147aca04d1d055b231e94d12704f9633be57be438a7288d63ef6693f365"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -168,10 +169,11 @@
         "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
-        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "f22d410cdb79468891787f4a77cf56ac6675b45a03603b96fbe349ecb93fc717"
+      "destination_sha256": "0df1735c24a1e0a67ae32439e30d5627a0b332e9a7bf09770e5b19143f89d968"
     },
     {
       "path": "docs/migration.md",
@@ -509,10 +511,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
-        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "f5e3c9072a331d674d771ebb24cc36f4d4633ce089a6b50c02f3a48d1da8c120"
+      "destination_sha256": "f73c3bbede4ea45e9990d328738be11d7d48f225eb5f0ddde81130e55d5d7c9c"
     },
     {
       "path": "internal/config/config_test.go",
@@ -526,10 +529,11 @@
         "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
-        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "877b22087c70e3e4dc7151b7a0a2c20fb2fa5dec99ae0604d88da79ac24a426e"
+      "destination_sha256": "493f5e44bc237fd98df7abb1e585dec43009baf65c72e553332b6cd970f70c79"
     },
     {
       "path": "internal/config/http.go",
@@ -575,10 +579,11 @@
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
-        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "61a11361235532f0d236ced5858ea908580694edf257e664eb664ebb33d6ea53"
+      "destination_sha256": "39ac876518843d75df2c923b0f5c05165a9e90363511e5dd06ed7bbbfa5cafd2"
     },
     {
       "path": "internal/config/logging.go",
@@ -2875,10 +2880,11 @@
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
-        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
       ],
       "reason": "W9: result shape, image ordering, fault sanitizing and measurement tests",
-      "destination_sha256": "f2796d80d4f1d6b28626621dbf21a5651c42cf2c9f760fe0824be747b44dc5f6"
+      "destination_sha256": "a26aefd99c87986fed5e55496985c18873ad45e630b2a36472d688337b4b6fdf"
     },
     {
       "path": "internal/mcpserver/server.go",
@@ -7312,7 +7318,8 @@
         "2026-12-16: tests/performance: size the store benchmark quotas above one default-benchtime run so both page sizes drain without admission truncation.",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
-        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
