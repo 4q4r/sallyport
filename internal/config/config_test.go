@@ -594,24 +594,46 @@ func TestOutputBudgetCoversBothEmittedCopies(t *testing.T) {
 // TestInlineResultBudgetMatchesTheEncodedWireAllowance pins the runtime
 // meaning of rdp.inline_result_bytes: internal/rdp compares it directly with
 // the JSON-encoded wireInlinePayload, so the feasibility rule must not encode
-// it a second time. Under the shipped 3 MiB response budget the exact
-// boundary is (3_145_728 - 4096) / 2 = 1_570_816 encoded bytes per copy.
+// it a second time. The success response budgets three copies of that encoded
+// allowance: the structured copy plus the duplicated JSON text copy, whose
+// JSON string escaping re-escapes quotes and backslashes and can double that
+// copy. Under the shipped 3 MiB response budget the exact boundary is
+// (3_145_728 - 4096) / 3 = 1_047_210 encoded bytes per copy.
 func TestInlineResultBudgetMatchesTheEncodedWireAllowance(t *testing.T) {
 	body := func(inline int64) string {
 		return fmt.Sprintf("[output]\nmax_response_bytes = 3145728\n[rdp]\ninline_result_bytes = %d\n", inline)
 	}
-	for _, value := range []int64{1_310_720, 1_500_000, 1_570_816} {
+	for _, value := range []int64{32768, 1_047_210} {
 		snap := mustLoad(t, body(value))
 		if got := snap.Limits().RDP.InlineResultBytes; got != value {
 			t.Fatalf("inline_result_bytes = %d, want %d", got, value)
 		}
 	}
-	_, err := loadBody(t, body(1_570_817))
+	// The old two-copy rule accepted the larger values below; the three-copy
+	// budget must reject them. 1_047_211 is one byte over the exact boundary.
+	for _, value := range []int64{1_047_211, 1_310_720, 1_500_000, 1_570_816} {
+		_, err := loadBody(t, body(value))
+		if err == nil {
+			t.Fatalf("inline_result_bytes = %d above the three-copy boundary was accepted", value)
+		}
+		if !strings.Contains(err.Error(), "rdp.inline_result_bytes") {
+			t.Fatalf("inline_result_bytes = %d error %q does not name rdp.inline_result_bytes", value, err)
+		}
+	}
+
+	tight := func(inline int64) string {
+		return fmt.Sprintf("[output]\nmax_response_bytes = 64096\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = %d\n", inline)
+	}
+	snap := mustLoad(t, tight(20_000))
+	if got := snap.Limits().RDP.InlineResultBytes; got != 20_000 {
+		t.Fatalf("tight budget inline_result_bytes = %d, want 20000", got)
+	}
+	_, err := loadBody(t, tight(20_001))
 	if err == nil {
-		t.Fatal("inline_result_bytes above the encoded wire allowance was accepted")
+		t.Fatal("inline_result_bytes above the tight three-copy boundary was accepted")
 	}
 	if !strings.Contains(err.Error(), "rdp.inline_result_bytes") {
-		t.Fatalf("error %q does not name rdp.inline_result_bytes", err)
+		t.Fatalf("tight budget error %q does not name rdp.inline_result_bytes", err)
 	}
 }
 

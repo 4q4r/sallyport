@@ -42,7 +42,14 @@ const (
 	// client-compatibility shape), and both copies base64-encode page data and
 	// non-image inline data.
 	emittedPayloadCopies = 2
-	maxTargetNameBytes   = 128
+	// inlineEmittedCopies is how many times the encoded inline result
+	// allowance can appear in a success response. Unlike base64 page data, an
+	// inline result is duplicated as JSON text whose own JSON string escaping
+	// doubles quotes and backslashes, so the duplicated copy can cost twice
+	// the encoded allowance (one structured copy plus up to two escaped-text
+	// copies).
+	inlineEmittedCopies = 3
+	maxTargetNameBytes  = 128
 )
 
 // Snapshot is one validated configuration generation. It never exposes a

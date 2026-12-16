@@ -500,7 +500,7 @@ SSH is enabled by `allow_raw_targets`, any SSH profile, or any SSH host/resolved
 
 | Key | Default | Notes |
 | :-- | :-- | :-- |
-| `inline_result_bytes` | `32768` | Two copies of the encoded inline result allowance plus the envelope reserve must fit `output.max_response_bytes`. |
+| `inline_result_bytes` | `32768` | Encoded wire allowance for one inline result; three copies (structured plus the duplicated JSON text whose string escaping can double it) plus the envelope reserve must fit `output.max_response_bytes`. |
 | `connect_timeout_seconds` | `20` | Establishment attempt. |
 | `shell_timeout_seconds` · `shell_timeout_max_seconds` | `30` · `600` | Default and ceiling for one shell run. |
 | `tool_timeout_seconds` · `tool_timeout_max_seconds` | `180` · `600` | Default and ceiling for one tool run. |
@@ -620,7 +620,7 @@ A shorter `request_seconds` is rejected at startup instead of silently truncatin
 
 - `page_bytes_default ≤ page_bytes_max`, and two encoded copies of `page_bytes_max` (structured content plus duplicated JSON text) plus the envelope reserve must fit `max_response_bytes`.
 - `input.chunk_bytes ≤ input.max_upload_bytes ≤ input.max_staging_bytes`, and an encoded chunk plus the reserve must fit the argument budget (`MaxArgumentBytes = min(4 MiB, HTTP body cap, stdio message cap)`).
-- Two copies of `rdp.inline_result_bytes` (the encoded wire allowance for one inline result) plus the reserve must fit `max_response_bytes`.
+- Three copies of `rdp.inline_result_bytes` (the encoded wire allowance for one inline result — the structured copy plus the duplicated JSON text copy whose JSON string escaping can double it) plus the reserve must fit `max_response_bytes`: `3 × rdp.inline_result_bytes + 4096 ≤ max_response_bytes`.
 - `max_jobs_per_connection ≤ max_jobs`; `max_queued_per_connection ≤ max_jobs_per_connection`.
 - `max_pending_tasks ≤ max_task_records`; `max_task_history ≤ max_task_records`.
 - Default run timeouts must not exceed their maxima; reconnect `max_delay_ms ≥ initial_delay_ms`.

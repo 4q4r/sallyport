@@ -125,10 +125,11 @@
         "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
         "2026-12-16: install: require an explicit -config path for the scheduled task.",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
-        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces"
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "9fc8dcce95f7496919592de06ebeb8a7fdb515959d303c4a7a8468aedb42a1ae"
+      "destination_sha256": "ad924c7b89227daf2abde7ce94fff72f655576c3b74cf2a6e0a467cde818a56a"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -166,10 +167,11 @@
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
-        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces"
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "059ff3c8ac2fcd001fc66cf4a9f871adfd76a9c7127d3ed2993d0c587db63b79"
+      "destination_sha256": "f22d410cdb79468891787f4a77cf56ac6675b45a03603b96fbe349ecb93fc717"
     },
     {
       "path": "docs/migration.md",
@@ -506,10 +508,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "2b24dd876231e0a8048455d5fa8b7bbb69b04fc7a614ea83655257c114d298b1"
+      "destination_sha256": "f5e3c9072a331d674d771ebb24cc36f4d4633ce089a6b50c02f3a48d1da8c120"
     },
     {
       "path": "internal/config/config_test.go",
@@ -522,10 +525,11 @@
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
-        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces"
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "43e3a12e348fc1fca9a558f79052dc7c3d4a497f311b217bcd179e9d7335a382"
+      "destination_sha256": "877b22087c70e3e4dc7151b7a0a2c20fb2fa5dec99ae0604d88da79ac24a426e"
     },
     {
       "path": "internal/config/http.go",
@@ -570,10 +574,11 @@
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
-        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces"
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "5941b67d29adf4dbae56112674da7b4a8345fb70bd173599a62b751e93fcbaf4"
+      "destination_sha256": "61a11361235532f0d236ced5858ea908580694edf257e664eb664ebb33d6ea53"
     },
     {
       "path": "internal/config/logging.go",
@@ -2869,10 +2874,11 @@
         "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
-        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
       ],
       "reason": "W9: result shape, image ordering, fault sanitizing and measurement tests",
-      "destination_sha256": "43bdb9fd0013f69f99e75584855423a01b757050dfd536687e3f0cb177e5d3af"
+      "destination_sha256": "f2796d80d4f1d6b28626621dbf21a5651c42cf2c9f760fe0824be747b44dc5f6"
     },
     {
       "path": "internal/mcpserver/server.go",
@@ -7305,7 +7311,8 @@
         "2026-12-16: Exercise the preflight re-record branch directly and state the oversized-key test's observable claims.",
         "2026-12-16: tests/performance: size the store benchmark quotas above one default-benchtime run so both page sizes drain without admission truncation.",
         "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
-        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces"
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

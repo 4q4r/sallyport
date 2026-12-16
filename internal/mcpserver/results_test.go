@@ -4,9 +4,13 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/4q4r/sallyport/internal/config"
@@ -336,4 +340,102 @@ func TestBackendFitTargetFitsTheMeasuredBudget(t *testing.T) {
 	if measured > maxResponseBytes {
 		t.Fatalf("backend target measured %d bytes, budget %d", measured, maxResponseBytes)
 	}
+}
+
+// TestWorstCaseInlineReplyFitsTheValidatedBudget pins the three-copy inline
+// budget against the real adapter measurement. A legal agent reply spends
+// nearly the whole encoded wire allowance on text made of raw quotes; the
+// success response duplicates that JSON as text, and the outer JSON string
+// escaping turns each two-byte escaped quote into four bytes, so the measured
+// payload lands above twice the wire allowance and must still fit the
+// configured response ceiling with a populated task attached.
+func TestWorstCaseInlineReplyFitsTheValidatedBudget(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "sallyport.toml")
+	const toml = "[output]\nmax_response_bytes = 64096\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = 20000\n"
+	if err := os.WriteFile(path, []byte(toml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	snap, err := config.Load(path)
+	if err != nil {
+		t.Fatalf("config.Load: %v", err)
+	}
+	limits := snap.Limits()
+	const inlineLimit = 20000
+
+	blockFor := func(q int) contract.InlineBlock {
+		return contract.InlineBlock{Kind: contract.BlockKind("text"), Text: strings.Repeat("\"", q), MIME: "text/plain"}
+	}
+	wireLenFor := func(q int) int {
+		encoded, err := json.Marshal([]contract.InlineBlock{blockFor(q)})
+		if err != nil {
+			t.Fatalf("marshal inline block: %v", err)
+		}
+		return len(`{"inline":`) + len(encoded) + len(`}`)
+	}
+	lo, hi := 0, inlineLimit
+	for lo < hi {
+		mid := (lo + hi + 1) / 2
+		if wireLenFor(mid) <= inlineLimit {
+			lo = mid
+		} else {
+			hi = mid - 1
+		}
+	}
+	block := blockFor(lo)
+	encodedInline, err := json.Marshal([]contract.InlineBlock{block})
+	if err != nil {
+		t.Fatalf("marshal inline blocks: %v", err)
+	}
+	wireLen := len(`{"inline":`) + len(encodedInline) + len(`}`)
+	if wireLen > inlineLimit || wireLen <= inlineLimit-200 {
+		t.Fatalf("wire payload %d bytes, want within 200 bytes of the %d-byte allowance", wireLen, inlineLimit)
+	}
+
+	hex := strings.Repeat("0123456789abcdef", 2)
+	reply := contract.RDPReply{
+		Inline: []contract.InlineBlock{block},
+		Task: &contract.TaskInfo{
+			ID: contract.TaskID(hex),
+			Binding: contract.PublicBinding{
+				TargetID:         contract.TargetID(hex),
+				TargetRef:        contract.TargetRef(hex),
+				ConnectionID:     contract.ConnectionID(hex),
+				LocalTargetRef:   contract.LocalTargetRef(hex),
+				ServerGeneration: contract.Generation(hex),
+				AgentGeneration:  contract.Generation(hex),
+			},
+			OperationID: contract.OperationID(hex),
+			ResultRef:   contract.ResultRef(hex),
+			Tool:        contract.ToolName("GetClipboard"),
+			Category:    "clipboard",
+			State:       contract.State("completed"),
+			Integrity:   contract.Integrity("verified"),
+			CreatedAt:   time.Date(2026, 12, 16, 0, 0, 0, 0, time.UTC),
+		},
+	}
+	result, err := successResult(reply)
+	if err != nil {
+		t.Fatalf("success result: %v", err)
+	}
+	payload, err := measureResultForTest(t, result)
+	if err != nil {
+		t.Fatalf("measure: %v", err)
+	}
+	if payload <= 2*int64(wireLen) {
+		t.Fatalf("measured payload %d bytes, want above twice the %d-byte wire allowance", payload, wireLen)
+	}
+	id, err := jsonrpc.MakeID(json.Number("1"))
+	if err != nil {
+		t.Fatalf("make request id: %v", err)
+	}
+	envelope, exact := responseEnvelopeBytes(id)
+	if !exact {
+		t.Fatal("response envelope is not exact for a numeric request id")
+	}
+	if !fitsWire(payload, envelope, limits.Output.MaxResponseBytes) {
+		t.Fatalf("measured payload %d bytes + %d-byte envelope exceeds max_response_bytes %d", payload, envelope, limits.Output.MaxResponseBytes)
+	}
+	t.Logf("inline_result_bytes=%d wire=%d bytes measured payload=%d bytes envelope=%d bytes max_response_bytes=%d",
+		limits.RDP.InlineResultBytes, wireLen, payload, envelope, limits.Output.MaxResponseBytes)
 }
