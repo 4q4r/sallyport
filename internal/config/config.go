@@ -36,7 +36,33 @@ const (
 	maxConfigArgumentBytes = 4 << 20
 	maxRDPFrameBytes       = 64 << 20
 	envelopeReserveBytes   = 4096
-	maxTargetNameBytes     = 128
+	// emittedPayloadCopies is how many times one outbound payload appears in a
+	// success response. The adapter emits the typed projection as structured
+	// content and duplicates the same projection as JSON text (a deliberate
+	// client-compatibility shape), and both copies base64-encode page data and
+	// non-image inline data.
+	emittedPayloadCopies = 2
+	// inlineEmittedCopies is the worst-case expansion of the encoded inline
+	// result allowance in a success response. The agent encodes its wire
+	// payload with encoding/json/v2, which leaves '<', '>', '&' as raw
+	// one-byte characters and U+2028/U+2029 as raw three-byte UTF-8. The
+	// success response serializes the structured copy and the duplicated JSON
+	// text through Go's HTML-escaping v1 encoder (successResult's json.Marshal
+	// and the SDK's CallToolResult.MarshalJSON), so each of those characters
+	// costs six bytes (\u003c) in the structured copy and seven bytes
+	// (\\u003c, the escaped backslash) in the duplicated text: thirteen bytes
+	// per wire byte. An image block emits its MIME a third time: inlineImages
+	// passes the same string to mcp.ImageContent.MIMEType, whose MarshalJSON
+	// escapes it again, for six more bytes per character and nineteen bytes
+	// per wire byte. Quotes and backslashes cost at most four times in an
+	// image MIME (two wire bytes become two structured, four duplicated and
+	// two MIME bytes) and three times in text fields, U+2028/U+2029 cost 6.33x
+	// in an image MIME (three wire bytes become six, seven and six) and 4.33x
+	// in text fields, and base64 data costs twice; nineteen is the worst legal
+	// class. Image data does not raise it: the bytes are emitted once as
+	// ImageContent base64 and stripped from the structured and text copies.
+	inlineEmittedCopies = 19
+	maxTargetNameBytes  = 128
 )
 
 // Snapshot is one validated configuration generation. It never exposes a

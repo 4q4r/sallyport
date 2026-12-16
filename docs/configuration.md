@@ -99,9 +99,9 @@ lifetime is rejected instead of silently truncating a 600-second maximum run.
 
 | Key | Default | Rules |
 | --- | --- | --- |
-| `max_response_bytes` | `1048576` | Positive; whole serialized JSON-RPC response. |
-| `page_bytes_default` | `65536` | Positive; must not exceed `page_bytes_max`. |
-| `page_bytes_max` | `262144` | Positive; worst-case base64 encoding plus 4096-byte envelope reserve must fit `max_response_bytes`. |
+| `max_response_bytes` | `3145728` | Positive; whole serialized JSON-RPC response. |
+| `page_bytes_default` | `1048576` | Positive; must not exceed `page_bytes_max`. |
+| `page_bytes_max` | `1048576` | Positive; two copies of the worst-case base64 encoding (structured content plus duplicated JSON text) plus 4096-byte envelope reserve must fit `max_response_bytes`. |
 | `max_unread_bytes` | `67108864` | Positive aggregate unread spool quota. |
 | `max_unread_bytes_per_result` | `8388608` | Positive; must not exceed `max_unread_bytes`. |
 | `initial_bytes_per_stream` | `65536` | Positive; must not exceed `max_unread_bytes_per_result`. |
@@ -151,7 +151,7 @@ the incoming HTTP client-IP policy.
 
 | Key | Default | Rules |
 | --- | --- | --- |
-| `inline_result_bytes` | `32768` | Positive; plus 4096-byte envelope reserve must fit `output.max_response_bytes`. |
+| `inline_result_bytes` | `32768` | Positive; the encoded wire allowance for one inline result. The worst legal case expands nineteen copies (one raw `<`, `>`, or `&` byte costs six bytes in the HTML-escaped structured copy, seven in the re-escaped duplicated JSON text, and six more when an image block's MIME is emitted a third time as `mcp.ImageContent.mimeType`) plus the 4096-byte envelope reserve, which must fit `output.max_response_bytes`: `19 × inline_result_bytes + 4096 ≤ output.max_response_bytes`. Quotes and backslashes cost at most four times, U+2028/U+2029 at most 6.33 times, and base64 data twice. |
 | `connect_timeout_seconds` | `20` | Positive; establishment attempt. |
 | `shell_timeout_seconds` | `30` | Positive; must not exceed `shell_timeout_max_seconds`. |
 | `shell_timeout_max_seconds` | `600` | Positive; reaches the full advertised Shell run. |
@@ -343,10 +343,10 @@ again after every profile narrows its limits, so a derived ordering can never be
 combination of narrowed fields. Arithmetic that would overflow an `int64` byte or duration sum is
 rejected as infeasible rather than wrapping:
 
-- `page_bytes_default ≤ page_bytes_max`; encoded `page_bytes_max` + 4096 ≤ `max_response_bytes`.
+- `page_bytes_default ≤ page_bytes_max`; two encoded copies of `page_bytes_max` + 4096 ≤ `max_response_bytes`.
 - `max_unread_bytes_per_result ≤ max_unread_bytes`; `initial_bytes_per_stream ≤` per-result quota.
 - `chunk_bytes ≤ max_upload_bytes ≤ max_staging_bytes`; encoded chunk + 4096 ≤ `MaxArgumentBytes`.
-- `rdp.inline_result_bytes` + 4096 ≤ `max_response_bytes`.
+- nineteen copies of `rdp.inline_result_bytes` (the encoded wire allowance for one inline result; the HTML-escaped structured copy plus the duplicated JSON text cost six plus seven bytes for each raw `<`, `>`, or `&`, and an image block's MIME is emitted a third time as `mcp.ImageContent.mimeType` for six more; quotes and backslashes cost at most four times, U+2028/U+2029 at most 6.33 times, base64 data twice) + 4096 ≤ `max_response_bytes`.
 - `transfer chunk_bytes ≤ 64 MiB`.
 - `max_jobs_per_connection ≤ max_jobs`; `max_queued_per_connection ≤ max_jobs_per_connection`.
 - `max_pending_tasks ≤ max_task_records`; `max_task_history ≤ max_task_records`.

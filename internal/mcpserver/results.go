@@ -276,7 +276,7 @@ func (m *measureMemo) record(value any, payload int64) {
 // measured. A non-match is not an error: the caller measures the response.
 //
 // The comparison is a full reflect.DeepEqual walk of the structured value,
-// including a page's Data bytes (PageBytesDefault, 64 KiB, by default; up to
+// including a page's Data bytes (PageBytesDefault, 1 MiB by default; up to
 // PageBytesMax). That is O(page) per gated response. The comparison walks the
 // page bytes; the measurement it replaces serializes them and expands them in
 // base64, so the comparison is the cheaper of the two operations for the same

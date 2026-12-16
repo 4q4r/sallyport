@@ -2661,11 +2661,11 @@
       },
       "data": {
         "contentEncoding": "base64",
-        "maxLength": 349528,
+        "maxLength": 1398104,
         "type": "string"
       },
       "decoded_bytes": {
-        "maximum": 262144,
+        "maximum": 1048576,
         "minimum": 0,
         "type": "integer"
       },

@@ -123,10 +123,15 @@
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-15: W14 README: update tracked counts, in-session launch line, platforms/G9 status, and acceptance artifact identity to final main 78e38ee.",
         "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
-        "2026-12-16: install: require an explicit -config path for the scheduled task."
+        "2026-12-16: install: require an explicit -config path for the scheduled task.",
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "29da7331b77875c23d074ffa1c970bb73d7b97a725ed6db219aa3990c248c7dc"
+      "destination_sha256": "17b3e0f7a35eaa3130eb5ec928ee16324886410677b63b0b8db7363f22fa2829"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -162,10 +167,15 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
-        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation"
+        "2026-12-14: install: launch agent with streamable-http and correct the documented invocation",
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "0e61ceebc1dc8b5a0ba0d89a2d2a7d9f2792234e984916e6c27f4f4a90990a81"
+      "destination_sha256": "00bca81cb5974412dcfb9b2e6fb0e0a51094d727ba2714fe44b5a573afdc8114"
     },
     {
       "path": "docs/migration.md",
@@ -501,9 +511,14 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
+      ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "d1e753396f9f0423b02a0968b5cf836cb3baa3d2ba886b1939b4b53a9a4fb21a"
+      "destination_sha256": "52994f9b0c4d9af5897ed8189b4380d895ff7b48f2e775a14e850b75d1404b85"
     },
     {
       "path": "internal/config/config_test.go",
@@ -514,10 +529,15 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
-        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code"
+        "2026-12-12: whole-tree lint closeout: handle every inherited errcheck row and remove dead code",
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "ee09c4ae3cfac85761c02af3425dfd68a782eb7d4c0fd340d7670d41097cd505"
+      "destination_sha256": "469fa14034c42f2a8ebce88bf84396d248ce5a601de6423c9936a61e1b219d59"
     },
     {
       "path": "internal/config/http.go",
@@ -560,10 +580,15 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "74a9774ba661c06d58ffd370005ee65fa0ac4c83f9b841dc58367a69a825c2b5"
+      "destination_sha256": "4500ba46300a6f62c06159589a2fc24371100993a73cd63a3d339687a6114800"
     },
     {
       "path": "internal/config/logging.go",
@@ -607,9 +632,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+      ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "7921ad25b2d39908e8101e88e370e1e794dd858373490d737b9298f7133beb63"
+      "destination_sha256": "62c4895fb283c98f978e0abdcdfe5fe14658a921365d5ed2d898fde670b8ffe5"
     },
     {
       "path": "internal/contract/gate_coverage_test.go",
@@ -658,9 +685,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+      ],
       "reason": "New IF-1 shared contract DTO, receipt, serialization and conformance-test material authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "8422c8a7230c3681d2389a0f12767d5fc2d767f34b5ee02aa7209c4aed717a2f"
+      "destination_sha256": "a0ea367cafe1a8da3b430d6b91790955b0be83a9c5ea8d6bdf3662f0a846cf50"
     },
     {
       "path": "internal/contract/serialization.go",
@@ -2598,10 +2627,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract"
+        "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
       ],
       "reason": "W9: in-memory fake ports and protocol test harness",
-      "destination_sha256": "edb69228f552b38b1c19d2ba5be0f1eb877cfeeec532d7c96038261823b16514"
+      "destination_sha256": "457057a1dacecba33f1b31aaf246f45b0b667cf95e3745c62caf352c85fec3eb"
     },
     {
       "path": "internal/mcpserver/http.go",
@@ -2690,9 +2720,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+      ],
       "reason": "W9: embedded copy of the frozen public DTO schemas pinned to testdata/contracts/output-schemas.json",
-      "destination_sha256": "a8bb4c16b3de7fd6cc20cb65fba06015c29025193bc6b861546bba961ca204b7"
+      "destination_sha256": "203aabbf662b48ecc4acf812e2ac2b5b585e2b39244f2c3a0171181122cb7d4a"
     },
     {
       "path": "internal/mcpserver/ports.go",
@@ -2835,10 +2867,11 @@
         "2026-12-14: W13: reuse the gated response measurement in the final budget check and memoize the admission and preflight reserve pages.",
         "2026-12-14: W13 fix round 1: keep serverInfo on memo hits, document the memo and cache invariants, add the meta and concurrency regression tests.",
         "2026-12-14: docs(mcpserver): state the payloadFor comparison structurally (re-review nit N-1)",
-        "2026-12-16: Bound the preflight cache as an LRU-by-touch window keyed by a comparable value; add residency, order-invariant and benchmark tests."
+        "2026-12-16: Bound the preflight cache as an LRU-by-touch window keyed by a comparable value; add residency, order-invariant and benchmark tests.",
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
       ],
       "reason": "W9: bounded success and fault results with exact wire measurement",
-      "destination_sha256": "24ac51bd420d6fd1b15d18faa13e9c30f1949c4d064a6042734f972aef9a378f"
+      "destination_sha256": "b6a95041dfbf88da880dfe2b90ed1b8c495bd7bb544c2a6f92c656a987ace6f0"
     },
     {
       "path": "internal/mcpserver/results_test.go",
@@ -2850,10 +2883,14 @@
       "modifications": [
         "2026-12-12: W9: encode inline image content exactly once for the released SDK wire contract",
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
-        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves."
+        "2026-12-12: W10 fix round: exact wire envelopes for admission, catalogue, page, stdio and header reserves.",
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "W9: result shape, image ordering, fault sanitizing and measurement tests",
-      "destination_sha256": "15c76798d92cae79e9a6e43e52772094b1ec0cdd88ee27c8aa538e53447434de"
+      "destination_sha256": "14cf331989a76d2bdafbafbc1ce5715b055997c793bb06577a7be03905f1ff3e"
     },
     {
       "path": "internal/mcpserver/server.go",
@@ -2869,6 +2906,17 @@
       ],
       "reason": "W9: Options, Dependencies and NewServer registering the 75-tool surface",
       "destination_sha256": "602b69097a1d58a54dfb52dc5f73433a05f893278cf3358ba0df1be83c739128"
+    },
+    {
+      "path": "internal/mcpserver/shipped_defaults_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Regression test proving the shipped no-override configuration serves targets_list and a page-reading call through the real stdio adapter without response_budget.",
+      "destination_sha256": "60b0d0e51b9a43efb651de48060ddb6c84168cce7f8267c3c61b2eef04f2839a"
     },
     {
       "path": "internal/mcpserver/state_vocabulary_test.go",
@@ -4078,9 +4126,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+      ],
       "reason": "W9 review: fits inline reply images into the response budget",
-      "destination_sha256": "3c4c3b49e595c074768ddefa01f8cd9bb4f30e3db55e0922df7010c44bff12ee"
+      "destination_sha256": "2cdb7cbe6d092be438c731263d2693879b5429400c9e4978b8e97345e4112bb3"
     },
     {
       "path": "internal/rdp/imagefit_test.go",
@@ -5630,10 +5680,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged."
+        "2026-12-10: Rename the module import prefix to github.com/4q4r/sallyport; declarations and behavior unchanged.",
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
       ],
       "reason": "New IF-1 tool-argument specifications, validators, RDP/SSH decoding and tests authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "728491c1e941779a6c5dc6784791d95ced94a5c462669ed06aee1f7a153e7776"
+      "destination_sha256": "5f1f5f46334d13fd3f1c629470c026791c4ba2b6c37c8216a9ee2a20a1fcebc6"
     },
     {
       "path": "internal/toolargs/strict.go",
@@ -6742,9 +6793,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+      ],
       "reason": "New generated IF-1 public DTO schema/fixture checked against the committed W1 contract declarations and validators.",
-      "destination_sha256": "a8bb4c16b3de7fd6cc20cb65fba06015c29025193bc6b861546bba961ca204b7"
+      "destination_sha256": "203aabbf662b48ecc4acf812e2ac2b5b585e2b39244f2c3a0171181122cb7d4a"
     },
     {
       "path": "testdata/contracts/receipt-kinds.json",
@@ -7268,7 +7321,12 @@
         "2026-12-16: docs: correct the ctl.py evidence-contract wording",
         "2026-12-16: Bound the preflight cache as an LRU-by-touch window keyed by a comparable value; add residency, order-invariant and benchmark tests.",
         "2026-12-16: Exercise the preflight re-record branch directly and state the oversized-key test's observable claims.",
-        "2026-12-16: tests/performance: size the store benchmark quotas above one default-benchtime run so both page sizes drain without admission truncation."
+        "2026-12-16: tests/performance: size the store benchmark quotas above one default-benchtime run so both page sizes drain without admission truncation.",
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
+        "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

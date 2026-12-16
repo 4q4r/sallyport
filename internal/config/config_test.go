@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/4q4r/sallyport/internal/contract"
+	"github.com/4q4r/sallyport/internal/output"
 )
 
 func fixturePath(name string) string {
@@ -77,9 +79,9 @@ func TestLoadDefaults(t *testing.T) {
 			ShutdownGrace: 10 * time.Second,
 		},
 		Output: contract.OutputLimits{
-			MaxResponseBytes:        1_048_576,
-			PageBytesDefault:        65_536,
-			PageBytesMax:            262_144,
+			MaxResponseBytes:        3_145_728,
+			PageBytesDefault:        1_048_576,
+			PageBytesMax:            1_048_576,
 			MaxUnreadBytes:          67_108_864,
 			MaxUnreadBytesPerResult: 8_388_608,
 			InitialBytesPerStream:   65_536,
@@ -171,6 +173,54 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatalf("default RDP tool policy = %#v", tools)
 	}
 }
+
+// TestShippedOutputLimitsBuildTheRealStore proves the documented output
+// defaults reach the runtime spool constructor, not just the config package's
+// own feasibility arithmetic. The fixture omits every output key, so the
+// limits below are the shipped values, and the store's own budget check must
+// accept them.
+func TestShippedOutputLimitsBuildTheRealStore(t *testing.T) {
+	snap := loadFixture(t, "minimal.toml")
+	store, err := output.NewStore(
+		output.Options{
+			Limits:     snap.Limits().Output,
+			Generation: contract.Generation("shipped-defaults"),
+		},
+		output.Dependencies{
+			OpenFile: func(string) (*os.File, error) {
+				return nil, errors.New("shipped defaults must not touch the filesystem")
+			},
+			RemoveFile: func(string) error { return nil },
+			Authorizer: shippedLimitsAuthorizer{},
+			Clock:      shippedLimitsClock{},
+			NewID:      func() (string, error) { return "shipped-defaults", nil },
+		},
+	)
+	if err != nil {
+		t.Fatalf("output.NewStore with the shipped defaults: %v", err)
+	}
+	if err := store.Close(context.Background()); err != nil {
+		t.Fatalf("closing the store: %v", err)
+	}
+}
+
+type shippedLimitsAuthorizer struct{}
+
+func (shippedLimitsAuthorizer) Check(context.Context, contract.Owner, contract.Binding, contract.ToolName) error {
+	return nil
+}
+
+type shippedLimitsClock struct{}
+
+func (shippedLimitsClock) Now() time.Time { return time.Unix(0, 0).UTC() }
+
+func (shippedLimitsClock) NewTimer(time.Duration) contract.Timer { return shippedLimitsTimer{} }
+
+type shippedLimitsTimer struct{}
+
+func (shippedLimitsTimer) C() <-chan time.Time { return nil }
+
+func (shippedLimitsTimer) Stop() bool { return true }
 
 func TestLoadIntegrated(t *testing.T) {
 	snap := loadFixture(t, "integrated.toml")
@@ -485,28 +535,123 @@ func TestExplicitZeroNegativeOverflow(t *testing.T) {
 }
 
 func TestGlobalFeasibility(t *testing.T) {
-	cases := []string{
-		"[output]\npage_bytes_default = 70000\npage_bytes_max = 60000\n",
-		"[output]\nmax_response_bytes = 262144\npage_bytes_max = 262144\n",
-		"[output]\npage_bytes_max = 900000\nmax_response_bytes = 1000000\n",
-		"[output]\nmax_unread_bytes_per_result = 70000000\nmax_unread_bytes = 67108864\n",
-		"[output]\ninitial_bytes_per_stream = 9000000\n",
-		"[input]\nmax_upload_bytes = 2147483648\nmax_staging_bytes = 1073741824\n",
-		"[input]\nchunk_bytes = 4194304\nserver.http.max_request_body_bytes = 4194304\n",
-		"[rdp]\ninline_result_bytes = 1048576\n",
-		"[rdp]\ninline_result_bytes = 2000000\n",
-		"[rdp.transfers]\nchunk_bytes = 67108865\n",
-		"[server.timeouts]\nrequest_seconds = 100\n",
-		"[ssh]\ncommand_timeout_seconds = 700\n",
-		"[ssh]\ncommand_timeout_max_seconds = 20\n",
-		"[rdp]\nshell_timeout_seconds = 700\n",
-		"[rdp]\ntool_timeout_max_seconds = 60\n",
-		"[ssh.reconnect]\ninitial_delay_ms = 5000\nmax_delay_ms = 100\n",
+	cases := []struct {
+		body string
+		want string
+	}{
+		{"[output]\npage_bytes_default = 70000\npage_bytes_max = 60000\n", "output.page_bytes_default must not exceed output.page_bytes_max"},
+		{"[output]\nmax_response_bytes = 262144\npage_bytes_default = 65536\npage_bytes_max = 262144\n", "output.page_bytes_max"},
+		{"[output]\npage_bytes_default = 65536\npage_bytes_max = 900000\nmax_response_bytes = 1000000\n", "output.page_bytes_max"},
+		{"[output]\nmax_unread_bytes_per_result = 70000000\nmax_unread_bytes = 67108864\n", "output.max_unread_bytes_per_result"},
+		{"[output]\ninitial_bytes_per_stream = 9000000\n", "output.initial_bytes_per_stream"},
+		{"[input]\nmax_upload_bytes = 2147483648\nmax_staging_bytes = 1073741824\n", "input.max_upload_bytes"},
+		{"[input]\nchunk_bytes = 4194304\n[server.http]\nmax_request_body_bytes = 4194304\n", "input.chunk_bytes"},
+		{"[rdp]\ninline_result_bytes = 2097152\n", "rdp.inline_result_bytes"},
+		{"[rdp]\ninline_result_bytes = 4194304\n", "rdp.inline_result_bytes"},
+		{"[rdp.transfers]\nchunk_bytes = 67108865\n", "rdp.transfers.chunk_bytes"},
+		{"[server.timeouts]\nrequest_seconds = 100\n", "server.timeouts.request_seconds"},
+		{"[ssh]\ncommand_timeout_seconds = 700\n", "ssh.command_timeout_seconds"},
+		{"[ssh]\ncommand_timeout_max_seconds = 20\n", "ssh.command_timeout_seconds"},
+		{"[rdp]\nshell_timeout_seconds = 700\n", "rdp.shell_timeout_seconds"},
+		{"[rdp]\ntool_timeout_max_seconds = 60\n", "rdp.tool_timeout_seconds"},
+		{"[ssh.reconnect]\ninitial_delay_ms = 5000\nmax_delay_ms = 100\n", "reconnect"},
 	}
-	for _, body := range cases {
-		if _, err := loadBody(t, body); err == nil {
-			t.Fatalf("infeasible config accepted:\n%s", body)
+	for _, tc := range cases {
+		_, err := loadBody(t, tc.body)
+		if err == nil {
+			t.Fatalf("infeasible config accepted:\n%s", tc.body)
 		}
+		if !strings.Contains(err.Error(), tc.want) {
+			t.Fatalf("error %q does not contain %q for:\n%s", err, tc.want, tc.body)
+		}
+	}
+}
+
+// TestOutputBudgetCoversBothEmittedCopies pins the real response shape: the
+// adapter emits every outbound payload twice, as structured content and as
+// duplicated JSON text. The old 1 MiB page with a 2 MiB response budget is
+// therefore infeasible, while the shipped 1 MiB page with a 3 MiB budget is
+// accepted.
+func TestOutputBudgetCoversBothEmittedCopies(t *testing.T) {
+	const legacy = "[output]\nmax_response_bytes = 2097152\npage_bytes_default = 1048576\npage_bytes_max = 1048576\n"
+	_, err := loadBody(t, legacy)
+	if err == nil {
+		t.Fatal("the old 2 MiB response budget accepted a 1 MiB page")
+	}
+	if !strings.Contains(err.Error(), "output.page_bytes_max") {
+		t.Fatalf("old combination error = %q, want the page-budget rule", err)
+	}
+	const shipped = "[output]\nmax_response_bytes = 3145728\npage_bytes_default = 1048576\npage_bytes_max = 1048576\n"
+	snap, err := loadBody(t, shipped)
+	if err != nil {
+		t.Fatalf("shipped combination rejected: %v", err)
+	}
+	if got := snap.Limits().Output.MaxResponseBytes; got != 3_145_728 {
+		t.Fatalf("max_response_bytes = %d, want 3145728", got)
+	}
+}
+
+// TestInlineResultBudgetMatchesTheEncodedWireAllowance pins the runtime
+// meaning of rdp.inline_result_bytes: internal/rdp compares it directly with
+// the payload the agent encodes with encoding/json/v2, so the feasibility rule
+// must not encode it a second time. The success response serializes the
+// structured copy and the duplicated JSON text through Go's HTML-escaping v1
+// encoder, so the worst legal class ('<', '>', '&', which the agent wire leaves
+// as one raw byte each) expands to six bytes (\u003c) in the structured copy,
+// seven bytes (\\u003c) in the re-escaped duplicated text, and six more in
+// mcp.ImageContent.MIMEType when the block is an image: nineteen bytes per wire
+// byte. Under the shipped 3 MiB response budget the exact boundary is
+// (3_145_728 - 4096) / 19 = 165_349 encoded bytes per copy: 19 * 165_349 +
+// 4_096 = 3_145_727 is accepted, while 19 * 165_350 + 4_096 = 3_145_746 is
+// rejected.
+func TestInlineResultBudgetMatchesTheEncodedWireAllowance(t *testing.T) {
+	body := func(inline int64) string {
+		return fmt.Sprintf("[output]\nmax_response_bytes = 3145728\n[rdp]\ninline_result_bytes = %d\n", inline)
+	}
+	// 165_349 is the exact boundary; 32_768 is the shipped default.
+	for _, value := range []int64{32768, 165_349} {
+		snap := mustLoad(t, body(value))
+		if got := snap.Limits().RDP.InlineResultBytes; got != value {
+			t.Fatalf("inline_result_bytes = %d, want %d", got, value)
+		}
+	}
+	// 165_350 is one byte over the exact boundary; the larger values were
+	// accepted by weaker models that ignored HTML escaping and the third MIME
+	// copy of an image block.
+	for _, value := range []int64{165_350, 241_664, 1_047_210, 1_570_816} {
+		_, err := loadBody(t, body(value))
+		if err == nil {
+			t.Fatalf("inline_result_bytes = %d above the nineteen-copy boundary was accepted", value)
+		}
+		if !strings.Contains(err.Error(), "rdp.inline_result_bytes") {
+			t.Fatalf("inline_result_bytes = %d error %q does not name rdp.inline_result_bytes", value, err)
+		}
+	}
+
+	// 19 * 20_000 + 4_096 = 384_096 exactly.
+	tight := func(maxResponse, inline int64) string {
+		return fmt.Sprintf("[output]\nmax_response_bytes = %d\npage_bytes_default = 100\npage_bytes_max = 100\n[rdp]\ninline_result_bytes = %d\n", maxResponse, inline)
+	}
+	snap := mustLoad(t, tight(384_096, 20_000))
+	if got := snap.Limits().RDP.InlineResultBytes; got != 20_000 {
+		t.Fatalf("tight budget inline_result_bytes = %d, want 20000", got)
+	}
+	for _, tc := range []struct {
+		name string
+		body string
+	}{
+		{"one byte less response budget", tight(384_095, 20_000)},
+		{"one byte more inline allowance", tight(384_096, 20_001)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := loadBody(t, tc.body)
+			if err == nil {
+				t.Fatal("config above the nineteen-copy boundary was accepted")
+			}
+			if !strings.Contains(err.Error(), "rdp.inline_result_bytes") {
+				t.Fatalf("error %q does not name rdp.inline_result_bytes", err)
+			}
+		})
 	}
 }
 
@@ -543,7 +688,7 @@ password_file = "secrets/win.pass"
 
 	invalid := []string{
 		"[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\n[targets.win.limits]\nmax_operations = 129\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n",
-		"[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\n[targets.win.limits]\npage_bytes_default = 65537\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n",
+		"[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\n[targets.win.limits]\npage_bytes_default = 1048577\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n",
 		"[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\n[targets.win.limits]\nshell_timeout_seconds = 31\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n",
 		"[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\n[targets.win.limits]\nmax_operations = 0\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n",
 		"[targets.host]\nprotocol = \"ssh\"\nmode = \"remote\"\nhost = \"host.example.test\"\nusername = \"u\"\ncredential_ref = \"c\"\n[targets.host.limits]\nmax_operations = 4\n[credentials.c]\nkind = \"ssh_password\"\npassword_file = \"p\"\n[ssh]\nallowed_hosts = [\"host.example.test\"]\nallowed_resolved_ips = [\"192.0.2.30\"]\n",

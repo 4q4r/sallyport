@@ -10,6 +10,9 @@ import (
 
 const testID = "0123456789abcdef0123456789abcdef"
 
+// testLimits is an explicit small-limit fixture for schema tests, not the
+// shipped defaults; testdata/contracts/input-schemas.json stays the documented
+// campaign baseline.
 func testLimits() contract.Limits {
 	return contract.Limits{
 		MaxArgumentBytes: 4 << 20, ListItemsMax: 1000,
