@@ -99,6 +99,19 @@ func (c *configBuilder) outputLimits(maxResponse, pageDefault, pageMax, unread i
 	c.outputKV("max_unread_bytes = %d", unread)
 	c.outputKV("max_unread_bytes_per_result = %d", unread)
 	c.outputKV("initial_bytes_per_stream = %d", initial)
+	// Keep rdp.inline_result_bytes consistent with max_response_bytes. The
+	// envelope feasibility check (19 inline copies + 4096-byte reserve) rejects
+	// the 32768-byte default when max_response_bytes is small; budget/bound
+	// tests that do not exercise RDP inline result payloads still need a
+	// loadable config.
+	const (
+		inlineReserve = int64(4096)
+		inlineCopies  = int64(19)
+		inlineDefault = int64(32768)
+	)
+	if maxInline := (maxResponse - inlineReserve) / inlineCopies; maxInline > 0 && maxInline < inlineDefault {
+		c.add("[rdp]\ninline_result_bytes = %d", maxInline)
+	}
 	return c
 }
 
