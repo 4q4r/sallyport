@@ -6883,9 +6883,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-16: PR #53: refresh destination hash for CP-P2 acceptance config-builder compatibility fix."
+      ],
       "reason": "W12 acceptance: TOML builder for live, local, OAuth and HTTP profiles",
-      "destination_sha256": "cc6efdf3e9257c3cb2f130d41dbbdc636070023c0c35bcda428e41155924c4ac"
+      "destination_sha256": "e8f0d6a4511d9d9fce85d896d103210e7f19d9e57170a3bb9a7878fd40d605a5"
     },
     {
       "path": "tests/integration/cp_a3_schema_test.go",
@@ -7326,7 +7328,8 @@
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
+        "2026-12-16: PR #53: refresh destination hash for CP-P2 acceptance config-builder compatibility fix."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
