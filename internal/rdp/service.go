@@ -361,13 +361,14 @@ func (s *Service) Connect(ctx context.Context, call contract.Call, target contra
 		port = 3389
 	}
 	sess := &rdpSession{
-		host:   net.JoinHostPort(cfg.Host, fmt.Sprint(port)),
-		user:   cfg.Username,
-		domain: cfg.Domain,
-		pass:   string(secret.Material().Password),
-		trust:  trust,
-		size:   size,
-		life:   s.life,
+		host:     net.JoinHostPort(cfg.Host, fmt.Sprint(port)),
+		user:     cfg.Username,
+		domain:   cfg.Domain,
+		pass:     string(secret.Material().Password),
+		targetID: string(cfg.ID),
+		trust:    trust,
+		size:     size,
+		life:     s.life,
 	}
 	if err := secret.Close(); err != nil {
 		return contract.ConnectionInfo{}, fmt.Errorf("closing the credential lease: %w", err)

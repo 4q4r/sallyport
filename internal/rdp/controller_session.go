@@ -60,6 +60,7 @@ func withDefaultPort(target string) string {
 
 type rdpSession struct {
 	host, user, domain, pass string
+	targetID                 string
 	trust                    core.ServerTrust
 	size                     sessionSize
 	debug                    bool
@@ -306,15 +307,39 @@ func (s *rdpSession) prepareDrive() error {
 	return nil
 }
 
-// certificatePinKey is the accepted operator configuration location of the RDP
-// certificate pin. The connection hint and its test share it so the message
-// cannot drift from the schema again.
-const certificatePinKey = "targets.<id>.trust.certificate_sha256"
+// certificatePinKeyFormat is the single production format of the accepted
+// operator configuration location of the RDP certificate pin. The connection
+// hint formats the concrete key for the session's target id from it so the
+// message cannot drift from the schema again.
+const certificatePinKeyFormat = "targets.%s.trust.certificate_sha256"
+
+// certificatePinKeyFor formats the accepted certificate pin key for targetID.
+func certificatePinKeyFor(targetID string) string {
+	return fmt.Sprintf(certificatePinKeyFormat, targetID)
+}
 
 // untrustedCertificateHint points the operator at the accepted pin location
-// when the server presents a certificate the configured trust rejects.
-func untrustedCertificateHint(sha string) string {
-	return `; if that is the certificate you expect, pin it at ` + certificatePinKey + ` = "` + sha + `"`
+// for the session's target when the server presents a certificate the
+// configured trust rejects.
+func untrustedCertificateHint(targetID, sha string) string {
+	return `; if that is the certificate you expect, pin it at ` + certificatePinKeyFor(targetID) + ` = "` + sha + `"`
+}
+
+// connectFailure formats a failed RDP login refusal, logs it once on the
+// package stderr sink, and returns it for Go callers. It never includes the
+// session password.
+func (s *rdpSession) connectFailure(err error, errorInfo uint32) error {
+	reason := err.Error()
+	if errorInfo != 0 {
+		reason += " (" + disconnectReason(errorInfo) + ")"
+	}
+	var untrusted *core.UntrustedCertificateError
+	if errors.As(err, &untrusted) {
+		reason += untrustedCertificateHint(s.targetID, untrusted.SHA256.String())
+	}
+	failure := fmt.Errorf("RDP connection to %s as %s failed: %s", s.host, s.user, reason)
+	logf("%s", failure)
+	return failure
 }
 
 func (s *rdpSession) connect() (*rdpConn, error) {
@@ -337,15 +362,7 @@ func (s *rdpSession) connect() (*rdpConn, error) {
 	client.OnClose(func() { s.lost(conn, nil) })
 	if err := client.Login(s.domain, s.user, s.pass); err != nil {
 		client.Close()
-		reason := err.Error()
-		if code := client.LastErrorInfo(); code != 0 {
-			reason += " (" + disconnectReason(code) + ")"
-		}
-		var untrusted *core.UntrustedCertificateError
-		if errors.As(err, &untrusted) {
-			reason += untrustedCertificateHint(untrusted.SHA256.String())
-		}
-		return nil, fmt.Errorf("RDP connection to %s as %s failed: %s", s.host, s.user, reason)
+		return nil, s.connectFailure(err, client.LastErrorInfo())
 	}
 	return conn, nil
 }
