@@ -3902,10 +3902,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal"
+        "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal",
+        "2026-12-29: test(rdp): pin service target id and disconnect reason in refusal tests"
       ],
       "reason": "Regression test pinning the RDP certificate hint to the accepted trust key.",
-      "destination_sha256": "d9097b5a0241fe213a85b3973b1ec7223bdeed7f25071c9792368b8e9bfac806"
+      "destination_sha256": "32602f441e4dcea7275caeb86c9da851a75d5ab991d6dd7ed62820b15cb5d86a"
     },
     {
       "path": "internal/rdp/controller_session_teardown_test.go",
@@ -7334,7 +7335,8 @@
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
         "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
         "2026-12-16: PR #53: refresh destination hash for CP-P2 acceptance config-builder compatibility fix.",
-        "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal"
+        "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal",
+        "2026-12-29: test(rdp): pin service target id and disconnect reason in refusal tests"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

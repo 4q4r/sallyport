@@ -1,6 +1,7 @@
 package rdp
 
 import (
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/4q4r/sallyport/internal/config"
+	"github.com/4q4r/sallyport/internal/contract"
 	"github.com/4q4r/sallyport/internal/grdp/core"
 )
 
@@ -152,5 +154,57 @@ func TestUntrustedCertificateRefusalLogsConcretePinKeyToStderr(t *testing.T) {
 	}
 	if strings.Contains(stderr, sess.pass) {
 		t.Fatalf("stderr %q leaks the session password", stderr)
+	}
+}
+
+func TestServiceConnectCarriesTargetIDIntoThePinHint(t *testing.T) {
+	svc, _, _ := newFacade(t,
+		[]contract.Target{remoteTestTarget("remote-1", "rdp_wait")},
+		map[contract.PrincipalID]map[contract.ToolName]bool{"alice": {"rdp_wait": true}})
+	info, err := svc.Connect(context.Background(), callFor(ownerOf("alice")), "remote-1")
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	svc.mu.Lock()
+	sess := svc.byConnection[info.ID].session
+	svc.mu.Unlock()
+	if sess == nil {
+		t.Fatal("the remote endpoint has no rdpSession")
+	}
+	if sess.targetID != "remote-1" {
+		t.Fatalf("session targetID = %q, want %q", sess.targetID, "remote-1")
+	}
+	sum, err := core.ParseCertificateSHA256(testCertificatePin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var refusal error
+	_ = captureStderr(t, func() {
+		refusal = sess.connectFailure(&core.UntrustedCertificateError{
+			ServerName: sess.host,
+			SHA256:     sum,
+			Err:        errors.New("it does not match the expected certificate"),
+		}, 0)
+	})
+	if refusal == nil {
+		t.Fatal("connectFailure returned a nil error")
+	}
+	if !strings.Contains(refusal.Error(), "targets.remote-1.trust.certificate_sha256") {
+		t.Fatalf("refusal %q does not name the concrete key for remote-1", refusal)
+	}
+}
+
+func TestConnectFailureNamesTheDisconnectReason(t *testing.T) {
+	sess := &rdpSession{host: "192.0.2.20:3389", user: "administrator", targetID: "win"}
+	var failure error
+	_ = captureStderr(t, func() {
+		failure = sess.connectFailure(errors.New("login rejected"), 0x05)
+	})
+	if failure == nil {
+		t.Fatal("connectFailure returned a nil error")
+	}
+	const want = "login rejected (another connection took the session)"
+	if !strings.Contains(failure.Error(), want) {
+		t.Fatalf("refusal %q does not carry the disconnect reason %q", failure, want)
 	}
 }
