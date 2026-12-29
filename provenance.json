@@ -5931,10 +5931,12 @@
       "modifications": [
         "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update.",
         "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes.",
-        "2026-12-29: fix run-9 README failure-signal wording and cite host-check evidence"
+        "2026-12-29: fix run-9 README failure-signal wording and cite host-check evidence",
+        "2026-12-30: fix(smoke): wait out the Windows SMB current.txt cache in job/launch and poll the agent info.server_started in scenarios 13/08 instead of fixed sleeps; document both in README.",
+        "2026-12-30: fix(smoke): drop the remaining fixed sleeps in scenarios 05/06/07 in favor of the info.server_started poll, print the polled err tail on timeout, quote polled paths, and document SALLYPORT_SMOKE_JOB_GAP in README expected waits."
       ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "4871f68b53300c6637d21f7a0aa214ca66cf53c42b87e1674d1ed217f03633ed"
+      "destination_sha256": "de37f56206784f761330385e1bdcd664b1d64f9766f7a49d12169bbe7c338867"
     },
     {
       "path": "scripts/smoke/agent/agent.toml",
@@ -6276,9 +6278,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-30: fix(smoke): drop the remaining fixed sleeps in scenarios 05/06/07 in favor of the info.server_started poll, print the polled err tail on timeout, quote polled paths, and document SALLYPORT_SMOKE_JOB_GAP in README expected waits."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "caf78a8fb79e056d1565ac54323fe9781d54062e9281d4034ecadd340be2d501"
+      "destination_sha256": "bbf0e6bf7ff252551f9e3b788aaea1a43ef6cf2fc9e6f0d9ef0ea2e2df39b561"
     },
     {
       "path": "scripts/smoke/scenarios/06-wire-probe.json",
@@ -6287,9 +6291,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-30: fix(smoke): drop the remaining fixed sleeps in scenarios 05/06/07 in favor of the info.server_started poll, print the polled err tail on timeout, quote polled paths, and document SALLYPORT_SMOKE_JOB_GAP in README expected waits."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "baef59bdcaa5d801856aad37768285ee70ae425445a32b6b1add6230cf82b79a"
+      "destination_sha256": "25d1cf04aec74cdf3ed5b2fbd31c91cd325d5bc6d3878f5ea0599b5b4e7e3bbd"
     },
     {
       "path": "scripts/smoke/scenarios/07-reconnect.json",
@@ -6298,9 +6304,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-30: fix(smoke): drop the remaining fixed sleeps in scenarios 05/06/07 in favor of the info.server_started poll, print the polled err tail on timeout, quote polled paths, and document SALLYPORT_SMOKE_JOB_GAP in README expected waits."
+      ],
       "reason": "W14 smoke scenario: forced in-session reconnect proven by a post-reconnect snapshot.",
-      "destination_sha256": "68f79f3e6e1122656612c416f7195375adaa9b984ad74c5a71bc3a5d86b74616"
+      "destination_sha256": "5dbdbd3b6084e04da38e638d38277f95b3ef373d03b42ecb3132ce17b0d0a808"
     },
     {
       "path": "scripts/smoke/scenarios/08-close-join.json",
@@ -6309,9 +6317,12 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-30: fix(smoke): wait out the Windows SMB current.txt cache in job/launch and poll the agent info.server_started in scenarios 13/08 instead of fixed sleeps; document both in README.",
+        "2026-12-30: fix(smoke): drop the remaining fixed sleeps in scenarios 05/06/07 in favor of the info.server_started poll, print the polled err tail on timeout, quote polled paths, and document SALLYPORT_SMOKE_JOB_GAP in README expected waits."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "a2e0162d64d68858fea9d5bac3e9961cff1ede188f52e45074a5f03650c50761"
+      "destination_sha256": "b7a2b9c7967918f110bb6e7a4f34b24f8ed407abde848c446d80a90962da4f53"
     },
     {
       "path": "scripts/smoke/scenarios/09-cancel.json",
@@ -6356,9 +6367,12 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-30: fix(smoke): wait out the Windows SMB current.txt cache in job/launch and poll the agent info.server_started in scenarios 13/08 instead of fixed sleeps; document both in README.",
+        "2026-12-30: fix(smoke): drop the remaining fixed sleeps in scenarios 05/06/07 in favor of the info.server_started poll, print the polled err tail on timeout, quote polled paths, and document SALLYPORT_SMOKE_JOB_GAP in README expected waits."
+      ],
       "reason": "Run-9 smoke scenario: connect, snapshot, launch job 52, agent-backed call, close, job 53 process check.",
-      "destination_sha256": "c3ce01b773165b027ad6acd65d3a35218160d689a7f19446f0ad3773177138f1"
+      "destination_sha256": "5ddadb84a11f116e9f14a99163f8dc1951cc12c097437c87000243661359b5cc"
     },
     {
       "path": "scripts/smoke/smoke.sh",
@@ -6369,10 +6383,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
-        "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling."
+        "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling.",
+        "2026-12-30: fix(smoke): wait out the Windows SMB current.txt cache in job/launch and poll the agent info.server_started in scenarios 13/08 instead of fixed sleeps; document both in README."
       ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "1616897bcfcb8bf2c36f4640e1b13883f6bf4e0bdc2588f01371a5b544b9d1d7"
+      "destination_sha256": "467c1e6ab0c4eef8e11882934516bcfba9d90946d04f256a115d43acb8939900"
     },
     {
       "path": "scripts/smoke/test_ctl.py",
@@ -7418,7 +7433,9 @@
         "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes.",
         "2026-12-29: record the run-9 native Windows re-verification in docs/platforms.md",
         "2026-12-29: correct run-9 evidence filenames and teardown attribution",
-        "2026-12-29: fix run-9 README failure-signal wording and cite host-check evidence"
+        "2026-12-29: fix run-9 README failure-signal wording and cite host-check evidence",
+        "2026-12-30: fix(smoke): wait out the Windows SMB current.txt cache in job/launch and poll the agent info.server_started in scenarios 13/08 instead of fixed sleeps; document both in README.",
+        "2026-12-30: fix(smoke): drop the remaining fixed sleeps in scenarios 05/06/07 in favor of the info.server_started poll, print the polled err tail on timeout, quote polled paths, and document SALLYPORT_SMOKE_JOB_GAP in README expected waits."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

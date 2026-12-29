@@ -88,6 +88,10 @@ scripts/smoke/smoke.sh down      # stop the guest, keep the disk for a resume
 scripts/smoke/smoke.sh teardown  # remove container, disk, ISO and image; keep evidence
 ```
 
+`job` and `launch` sleep `SALLYPORT_SMOKE_JOB_GAP` seconds (default 15) after
+writing `shared/jobs/current.txt` and before triggering `SallyportRunner`,
+because the Windows SMB client can serve a cached `current.txt` (landmine 11).
+
 ### The smoke sequence
 
 ```sh
@@ -179,16 +183,27 @@ port 8090, with `cleanup_rc=0` as the last line.
 agent-bootstrap defect: while the controller holds an RDP session, a host step
 launches the agent with the correct command shape
 (`sallyport agent -transport rdpvc -build <16 hex> -config <path>`, see
-`jobs/45-manual-agent.cmd` and `agent/`). If the controller accepts the late
-agent connection, the ordinary agent tools start working in the same session;
-if it does not, the experiment shows that correcting the launch string alone is
-insufficient. In this pass the controller did accept the late connection, so the
-experiment is what made the rest of the smoke possible.
+`jobs/45-manual-agent.cmd` and `agent/`). The launch step removes any stale
+`shared/agent/agent.err`, starts job 45 through `smoke.sh launch`, and polls
+`shared/agent/agent.err` for `info.server_started` (up to 60 s, one check per
+second; a timeout prints `AGENT_START_TIMEOUT` and the tail of the file and
+fails the step), then sleeps 3 s for the channel attach before the next call.
+If the controller accepts the late agent connection, the ordinary agent tools
+start working in the same session; if it does not, the experiment shows that
+correcting the launch string alone is insufficient. In this pass the controller
+did accept the late connection, so the experiment is what made the rest of the
+smoke possible.
 
 `scenarios/06-wire-probe.json` repeats that experiment and adds the byte-exact
-large transfer; `scenarios/08-close-join.json` closes the controller and archives
-the agent's own stderr, which is where the channel unblock and the process exit
-are visible (`evidence/08-agent.err`).
+large transfer; `scenarios/07-reconnect.json` launches the agent the same way
+before its first agent-backed call and again after the forced reconnect (its
+five-second reconnect wait step is unchanged); `scenarios/08-close-join.json`
+closes the controller and archives the agent's own stderr, which is where the
+channel unblock and the process exit are visible (`evidence/08-agent.err`).
+Scenarios 05, 06, 07 and 08 all poll `shared/agent/agent.err` for
+`info.server_started` (up to 60 s, one check per second; a timeout prints
+`AGENT_START_TIMEOUT` and the tail of the file and fails the step) before the
+next call instead of a fixed sleep.
 
 The scenarios name absolute paths under the default runtime root, because that
 is exactly what ran and the evidence quotes them. If `SALLYPORT_SMOKE_ROOT`
@@ -272,9 +287,13 @@ Neither may appear.
 `scenarios/12-install-no-config.json` is guest-local and runs job 49 only.
 
 `scenarios/13-retire-bye.json` connects, snapshots, launches job 52 through
-`smoke.sh launch`, waits 12 s before the agent-backed call (the same delay
-scenario 08 uses) so the controller can adopt the manually launched agent, makes
-one `rdp_get_system_info` call, and closes the session. A host step then reads
+`smoke.sh launch`, and polls `shared/jobs/<id>.err` for `info.server_started`
+(up to 60 s, one check per second; a timeout prints `AGENT_START_TIMEOUT` and
+fails the step). The launch step takes the id from the `launched=<id>` line and
+never reads `current.txt`, which can be stale. Once the agent logs
+`info.server_started`, the step sleeps 3 s for the channel attach so the
+controller can adopt the manually launched agent, makes one
+`rdp_get_system_info` call, and closes the session. A host step then reads
 the job id from `shared/jobs/current.txt`, waits at most 60 s for `<id>.done`,
 copies `.out/.err/.rc` to `evidence/13-retire-job.*`, prints all three and fails
 unless the stdout carries `agent_rc=0`. That check is the negative control: if
@@ -297,6 +316,10 @@ Expected waits:
   Windows Update runs.
 - **Interactive job**: bounded by `SALLYPORT_SMOKE_JOB_TIMEOUT` (default
   1800 s).
+- **Job launch gap**: `smoke.sh job` and `smoke.sh launch` sleep
+  `SALLYPORT_SMOKE_JOB_GAP` seconds (default 15) after writing `current.txt`
+  and before triggering `SallyportRunner`, to wait out the Windows SMB client's
+  stale cache (landmine 11).
 
 ## Landmines
 
@@ -356,6 +379,10 @@ Expected waits:
     `schtasks /run` while a previous job is still running is silently ignored.
     `smoke.sh job` waits for `.done`, and `smoke.sh launch` is for jobs that stay
     alive (the manual agent), so never fire either while a `.done` is missing.
+    Both also sleep `SALLYPORT_SMOKE_JOB_GAP` seconds (default 15) after writing
+    `current.txt` and before triggering the task: the Windows SMB client can
+    serve a cached `current.txt` for a second or two after the previous job's
+    `.done` and rerun the old job instead of the new one.
 12. **`rdp_file_read` took the inline preview path in the recorded pass.** The
     reply carried a 32 KiB text block and no operation handle, so there was
     nothing to page. `managedCandidate` (`internal/rdp/operations.go:400-414`)
