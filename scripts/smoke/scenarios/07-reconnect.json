@@ -13,9 +13,8 @@
       "timeout": 120
     },
     {
-      "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd",
-      "sleep": 12,
-      "host_timeout": 120
+      "host": "ROOT=/home/whoami/.cache/sallyport-w14-vm-host; rm -f \"$ROOT/shared/agent/agent.err\"; ID=$(scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd | sed -n 's/^launched=//p'); [ -n \"$ID\" ] || { echo LAUNCH_ID_MISSING; exit 1; }; echo launched=$ID; N=0; while ! grep -q 'info.server_started' \"$ROOT/shared/agent/agent.err\" 2>/dev/null && [ $N -lt 60 ]; do sleep 1; N=$((N+1)); done; if ! grep -q 'info.server_started' \"$ROOT/shared/agent/agent.err\" 2>/dev/null; then echo AGENT_START_TIMEOUT job=$ID; tail -n 20 \"$ROOT/shared/agent/agent.err\" 2>/dev/null || true; exit 1; fi; sleep 3; echo agent_started job=$ID",
+      "host_timeout": 180
     },
     {
       "name": "info-before",
@@ -43,9 +42,8 @@
       "timeout": 120
     },
     {
-      "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd",
-      "sleep": 14,
-      "host_timeout": 120
+      "host": "ROOT=/home/whoami/.cache/sallyport-w14-vm-host; rm -f \"$ROOT/shared/agent/agent.err\"; ID=$(scripts/smoke/smoke.sh launch scripts/smoke/jobs/45-manual-agent.cmd | sed -n 's/^launched=//p'); [ -n \"$ID\" ] || { echo LAUNCH_ID_MISSING; exit 1; }; echo launched=$ID; N=0; while ! grep -q 'info.server_started' \"$ROOT/shared/agent/agent.err\" 2>/dev/null && [ $N -lt 60 ]; do sleep 1; N=$((N+1)); done; if ! grep -q 'info.server_started' \"$ROOT/shared/agent/agent.err\" 2>/dev/null; then echo AGENT_START_TIMEOUT job=$ID; tail -n 20 \"$ROOT/shared/agent/agent.err\" 2>/dev/null || true; exit 1; fi; sleep 3; echo agent_started job=$ID",
+      "host_timeout": 180
     },
     {
       "name": "info-after",
