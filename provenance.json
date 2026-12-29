@@ -3876,7 +3876,7 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "controller_session.go",
       "source_sha256": "335aac248a5a6745a70395f8f062083e43d71f6cf706b8c129c6f11ac606cdb8",
-      "destination_sha256": "f834666cf83e7c722bd11af026050935e7557b3bc6fd1b4d1fa4e2530cd6e6a6",
+      "destination_sha256": "7d941c92abf4799e9f2d56b14e4957237353721c1d1d2389f8b81092ffba5b39",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
         "Rewrite owned module import prefix to remote-any-mcp; declarations and behavior unchanged.",
@@ -3886,7 +3886,8 @@
         "2026-12-12: W9 review remediation: single-copy images, response-budget fit, RDP facade gates, one receipt-kind source, bounded inline text",
         "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
         "2026-12-15: fix: bound the retire send with the shared retire budget so a stalled transport still reaches the close; add the stalled-send test.",
-        "2026-12-16: rdp: point the certificate hint at the accepted config key"
+        "2026-12-16: rdp: point the certificate hint at the accepted config key",
+        "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal"
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "d391fc598495170b98d26b6b9f77ad40af1e79dc",
@@ -3900,9 +3901,12 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal",
+        "2026-12-29: test(rdp): pin service target id and disconnect reason in refusal tests"
+      ],
       "reason": "Regression test pinning the RDP certificate hint to the accepted trust key.",
-      "destination_sha256": "fb7a579f4b0b3cfaf0c857588a4634d24c0643292c7915cfb7e2e6cd36a60392"
+      "destination_sha256": "32602f441e4dcea7275caeb86c9da851a75d5ab991d6dd7ed62820b15cb5d86a"
     },
     {
       "path": "internal/rdp/controller_session_teardown_test.go",
@@ -4669,10 +4673,11 @@
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
         "2026-12-14: annotated snapshot: declare provably undelivered agent calls as connection_lost",
         "2026-12-15: Map internal operation, task, connection and upload states onto the published contract enum at the DTO boundary.",
-        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch",
+        "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal"
       ],
       "reason": "IF-1 RDP Service facade owning endpoints, connections, tasks, local targets and process lifecycle.",
-      "destination_sha256": "70dbd2d272af24fb6547b46124115c6d5aa58f9f8da6c149f81154a104cb1589"
+      "destination_sha256": "9eabda8cbfc60581697d64cbb7958d9c1e40f9ae1ba4cf7d918834fc8f11127c"
     },
     {
       "path": "internal/rdp/service_contract_test.go",
@@ -7329,7 +7334,9 @@
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
         "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
-        "2026-12-16: PR #53: refresh destination hash for CP-P2 acceptance config-builder compatibility fix."
+        "2026-12-16: PR #53: refresh destination hash for CP-P2 acceptance config-builder compatibility fix.",
+        "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal",
+        "2026-12-29: test(rdp): pin service target id and disconnect reason in refusal tests"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
