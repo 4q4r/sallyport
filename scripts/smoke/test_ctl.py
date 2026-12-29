@@ -95,5 +95,15 @@ class WaitBoundTest(unittest.TestCase):
             self.assertTrue(attempt["blocked_at_expiry"])
 
 
+class VerifyScriptTest(unittest.TestCase):
+    def test_verify_reports_an_absent_setup_log_without_failing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ctl = load_ctl(Path(tmp))
+            script = ctl.VERIFY_SCRIPT
+            self.assertIn("if (Test-Path 'C:\\OEM\\setup.log')", script)
+            self.assertIn("'setup.log absent (repair path)'", script)
+            self.assertTrue(script.rstrip().endswith("'verify_done=1'"), script)
+
+
 if __name__ == "__main__":
     unittest.main()

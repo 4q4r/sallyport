@@ -168,7 +168,12 @@ the task store (`schtasks /query /fo LIST /v` and
 `Get-ScheduledTask`), starts the task, and probes `http://127.0.0.1:8090/health`
 plus an MCP `initialize` POST on `/mcp`. The fixture cleanup job stops the task,
 removes it and deletes the staging tree; a running task holds its staged binary
-open, so the order matters.
+open, so the order matters. Job 50 also prints the labels the run-9 acceptance
+row reads: `TASK ABSENT` (or `TASK PRESENT`) from the same `schtasks` query,
+`NO_SALLYPORT_OR_WINRDP_PROCESS` (or `PROCESSES_PRESENT=<n>`) from
+`Get-Process` over `sallyport`, `sallyport-windows-amd64` and `win-rdp-mcp`, and
+`8090_CLOSED` (or `8090_OPEN`) from a `Get-NetTCPConnection` listener probe on
+port 8090, with `cleanup_rc=0` as the last line.
 
 `scenarios/05-agent-corrected.json` is the decisive experiment for the current
 agent-bootstrap defect: while the controller holds an RDP session, a host step
@@ -327,7 +332,11 @@ Expected waits:
    from the desktop with Win+R → `\\host.lan\Data\fix-setup.cmd`; approve the
    SmartScreen prompt with `Alt+R`. It logs each step to
    `\\host.lan\Data\fix-setup.log` and writes `setup.done` only after the WinRM
-   listener, the firewall rules and the interactive task all verify.
+   listener, the firewall rules and the interactive task all verify. A guest
+   repaired this way never has `C:\OEM\setup.log`; `ctl.py verify-guest` prints
+   `setup.log absent (repair path)` for it instead of failing, so `smoke.sh wait`
+   exits 0 once WinRM answers and the script finishes. `C:\OEM\setup.done` is
+   the authoritative completion marker in both the normal and repair paths.
 10. **A locked console does not block the runner.** After an RDP
     connect/disconnect cycle the physical console falls to the lock screen in a
     new session while the user's session shows `Disc`; the interactive task still
@@ -360,6 +369,15 @@ Expected waits:
     any `gomod`/`gates` tree; otherwise `rm -rf` reports `Permission denied` for
     every file inside 0555 directories. `smoke.sh teardown` now does this and
     no longer aborts its own proof recording.
+15. **NAT setup can fall back to user-mode networking.** On this host kernel
+    dockur's iptables NAT setup fails (`iptables v1.8.11 RULE_APPEND failed`,
+    `Extension comment revision 0 not supported`) and QEMU falls back to
+    user-mode passt networking (`Mode: User (passt)`). In that mode dockur
+    forwards only the Windows defaults `3389/tcp` and `3389/udp`, so WinRM
+    `5985` is not reachable unless the container env `USER_PORTS` includes it;
+    the container log carries dockur's `USER_PORTS` notice in that case.
+    `compose.yaml` sets `USER_PORTS: "5985"` (dockur appends `/tcp` to a bare
+    port). NAT mode does not read `USER_PORTS`.
 
 ## Security posture
 

@@ -15,7 +15,9 @@ powershell -NoProfile -Command "Get-Process -Name sallyport -ErrorAction Silentl
 schtasks /delete /tn WinRdpMCP /f
 echo delete_rc=%ERRORLEVEL%
 schtasks /query /tn WinRdpMCP >nul 2>&1
-if errorlevel 1 (echo WinRdpMCP ABSENT) else (echo WinRdpMCP PRESENT)
+set task_rc=%ERRORLEVEL%
+if "%task_rc%"=="0" (echo WinRdpMCP PRESENT) else (echo WinRdpMCP ABSENT)
+if "%task_rc%"=="0" (echo TASK PRESENT) else (echo TASK ABSENT)
 echo == before ==
 dir C:\W14 2>nul
 if exist C:\W14\small.txt del /f /q C:\W14\small.txt
@@ -32,4 +34,7 @@ rmdir /s /q C:\W14 2>nul
 if exist C:\W14 (echo W14 PRESENT) else (echo W14 ABSENT)
 echo == agent staging dir in the share ==
 dir \\host.lan\Data\w14-agent 2>nul
+echo == process and listener state after cleanup ==
+powershell -NoProfile -Command "$p = @(Get-Process -Name sallyport,sallyport-windows-amd64,win-rdp-mcp -ErrorAction SilentlyContinue); if ($p.Count -eq 0) { 'NO_SALLYPORT_OR_WINRDP_PROCESS' } else { 'PROCESSES_PRESENT=' + $p.Count }"
+powershell -NoProfile -Command "$l = @(Get-NetTCPConnection -LocalPort 8090 -State Listen -ErrorAction SilentlyContinue); if ($l.Count -eq 0) { '8090_CLOSED' } else { '8090_OPEN' }"
 echo cleanup_rc=0

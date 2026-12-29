@@ -5926,10 +5926,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update."
+        "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update.",
+        "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes."
       ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "3656bf97463add8c8502d168a8c5c388e4063f7e5da3d3d583b7feb4fea87534"
+      "destination_sha256": "68120ff88faba96e3751adc0acc27dbb931bfbefeda7126233ba9618f063037f"
     },
     {
       "path": "scripts/smoke/agent/agent.toml",
@@ -5965,9 +5966,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "30e5a666e25f3f650c3e4128776c811aad695cf2011b971ee1023d81025df948"
+      "destination_sha256": "17568abb88a0c7ffaf66af30e1878b68bb87a817afc6e3aa1967e1d3b4389ffb"
     },
     {
       "path": "scripts/smoke/config/sallyport.toml.template",
@@ -5990,10 +5993,11 @@
       "modifications": [
         "2026-12-16: smoke wait: bound ctl.py wait by its timeout across blocking WinRM calls.",
         "2026-12-16: docs: state the evidence contract of a blocked wait in the ctl.py docstring.",
-        "2026-12-16: docs: correct the ctl.py evidence-contract wording"
+        "2026-12-16: docs: correct the ctl.py evidence-contract wording",
+        "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes."
       ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "4a3e03e3d3b9adc4b299ab550cac2359256a86fedf14e130e4b3e8fb2f398fc4"
+      "destination_sha256": "08767890785fcfa0caaaae1a648002d967cfab83734718098ab8470bcabb843d"
     },
     {
       "path": "scripts/smoke/jobs/10-profile.cmd",
@@ -6040,6 +6044,17 @@
       "destination_sha256": "636bff202b5f76a9b8f0dbbf775aeafd178aadc1e7728e7fb93af31a994cfc79"
     },
     {
+      "path": "scripts/smoke/jobs/32-native-mcpserver.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Run-9 smoke job: native internal/mcpserver suite, controller retire tests and BenchmarkPreflightPayload samples.",
+      "destination_sha256": "be0360230aea808eb45a79451ab6f53cc24776d52f36eda24c83b48db9f86af6"
+    },
+    {
       "path": "scripts/smoke/jobs/40-agent-launch-probe.cmd",
       "classification": "new",
       "source_repository": null,
@@ -6075,15 +6090,50 @@
       "destination_sha256": "b41b2976172fdf9939fd83fccbfcbba867d89a2ee77302f5f541e54e992bb5f5"
     },
     {
-      "path": "scripts/smoke/jobs/50-fixture-cleanup.cmd",
+      "path": "scripts/smoke/jobs/49-install-no-config.cmd",
       "classification": "new",
       "source_repository": null,
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
       "modifications": [],
+      "reason": "Run-9 smoke job: install without -config must exit 2 and leave the WinRdpMCP task absent.",
+      "destination_sha256": "6acb338083b9bef5f55258f9dda2ae539927e106a8f9b974ff3489182612ce7b"
+    },
+    {
+      "path": "scripts/smoke/jobs/50-fixture-cleanup.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [
+        "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes."
+      ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "36659c293255332d7fed8a89543998600692639dd6d38514b37e734358647209"
+      "destination_sha256": "27b63f66a9d640d43a1a5f57fc9e192aecea6edb959a8e88c42a7f79aa2c170b"
+    },
+    {
+      "path": "scripts/smoke/jobs/52-agent-retire.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Run-9 smoke job: foreground agent run so the job owns agent_rc and the runner captures the agent stderr.",
+      "destination_sha256": "d86e91cda61aaa52e0825fb05a659753e1ea16f71443d78739893f47d81db47b"
+    },
+    {
+      "path": "scripts/smoke/jobs/53-retire-check.cmd",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Run-9 smoke job: post-retire process check across win-rdp-mcp.exe, sallyport-windows-amd64.exe and sallyport.exe.",
+      "destination_sha256": "32723f19811f21de84482e2bbbf1011b2e63e1b1bf18ffd5a9a5d04310812ebe"
     },
     {
       "path": "scripts/smoke/mcp_client.py",
@@ -6285,6 +6335,28 @@
       "destination_sha256": "43c70b770be16447fe0a5f38daeb647b974d1cd9ee1744459e58b5ad236abaf3"
     },
     {
+      "path": "scripts/smoke/scenarios/12-install-no-config.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Run-9 smoke scenario: runs job 49 (install without -config).",
+      "destination_sha256": "c1cd89e243957380f79c73f24a1c43ff0710c970e17b6e0d19dd9ba08e497791"
+    },
+    {
+      "path": "scripts/smoke/scenarios/13-retire-bye.json",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Run-9 smoke scenario: connect, snapshot, launch job 52, agent-backed call, close, job 53 process check.",
+      "destination_sha256": "c3ce01b773165b027ad6acd65d3a35218160d689a7f19446f0ad3773177138f1"
+    },
+    {
       "path": "scripts/smoke/smoke.sh",
       "classification": "new",
       "source_repository": null,
@@ -6305,9 +6377,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes."
+      ],
       "reason": "Regression test: the ctl.py wait timeout bounds a blocked WinRM call without a guest.",
-      "destination_sha256": "3068905776d4948eedd3f774bc459c1b4cb6eed3757f19bc88ace830655252b2"
+      "destination_sha256": "a384daf46e8ef3eb29b893e39fcdb00b7388d19fa4a4c536cf14282bb775d574"
     },
     {
       "path": "scripts/verify/acceptance.sh",
@@ -7336,7 +7410,8 @@
         "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
         "2026-12-16: PR #53: refresh destination hash for CP-P2 acceptance config-builder compatibility fix.",
         "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal",
-        "2026-12-29: test(rdp): pin service target id and disconnect reason in refusal tests"
+        "2026-12-29: test(rdp): pin service target id and disconnect reason in refusal tests",
+        "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

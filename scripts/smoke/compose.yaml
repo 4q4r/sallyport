@@ -31,6 +31,10 @@ services:
       # The OEM install.bat hook is only injected into the answer file when LOG
       # is enabled (answer.sh enableLog); without it nothing runs unattended.
       LOG: "Y"
+      # User-mode networking (passt fallback when NAT setup fails) only forwards
+      # 3389/tcp and 3389/udp by default; USER_PORTS adds WinRM 5985/tcp there.
+      # NAT mode does not read USER_PORTS.
+      USER_PORTS: "5985"
     volumes:
       - ${SALLYPORT_SMOKE_ROOT}/storage:/storage
       - ${SALLYPORT_SMOKE_ROOT}/shared:/shared
