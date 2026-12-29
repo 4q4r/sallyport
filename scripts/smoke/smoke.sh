@@ -123,6 +123,9 @@ cmd_job() {
     # cmd.exe expects CRLF batch files; the host copy stays LF for review.
     sed 's/$/\r/' "$1" >"$ROOT/shared/jobs/$id.cmd"
     printf '%s' "$id" >"$ROOT/shared/jobs/current.txt"
+    # The Windows SMB client can serve a cached current.txt right after the
+    # previous job's .done and rerun it; wait out the stale cache before firing.
+    sleep "${SALLYPORT_SMOKE_JOB_GAP:-15}"
     uv run "$SCRIPT_DIR/ctl.py" task-run SallyportRunner >/dev/null
     waited=0
     while [ "$waited" -lt "${SALLYPORT_SMOKE_JOB_TIMEOUT:-1800}" ]; do
@@ -152,6 +155,9 @@ cmd_launch() {
     id=sallyport-$(utcnow)-$$
     sed 's/$/\r/' "$1" >"$ROOT/shared/jobs/$id.cmd"
     printf '%s' "$id" >"$ROOT/shared/jobs/current.txt"
+    # The Windows SMB client can serve a cached current.txt right after the
+    # previous job's .done and rerun it; wait out the stale cache before firing.
+    sleep "${SALLYPORT_SMOKE_JOB_GAP:-15}"
     uv run "$SCRIPT_DIR/ctl.py" task-run SallyportRunner >/dev/null
     echo "launched=$id"
 }
