@@ -208,7 +208,7 @@ the product. The controller's verdicts and the exact command list live in
 
 ```sh
 scripts/smoke/smoke.sh mcp 12-install-no-config scripts/smoke/scenarios/12-install-no-config.json
-scripts/smoke/smoke.sh mcp 13-retire    scripts/smoke/scenarios/13-retire-bye.json
+scripts/smoke/smoke.sh mcp 13-retire-bye        scripts/smoke/scenarios/13-retire-bye.json
 scripts/smoke/smoke.sh job scripts/smoke/jobs/32-native-mcpserver.cmd
 scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
 ```
@@ -256,12 +256,18 @@ no redirection. The launcher path cannot report the agent's exit status on this
 guest: `Start-Process -PassThru` hands back an object whose `ExitCode` is null
 once the launching shell has exited, so `%ERRORLEVEL%` is observable only when
 cmd itself waits. The runner's `> <id>.out 2> <id>.err` then carries
-`agent_rc=<n>` and the agent's diagnostics. The negative control is the job
-hanging until the harness timeout: if the controller's `bye` is never delivered
-the agent does not exit, no `agent_rc` line appears, and the scenario fails at
-its `.done` wait instead of passing on a detached process. In `controller.log`,
-`No process is on the other end of the pipe` and `did not detach` are the
-failure signal; neither may appear.
+`agent_rc=<n>` and the agent's diagnostics. The control still fails in either
+outcome when the `bye` is never delivered: a retire that never causes the agent
+to exit leaves the job running until the harness timeout (`JOB_NOT_DONE`),
+while an agent that exits after the controller closes the channel reports a
+non-zero `agent_rc` and fails the `agent_rc=0` check (`AGENT_RC_NOT_ZERO`).
+The failure signals live in the files that carry them, not in `controller.log`
+(which holds only JSON lifecycle lines such as `info.server_started` and
+`info.server_stopped`): `did not detach` is the controller's package `logf`
+line (`[sallyport-rdp] …` on stderr, captured into `<name>.stderr.log`), and
+`No process is on the other end of the pipe` is the agent-side error in the
+agent/job `.err` (`13-retire-job.err`, `08-agent.err` or the job's `<id>.err`).
+Neither may appear.
 
 `scenarios/12-install-no-config.json` is guest-local and runs job 49 only.
 
@@ -271,9 +277,12 @@ scenario 08 uses) so the controller can adopt the manually launched agent, makes
 one `rdp_get_system_info` call, and closes the session. A host step then reads
 the job id from `shared/jobs/current.txt`, waits at most 60 s for `<id>.done`,
 copies `.out/.err/.rc` to `evidence/13-retire-job.*`, prints all three and fails
-unless the stdout carries `agent_rc=0`. That `.done` wait is the negative
-control: a retire that never reaches the agent leaves the job running and the
-step exits nonzero with `JOB_NOT_DONE`. The final step runs
+unless the stdout carries `agent_rc=0`. That check is the negative control: if
+the retire never causes the agent to exit, the job is still running at the 60 s
+wait and the step exits nonzero with `JOB_NOT_DONE`; if the agent exits after
+the channel closes, it reports a non-zero `agent_rc` and the step fails its
+`agent_rc=0` grep with `AGENT_RC_NOT_ZERO`. The scenario fails in either case,
+so the control still holds. The final step runs
 `jobs/53-retire-check.cmd`, which covers `win-rdp-mcp.exe`,
 `sallyport-windows-amd64.exe` and `sallyport.exe` through `tasklist` and prints
 `WINRDP_PROCESSES=<n>` from `Get-Process`, so the agent is shown gone and not

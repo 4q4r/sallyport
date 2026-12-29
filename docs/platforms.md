@@ -605,7 +605,12 @@ Job `50-fixture-cleanup.cmd` output (`17-job50-fixture-cleanup.stdout`, rc 0):
 
 **Bring-up notes.** The host's docker/containerd content store returns
 `blob ... operation not permitted` for `docker image inspect` and
-`docker compose up`, so `smoke.sh up` could not run; the already-created
+`docker images` (`evidence/19-post-teardown-host-check-20261229T015458Z.log`,
+where `docker inspect sallyport-w14-windows` also answers `no such object` and
+no sallyport network or volume exists), and `docker compose up --dry-run` fails
+with `unable to get image 'dockurr/windows:latest'`
+(`evidence/20-compose-up-dryrun-eperm-20261229T015458Z.log`), so `smoke.sh up`
+could not run; the already-created
 container was started with `docker start` and the pre-up record is
 `00-pre-up-equivalent-20261229T000644Z.log` (`MemAvailable` 4,775,112 kB, ISO
 5,387,960,320 bytes, container image ID
@@ -635,7 +640,11 @@ records that `storage`, `shared`, `tmp`, `gomod` and `gates` are gone,
 `custom.iso` is gone (`iso/` keeps its fetch logs), 88G free (91%) — an 11G
 return, and that `evidence/` (including `attempt1-81dd093/`), `config/` and the
 61-byte `credentials.env` are kept. Image removal therefore cannot be confirmed
-on this host, and no sallyport container, volume or network remains.
+on this host (`evidence/19-post-teardown-host-check-20261229T015458Z.log` is
+the recorded post-teardown host check: `docker inspect sallyport-w14-windows`
+reports no such object, no sallyport network or volume exists, and `docker
+image inspect`/`docker images` fail with the blob `operation not permitted`),
+and no sallyport container, volume or network remains.
 
 **Run 9 gate stages at M (branch harness head `a7491ee`).** All 13 stages
 passed (`evidence/gates-run9-attempt2.log`): format (392 Go files), whitespace

@@ -223,10 +223,11 @@
         "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling.",
         "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
         "2026-12-29: record the run-9 native Windows re-verification in docs/platforms.md",
-        "2026-12-29: correct run-9 evidence filenames and teardown attribution"
+        "2026-12-29: correct run-9 evidence filenames and teardown attribution",
+        "2026-12-29: fix run-9 README failure-signal wording and cite host-check evidence"
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "f73064c505f08581ae94e77aa048de8782002544dee0c95e5b7e4f1b8a0983e5"
+      "destination_sha256": "ee3c0a85092e366035d09b7a6ed07dfe77cf2ff03f0489be576c4d6522cd02dd"
     },
     {
       "path": "docs/provenance/README.md",
@@ -5929,10 +5930,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-14: W14 run 5: live-drain step for managed result pages, scenario 04 rewrite, README update.",
-        "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes."
+        "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes.",
+        "2026-12-29: fix run-9 README failure-signal wording and cite host-check evidence"
       ],
       "reason": "W14 Windows smoke harness: reproducible disposable-guest control and evidence capture for the native Windows run.",
-      "destination_sha256": "68120ff88faba96e3751adc0acc27dbb931bfbefeda7126233ba9618f063037f"
+      "destination_sha256": "4871f68b53300c6637d21f7a0aa214ca66cf53c42b87e1674d1ed217f03633ed"
     },
     {
       "path": "scripts/smoke/agent/agent.toml",
@@ -7415,7 +7417,8 @@
         "2026-12-29: test(rdp): pin service target id and disconnect reason in refusal tests",
         "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes.",
         "2026-12-29: record the run-9 native Windows re-verification in docs/platforms.md",
-        "2026-12-29: correct run-9 evidence filenames and teardown attribution"
+        "2026-12-29: correct run-9 evidence filenames and teardown attribution",
+        "2026-12-29: fix run-9 README failure-signal wording and cite host-check evidence"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
