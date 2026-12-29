@@ -221,10 +221,11 @@
         "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
         "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
         "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling.",
-        "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof."
+        "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
+        "2026-12-29: record the run-9 native Windows re-verification in docs/platforms.md"
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "351613b6324264a8d18f518f9d5d8e06e6b0ff8fcf427870a09c614042e6ae26"
+      "destination_sha256": "b575a7fadf54c81deba16df7693b6368edc6674df0d39110a2e6f25d88485757"
     },
     {
       "path": "docs/provenance/README.md",
@@ -7411,7 +7412,8 @@
         "2026-12-16: PR #53: refresh destination hash for CP-P2 acceptance config-builder compatibility fix.",
         "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal",
         "2026-12-29: test(rdp): pin service target id and disconnect reason in refusal tests",
-        "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes."
+        "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes.",
+        "2026-12-29: record the run-9 native Windows re-verification in docs/platforms.md"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
