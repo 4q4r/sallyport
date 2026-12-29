@@ -222,10 +222,11 @@
         "2026-12-15: W14: apply the PR #44 review corrections to the run-tree attribution, the teardown record and the provenance figures.",
         "2026-12-15: W14 review round 2: retire the last present-tense guest claim, replace the provenance note snapshot with a manifest pointer, and harden the teardown record handling.",
         "2026-12-15: fix: retire the in-session agent with a bye before teardown; document the code fix and its Linux proof.",
-        "2026-12-29: record the run-9 native Windows re-verification in docs/platforms.md"
+        "2026-12-29: record the run-9 native Windows re-verification in docs/platforms.md",
+        "2026-12-29: correct run-9 evidence filenames and teardown attribution"
       ],
       "reason": "G7 platform matrix and execution evidence; separates cross-build from native execution and records G9 as unsatisfied.",
-      "destination_sha256": "b575a7fadf54c81deba16df7693b6368edc6674df0d39110a2e6f25d88485757"
+      "destination_sha256": "f73064c505f08581ae94e77aa048de8782002544dee0c95e5b7e4f1b8a0983e5"
     },
     {
       "path": "docs/provenance/README.md",
@@ -7413,7 +7414,8 @@
         "2026-12-29: fix(rdp): name the concrete certificate pin key in the stderr refusal",
         "2026-12-29: test(rdp): pin service target id and disconnect reason in refusal tests",
         "2026-12-29: Run 9 harness gaps: USER_PORTS for passt WinRM forwarding, verify-guest repair-path log tolerance, cleanup job task/process/port labels, README notes.",
-        "2026-12-29: record the run-9 native Windows re-verification in docs/platforms.md"
+        "2026-12-29: record the run-9 native Windows re-verification in docs/platforms.md",
+        "2026-12-29: correct run-9 evidence filenames and teardown attribution"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

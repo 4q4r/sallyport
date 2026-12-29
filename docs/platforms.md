@@ -556,7 +556,7 @@ Windows/386 binary, the Windows test binaries and the staged source archive
 were also built from M.
 
 Guest: Windows 11 Enterprise Evaluation 24H2 `10.0.26100.1742` x64, recorded by
-`evidence/05-winrm-ready-20261229T000938Z.json` and
+`evidence/05-winrm-ready-20261229T002949Z.json` and
 `evidence/06-guest-verify-20261229T002956Z.json` (status 0; `setup.done` present;
 `setup.log absent (repair path)` is expected on the `fix-setup.ps1` repair
 path). The desktop frame `evidence/02-desktop-desktop-img1.jpg` was interpreted
@@ -622,18 +622,20 @@ pre-WinRM timing window; `00-before-attempt2-restart-*.log` and
 `00-stop-guest-*.log` preserve that transition.
 
 **Teardown.** `scripts/smoke/smoke.sh teardown` exited 0
-(`18-teardown.stdout`). `pre-teardown-20261229T004500Z.log`: 03:45:00+03:00,
-77G free (92%), `storage` 12G, `shared` 274M, `iso` 5.1G, container
-`sallyport-w14-windows` Up 37 minutes, network `sallyport-w14_default` present,
-no volumes. `teardown-20261229T004523Z.log`: 03:45:23+03:00, container and
-network removed, `docker ps -a` lists only the unrelated `dvwa-tls` and
-`panic-lab-1`; `storage`, `shared`, `tmp`, `gomod` and `gates` are gone,
-`custom.iso` is gone (`iso/` keeps its fetch logs), 88G free (91%) — an 11G
-return; `evidence/` (including `attempt1-81dd093/`), `config/` and the 61-byte
-`credentials.env` are kept. The `docker images` listing in the post record is
+(`18-teardown.stdout`). The harness records are
+`pre-teardown-20261229T004500Z.log`: 03:45:00+03:00, 77G free (92%), `storage`
+12G, `shared` 274M, `iso` 5.1G, container `sallyport-w14-windows` Up 37
+minutes, network `sallyport-w14_default` present, no volumes; and
+`teardown-20261229T004523Z.log`: 03:45:23+03:00, `docker ps -a` lists only the
+unrelated `dvwa-tls` and `panic-lab-1`, and the `docker images` section is
 empty because the host content store fails every image query with the same
-`operation not permitted`; image removal therefore cannot be confirmed on this
-host, and no sallyport container, volume or network remains.
+`operation not permitted`. `18-teardown.stdout` shows the container and
+network removal. The controller's post-teardown host-state observation
+records that `storage`, `shared`, `tmp`, `gomod` and `gates` are gone,
+`custom.iso` is gone (`iso/` keeps its fetch logs), 88G free (91%) — an 11G
+return, and that `evidence/` (including `attempt1-81dd093/`), `config/` and the
+61-byte `credentials.env` are kept. Image removal therefore cannot be confirmed
+on this host, and no sallyport container, volume or network remains.
 
 **Run 9 gate stages at M (branch harness head `a7491ee`).** All 13 stages
 passed (`evidence/gates-run9-attempt2.log`): format (392 Go files), whitespace
