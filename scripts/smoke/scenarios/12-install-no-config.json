@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {
+      "host": "scripts/smoke/smoke.sh job scripts/smoke/jobs/49-install-no-config.cmd",
+      "host_timeout": 900
+    }
+  ]
+}

@@ -529,6 +529,133 @@ reference while the operation is still running (`r5-04`, rc 0):
   `internal/privatefs/platform_windows.go:61-159,166-203`,
   `internal/privatefs/replace_error.go`) were not exercised.
 
+### Run 9 — re-verification of the five fixes
+
+Run 9 re-verified the five post-campaign fixes on the native Windows guest:
+#46 `bbd41696` (retire the in-session agent with a protocol `bye`),
+#47 `e287b14f` (`install` refuses to register the task without `-config`),
+#48 `b8e0adc4` (untrusted-certificate refusal names the accepted pin key),
+#49 `fbcb1e19` (`ctl.py wait --timeout` is a hard bound) and
+#50 `9b7459b1` (bounded preflight cache). It does not change the G9 verdict or
+its scope. The product tree is `cde099ab292178fb4b4355c2e4b91bc6c2aa788b`
+(recorded as M). The first run on `81dd093` exposed that #48's hint was built in
+an error that was never logged (the MCP facade reports `outcome_unknown`) and
+used the literal `<id>` placeholder; PR #55 (`cde099a`) carries the target id
+into the hint and logs the refusal through the package stderr sink, and the
+campaign was then repeated on M. The run-9 branch carries only `scripts/smoke/`
+harness additions and this documentation; `git diff cde099a..HEAD -- internal/
+cmd/ tests/` is empty.
+
+The controller `sallyport` SHA-256 is
+`6c17a1a90b4f63a75adafb5bf2de38bcdc69331a530537c576d1c21b08588f6d` and the agent
+`win-rdp-mcp.exe` SHA-256 is
+`50454ee0fdcd3b8b637a1ed85edaa62d4623a614a3f9d21659a2d2f5080e89ad`
+(build id `50454ee0fdcd3b8b`); both were built from M with
+`vcs.revision=cde099a`, `vcs.modified=false` and `go1.27.5-X:nodwarf5`. The
+Windows/386 binary, the Windows test binaries and the staged source archive
+were also built from M.
+
+Guest: Windows 11 Enterprise Evaluation 24H2 `10.0.26100.1742` x64, recorded by
+`evidence/05-winrm-ready-20261229T002949Z.json` and
+`evidence/06-guest-verify-20261229T002956Z.json` (status 0; `setup.done` present;
+`setup.log absent (repair path)` is expected on the `fix-setup.ps1` repair
+path). The desktop frame `evidence/02-desktop-desktop-img1.jpg` was interpreted
+through the mandatory Z.AI Vision MCP `analyze_image` call: a live interactive
+Windows 11 desktop whose watermark reads `Windows 11 Enterprise Evaluation`,
+`Windows License valid for 90 days`, `Build 26100.ge_release.240331-1435`.
+The first annotated-snapshot call after the reboot returned
+`AnnotatedSnapshot error: building the UI Automation condition: UI Automation
+returned no object from method 23` (`02-desktop-attempt1-uia-error.*`,
+preserved); the immediate retry returned `Annotated 6 elements:` and is the
+recorded `02-desktop.ledger.json`.
+
+| Fix | PR | Verdict | Decisive evidence |
+| :-- | :-- | :-- | :-- |
+| 1 — retire with `bye` | #46 | PASS | `13-retire-bye.ledger.json`; `13-retire-job.out` (staged build `50454ee0fdcd3b8b`, `agent_rc=0`); `13-retire-job.err` (`info.server_started` → `info.server_stopped`); job 53 `WINRDP_PROCESSES=0`; `08-close-join.ledger.json` + `08-agent.err` (`info.server_started` → `info.server_stopped`); `03-agent-bootstrap.ledger.json` (product-launched agent generation `50454ee0fdcd3b8b`, fixture read decoded); forbidden strings `did not detach` / `No process is on the other end of the pipe` count 0 in `13-retire-bye.stderr.log`, `13-retire-job.err`, `08-close-join.stderr.log`, `08-agent.err` and `03-agent-bootstrap.stderr.log`; job 32 stage 2 PASS: `TestStopRetiresAV1AgentWithABye`, `TestStopRetiresALegacyAgentWithABye`, `TestStopWithoutAnAttachedAgentSendsNothing`, `TestStopBoundsTheRetireSendWhenTheTransportStalls` (legacy and v1) |
+| 2 — install requires `-config` | #47 | PASS | `12-install-no-config.ledger.json`: `WinRdpMCP_BEFORE=absent`, `sallyport install: -config is required`, `install_rc=2`, `WinRdpMCP_TASK=absent`, `install_no_config_verdict=PASS`; positive control `10-install-task.ledger.json`: `install_rc=0`, `args=agent -transport streamable-http -config C:\W14\agent.toml`, `health_status=200` `{"status":"ok"}`, `mcp_status=200` on `/mcp` initialize |
+| 3 — certificate refusal hint | #48 (+ #55 `cde099a`) | PASS | `01-cert.ledger.json`: connect `ready`, `rdp_snapshot` refused `outcome_unknown`; `01-cert.stderr.log` line `[sallyport-rdp] RDP connection to 127.0.0.1:3389 as sallyport failed: [connection err] the TLS certificate of RDP server 127.0.0.1 (SHA-256 63989d09532a2ffc136df593f9e0fe2fd1d800bb128a31dd891b493a268ef6a2) is not trusted: x509: cannot validate certificate for 127.0.0.1 because it doesn't contain any IP SANs; if that is the certificate you expect, pin it at targets.win.trust.certificate_sha256 = "63989d09532a2ffc136df593f9e0fe2fd1d800bb128a31dd891b493a268ef6a2"`; grep counts in that file: `targets.win.trust.certificate_sha256` = 1, `tls_cert_sha256` / `tls_skip_verify` / `--tls-cert-sha256` / `[target]` = 0; pinned positive control `02-desktop` below |
+| 4 — `wait --timeout` hard bound | #49 | PASS | `01-timed-wait.elapsed`: `wall_seconds=4.772 rc=1`; `01-timed-wait.stdout`: `WinRM not ready after 4s (1 attempts)`; `01-winrm-timeout-20261229T000727Z.json`: `attempts: 1`, history `[{"attempt":1,"tcp":"closed"}]`; no record written after the command returned; the blocked-probe path is preserved from the first attempt as `attempt1-81dd093/01-winrm-wait-attempt-20261228T204617Z.json` and `attempt1-81dd093/02-winrm-timeout-20261228T204617Z.json` (`blocked_at_expiry: true`, one attempt record plus one timeout record, no late record) |
+| 5 — preflight cache | #50 | PASS | `16-job32-native-mcpserver.stdout`: `go version go1.27.5 windows/amd64`, `go.mod` SHA-256 `5ae84979e6ffd7f37d0e01066c3c5ccc2be4d816876d52b19b77e3c6d430a282`; stage 1 `ok github.com/4q4r/sallyport/internal/mcpserver 9.346s` / `stage1_rc=0`; stage 2 `stage2_rc=0`; stage 3 benchmark five samples `49.47–52.36 ns/op`, `0 B/op`, `0 allocs/op` / `stage3_rc=0`; `stages_failed=0`, job rc 0 |
+
+Exact sequence run on the guest (scenario 12 and 13 precede scenario 10 per
+the ordering constraint in `scripts/smoke/README.md`: scenario 12 needs an empty
+task store, and scenario 13's process check must not see scenario 10's running
+`WinRdpMCP` task):
+
+```sh
+scripts/smoke/smoke.sh config
+scripts/smoke/smoke.sh mcp 01-cert scripts/smoke/scenarios/01-certificate-unpinned.json
+scripts/smoke/smoke.sh config 63989d09532a2ffc136df593f9e0fe2fd1d800bb128a31dd891b493a268ef6a2
+scripts/smoke/smoke.sh mcp 02-desktop scripts/smoke/scenarios/02-connect-desktop.json
+scripts/smoke/smoke.sh job scripts/smoke/jobs/10-profile.cmd
+scripts/smoke/smoke.sh job scripts/smoke/jobs/20-fixture-create.cmd
+scripts/smoke/smoke.sh mcp 12-install-no-config scripts/smoke/scenarios/12-install-no-config.json
+scripts/smoke/smoke.sh mcp 13-retire-bye scripts/smoke/scenarios/13-retire-bye.json
+scripts/smoke/smoke.sh mcp 10-install-task scripts/smoke/scenarios/10-install-task.json
+scripts/smoke/smoke.sh mcp 03-agent-bootstrap scripts/smoke/scenarios/03-agent-bootstrap.json
+scripts/smoke/smoke.sh mcp 08-close-join scripts/smoke/scenarios/08-close-join.json
+scripts/smoke/smoke.sh job scripts/smoke/jobs/32-native-mcpserver.cmd
+scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
+scripts/smoke/smoke.sh teardown
+```
+
+Job `50-fixture-cleanup.cmd` output (`17-job50-fixture-cleanup.stdout`, rc 0):
+`WinRdpMCP ABSENT`, `TASK ABSENT`, `small.txt ABSENT`, `large.bin ABSENT`,
+`W14 ABSENT`, `NO_SALLYPORT_OR_WINRDP_PROCESS`, `8090_CLOSED`, `cleanup_rc=0`.
+
+**Bring-up notes.** The host's docker/containerd content store returns
+`blob ... operation not permitted` for `docker image inspect` and
+`docker images` (`evidence/19-post-teardown-host-check-20261229T015458Z.log`,
+where `docker inspect sallyport-w14-windows` also answers `no such object` and
+no sallyport network or volume exists), and `docker compose up --dry-run` fails
+with `unable to get image 'dockurr/windows:latest'`
+(`evidence/20-compose-up-dryrun-eperm-20261229T015458Z.log`), so `smoke.sh up`
+could not run; the already-created
+container was started with `docker start` and the pre-up record is
+`00-pre-up-equivalent-20261229T000644Z.log` (`MemAvailable` 4,775,112 kB, ISO
+5,387,960,320 bytes, container image ID
+`sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea`).
+On this boot dockur's iptables NAT setup failed (`Rule_APPEND failed`) and QEMU
+fell back to user-mode passt, which forwards only `3389/tcp+udp` by default;
+the running container's `/run/network.sh` was patched to include `5985/tcp`
+and the harness now sets `USER_PORTS: "5985"` in `scripts/smoke/compose.yaml`
+(README landmine 15). The OEM setup path did not complete WinRM, so the
+documented `fix-setup.ps1` repair ran over the working RDP session; the
+permanent guest state is recorded by `05-winrm-ready` and `06-guest-verify`.
+The guest was stopped and started once (`docker stop`/`start`) to produce the
+pre-WinRM timing window; `00-before-attempt2-restart-*.log` and
+`00-stop-guest-*.log` preserve that transition.
+
+**Teardown.** `scripts/smoke/smoke.sh teardown` exited 0
+(`18-teardown.stdout`). The harness records are
+`pre-teardown-20261229T004500Z.log`: 03:45:00+03:00, 77G free (92%), `storage`
+12G, `shared` 274M, `iso` 5.1G, container `sallyport-w14-windows` Up 37
+minutes, network `sallyport-w14_default` present, no volumes; and
+`teardown-20261229T004523Z.log`: 03:45:23+03:00, `docker ps -a` lists only the
+unrelated `dvwa-tls` and `panic-lab-1`, and the `docker images` section is
+empty because the host content store fails every image query with the same
+`operation not permitted`. `18-teardown.stdout` shows the container and
+network removal. The controller's post-teardown host-state observation
+records that `storage`, `shared`, `tmp`, `gomod` and `gates` are gone,
+`custom.iso` is gone (`iso/` keeps its fetch logs), 88G free (91%) — an 11G
+return, and that `evidence/` (including `attempt1-81dd093/`), `config/` and the
+61-byte `credentials.env` are kept. Image removal therefore cannot be confirmed
+on this host (`evidence/19-post-teardown-host-check-20261229T015458Z.log` is
+the recorded post-teardown host check: `docker inspect sallyport-w14-windows`
+reports no such object, no sallyport network or volume exists, and `docker
+image inspect`/`docker images` fail with the blob `operation not permitted`),
+and no sallyport container, volume or network remains.
+
+**Run 9 gate stages at M (branch harness head `a7491ee`).** All 13 stages
+passed (`evidence/gates-run9-attempt2.log`): format (392 Go files), whitespace
+(against base `cde099a`), vet, lint (golangci-lint 2.15.0), imports, unit,
+integration, race, fuzz (16 targets), security (govulncheck clean, module graph
+verified, no pattern hits), crossplatform (all eight product targets, Windows
+amd64/386/arm64 test binaries, native 32-bit frame test), provenance
+(`tracked=521 records=521 non-self=520 destination-hashed=520 sources=143:
+PASS`, classes `106/37/378`), sshlive (`/usr/sbin/sshd`, 12.918s). Windows
+amd64 and 386 builds are part of the crossplatform stage and passed.
+
 ## Source archive correspondence
 
 The source archive was generated from the same commit the binaries report:

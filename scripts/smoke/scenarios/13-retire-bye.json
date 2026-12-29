@@ -1,0 +1,41 @@
+{
+  "steps": [
+    {
+      "name": "connect",
+      "tool": "rdp_connect",
+      "arguments": {"target_id": "win"},
+      "timeout": 180
+    },
+    {
+      "name": "pre",
+      "tool": "rdp_snapshot",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 120
+    },
+    {
+      "host": "scripts/smoke/smoke.sh launch scripts/smoke/jobs/52-agent-retire.cmd",
+      "sleep": 12,
+      "host_timeout": 120
+    },
+    {
+      "name": "info",
+      "tool": "rdp_get_system_info",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 120
+    },
+    {
+      "name": "close",
+      "tool": "rdp_close",
+      "arguments": {"connection_id": "@connect.id"},
+      "timeout": 60
+    },
+    {
+      "host": "ROOT=/home/whoami/.cache/sallyport-w14-vm-host; ID=$(cat $ROOT/shared/jobs/current.txt); echo job=$ID; N=0; while [ ! -f $ROOT/shared/jobs/$ID.done ] && [ $N -lt 60 ]; do sleep 1; N=$((N+1)); done; if [ ! -f $ROOT/shared/jobs/$ID.done ]; then echo JOB_NOT_DONE job=$ID; exit 1; fi; cp $ROOT/shared/jobs/$ID.out $ROOT/evidence/13-retire-job.out; cp $ROOT/shared/jobs/$ID.err $ROOT/evidence/13-retire-job.err; cp $ROOT/shared/jobs/$ID.rc $ROOT/evidence/13-retire-job.rc; echo --- 13-retire-job.out ---; cat $ROOT/evidence/13-retire-job.out; echo --- 13-retire-job.err ---; cat $ROOT/evidence/13-retire-job.err; echo --- 13-retire-job.rc ---; cat $ROOT/evidence/13-retire-job.rc; grep -q 'agent_rc=0' $ROOT/evidence/13-retire-job.out || { echo AGENT_RC_NOT_ZERO; exit 1; }; echo retire_job_ok=1",
+      "host_timeout": 120
+    },
+    {
+      "host": "scripts/smoke/smoke.sh job scripts/smoke/jobs/53-retire-check.cmd",
+      "host_timeout": 300
+    }
+  ]
+}

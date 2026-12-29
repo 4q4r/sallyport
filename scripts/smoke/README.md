@@ -168,7 +168,12 @@ the task store (`schtasks /query /fo LIST /v` and
 `Get-ScheduledTask`), starts the task, and probes `http://127.0.0.1:8090/health`
 plus an MCP `initialize` POST on `/mcp`. The fixture cleanup job stops the task,
 removes it and deletes the staging tree; a running task holds its staged binary
-open, so the order matters.
+open, so the order matters. Job 50 also prints the labels the run-9 acceptance
+row reads: `TASK ABSENT` (or `TASK PRESENT`) from the same `schtasks` query,
+`NO_SALLYPORT_OR_WINRDP_PROCESS` (or `PROCESSES_PRESENT=<n>`) from
+`Get-Process` over `sallyport`, `sallyport-windows-amd64` and `win-rdp-mcp`, and
+`8090_CLOSED` (or `8090_OPEN`) from a `Get-NetTCPConnection` listener probe on
+port 8090, with `cleanup_rc=0` as the last line.
 
 `scenarios/05-agent-corrected.json` is the decisive experiment for the current
 agent-bootstrap defect: while the controller holds an RDP session, a host step
@@ -194,6 +199,94 @@ Every `mcp` run writes `<name>.ledger.json` (each request, response and elapsed
 time), `<name>.frames.log` (the raw JSON-RPC lines) and `<name>.stderr.log`.
 Images are saved as PNG files next to the ledger; their semantic interpretation
 is a separate Z.AI Vision MCP call, never a claim made by this client.
+
+### Run 9: native re-verification
+
+Run 9 re-checks the five post-campaign fixes on a fresh guest without touching
+the product. The controller's verdicts and the exact command list live in
+`docs/platforms.md`; these are the harness pieces it uses.
+
+```sh
+scripts/smoke/smoke.sh mcp 12-install-no-config scripts/smoke/scenarios/12-install-no-config.json
+scripts/smoke/smoke.sh mcp 13-retire-bye        scripts/smoke/scenarios/13-retire-bye.json
+scripts/smoke/smoke.sh job scripts/smoke/jobs/32-native-mcpserver.cmd
+scripts/smoke/smoke.sh job scripts/smoke/jobs/50-fixture-cleanup.cmd
+```
+
+The campaign order is scenario 12, then 13, then scenario 10
+(`10-install-task.json`), the other standard scenarios in their usual places,
+then job 32, with the job 50 cleanup last. Two constraints force it:
+
+- Scenario 12 needs an empty task store. `48-install-task.cmd` registers and
+  runs the `WinRdpMCP` task and nothing removes it until
+  `50-fixture-cleanup.cmd`; the refusal `sallyport install` without `-config`
+  registers nothing, so a leftover task would be read as a product failure.
+  The job prints the `WinRdpMCP` state before the call as well, so that case
+  is visible in its own output. Run 12 before scenario 10, or only after a
+  cleanup.
+- Scenario 13's last job counts every `sallyport*` and `win-rdp-mcp*` process.
+  Scenario 10's install starts the `WinRdpMCP` task, which is a running
+  `C:\W14\sallyport.exe` (process name `sallyport`) that nothing stops until
+  `50-fixture-cleanup.cmd`, so the count would include it. Run 13 before
+  scenario 10 too, or only after a cleanup stopped the task.
+
+The cleanup also deletes the whole `C:\W14` (toolchain, module cache, repo),
+so placing it before job 32 would force the job to robocopy the module cache
+again. That is why job 50 stays last.
+
+`jobs/32-native-mcpserver.cmd` stages the toolchain, module cache and source
+exactly as `jobs/30-native-go-tests.cmd` does, then runs three stages: the
+`internal/mcpserver` suite, the controller retire tests
+(`-run "TestStopRetires|TestStopBounds|TestStopWithout"`), and
+`BenchmarkPreflightPayload` with `-benchmem -count=5`. Each stage prints its own
+`stageN_rc=` line and a failure does not stop the next stage, so one run yields
+all three verdicts; the job exits nonzero when any stage failed.
+
+`jobs/49-install-no-config.cmd` stages the binary and a local agent config the
+way `jobs/48-install-task.cmd` does, then runs
+`sallyport install -binary <dest>` with no `-config`. The refusal must print on
+stderr (folded into the job's own stdout with `2>&1`) and exit 2, and the task
+store must stay empty. The job exits 0 only when the code is 2 and both the
+`schtasks` and `Get-ScheduledTask` reads report the task absent.
+
+`jobs/52-agent-retire.cmd` is the retire measurement for fix 1. It derives the
+build id from the staged binary exactly as `jobs/45-manual-agent.cmd` does, then
+runs the agent in the FOREGROUND of the job - no `Start-Process`, no `start /b`,
+no redirection. The launcher path cannot report the agent's exit status on this
+guest: `Start-Process -PassThru` hands back an object whose `ExitCode` is null
+once the launching shell has exited, so `%ERRORLEVEL%` is observable only when
+cmd itself waits. The runner's `> <id>.out 2> <id>.err` then carries
+`agent_rc=<n>` and the agent's diagnostics. The control still fails in either
+outcome when the `bye` is never delivered: a retire that never causes the agent
+to exit leaves the job running until the harness timeout (`JOB_NOT_DONE`),
+while an agent that exits after the controller closes the channel reports a
+non-zero `agent_rc` and fails the `agent_rc=0` check (`AGENT_RC_NOT_ZERO`).
+The failure signals live in the files that carry them, not in `controller.log`
+(which holds only JSON lifecycle lines such as `info.server_started` and
+`info.server_stopped`): `did not detach` is the controller's package `logf`
+line (`[sallyport-rdp] …` on stderr, captured into `<name>.stderr.log`), and
+`No process is on the other end of the pipe` is the agent-side error in the
+agent/job `.err` (`13-retire-job.err`, `08-agent.err` or the job's `<id>.err`).
+Neither may appear.
+
+`scenarios/12-install-no-config.json` is guest-local and runs job 49 only.
+
+`scenarios/13-retire-bye.json` connects, snapshots, launches job 52 through
+`smoke.sh launch`, waits 12 s before the agent-backed call (the same delay
+scenario 08 uses) so the controller can adopt the manually launched agent, makes
+one `rdp_get_system_info` call, and closes the session. A host step then reads
+the job id from `shared/jobs/current.txt`, waits at most 60 s for `<id>.done`,
+copies `.out/.err/.rc` to `evidence/13-retire-job.*`, prints all three and fails
+unless the stdout carries `agent_rc=0`. That check is the negative control: if
+the retire never causes the agent to exit, the job is still running at the 60 s
+wait and the step exits nonzero with `JOB_NOT_DONE`; if the agent exits after
+the channel closes, it reports a non-zero `agent_rc` and the step fails its
+`agent_rc=0` grep with `AGENT_RC_NOT_ZERO`. The scenario fails in either case,
+so the control still holds. The final step runs
+`jobs/53-retire-check.cmd`, which covers `win-rdp-mcp.exe`,
+`sallyport-windows-amd64.exe` and `sallyport.exe` through `tasklist` and prints
+`WINRDP_PROCESSES=<n>` from `Get-Process`, so the agent is shown gone and not
+merely detached. That job always exits 0; the printed count is the verdict.
 
 Expected waits:
 
@@ -248,7 +341,11 @@ Expected waits:
    from the desktop with Win+R → `\\host.lan\Data\fix-setup.cmd`; approve the
    SmartScreen prompt with `Alt+R`. It logs each step to
    `\\host.lan\Data\fix-setup.log` and writes `setup.done` only after the WinRM
-   listener, the firewall rules and the interactive task all verify.
+   listener, the firewall rules and the interactive task all verify. A guest
+   repaired this way never has `C:\OEM\setup.log`; `ctl.py verify-guest` prints
+   `setup.log absent (repair path)` for it instead of failing, so `smoke.sh wait`
+   exits 0 once WinRM answers and the script finishes. `C:\OEM\setup.done` is
+   the authoritative completion marker in both the normal and repair paths.
 10. **A locked console does not block the runner.** After an RDP
     connect/disconnect cycle the physical console falls to the lock screen in a
     new session while the user's session shows `Disc`; the interactive task still
@@ -281,6 +378,15 @@ Expected waits:
     any `gomod`/`gates` tree; otherwise `rm -rf` reports `Permission denied` for
     every file inside 0555 directories. `smoke.sh teardown` now does this and
     no longer aborts its own proof recording.
+15. **NAT setup can fall back to user-mode networking.** On this host kernel
+    dockur's iptables NAT setup fails (`iptables v1.8.11 RULE_APPEND failed`,
+    `Extension comment revision 0 not supported`) and QEMU falls back to
+    user-mode passt networking (`Mode: User (passt)`). In that mode dockur
+    forwards only the Windows defaults `3389/tcp` and `3389/udp`, so WinRM
+    `5985` is not reachable unless the container env `USER_PORTS` includes it;
+    the container log carries dockur's `USER_PORTS` notice in that case.
+    `compose.yaml` sets `USER_PORTS: "5985"` (dockur appends `/tcp` to a bare
+    port). NAT mode does not read `USER_PORTS`.
 
 ## Security posture
 

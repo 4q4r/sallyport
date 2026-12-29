@@ -218,7 +218,8 @@ schtasks /query /tn SallyportRunner /fo LIST /v
 Test-Path C:\OEM\setup.done
 Get-Content C:\OEM\setup.done -ErrorAction SilentlyContinue
 '== setup log tail =='
-Get-Content C:\OEM\setup.log -Tail 40 -ErrorAction SilentlyContinue
+if (Test-Path 'C:\OEM\setup.log') { Get-Content 'C:\OEM\setup.log' -Tail 40 } else { 'setup.log absent (repair path)' }
+'verify_done=1'
 """
 
 
