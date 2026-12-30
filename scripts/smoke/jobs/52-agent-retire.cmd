@@ -23,7 +23,8 @@ if not exist "%EXE%" exit /b 10
 if not exist "%CFG%" echo AGENT_CONFIG_ABSENT
 if not exist "%CFG%" exit /b 11
 for /f "usebackq delims=" %%B in (`powershell -NoProfile -Command "$h=(Get-FileHash '%EXE%' -Algorithm SHA256).Hash.ToLower(); $h"`) do set "SHA=%%B"
-for /f "usebackq delims=" %%B in (`powershell -NoProfile -Command "$h=(Get-FileHash '%EXE%' -Algorithm SHA256).Hash.ToLower(); $h.Substring(0,16)"`) do set "BUILD=%%B"
+set "BUILD=%SHA:~0,16%"
+if not defined SHA (echo BUILD_ID_FAILED & exit /b 12)
 echo == binary identity (must match the controller-staged agent) ==
 echo sha256=%SHA%
 echo build=%BUILD%
