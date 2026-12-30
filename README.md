@@ -13,10 +13,11 @@ Sallyport is a single Go binary that opens one guarded door from an MCP client t
 
 [![Protocols](https://img.shields.io/badge/protocols-SSH%20%2B%20RDP-0078D4?style=for-the-badge)](#-system-architecture)
 [![Acceptance](https://img.shields.io/badge/acceptance-78%20records%20%C2%B7%200%20fail-success?style=for-the-badge)](#-testing-and-acceptance)
-[![Provenance](https://img.shields.io/badge/provenance-508%20files%20mapped-6e7781?style=for-the-badge)](#-provenance-and-licensing)
+[![Provenance](https://img.shields.io/badge/provenance-524%20files%20mapped-6e7781?style=for-the-badge)](#-provenance-and-licensing)
+[![Release](https://img.shields.io/badge/release-v0.1.0-2ea44f?style=for-the-badge&logo=github)](https://github.com/4q4r/sallyport/releases/tag/v0.1.0)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=for-the-badge)](LICENSE)
 
-[What is Sallyport](#-what-is-sallyport) · [Architecture](#-system-architecture) · [Quick Start](#-quick-start) · [Tools](#-mcp-tool-surface) · [Configuration](#-configuration) · [Security](#-security-model) · [Platforms](#-platforms) · [Migration](#-migration-from-the-legacy-configuration) · [Provenance](#-provenance-and-licensing)
+[What is Sallyport](#-what-is-sallyport) · [Releases](https://github.com/4q4r/sallyport/releases) · [Architecture](#-system-architecture) · [Quick Start](#-quick-start) · [Tools](#-mcp-tool-surface) · [Configuration](#-configuration) · [Security](#-security-model) · [Platforms](#-platforms) · [Migration](#-migration-from-the-legacy-configuration) · [Provenance](#-provenance-and-licensing)
 
 </div>
 
@@ -27,6 +28,7 @@ Sallyport is a single Go binary that opens one guarded door from an MCP client t
 - [What is Sallyport](#-what-is-sallyport)
 - [System architecture](#-system-architecture)
 - [Project tree](#-project-tree)
+- [Download and install](#-download-and-install)
 - [Quick Start](#-quick-start)
 - [MCP tool surface](#-mcp-tool-surface)
 - [Configuration](#-configuration)
@@ -38,6 +40,7 @@ Sallyport is a single Go binary that opens one guarded door from an MCP client t
 - [Testing and acceptance](#-testing-and-acceptance)
 - [Status](#-status)
 - [Selected exclusions](#-selected-exclusions)
+- [Documentation](#-documentation)
 - [License](#-license)
 
 ---
@@ -65,7 +68,7 @@ What ships in this repository:
 - **Local TOFU trust.** An unknown SSH host key is parked as pending and can only be approved by an explicit local CLI action that presents the fingerprint.
 - **Machine-checked provenance and fail-closed gates.** Every tracked file is mapped to a pinned upstream commit or classified as new; the gate runner has 13 stages and no warn-only step.
 
-What this document does **not** claim: results outside the scope recorded in [docs/platforms.md](docs/platforms.md) — native Windows arm64 execution, Windows Server 26100, the Windows refusal branches, the channel teardown race (fixed in code and proven by Linux tests, but not re-run on a native Windows guest) and the other unexecuted surfaces listed there remain unproven; any performance figure; any release, deployment or production-readiness statement.
+What this document does **not** claim: results outside the scope recorded in [docs/platforms.md](docs/platforms.md) — native Windows arm64 execution, Windows Server 26100, the Windows refusal branches, the channel teardown race (fixed in code and proven by Linux tests, but not re-run on a native Windows guest) and the other unexecuted surfaces listed there remain unproven; any performance figure; any deployment or production-readiness statement. The `v0.1.0` release publishes the eight product binaries and `SHA256SUMS`; it makes no runtime claim beyond the matrix in `docs/platforms.md`.
 
 ## 🏗 System architecture
 
@@ -120,10 +123,12 @@ Request flows, numbered:
 
 ## 📦 Project tree
 
-The tracked tree is 508 files: 386 Go files with 118,625 lines of Go, and 122 non-Go files (contract fixtures, gate scripts, acceptance rows, notices, the provenance manifest).
+The tracked tree is 524 files: 393 Go files with 120,194 lines of Go, and 131 non-Go files (contract fixtures, gate scripts, acceptance rows, notices, the provenance manifest).
 
 ```text
 sallyport/
+├── .github/workflows/release.yml   tag-triggered GoReleaser v2 release workflow
+├── .goreleaser.yaml                eight raw product binaries and SHA256SUMS
 ├── cmd/
 │   ├── sallyport/                  the product command — arg parsing in internal/app
 │   └── provenance/                 provenance verifier and manifest maintainer
@@ -157,6 +162,7 @@ sallyport/
 │   └── performance/                measurement harness (no figures are published here)
 ├── scripts/
 │   ├── gates/                      13 fail-closed gate stages + the runner
+│   ├── smoke/                      disposable Windows 11 guest smoke harness
 │   └── verify/                     acceptance.sh — the acceptance runner
 ├── docs/
 │   ├── configuration.md            key-by-key configuration authority
@@ -169,6 +175,30 @@ sallyport/
 ├── go.mod · go.sum                 Go 1.27, MCP Go SDK v1.9.0, x/crypto, x/image, x/net
 └── README.md
 ```
+
+## 📥 Download and install
+
+Releases ship raw binaries — one file per target, no archive — plus one checksum file on the [Releases page](https://github.com/4q4r/sallyport/releases).
+
+| Asset | Target |
+| :-- | :-- |
+| `sallyport-linux-amd64` | `linux/amd64` |
+| `sallyport-linux-arm64` | `linux/arm64` |
+| `sallyport-linux-armv7` | `linux/arm` (`GOARM=7`) |
+| `sallyport-darwin-amd64` | `darwin/amd64` |
+| `sallyport-darwin-arm64` | `darwin/arm64` |
+| `sallyport-windows-amd64.exe` | `windows/amd64` |
+| `sallyport-windows-arm64.exe` | `windows/arm64` |
+| `sallyport-windows-386.exe` | `windows/386` |
+| `SHA256SUMS` | SHA-256 checksums for the eight binaries |
+
+Download the asset for your target and `SHA256SUMS` into one directory, then verify before running:
+
+```sh
+sha256sum -c SHA256SUMS
+```
+
+Release binaries carry the release version stamped at link time, reported by `sallyport health`. A plain build from source reports the embedded upstream metadata version `0.3.1`; the build steps follow in [Quick Start](#-quick-start).
 
 ## 🚀 Quick Start
 
@@ -200,7 +230,7 @@ generation:
 state: ready
 ```
 
-`version` is embedded upstream package metadata (`internal/rdp/package.json`), not a Sallyport release tag — no release exists. `generation` is the process generation a running server fills; the `health` action constructs a fresh service, so it prints empty.
+`version` is the release version stamped at link time for release binaries; a plain build from source reports the embedded upstream package metadata (`internal/rdp/package.json`) `0.3.1`. `generation` is the process generation a running server fills; the `health` action constructs a fresh service, so it prints empty.
 
 ### 3. Write one configuration file
 
@@ -713,8 +743,8 @@ Every tracked file is mapped in `provenance.json` to a pinned upstream commit, a
 At this tree the verifier reports:
 
 ```text
-tracked=508 records=508 non-self=507 destination-hashed=507 sources=143: PASS
-classes: imported-modified=106 imported-verbatim=37 new=365
+tracked=524 records=524 non-self=523 destination-hashed=523 sources=143: PASS
+classes: imported-modified=106 imported-verbatim=37 new=381
 pins: ssh-mcp=672cb2971c470b8ecfc7a7148b9b80261b7b2469 win-rdp-mcp=bf2faaf5a7001b420f19259e17f9c627eea0c723
 ```
 
@@ -789,7 +819,7 @@ Open, and deliberately not dressed up:
 - **Unproven surfaces remain inside a proven Windows path.** G9 is satisfied at the scope recorded in [docs/platforms.md](docs/platforms.md): not claimed are Windows arm64 native execution, Windows Server 26100 / issue 27, the DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW` failure policy, the detached agent's own exit code in scenario 08, the channel teardown race (code-fixed and Linux-tested, not re-run natively), and the unpinned control's third step (`rdp_connections`); elements 1–7, 9 and 10 were not re-executed after PR #43.
 - **`tier2_enabled` / `tier3_enabled` are accepted but not applied** by the unified surface; the per-target `tools` list is the authority.
 
-There is no release tag, no deployment and no production-readiness claim. `health` reporting `version: 0.3.1` is embedded upstream metadata, not a Sallyport release.
+Release `v0.1.0` exists and ships the eight product binaries with `SHA256SUMS`; release binaries report the release version stamped at link time, while a source build's `health` reports `version: 0.3.1` from embedded upstream metadata. There is still no deployment and no production-readiness claim.
 
 ## 🧭 Selected exclusions
 
@@ -801,6 +831,18 @@ There is no release tag, no deployment and no production-readiness claim. `healt
 - **No silent replay.** Reconnect restores transport and tracking, never an uncertain command.
 - **No unbounded responses.** Output is paged; a reply that cannot fit the budget carries a reference instead.
 - **No performance claims.** This document publishes no benchmark results, latency figures or throughput numbers.
+
+## 📚 Documentation
+
+| Document | What it covers |
+| :-- | :-- |
+| [docs/configuration.md](docs/configuration.md) | key-by-key configuration authority |
+| [docs/migration.md](docs/migration.md) | the 25 removed legacy leaves, flags and environment variables |
+| [docs/platforms.md](docs/platforms.md) | platform matrix and execution evidence — the sole authority |
+| [docs/provenance/README.md](docs/provenance/README.md) | provenance verdict, notices and dependency inventory |
+| [scripts/smoke/README.md](scripts/smoke/README.md) | the disposable Windows 11 guest smoke harness |
+| [NOTICE](NOTICE) | upstream attribution and bootstrap modification notes |
+| [LICENSES/ssh-mcp-MIT.txt](LICENSES/ssh-mcp-MIT.txt) | retained MIT notice for the reference snapshot (no SSH source is shipped) |
 
 ## 📄 License
 

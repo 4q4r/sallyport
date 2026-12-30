@@ -22,6 +22,17 @@
   },
   "files": [
     {
+      "path": ".github/workflows/release.yml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Tag-triggered GoReleaser v2 workflow publishing the release assets.",
+      "destination_sha256": "bfab4f487cfc0de0251345b392fa02bafc055f5e2e8dde5a0a999f09287c3d37"
+    },
+    {
       "path": ".gitignore",
       "classification": "new",
       "source_repository": null,
@@ -44,6 +55,17 @@
       "modifications": [],
       "reason": "W11: one whole-tree uncapped golangci-lint contract for the unified module.",
       "destination_sha256": "89243d1b045b2dae6348cf00b5c2accc0ff14926f7f51ab949dd6640c7e79b4e"
+    },
+    {
+      "path": ".goreleaser.yaml",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Release config: eight raw product binaries, SHA256SUMS, tag-published changelog.",
+      "destination_sha256": "57c2b940044b553be3727520aaaa0b64ab9636a6e73145337aba88052d016969"
     },
     {
       "path": "AGENTS.md",
@@ -128,10 +150,11 @@
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
+        "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping."
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "17b3e0f7a35eaa3130eb5ec928ee16324886410677b63b0b8db7363f22fa2829"
+      "destination_sha256": "1ef365e9883c9216eca8f07c10afe06b0bfb7fba459bf1d8167f3893cfc4ef1f"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -4937,10 +4960,11 @@
       "source_commit": "bf2faaf5a7001b420f19259e17f9c627eea0c723",
       "source_path": "tools.go",
       "source_sha256": "da74ce8f10f0d527991f0c870c050169b5d564000d5b014ca5de5a21076a746b",
-      "destination_sha256": "f1ed98804b47f927a4d01643914e2760b7103ef3f099cde0f0a4374e3d51a044",
+      "destination_sha256": "b0f72b2821d7574b801ef100d7649c71d58d27f1f1aa7eb1538cd40222835b44",
       "modifications": [
         "Move to internal/rdp and change package main to package rdp for composition preparation.",
-        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones."
+        "2026-12-11: W7: instance-owned RDP Service and strict typed routing; agent channel ownership; SSRF and clipboard bounds; legacy controller path retired to provenance tombstones.",
+        "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping."
       ],
       "reason": "RDP foundation characterization import.",
       "source_git_blob": "e30c0cb4c945e0f1764e702d7f739ab70e16e3c9",
@@ -5061,6 +5085,17 @@
       ],
       "reason": "Regression test for the standalone local destination begin",
       "destination_sha256": "2665ab847151de6613a9c011f50468bbe5a76941213ea788c67d7a106b919622"
+    },
+    {
+      "path": "internal/rdp/version_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "Unit test pinning link-time Version precedence and plain-build fallback.",
+      "destination_sha256": "d344d69a966003b6567bafc69b7429deb812da2edb0794109f3c3a51c1f81b07"
     },
     {
       "path": "internal/rdp/win-rdp-mcp.example.toml",
@@ -7444,7 +7479,8 @@
         "2026-12-29: fix run-9 README failure-signal wording and cite host-check evidence",
         "2026-12-30: fix(smoke): wait out the Windows SMB current.txt cache in job/launch and poll the agent info.server_started in scenarios 13/08 instead of fixed sleeps; document both in README.",
         "2026-12-30: fix(smoke): drop the remaining fixed sleeps in scenarios 05/06/07 in favor of the info.server_started poll, print the polled err tail on timeout, quote polled paths, and document SALLYPORT_SMOKE_JOB_GAP in README expected waits.",
-        "2026-12-30: smoke: raise launch poll bound to 240 s and host_timeout to 300, add .done fail-fast in scenario 13, tail job .out on timeout, hash the staged binary once in job 52"
+        "2026-12-30: smoke: raise launch poll bound to 240 s and host_timeout to 300, add .done fail-fast in scenario 13, tail job .out on timeout, hash the staged binary once in job 52",
+        "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping."
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
