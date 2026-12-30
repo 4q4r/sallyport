@@ -151,10 +151,11 @@
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
         "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
-        "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping."
+        "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping.",
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "1ef365e9883c9216eca8f07c10afe06b0bfb7fba459bf1d8167f3893cfc4ef1f"
+      "destination_sha256": "38de8ba4077e02380647fe16755f6265683e8e4592680a4c4994e53c6431dcdd"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -195,10 +196,11 @@
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
       ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "00bca81cb5974412dcfb9b2e6fb0e0a51094d727ba2714fe44b5a573afdc8114"
+      "destination_sha256": "2977570304f4c5d6add37ce7daf3d52a85adec358ee1bb0ceb4d9c3165998990"
     },
     {
       "path": "docs/migration.md",
@@ -360,10 +362,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "0fa1b696deaea048b75b0af11431a11a1cf8cd0bd9ad6a34393f6e89ca3b59a2"
+      "destination_sha256": "33ebd50e44b6dd9c6b87cd8bbe2621e232411d8dede6074e9a89d5200310d5ca"
     },
     {
       "path": "internal/access/policy_test.go",
@@ -374,10 +377,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
-        "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures"
+        "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures",
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "9bcc550d42426fac0fff3b07730876c33bc61af0f518bbfda6c1ec6e6eca4cfb"
+      "destination_sha256": "1036691dd3e330d487b1aad0e3f1d6b557b0c9b2470292ea86d5d58600ffc66b"
     },
     {
       "path": "internal/app/actions.go",
@@ -560,10 +564,11 @@
         "2026-12-16: match the rdp.inline_result_bytes feasibility rule to the encoded wire allowance the agent actually enforces",
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
-        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes"
+        "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "469fa14034c42f2a8ebce88bf84396d248ce5a601de6423c9936a61e1b219d59"
+      "destination_sha256": "670fe4f17a13611e196f54b2a23fea60b558ad82db218c051efd68473346632c"
     },
     {
       "path": "internal/config/http.go",
@@ -646,10 +651,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection."
+        "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "a108a94d8883a932230d16be463a73e93df60e37d3411d7abe3d3104c5358437"
+      "destination_sha256": "1b7bcba26eba4fd5749b4c920dbaefe8de164040fe7c6b5450527ad44a93a710"
     },
     {
       "path": "internal/config/schema.go",
@@ -746,9 +752,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
+      ],
       "reason": "New IF-1 shared contract DTO, receipt, serialization and conformance-test material authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "4f786b9f4be0827ce4b8bfda7cb0ceddee7f16059f0d4f63d40e10e268a8fca8"
+      "destination_sha256": "329fa7162f639a990c0e41539cd18d3953f4e5ffb10f8f7f96baace5cb9d5903"
     },
     {
       "path": "internal/credential/acl_linux.go",
@@ -5264,10 +5272,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
-        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "7a33dfe4ae34089568f3ea22fa735c214e29ca80a28c4952aab7006233ef17e1"
+      "destination_sha256": "03b9a2b7bed145bb8c3bc469863099e7844b41454ebdda0c173c9170fb392e6b"
     },
     {
       "path": "internal/ssh/dial.go",
@@ -5278,10 +5287,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
-        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping"
+        "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
       ],
       "reason": "W6: persistent SSH connection manager, TOFU trust store and bounded async job lifecycle implementing IF-1.",
-      "destination_sha256": "4a033055f3a01f3958ade08b2cfabefbae018e86539b3c92a3f058448c06cd0c"
+      "destination_sha256": "94b59869212580f90b0b4b825f1af93da05b76055a758f7e05814298061fe78f"
     },
     {
       "path": "internal/ssh/doc.go",
@@ -5445,10 +5455,11 @@
         "2026-12-11: W6: generate SSH test fixtures at runtime; drop committed keys",
         "2026-12-12: ssh: strip address zones before vetting and retain the zoned-address fuzz seed",
         "2026-12-12: ssh: skip mapped unspecified addresses after unmapping",
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "a0a4a92f741ed5cd2eb6aa640535e16ecf5b1394106f306a9d2af0bf45f158b2"
+      "destination_sha256": "624939ac675ce8493421a7adcba7536f988d344710435b57d67ab5197a5c5f8b"
     },
     {
       "path": "internal/ssh/sshd_live_test.go",
@@ -6877,9 +6888,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-31: IF-1 contract fixture records the wildcard fields"
+      ],
       "reason": "New declaration fixture extracted from the reviewed IF-1 contract and checked against the corresponding committed W1 Go declarations.",
-      "destination_sha256": "2b43914d06c4027f0d78ba4f59b922e18b9e35a0c282415a95f1d1327374f8db"
+      "destination_sha256": "9cdd179a9afc7bcaf60d9aad09dd8ddf13467e85f07dce48e4325b888bf83473"
     },
     {
       "path": "testdata/contracts/if1-toolargs.go.txt",
@@ -7480,7 +7493,9 @@
         "2026-12-30: fix(smoke): wait out the Windows SMB current.txt cache in job/launch and poll the agent info.server_started in scenarios 13/08 instead of fixed sleeps; document both in README.",
         "2026-12-30: fix(smoke): drop the remaining fixed sleeps in scenarios 05/06/07 in favor of the info.server_started poll, print the polled err tail on timeout, quote polled paths, and document SALLYPORT_SMOKE_JOB_GAP in README expected waits.",
         "2026-12-30: smoke: raise launch poll bound to 240 s and host_timeout to 300, add .done fail-fast in scenario 13, tail job .out on timeout, hash the staged binary once in job 52",
-        "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping."
+        "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping.",
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
+        "2026-12-31: IF-1 contract fixture records the wildcard fields"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

@@ -126,7 +126,7 @@ lifetime is rejected instead of silently truncating a 600-second maximum run.
 | Key | Default | Rules |
 | --- | --- | --- |
 | `allowed_hosts` | `[]` | Required nonempty when SSH is enabled. Whole-host globs: `*` spans dots, `?` is one character. `[]`, `{}`, escapes, schemes, userinfo, ports, slashes and CIDR syntax are rejected. |
-| `allowed_resolved_ips` | `[]` | Required nonempty when SSH is enabled. Exact IP literals only; no CIDR, zones or names. |
+| `allowed_resolved_ips` | `[]` | Required nonempty when SSH is enabled. Exact IP literals only, or the sole entry `*` to permit any resolved address; no CIDR, zones or names. `*` must be the only entry. |
 | `allow_raw_targets` | `false` | Operator switch for raw SSH. Also requires at least one registered SSH credential. |
 | `max_connections` | `16` | Positive uint32. |
 | `max_jobs` | `256` | Positive uint32. |
@@ -140,12 +140,16 @@ lifetime is rejected instead of silently truncating a 600-second maximum run.
 | `reconnect.max_delay_ms` | `4000` | Nonnegative; at least `initial_delay_ms`. |
 
 SSH is enabled by `allow_raw_targets`, any SSH profile, or any SSH host/resolved-IP policy. When
-enabled, both `allowed_hosts` and `allowed_resolved_ips` are mandatory. A hostname profile must
-match a host glob; an IP-literal profile must be listed in `allowed_resolved_ips`. A profile's
-`allowed_resolved_ips` must be a nonempty subset of the global set and is the only set the dialer
-may use. A profile that sets the key must list at least one address; an explicitly empty list is
-rejected, while omitting the key inherits the global set. This outbound policy is separate from
-the incoming HTTP client-IP policy.
+enabled, both `allowed_hosts` and `allowed_resolved_ips` are mandatory. `allowed_resolved_ips` is
+either a list of exact IP literals or the sole wildcard entry `*`, which permits any resolved
+address; mixing `*` with exact addresses is rejected. A hostname profile must match a host glob; an
+IP-literal profile must be listed in `allowed_resolved_ips` unless the global policy is `*`. A
+profile's `allowed_resolved_ips` must be a nonempty subset of the global set, or the sole entry `*`
+only when the global policy is `*`; under a global `*` a profile may omit the key (inherits `*`),
+use `["*"]`, or narrow to exact IPs. The effective set is the only set the dialer may use. A
+profile that sets the key must list at least one address; an explicitly empty list is rejected,
+while omitting the key inherits the global set. This outbound policy is separate from the incoming
+HTTP client-IP policy.
 
 ### `[rdp]`
 

@@ -37,6 +37,9 @@ func NewPolicy(opts contract.AccessPolicy) (*Policy, error) {
 	if opts.LocalPrincipal == "" {
 		return nil, fmtErrorf("access policy: local principal is required")
 	}
+	if opts.AllowAnySSHResolvedIP && len(opts.AllowedSSHResolvedIPs) > 0 {
+		return nil, fmtErrorf("access policy: wildcard resolved-IP policy must be the only entry")
+	}
 	p := &Policy{
 		opts:        clonePolicy(opts),
 		targetByID:  map[contract.TargetID]contract.Target{},
@@ -98,7 +101,7 @@ func NewPolicy(opts contract.AccessPolicy) (*Policy, error) {
 		p.grants[grant.Principal] = grant
 	}
 	if opts.AllowRawSSH {
-		if len(opts.AllowedSSHHosts) == 0 || len(opts.AllowedSSHResolvedIPs) == 0 {
+		if len(opts.AllowedSSHHosts) == 0 || (len(opts.AllowedSSHResolvedIPs) == 0 && !opts.AllowAnySSHResolvedIP) {
 			return nil, fmtErrorf("access policy: raw SSH requires host and resolved-IP policy")
 		}
 		if !policyHasSSHCredential(p.credentials) {
@@ -133,12 +136,14 @@ func (p *Policy) validateTarget(target contract.Target) error {
 			if err := p.validateNamedSSHTarget(target); err != nil {
 				return err
 			}
+		} else if target.AllowAnyResolvedIP {
+			return fmtErrorf("access policy: target %q carries SSH resolved-IP policy", target.ID)
 		}
 	case contract.TargetMode("local"):
 		if target.Protocol != contract.Protocol("rdp") {
 			return fmtErrorf("access policy: local target %q requires the RDP protocol", target.ID)
 		}
-		if target.Host != "" || target.Port != 0 || target.Username != "" || target.Domain != "" || target.CredentialRef != "" || len(target.AllowedResolvedIPs) > 0 {
+		if target.Host != "" || target.Port != 0 || target.Username != "" || target.Domain != "" || target.CredentialRef != "" || len(target.AllowedResolvedIPs) > 0 || target.AllowAnyResolvedIP {
 			return fmtErrorf("access policy: local target %q carries remote identity", target.ID)
 		}
 		if target.Session != (contract.SessionOptions{}) || target.Agent != (contract.AgentOptions{}) || target.Trust != (contract.TrustPolicy{}) {
@@ -159,21 +164,32 @@ func (p *Policy) validateNamedSSHTarget(target contract.Target) error {
 	if err != nil {
 		return fmtErrorf("access policy: target %q has an invalid host", target.ID)
 	}
-	if len(p.opts.AllowedSSHHosts) == 0 || len(p.opts.AllowedSSHResolvedIPs) == 0 {
+	if len(p.opts.AllowedSSHHosts) == 0 || (len(p.opts.AllowedSSHResolvedIPs) == 0 && !p.opts.AllowAnySSHResolvedIP) {
 		return fmtErrorf("access policy: target %q requires SSH host and resolved-IP policy", target.ID)
 	}
 	if !matchesAnyPattern(p.opts.AllowedSSHHosts, host) {
 		return fmtErrorf("access policy: target %q host %q does not match the SSH host policy", target.ID, target.Host)
 	}
-	if addr, err := netip.ParseAddr(host); err == nil && !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
+	if addr, err := netip.ParseAddr(host); err == nil && !p.opts.AllowAnySSHResolvedIP && !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
 		return fmtErrorf("access policy: target %q IP host %s is not in the SSH resolved-IP policy", target.ID, addr)
+	}
+	if target.AllowAnyResolvedIP {
+		if len(target.AllowedResolvedIPs) > 0 {
+			return fmtErrorf("access policy: target %q mixes wildcard and exact resolved IPs", target.ID)
+		}
+		if !p.opts.AllowAnySSHResolvedIP {
+			return fmtErrorf("access policy: target %q wildcard resolved IPs widens the SSH resolved-IP policy", target.ID)
+		}
+		return nil
 	}
 	if len(target.AllowedResolvedIPs) == 0 {
 		return fmtErrorf("access policy: target %q requires a nonempty resolved-IP subset", target.ID)
 	}
-	for _, addr := range target.AllowedResolvedIPs {
-		if !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
-			return fmtErrorf("access policy: target %q resolved IP %s widens the SSH resolved-IP policy", target.ID, addr)
+	if !p.opts.AllowAnySSHResolvedIP {
+		for _, addr := range target.AllowedResolvedIPs {
+			if !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
+				return fmtErrorf("access policy: target %q resolved IP %s widens the SSH resolved-IP policy", target.ID, addr)
+			}
 		}
 	}
 	return nil
@@ -270,7 +286,7 @@ func (p *Policy) resolveRaw(owner contract.Owner, raw *contract.RawSSH, tool con
 	if !matchesAnyPattern(p.opts.AllowedSSHHosts, host) {
 		return contract.Target{}, notFound()
 	}
-	if addr, err := netip.ParseAddr(host); err == nil && !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
+	if addr, err := netip.ParseAddr(host); err == nil && !p.opts.AllowAnySSHResolvedIP && !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
 		return contract.Target{}, notFound()
 	}
 	credential, ok := p.credentials[raw.CredentialRef]
@@ -289,6 +305,7 @@ func (p *Policy) resolveRaw(owner contract.Owner, raw *contract.RawSSH, tool con
 		Username:           raw.Username,
 		CredentialRef:      raw.CredentialRef,
 		AllowedResolvedIPs: append([]netip.Addr(nil), p.opts.AllowedSSHResolvedIPs...),
+		AllowAnyResolvedIP: p.opts.AllowAnySSHResolvedIP,
 		Tools:              []contract.ToolName{tool},
 	}, nil
 }
@@ -362,7 +379,10 @@ func (p *Policy) Credential(ctx context.Context, owner contract.Owner, target co
 		if err != nil || !validRawUsername(raw.Username) || !matchesAnyPattern(p.opts.AllowedSSHHosts, host) {
 			return contract.CredentialSource{}, notFound()
 		}
-		if addr, err := netip.ParseAddr(host); err == nil && !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
+		if target.AllowAnyResolvedIP != p.opts.AllowAnySSHResolvedIP {
+			return contract.CredentialSource{}, notFound()
+		}
+		if addr, err := netip.ParseAddr(host); err == nil && !p.opts.AllowAnySSHResolvedIP && !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
 			return contract.CredentialSource{}, notFound()
 		}
 		credential, ok := p.credentials[target.CredentialRef]

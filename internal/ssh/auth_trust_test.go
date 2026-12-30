@@ -153,6 +153,26 @@ func TestProfileWithoutVettedAddressNeverReadsSecrets(t *testing.T) {
 	}
 }
 
+// TestWildcardProfileConnectsAnyResolvedAddress proves a wildcard profile
+// accepts a resolver answer outside every exact list and dials it.
+func TestWildcardProfileConnectsAnyResolvedAddress(t *testing.T) {
+	f := newFixture(t, func(f *fixture) {
+		f.target.AllowedResolvedIPs = nil
+		f.target.AllowAnyResolvedIP = true
+		f.resolver.addrs = []netip.Addr{netip.MustParseAddr("203.0.113.10")}
+	})
+	info, err := f.connectErr()
+	if err != nil {
+		t.Fatalf("Connect with wildcard resolved-IP policy: %v", err)
+	}
+	if info.ID == "" {
+		t.Fatalf("Connect returned %#v", info)
+	}
+	if got := f.dialer.callCount(); got != 1 {
+		t.Fatalf("dial count = %d, want 1", got)
+	}
+}
+
 // TestVettedAddressTable pins the exact IPv4/IPv6 selection semantics.
 func TestVettedAddressTable(t *testing.T) {
 	one := mustAddr("192.0.2.10")
@@ -161,6 +181,7 @@ func TestVettedAddressTable(t *testing.T) {
 		name     string
 		resolved []netip.Addr
 		allowed  []netip.Addr
+		allowAny bool
 		want     netip.Addr
 		wantErr  bool
 	}{
@@ -168,6 +189,7 @@ func TestVettedAddressTable(t *testing.T) {
 		{name: "first-of-two", resolved: []netip.Addr{one, mustAddr("192.0.2.11")}, allowed: []netip.Addr{one, mustAddr("192.0.2.11")}, want: one},
 		{name: "mixed-fails-closed", resolved: []netip.Addr{one, other}, allowed: []netip.Addr{one}, wantErr: true},
 		{name: "unpermitted", resolved: []netip.Addr{other}, allowed: []netip.Addr{one}, wantErr: true},
+		{name: "exact-rejects-any-address", resolved: []netip.Addr{mustAddr("203.0.113.10")}, allowed: []netip.Addr{one}, wantErr: true},
 		{name: "empty-resolved", resolved: nil, allowed: []netip.Addr{one}, wantErr: true},
 		{name: "empty-allowed", resolved: []netip.Addr{one}, allowed: nil, wantErr: true},
 		{name: "mapped-v4", resolved: []netip.Addr{mustAddr("::ffff:192.0.2.10")}, allowed: []netip.Addr{one}, want: one},
@@ -182,10 +204,15 @@ func TestVettedAddressTable(t *testing.T) {
 		{name: "mapped-unspecified", resolved: []netip.Addr{mustAddr("::ffff:0.0.0.0")}, allowed: []netip.Addr{mustAddr("0.0.0.0")}, wantErr: true},
 		{name: "mapped-unspecified-zoned", resolved: []netip.Addr{mustAddr("::ffff:0.0.0.0%eth0")}, allowed: []netip.Addr{mustAddr("0.0.0.0")}, wantErr: true},
 		{name: "mapped-unspecified-skipped", resolved: []netip.Addr{mustAddr("::ffff:0.0.0.0"), one}, allowed: []netip.Addr{mustAddr("0.0.0.0"), one}, want: one},
+		{name: "wildcard-accepts-any-address", resolved: []netip.Addr{mustAddr("203.0.113.10")}, allowAny: true, want: mustAddr("203.0.113.10")},
+		{name: "wildcard-first-of-two", resolved: []netip.Addr{one, other}, allowAny: true, want: one},
+		{name: "wildcard-skips-invalid-unspecified", resolved: []netip.Addr{{}, mustAddr("0.0.0.0"), mustAddr("::"), mustAddr("::%0"), mustAddr("203.0.113.10")}, allowAny: true, want: mustAddr("203.0.113.10")},
+		{name: "wildcard-all-unspecified", resolved: []netip.Addr{mustAddr("0.0.0.0"), mustAddr("::")}, allowAny: true, wantErr: true},
+		{name: "wildcard-empty-resolved", resolved: nil, allowAny: true, wantErr: true},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			got, err := vettedAddress(testCase.resolved, testCase.allowed)
+			got, err := vettedAddress(testCase.resolved, testCase.allowed, testCase.allowAny)
 			if testCase.wantErr {
 				if err == nil {
 					t.Fatalf("expected a fault, chose %s", got)
