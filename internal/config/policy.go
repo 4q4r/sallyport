@@ -17,6 +17,7 @@ type sshPolicy struct {
 	hosts       []string
 	resolved    []netip.Addr
 	resolvedSet map[netip.Addr]bool
+	allowAny    bool
 }
 
 func buildPolicy(raw *rawConfig, dir string, limits contract.Limits) (contract.AccessPolicy, RDPToolPolicy, error) {
@@ -53,6 +54,7 @@ func buildPolicy(raw *rawConfig, dir string, limits contract.Limits) (contract.A
 		AllowRawSSH:           raw.SSH.AllowRawTargets,
 		AllowedSSHHosts:       sshPol.hosts,
 		AllowedSSHResolvedIPs: sshPol.resolved,
+		AllowAnySSHResolvedIP: sshPol.allowAny,
 		Targets:               targets,
 		Credentials:           credentialList,
 		Grants:                grants,
@@ -202,7 +204,7 @@ func buildSSHPolicy(raw *rawConfig) (sshPolicy, error) {
 		return sshPolicy{}, errors.New("ssh.allowed_hosts: at least one entry is required when SSH is enabled")
 	}
 	if len(raw.SSH.AllowedResolvedIPs) == 0 {
-		return sshPolicy{}, errors.New("ssh.allowed_resolved_ips: at least one exact address is required when SSH is enabled")
+		return sshPolicy{}, errors.New("ssh.allowed_resolved_ips: at least one exact address or \"*\" is required when SSH is enabled")
 	}
 	hosts := make([]string, 0, len(raw.SSH.AllowedHosts))
 	seenPatterns := map[string]bool{}
@@ -216,7 +218,7 @@ func buildSSHPolicy(raw *rawConfig) (sshPolicy, error) {
 			hosts = append(hosts, canonical)
 		}
 	}
-	resolved, err := parseExactIPs("ssh.allowed_resolved_ips", raw.SSH.AllowedResolvedIPs)
+	resolved, allowAny, err := parseResolvedIPs("ssh.allowed_resolved_ips", raw.SSH.AllowedResolvedIPs)
 	if err != nil {
 		return sshPolicy{}, err
 	}
@@ -224,7 +226,7 @@ func buildSSHPolicy(raw *rawConfig) (sshPolicy, error) {
 	for _, addr := range resolved {
 		set[addr] = true
 	}
-	return sshPolicy{enabled: true, hosts: hosts, resolved: resolved, resolvedSet: set}, nil
+	return sshPolicy{enabled: true, hosts: hosts, resolved: resolved, resolvedSet: set, allowAny: allowAny}, nil
 }
 
 func buildTargets(raw map[string]rawTarget, dir string, limits contract.Limits, credentials map[string]contract.CredentialSource, sshPol sshPolicy, rdpTools RDPToolPolicy) ([]contract.Target, map[string]contract.Target, error) {
@@ -379,27 +381,41 @@ func buildTarget(id string, raw rawTarget, dir string, limits contract.Limits, c
 			if !matchesAnyHost(sshPol.hosts, host) {
 				return target, fmt.Errorf("targets.%s.host: %q does not match any ssh.allowed_hosts entry", id, host)
 			}
-			if addr, err := netip.ParseAddr(host); err == nil {
+			if addr, err := netip.ParseAddr(host); err == nil && !sshPol.allowAny {
 				if !sshPol.resolvedSet[addr] {
 					return target, fmt.Errorf("targets.%s.host: IP host %s is not listed in ssh.allowed_resolved_ips", id, addr)
 				}
 			}
 			resolved := sshPol.resolved
+			allowAny := sshPol.allowAny
 			if raw.AllowedResolvedIPs != nil {
 				if len(raw.AllowedResolvedIPs) == 0 {
 					return target, fmt.Errorf("targets.%s.allowed_resolved_ips: must not be empty when specified; omit it to inherit ssh.allowed_resolved_ips", id)
 				}
-				resolved, err = parseExactIPs("targets."+id+".allowed_resolved_ips", raw.AllowedResolvedIPs)
+				targetResolved, targetWildcard, err := parseResolvedIPs("targets."+id+".allowed_resolved_ips", raw.AllowedResolvedIPs)
 				if err != nil {
 					return target, err
 				}
-				for _, addr := range resolved {
-					if !sshPol.resolvedSet[addr] {
-						return target, fmt.Errorf("targets.%s.allowed_resolved_ips: %s widens ssh.allowed_resolved_ips", id, addr)
+				if targetWildcard {
+					if !sshPol.allowAny {
+						return target, fmt.Errorf("targets.%s.allowed_resolved_ips: wildcard \"*\" widens ssh.allowed_resolved_ips", id)
 					}
+					resolved = nil
+					allowAny = true
+				} else {
+					if !sshPol.allowAny {
+						for _, addr := range targetResolved {
+							if !sshPol.resolvedSet[addr] {
+								return target, fmt.Errorf("targets.%s.allowed_resolved_ips: %s widens ssh.allowed_resolved_ips", id, addr)
+							}
+						}
+					}
+					resolved = targetResolved
+					allowAny = false
 				}
 			}
 			target.AllowedResolvedIPs = append([]netip.Addr(nil), resolved...)
+			target.AllowAnyResolvedIP = allowAny
 			knownHosts, err := resolveOperatorPath(dir, raw.Trust.KnownHostsFile)
 			if err != nil {
 				return target, fmt.Errorf("targets.%s.trust.known_hosts_file: %w", id, err)
@@ -940,6 +956,24 @@ func matchHostPatternString(pattern, host string) bool {
 		pi++
 	}
 	return pi == len(p)
+}
+
+// parseResolvedIPs accepts either exact IP literals or the sole wildcard entry
+// "*". A wildcard mixed with exact addresses is a configuration error.
+func parseResolvedIPs(name string, values []string) ([]netip.Addr, bool, error) {
+	for i, value := range values {
+		if value == "*" && len(values) != 1 {
+			return nil, false, fmt.Errorf("%s[%d]: wildcard \"*\" must be the only entry", name, i)
+		}
+	}
+	if len(values) == 1 && values[0] == "*" {
+		return nil, true, nil
+	}
+	addrs, err := parseExactIPs(name, values)
+	if err != nil {
+		return nil, false, err
+	}
+	return addrs, false, nil
 }
 
 func parseExactIPs(name string, values []string) ([]netip.Addr, error) {

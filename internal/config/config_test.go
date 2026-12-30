@@ -802,6 +802,73 @@ func TestProfileResolvedIPsOmittedVersusExplicitEmpty(t *testing.T) {
 	}
 }
 
+func TestSSHResolvedIPWildcard(t *testing.T) {
+	sshCred := "[credentials.c]\nkind = \"ssh_key\"\nkey_file = \"secrets/id_ed25519\"\n"
+	globalWildcard := "[ssh]\nallow_raw_targets = true\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = [\"*\"]\n"
+	exactGlobal := "[ssh]\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = [\"192.0.2.30\"]\n"
+
+	// The shipped shape: raw SSH to any host with one registered SSH key.
+	snap := mustLoad(t, globalWildcard+sshCred)
+	policy := snap.Policy()
+	if !policy.AllowRawSSH || !policy.AllowAnySSHResolvedIP || len(policy.AllowedSSHResolvedIPs) != 0 {
+		t.Fatalf("wildcard ssh policy = %#v", policy)
+	}
+
+	// Mixing the wildcard with exact addresses is rejected in either order.
+	for _, list := range []string{"[\"*\", \"192.0.2.30\"]", "[\"192.0.2.30\", \"*\"]", "[\"*\", \"*\"]"} {
+		body := "[ssh]\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = " + list + "\n" + sshCred
+		if _, err := loadBody(t, body); err == nil {
+			t.Fatalf("mixed resolved-IP list %s accepted", list)
+		}
+	}
+
+	targetBody := func(global, targetExtra string) string {
+		return "[targets.host]\nprotocol = \"ssh\"\nmode = \"remote\"\nhost = \"host.example.test\"\nusername = \"u\"\ncredential_ref = \"c\"\n" + targetExtra + sshCred + global
+	}
+	targetFor := func(t *testing.T, snap *Snapshot) contract.Target {
+		t.Helper()
+		for _, target := range snap.Policy().Targets {
+			if target.ID == "host" {
+				return target
+			}
+		}
+		t.Fatal("target host missing")
+		return contract.Target{}
+	}
+
+	inherited := targetFor(t, mustLoad(t, targetBody(globalWildcard, "")))
+	if !inherited.AllowAnyResolvedIP || len(inherited.AllowedResolvedIPs) != 0 {
+		t.Fatalf("omitted target under wildcard global = flag %v list %v", inherited.AllowAnyResolvedIP, inherited.AllowedResolvedIPs)
+	}
+	explicitWildcard := targetFor(t, mustLoad(t, targetBody(globalWildcard, "allowed_resolved_ips = [\"*\"]\n")))
+	if !explicitWildcard.AllowAnyResolvedIP || len(explicitWildcard.AllowedResolvedIPs) != 0 {
+		t.Fatalf("explicit target wildcard = flag %v list %v", explicitWildcard.AllowAnyResolvedIP, explicitWildcard.AllowedResolvedIPs)
+	}
+	narrowed := targetFor(t, mustLoad(t, targetBody(globalWildcard, "allowed_resolved_ips = [\"203.0.113.10\"]\n")))
+	if narrowed.AllowAnyResolvedIP || len(narrowed.AllowedResolvedIPs) != 1 || narrowed.AllowedResolvedIPs[0].String() != "203.0.113.10" {
+		t.Fatalf("exact narrowing under wildcard global = flag %v list %v", narrowed.AllowAnyResolvedIP, narrowed.AllowedResolvedIPs)
+	}
+
+	if _, err := loadBody(t, targetBody(exactGlobal, "allowed_resolved_ips = [\"*\"]\n")); err == nil || !strings.Contains(err.Error(), "widens") {
+		t.Fatalf("target wildcard under exact global: err = %v, want widening error", err)
+	}
+	if _, err := loadBody(t, targetBody(globalWildcard, "allowed_resolved_ips = [\"*\", \"203.0.113.10\"]\n")); err == nil {
+		t.Fatal("target accepted a mixed wildcard and exact resolved-IP list")
+	}
+
+	// IP-literal named host is permitted by the global wildcard.
+	ipHost := "[targets.host]\nprotocol = \"ssh\"\nmode = \"remote\"\nhost = \"203.0.113.10\"\nusername = \"u\"\ncredential_ref = \"c\"\n" + sshCred + globalWildcard
+	if got := targetFor(t, mustLoad(t, ipHost)); !got.AllowAnyResolvedIP {
+		t.Fatalf("IP-literal named target under wildcard global = %#v", got)
+	}
+
+	// Non-SSH profiles reject the wildcard list as before.
+	rdpWildcard := "[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"a\"\ncredential_ref = \"c\"\nallowed_resolved_ips = [\"*\"]\n[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n"
+	if _, err := loadBody(t, rdpWildcard); err == nil {
+		t.Fatal("RDP target accepted allowed_resolved_ips = [\"*\"]")
+	}
+}
+
 func TestProfileSelectionFailClosed(t *testing.T) {
 	validCred := "[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n"
 	validSSHCred := "[credentials.c]\nkind = \"ssh_password\"\npassword_file = \"p\"\n"

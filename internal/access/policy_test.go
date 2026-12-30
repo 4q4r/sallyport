@@ -236,6 +236,164 @@ func TestRawBindingForgeryRejected(t *testing.T) {
 // TestNewPolicyRevalidatesNamedSSHPolicy proves a directly constructed policy
 // cannot register a named SSH target that the operator SSH host or resolved-IP
 // policy would reject.
+func TestWildcardSSHResolvedIPPolicy(t *testing.T) {
+	ctx := context.Background()
+	local := owner("local")
+	cred := []contract.CredentialSource{{Ref: "ssh-key", Kind: "ssh_key", KeyFile: "/tmp/opencode/key"}}
+	policy, err := NewPolicy(contract.AccessPolicy{
+		LocalPrincipal:        "local",
+		AllowRawSSH:           true,
+		AllowedSSHHosts:       []string{"*"},
+		AllowAnySSHResolvedIP: true,
+		Credentials:           cred,
+	})
+	if err != nil {
+		t.Fatalf("NewPolicy(wildcard raw SSH): %v", err)
+	}
+
+	for _, host := range []string{"any.example.test", "203.0.113.10", "2001:db8::9"} {
+		target, err := policy.Resolve(ctx, local, contract.TargetSelection{Raw: &contract.RawSSH{
+			Host: host, Username: "deploy", CredentialRef: "ssh-key",
+		}}, "ssh_execute")
+		if err != nil {
+			t.Fatalf("Resolve wildcard raw %q: %v", host, err)
+		}
+		if !target.AllowAnyResolvedIP || len(target.AllowedResolvedIPs) != 0 {
+			t.Fatalf("raw target %q wildcard state = flag %v list %v", host, target.AllowAnyResolvedIP, target.AllowedResolvedIPs)
+		}
+		binding := contract.Binding{Owner: local, Target: target}
+		if err := policy.Check(ctx, local, binding, "ssh_execute"); err != nil {
+			t.Fatalf("Check(wildcard raw binding %q): %v", host, err)
+		}
+		if _, err := policy.Credential(ctx, local, target); err != nil {
+			t.Fatalf("Credential(wildcard raw %q): %v", host, err)
+		}
+		stripped := binding
+		stripped.Target = cloneTarget(target)
+		stripped.Target.AllowAnyResolvedIP = false
+		requireAccessError(t, policy.Check(ctx, local, stripped, "ssh_execute"), codeNotFound)
+		_, err = policy.Credential(ctx, local, stripped.Target)
+		requireAccessError(t, err, codeNotFound)
+	}
+
+	exactPolicy, err := NewPolicy(contract.AccessPolicy{
+		LocalPrincipal:        "local",
+		AllowRawSSH:           true,
+		AllowedSSHHosts:       []string{"*"},
+		AllowedSSHResolvedIPs: mustAddrs("192.0.2.30"),
+		Credentials:           cred,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exactTarget, err := exactPolicy.Resolve(ctx, local, contract.TargetSelection{Raw: &contract.RawSSH{
+		Host: "any.example.test", Username: "deploy", CredentialRef: "ssh-key",
+	}}, "ssh_execute")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exactTarget.AllowAnyResolvedIP {
+		t.Fatal("exact policy produced a wildcard target")
+	}
+	added := contract.Binding{Owner: local, Target: cloneTarget(exactTarget)}
+	added.Target.AllowAnyResolvedIP = true
+	requireAccessError(t, exactPolicy.Check(ctx, local, added, "ssh_execute"), codeNotFound)
+	_, err = exactPolicy.Credential(ctx, local, added.Target)
+	requireAccessError(t, err, codeNotFound)
+	_, err = exactPolicy.Resolve(ctx, local, contract.TargetSelection{Raw: &contract.RawSSH{
+		Host: "203.0.113.10", Username: "deploy", CredentialRef: "ssh-key",
+	}}, "ssh_execute")
+	requireAccessError(t, err, codeNotFound)
+}
+
+func TestNamedSSHWildcardPolicy(t *testing.T) {
+	cred := []contract.CredentialSource{{Ref: "c", Kind: "ssh_key", KeyFile: "/tmp/opencode/key"}}
+	policy := func(allowAny bool, host string, targetAllowAny bool, resolved []netip.Addr) contract.AccessPolicy {
+		opts := contract.AccessPolicy{
+			LocalPrincipal:        "local",
+			AllowedSSHHosts:       []string{"*"},
+			AllowAnySSHResolvedIP: allowAny,
+			Credentials:           cred,
+			Targets: []contract.Target{{
+				ID: "t", Protocol: "ssh", Mode: "remote",
+				Host: host, Port: 22, Username: "u", CredentialRef: "c",
+				AllowedResolvedIPs: resolved, AllowAnyResolvedIP: targetAllowAny,
+				Tools: []contract.ToolName{"ssh_execute"},
+			}},
+		}
+		if !allowAny {
+			opts.AllowedSSHResolvedIPs = mustAddrs("192.0.2.30")
+		}
+		return opts
+	}
+	if _, err := NewPolicy(policy(true, "203.0.113.10", true, nil)); err != nil {
+		t.Fatalf("NewPolicy(wildcard IP-literal named target): %v", err)
+	}
+	if _, err := NewPolicy(policy(true, "shell.example.test", true, nil)); err != nil {
+		t.Fatalf("NewPolicy(wildcard named target): %v", err)
+	}
+	if _, err := NewPolicy(policy(true, "shell.example.test", false, mustAddrs("203.0.113.99"))); err != nil {
+		t.Fatalf("NewPolicy(wildcard global with exact narrowing target): %v", err)
+	}
+	if _, err := NewPolicy(policy(true, "203.0.113.10", false, mustAddrs("203.0.113.10"))); err != nil {
+		t.Fatalf("NewPolicy(wildcard global with exact IP target): %v", err)
+	}
+
+	widened := policy(false, "shell.example.test", true, nil)
+	if _, err := NewPolicy(widened); err == nil || !strings.Contains(err.Error(), "widens") {
+		t.Fatalf("target wildcard under exact global: err = %v, want widening error", err)
+	}
+	mixedPolicy := policy(true, "shell.example.test", true, nil)
+	mixedPolicy.AllowedSSHResolvedIPs = mustAddrs("192.0.2.30")
+	if _, err := NewPolicy(mixedPolicy); err == nil {
+		t.Fatal("NewPolicy accepted global wildcard with exact addresses")
+	}
+	if _, err := NewPolicy(policy(true, "shell.example.test", true, mustAddrs("192.0.2.30"))); err == nil {
+		t.Fatal("NewPolicy accepted a target mixing wildcard and exact addresses")
+	}
+	if _, err := NewPolicy(policy(true, "shell.example.test", false, nil)); err == nil {
+		t.Fatal("NewPolicy accepted a named target without a resolved-IP set")
+	}
+	if _, err := NewPolicy(policy(false, "shell.example.test", false, mustAddrs("203.0.113.99"))); err == nil {
+		t.Fatal("NewPolicy accepted exact target widening under exact global")
+	}
+}
+
+func TestNonSSHTargetsRejectWildcardResolvedIPs(t *testing.T) {
+	remote := contract.AccessPolicy{
+		LocalPrincipal: "local",
+		Credentials:    []contract.CredentialSource{{Ref: "c", Kind: "rdp_password", PasswordFile: "/tmp/opencode/p"}},
+		Targets: []contract.Target{{
+			ID: "win", Protocol: "rdp", Mode: "remote", Host: "192.0.2.20", Port: 3389,
+			Username: "a", CredentialRef: "c", AllowAnyResolvedIP: true,
+			Tools: []contract.ToolName{"rdp_snapshot"},
+		}},
+	}
+	if _, err := NewPolicy(remote); err == nil {
+		t.Fatal("NewPolicy accepted the wildcard resolved-IP flag on a remote RDP target")
+	}
+	local := contract.AccessPolicy{
+		LocalPrincipal: "local",
+		Targets: []contract.Target{{
+			ID: "desk", Protocol: "rdp", Mode: "local", AllowAnyResolvedIP: true,
+			Tools: []contract.ToolName{"rdp_snapshot"},
+		}},
+	}
+	if _, err := NewPolicy(local); err == nil {
+		t.Fatal("NewPolicy accepted the wildcard resolved-IP flag on a local RDP target")
+	}
+	plainLocal := contract.AccessPolicy{
+		LocalPrincipal: "local",
+		Targets: []contract.Target{{
+			ID: "desk", Protocol: "rdp", Mode: "local",
+			Tools: []contract.ToolName{"rdp_snapshot"},
+		}},
+	}
+	if _, err := NewPolicy(plainLocal); err != nil {
+		t.Fatalf("NewPolicy(plain local target): %v", err)
+	}
+}
+
 func TestNewPolicyRevalidatesNamedSSHPolicy(t *testing.T) {
 	policy := func(host string, resolved []netip.Addr) contract.AccessPolicy {
 		return contract.AccessPolicy{

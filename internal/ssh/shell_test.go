@@ -673,7 +673,7 @@ func FuzzVettedAddress(f *testing.F) {
 	f.Fuzz(func(t *testing.T, rawResolved, rawAllowed, rawMixed string) {
 		resolved := parseAddrList(rawResolved, rawMixed)
 		allowed := parseAddrList(rawAllowed)
-		chosen, err := vettedAddress(resolved, allowed)
+		chosen, err := vettedAddress(resolved, allowed, false)
 		if err != nil {
 			return
 		}

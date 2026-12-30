@@ -163,6 +163,7 @@ type Target struct {
 	CredentialRef      CredentialRef
 	Label              string
 	AllowedResolvedIPs []netip.Addr
+	AllowAnyResolvedIP bool
 	AllowedPaths       []string
 	Tools              []ToolName
 	Limits             Limits
@@ -204,6 +205,7 @@ type AccessPolicy struct {
 	AllowRawSSH           bool
 	AllowedSSHHosts       []string
 	AllowedSSHResolvedIPs []netip.Addr
+	AllowAnySSHResolvedIP bool
 	Targets               []Target
 	Credentials           []CredentialSource
 	Grants                []Grant

@@ -34,11 +34,11 @@ func transport(err error) error {
 	return &transportFailure{err: err}
 }
 
-// vettedAddress selects the single address this attempt may dial. Every
-// resolved answer must be permitted; a mixed answer fails closed so a
-// forbidden record can never be silently skipped.
-func vettedAddress(resolved []netip.Addr, allowed []netip.Addr) (netip.Addr, error) {
-	if len(allowed) == 0 {
+// vettedAddress selects the single address this attempt may dial. Unless the
+// wildcard policy is active, every resolved answer must be permitted; a mixed
+// answer fails closed so a forbidden record can never be silently skipped.
+func vettedAddress(resolved []netip.Addr, allowed []netip.Addr, allowAny bool) (netip.Addr, error) {
+	if !allowAny && len(allowed) == 0 {
 		return netip.Addr{}, fault("not_found")
 	}
 	var chosen netip.Addr
@@ -58,15 +58,17 @@ func vettedAddress(resolved []netip.Addr, allowed []netip.Addr) (netip.Addr, err
 			// must be skipped instead of becoming a dial target.
 			continue
 		}
-		permitted := false
-		for _, allowedAddr := range allowed {
-			allowedAddr = allowedAddr.WithZone("")
-			if !allowedAddr.IsValid() {
-				continue
-			}
-			if subtle.ConstantTimeCompare(candidate.AsSlice(), allowedAddr.Unmap().AsSlice()) == 1 {
-				permitted = true
-				break
+		permitted := allowAny
+		if !permitted {
+			for _, allowedAddr := range allowed {
+				allowedAddr = allowedAddr.WithZone("")
+				if !allowedAddr.IsValid() {
+					continue
+				}
+				if subtle.ConstantTimeCompare(candidate.AsSlice(), allowedAddr.Unmap().AsSlice()) == 1 {
+					permitted = true
+					break
+				}
 			}
 		}
 		if !permitted {
@@ -146,7 +148,7 @@ func (m *Manager) establish(ctx context.Context, target contract.Target, store *
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	addr, err := vettedAddress(resolved, target.AllowedResolvedIPs)
+	addr, err := vettedAddress(resolved, target.AllowedResolvedIPs, target.AllowAnyResolvedIP)
 	if err != nil {
 		return nil, nil, nil, err
 	}

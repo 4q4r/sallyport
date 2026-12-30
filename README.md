@@ -14,7 +14,7 @@ Sallyport is a single Go binary that opens one guarded door from an MCP client t
 [![Protocols](https://img.shields.io/badge/protocols-SSH%20%2B%20RDP-0078D4?style=for-the-badge)](#-system-architecture)
 [![Acceptance](https://img.shields.io/badge/acceptance-78%20records%20%C2%B7%200%20fail-success?style=for-the-badge)](#-testing-and-acceptance)
 [![Provenance](https://img.shields.io/badge/provenance-524%20files%20mapped-6e7781?style=for-the-badge)](#-provenance-and-licensing)
-[![Release](https://img.shields.io/badge/release-v0.1.0-2ea44f?style=for-the-badge&logo=github)](https://github.com/4q4r/sallyport/releases/tag/v0.1.0)
+[![Release](https://img.shields.io/badge/release-v0.1.1-2ea44f?style=for-the-badge&logo=github)](https://github.com/4q4r/sallyport/releases/tag/v0.1.1)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=for-the-badge)](LICENSE)
 
 [What is Sallyport](#-what-is-sallyport) · [Releases](https://github.com/4q4r/sallyport/releases) · [Architecture](#-system-architecture) · [Quick Start](#-quick-start) · [Tools](#-mcp-tool-surface) · [Configuration](#-configuration) · [Security](#-security-model) · [Platforms](#-platforms) · [Migration](#-migration-from-the-legacy-configuration) · [Provenance](#-provenance-and-licensing)
@@ -68,7 +68,7 @@ What ships in this repository:
 - **Local TOFU trust.** An unknown SSH host key is parked as pending and can only be approved by an explicit local CLI action that presents the fingerprint.
 - **Machine-checked provenance and fail-closed gates.** Every tracked file is mapped to a pinned upstream commit or classified as new; the gate runner has 13 stages and no warn-only step.
 
-What this document does **not** claim: results outside the scope recorded in [docs/platforms.md](docs/platforms.md) — native Windows arm64 execution, Windows Server 26100, the Windows refusal branches, the channel teardown race (fixed in code and proven by Linux tests, but not re-run on a native Windows guest) and the other unexecuted surfaces listed there remain unproven; any performance figure; any deployment or production-readiness statement. The `v0.1.0` release publishes the eight product binaries and `SHA256SUMS`; it makes no runtime claim beyond the matrix in `docs/platforms.md`.
+What this document does **not** claim: results outside the scope recorded in [docs/platforms.md](docs/platforms.md) — native Windows arm64 execution, Windows Server 26100, the Windows refusal branches, the channel teardown race (fixed in code and proven by Linux tests, but not re-run on a native Windows guest) and the other unexecuted surfaces listed there remain unproven; any performance figure; any deployment or production-readiness statement. The `v0.1.1` release publishes the eight product binaries and `SHA256SUMS`; it makes no runtime claim beyond the matrix in `docs/platforms.md`.
 
 ## 🏗 System architecture
 
@@ -117,7 +117,7 @@ Request flows, numbered:
 1. **`serve` over stdio — startup to first call.** The MCP client spawns `sallyport serve -transport stdio -config <file>`. The process loads the one TOML file, derives a 32-hex process generation, opens its private spool and staging roots, builds the access policy and registers all 75 tools. Nothing dials at startup: an RDP or SSH connection is opened by its own `*_connect` call. Stdout carries JSON-RPC only; diagnostics never go to stdout.
 2. **`serve` over streamable HTTP.** `-transport streamable-http` binds `server.http.address` (loopback by default). `/mcp` is the transport route and `/health` returns exactly `{"status":"ok"}`. A non-loopback bind requires `network_enabled = true`, both TLS files, and verified resource-server OAuth; `allowed_hosts`, `allowed_origins` and the optional `client_ip_allowlist` are checked before dispatch. The OAuth protected-resource metadata at `oauth.metadata_path` is Bearer-exempt but stays inside the IP allowlist.
 3. **RDP desktop path.** `rdp_connect` resolves the target through the policy, negotiates RDP with TLS/NLA, verifies the certificate pin when one is configured, exposes the redirected drive named `mcp`, uploads the agent binary from `targets.<id>.agent.binary`, hashes it into a 16-hex build identity and launches `cmd /c \\tsclient\mcp\win-rdp-mcp.exe agent -transport rdpvc -build <id> -config \\tsclient\mcp\agent.toml` inside the authenticated session. The agent joins an RDPVC virtual channel and answers with exactly the tool names its policy enables. Eight capabilities are driven by the controller itself over RDP — `rdp_snapshot`, `rdp_click`, `rdp_type`, `rdp_move`, `rdp_scroll`, `rdp_shortcut`, `rdp_wait` and `rdp_reconnect_session` — and every other RDP tool is proxied to the in-session agent; a failed launch is a named failure, never a fabricated result.
-4. **SSH path.** `ssh_connect` accepts a registered target or an authorized raw endpoint. A hostname must match a `ssh.allowed_hosts` glob and every dialed address must be in the effective `allowed_resolved_ips` set; the credential kind must authenticate SSH. `ssh_execute` admits an asynchronous job and returns its record immediately; `ssh_output_read` advances a consuming cursor page by page. A dropped connection keeps its jobs in order: `ssh_reconnect` re-establishes transport, `ssh_jobs_resume` resumes status tracking, and no command is ever replayed. An unknown host key parks the connection in `trust_required` until a local `sallyport trust approve` pins the fingerprint.
+4. **SSH path.** `ssh_connect` accepts a registered target or an authorized raw endpoint. A hostname must match a `ssh.allowed_hosts` glob and every dialed address must be in the effective `allowed_resolved_ips` set, or any valid resolved address is permitted when that policy is the sole wildcard `*`; the credential kind must authenticate SSH. `ssh_execute` admits an asynchronous job and returns its record immediately; `ssh_output_read` advances a consuming cursor page by page. A dropped connection keeps its jobs in order: `ssh_reconnect` re-establishes transport, `ssh_jobs_resume` resumes status tracking, and no command is ever replayed. An unknown host key parks the connection in `trust_required` until a local `sallyport trust approve` pins the fingerprint.
 5. **Staged input path.** `ssh_upload_*` and `rdp_upload_*` reserve a staged upload, append canonical base64 chunks at fixed offsets (an identical retry returns the same receipt), and only `commit` makes the body usable — one later `ssh_execute`, or one atomic replacement attempt for an RDP file. `abort` discards the staging area.
 6. **Local target path (`agent` only).** `rdp_local_target_open` acquires a handle for a `mode = "local"` profile. It dials nothing and reads no remote credential; the tools behind it work on the desktop the agent already runs in. `serve` rejects that profile at startup.
 
@@ -512,7 +512,7 @@ This is MCP **resource-server** OAuth: the server validates externally issued ac
 | Key | Default | Notes |
 | :-- | :-- | :-- |
 | `allowed_hosts` | `[]` | Required nonempty when SSH is enabled. Whole-host globs: `*` spans dots, `?` is one character. |
-| `allowed_resolved_ips` | `[]` | Required nonempty when SSH is enabled. Exact IP literals only. |
+| `allowed_resolved_ips` | `[]` | Required nonempty when SSH is enabled. Exact IP literals only, or the sole entry `*` to permit any resolved address. |
 | `allow_raw_targets` | `false` | Operator switch for raw SSH; also needs a registered SSH credential. |
 | `max_connections` | `16` | Live connections. |
 | `max_jobs` | `256` | Retained jobs. |
@@ -524,7 +524,7 @@ This is MCP **resource-server** OAuth: the server validates externally issued ac
 | `reconnect.retries` | `2` | Bounded retry count. |
 | `reconnect.initial_delay_ms` · `reconnect.max_delay_ms` | `250` · `4000` | Backoff bounds. |
 
-SSH is enabled by `allow_raw_targets`, any SSH profile, or any SSH host/resolved-IP policy. A profile's `allowed_resolved_ips`, when present, must be a nonempty subset of the global set and is the only set the dialer may use. This outbound policy is separate from the incoming HTTP `client_ip_allowlist`.
+SSH is enabled by `allow_raw_targets`, any SSH profile, or any SSH host/resolved-IP policy. `allowed_resolved_ips` is either exact IP literals or the sole wildcard entry `*` permitting any resolved address; `*` must be the only entry. A profile's `allowed_resolved_ips`, when present, must be a nonempty subset of the global set, or `["*"]` only when the global policy is `*`; under a global `*`, omitting the key inherits the wildcard and exact IPs narrow it. The effective set is the only set the dialer may use. This outbound policy is separate from the incoming HTTP `client_ip_allowlist`.
 
 ### `[rdp]` and `[rdp.tools]`
 
@@ -663,7 +663,7 @@ No tool argument can raise a cap. Narrowing is the only direction a profile can 
 - **Authorization is re-checked on every use.** Passing `rdp_connect` does not grant every later call: each tool call re-resolves the target, the tool and the credential against the live policy snapshot.
 - **Credentials are files, loaded on demand.** Kinds are exclusive: a key never falls back to a password, `SSH_AUTH_SOCK` is never probed, and no environment variable supplies a secret. Loading configuration opens no credential file; a missing file fails only when an authorized operation needs it.
 - **Host keys are pinned by explicit local approval.** An unknown key parks as pending and is listed with its fingerprint; approval is a local CLI action with no policy override. A changed key for a pinned host is rejected rather than replaced.
-- **Outbound dialing is doubly bound.** An SSH hostname must match an `allowed_hosts` glob *and* every address actually dialed must be in the effective exact-IP set; a changed resolver answer is revalidated on reconnect. This policy is separate from the incoming HTTP client-IP policy.
+- **Outbound dialing is doubly bound.** An SSH hostname must match an `allowed_hosts` glob *and* every address actually dialed must be in the effective exact-IP set (or any valid resolved address when the effective policy is the sole wildcard `*`); a changed resolver answer is revalidated on reconnect. This policy is separate from the incoming HTTP client-IP policy.
 - **Network HTTP needs all three gates.** `network_enabled = true`, both TLS files, and verified resource-server OAuth. Host and Origin are checked independently; TLS, OAuth and the IP allowlist are additive, never alternatives.
 - **`/health` is the only IP-allowlist bypass.** It returns exactly `{"status":"ok"}` and exposes no configuration, identity, target, credential or backend state. The OAuth protected-resource metadata is Bearer-exempt but stays IP-filtered. OAuth-public paths are not an IP bypass list.
 - **Peer identity comes from the socket.** `client_ip_allowlist` tests the actual `RemoteAddr`; `Forwarded`, `X-Forwarded-For` and `X-Real-IP` never change it. IPv4-mapped IPv6 entries are unmapped and masked deterministically, and a mapped prefix shorter than `/96` is rejected with guidance instead of being widened.
@@ -819,7 +819,7 @@ Open, and deliberately not dressed up:
 - **Unproven surfaces remain inside a proven Windows path.** G9 is satisfied at the scope recorded in [docs/platforms.md](docs/platforms.md): not claimed are Windows arm64 native execution, Windows Server 26100 / issue 27, the DACL/ACL refusal branches, reparse-point rejection and the `ReplaceFileW` failure policy, the detached agent's own exit code in scenario 08, the channel teardown race (code-fixed and Linux-tested, not re-run natively), and the unpinned control's third step (`rdp_connections`); elements 1–7, 9 and 10 were not re-executed after PR #43.
 - **`tier2_enabled` / `tier3_enabled` are accepted but not applied** by the unified surface; the per-target `tools` list is the authority.
 
-Release `v0.1.0` exists and ships the eight product binaries with `SHA256SUMS`; release binaries report the release version stamped at link time, while a source build's `health` reports `version: 0.3.1` from embedded upstream metadata. There is still no deployment and no production-readiness claim.
+Release `v0.1.1` exists and ships the eight product binaries with `SHA256SUMS`; release binaries report the release version stamped at link time, while a source build's `health` reports `version: 0.3.1` from embedded upstream metadata. There is still no deployment and no production-readiness claim.
 
 ## 🧭 Selected exclusions
 
