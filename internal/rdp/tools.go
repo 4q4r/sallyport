@@ -14,10 +14,21 @@ import (
 //go:embed package.json
 var packageJSON []byte
 
-// Version is read from the embedded package.json, the one place the release
-// flow bumps — so `go build`, `go install`, Nix and the release binaries all
-// report the same number with no -ldflags wiring.
-var Version = versionFromPackage()
+// Version is the reported product version. Release binaries receive the
+// release version at link time with -X; a plain build falls back to the
+// embedded package.json metadata.
+var Version string
+
+func init() {
+	Version = resolveVersion(Version)
+}
+
+func resolveVersion(stamped string) string {
+	if stamped != "" {
+		return stamped
+	}
+	return versionFromPackage()
+}
 
 func versionFromPackage() string {
 	var pkg struct {
