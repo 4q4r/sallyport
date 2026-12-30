@@ -185,9 +185,10 @@ launches the agent with the correct command shape
 (`sallyport agent -transport rdpvc -build <16 hex> -config <path>`, see
 `jobs/45-manual-agent.cmd` and `agent/`). The launch step removes any stale
 `shared/agent/agent.err`, starts job 45 through `smoke.sh launch`, and polls
-`shared/agent/agent.err` for `info.server_started` (up to 60 s, one check per
-second; a timeout prints `AGENT_START_TIMEOUT` and the tail of the file and
-fails the step), then sleeps 3 s for the channel attach before the next call.
+`shared/agent/agent.err` for `info.server_started` (up to 240 s, one check per
+second; a timeout prints `AGENT_START_TIMEOUT` and the tails of the polled file
+and the job's `.out` file and fails the step), then sleeps 3 s for the channel
+attach before the next call.
 If the controller accepts the late agent connection, the ordinary agent tools
 start working in the same session; if it does not, the experiment shows that
 correcting the launch string alone is insufficient. In this pass the controller
@@ -201,9 +202,9 @@ five-second reconnect wait step is unchanged); `scenarios/08-close-join.json`
 closes the controller and archives the agent's own stderr, which is where the
 channel unblock and the process exit are visible (`evidence/08-agent.err`).
 Scenarios 05, 06, 07 and 08 all poll `shared/agent/agent.err` for
-`info.server_started` (up to 60 s, one check per second; a timeout prints
-`AGENT_START_TIMEOUT` and the tail of the file and fails the step) before the
-next call instead of a fixed sleep.
+`info.server_started` (up to 240 s, one check per second; a timeout prints
+`AGENT_START_TIMEOUT` and the tails of the polled file and the job's `.out`
+file and fails the step) before the next call instead of a fixed sleep.
 
 The scenarios name absolute paths under the default runtime root, because that
 is exactly what ran and the evidence quotes them. If `SALLYPORT_SMOKE_ROOT`
@@ -265,12 +266,13 @@ store must stay empty. The job exits 0 only when the code is 2 and both the
 `schtasks` and `Get-ScheduledTask` reads report the task absent.
 
 `jobs/52-agent-retire.cmd` is the retire measurement for fix 1. It derives the
-build id from the staged binary exactly as `jobs/45-manual-agent.cmd` does, then
-runs the agent in the FOREGROUND of the job - no `Start-Process`, no `start /b`,
-no redirection. The launcher path cannot report the agent's exit status on this
-guest: `Start-Process -PassThru` hands back an object whose `ExitCode` is null
-once the launching shell has exited, so `%ERRORLEVEL%` is observable only when
-cmd itself waits. The runner's `> <id>.out 2> <id>.err` then carries
+build id from the staged binary exactly as `jobs/45-manual-agent.cmd` does,
+hashing the staged binary once and taking the first 16 hex digits of its
+sha256, then runs the agent in the FOREGROUND of the job - no `Start-Process`,
+no `start /b`, no redirection. The launcher path cannot report the agent's
+exit status on this guest: `Start-Process -PassThru` hands back an object whose
+`ExitCode` is null once the launching shell has exited, so `%ERRORLEVEL%` is
+observable only when cmd itself waits. The runner's `> <id>.out 2> <id>.err` then carries
 `agent_rc=<n>` and the agent's diagnostics. The control still fails in either
 outcome when the `bye` is never delivered: a retire that never causes the agent
 to exit leaves the job running until the harness timeout (`JOB_NOT_DONE`),
@@ -288,8 +290,11 @@ Neither may appear.
 
 `scenarios/13-retire-bye.json` connects, snapshots, launches job 52 through
 `smoke.sh launch`, and polls `shared/jobs/<id>.err` for `info.server_started`
-(up to 60 s, one check per second; a timeout prints `AGENT_START_TIMEOUT` and
-fails the step). The launch step takes the id from the `launched=<id>` line and
+(up to 240 s, one check per second; the poll also ends as soon as the job's
+`<id>.done` appears without the marker, so a failed launch fails fast instead
+of waiting out the bound; a timeout or a done-without-marker prints
+`AGENT_START_TIMEOUT` with the tails of `<id>.err` and `<id>.out` and fails the
+step). The launch step takes the id from the `launched=<id>` line and
 never reads `current.txt`, which can be stale. Once the agent logs
 `info.server_started`, the step sleeps 3 s for the channel attach so the
 controller can adopt the manually launched agent, makes one
