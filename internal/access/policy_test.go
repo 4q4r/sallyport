@@ -233,6 +233,57 @@ func TestRawBindingForgeryRejected(t *testing.T) {
 	}
 }
 
+// TestRawBindingFollowOnTools proves a raw binding's identity is independent
+// of the tool that resolved it: the policy still authorizes every requested
+// tool per call, so a raw ssh_connect binding passes Check for its follow-on
+// SSH tools, and an ungranted non-local tool stays not_found.
+func TestRawBindingFollowOnTools(t *testing.T) {
+	policy := fixturePolicy(t, "integrated.toml")
+	ctx := context.Background()
+	local := owner("local")
+
+	raw := &contract.RawSSH{Host: "shell.example.test", Username: "deploy", CredentialRef: "ssh-key"}
+	connect, err := policy.Resolve(ctx, local, contract.TargetSelection{Raw: raw}, "ssh_connect")
+	if err != nil {
+		t.Fatalf("Resolve(raw, ssh_connect): %v", err)
+	}
+	binding := contract.Binding{Owner: local, Target: connect}
+	for _, tool := range []contract.ToolName{
+		"ssh_connect", "ssh_execute", "ssh_reconnect", "ssh_output_read", "ssh_jobs_resume", "ssh_upload_begin",
+	} {
+		if err := policy.Check(ctx, local, binding, tool); err != nil {
+			t.Fatalf("Check(raw binding resolved by ssh_connect, %s): %v", tool, err)
+		}
+	}
+
+	// A binding resolved by a follow-on tool also passes Check for another
+	// follow-on tool.
+	execute, err := policy.Resolve(ctx, local, contract.TargetSelection{Raw: raw}, "ssh_execute")
+	if err != nil {
+		t.Fatalf("Resolve(raw, ssh_execute): %v", err)
+	}
+	if err := policy.Check(ctx, local, contract.Binding{Owner: local, Target: execute}, "ssh_reconnect"); err != nil {
+		t.Fatalf("Check(raw binding resolved by ssh_execute, ssh_reconnect): %v", err)
+	}
+	if err := policy.Check(ctx, local, contract.Binding{Owner: local, Target: execute}, "ssh_output_read"); err != nil {
+		t.Fatalf("Check(raw binding resolved by ssh_execute, ssh_output_read): %v", err)
+	}
+
+	// A non-local principal is authorized per requested tool: the grant allows
+	// ssh_execute only, so an SSH tool outside grant.Tools stays not_found.
+	alice := owner("alice")
+	aliceTarget, err := policy.Resolve(ctx, alice, contract.TargetSelection{Raw: raw}, "ssh_execute")
+	if err != nil {
+		t.Fatalf("Resolve(alice raw, ssh_execute): %v", err)
+	}
+	aliceBinding := contract.Binding{Owner: alice, Target: aliceTarget}
+	if err := policy.Check(ctx, alice, aliceBinding, "ssh_execute"); err != nil {
+		t.Fatalf("Check(alice raw binding, ssh_execute): %v", err)
+	}
+	requireAccessError(t, policy.Check(ctx, alice, aliceBinding, "ssh_reconnect"), codeNotFound)
+	requireAccessError(t, policy.Check(ctx, alice, aliceBinding, "ssh_output_read"), codeNotFound)
+}
+
 // TestNewPolicyRevalidatesNamedSSHPolicy proves a directly constructed policy
 // cannot register a named SSH target that the operator SSH host or resolved-IP
 // policy would reject.

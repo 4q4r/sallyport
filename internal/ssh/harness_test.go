@@ -662,11 +662,16 @@ type fixture struct {
 	// drive the production input store through the same facade instead of the
 	// in-memory double. The double stays the default for every other test.
 	inputPort Inputs
-	resolver  *fakeResolver
-	dialer    *fakeDialer
-	server    *testSSHServer
-	ids       *seqID
-	mgr       *Manager
+	// outputPort overrides the output spool wired into the manager, and
+	// authorizer overrides the fake access policy with a real policy; both are
+	// used by composition tests that assemble production components.
+	outputPort Outputs
+	authorizer Authorizer
+	resolver   *fakeResolver
+	dialer     *fakeDialer
+	server     *testSSHServer
+	ids        *seqID
+	mgr        *Manager
 
 	knownHosts string
 	pending    string
@@ -862,10 +867,18 @@ func newFixture(t *testing.T, configure func(*fixture)) *fixture {
 	if f.inputPort != nil {
 		inputs = f.inputPort
 	}
+	var outputs Outputs = f.outs
+	if f.outputPort != nil {
+		outputs = f.outputPort
+	}
+	var authorizer Authorizer = f.auth
+	if f.authorizer != nil {
+		authorizer = f.authorizer
+	}
 	mgr, err := NewManager(f.life, Options{Limits: f.limits, Generation: f.owner.ServerGeneration}, Dependencies{
-		Authorizer:   f.auth,
+		Authorizer:   authorizer,
 		Credentials:  f.creds,
-		Outputs:      f.outs,
+		Outputs:      outputs,
 		Inputs:       inputs,
 		Resolver:     f.resolver,
 		Dialer:       f.dialer,

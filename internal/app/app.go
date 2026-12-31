@@ -330,7 +330,7 @@ func openBackends(
 	// short-lived trust command sees pending keys for raw-only configurations
 	// without any named target. The synthetic carrier never enters the policy.
 	trustTargets := append([]contract.Target(nil), policyConfig.Targets...)
-	if policyConfig.SSHKnownHostsFile != "" && policyConfig.SSHPendingTrustFile != "" {
+	if policyConfig.AllowRawSSH && policyConfig.SSHKnownHostsFile != "" && policyConfig.SSHPendingTrustFile != "" {
 		trustTargets = append(trustTargets, contract.Target{Trust: contract.TrustPolicy{
 			KnownHostsFile:   policyConfig.SSHKnownHostsFile,
 			PendingTrustFile: policyConfig.SSHPendingTrustFile,
