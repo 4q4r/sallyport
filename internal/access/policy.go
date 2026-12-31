@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"net/netip"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -170,9 +171,6 @@ func (p *Policy) validateNamedSSHTarget(target contract.Target) error {
 	if !matchesAnyPattern(p.opts.AllowedSSHHosts, host) {
 		return fmtErrorf("access policy: target %q host %q does not match the SSH host policy", target.ID, target.Host)
 	}
-	if addr, err := netip.ParseAddr(host); err == nil && !p.opts.AllowAnySSHResolvedIP && !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
-		return fmtErrorf("access policy: target %q IP host %s is not in the SSH resolved-IP policy", target.ID, addr)
-	}
 	if target.AllowAnyResolvedIP {
 		if len(target.AllowedResolvedIPs) > 0 {
 			return fmtErrorf("access policy: target %q mixes wildcard and exact resolved IPs", target.ID)
@@ -180,17 +178,20 @@ func (p *Policy) validateNamedSSHTarget(target contract.Target) error {
 		if !p.opts.AllowAnySSHResolvedIP {
 			return fmtErrorf("access policy: target %q wildcard resolved IPs widens the SSH resolved-IP policy", target.ID)
 		}
-		return nil
-	}
-	if len(target.AllowedResolvedIPs) == 0 {
-		return fmtErrorf("access policy: target %q requires a nonempty resolved-IP subset", target.ID)
-	}
-	if !p.opts.AllowAnySSHResolvedIP {
-		for _, addr := range target.AllowedResolvedIPs {
-			if !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
-				return fmtErrorf("access policy: target %q resolved IP %s widens the SSH resolved-IP policy", target.ID, addr)
+	} else {
+		if len(target.AllowedResolvedIPs) == 0 {
+			return fmtErrorf("access policy: target %q requires a nonempty resolved-IP subset", target.ID)
+		}
+		if !p.opts.AllowAnySSHResolvedIP {
+			for _, addr := range target.AllowedResolvedIPs {
+				if !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {
+					return fmtErrorf("access policy: target %q resolved IP %s widens the SSH resolved-IP policy", target.ID, addr)
+				}
 			}
 		}
+	}
+	if addr, err := netip.ParseAddr(host); err == nil && !target.AllowAnyResolvedIP && !containsAddr(target.AllowedResolvedIPs, addr) {
+		return fmtErrorf("access policy: target %q IP host %s is not in the effective resolved-IP policy", target.ID, addr)
 	}
 	return nil
 }
@@ -380,6 +381,13 @@ func (p *Policy) Credential(ctx context.Context, owner contract.Owner, target co
 			return contract.CredentialSource{}, notFound()
 		}
 		if target.AllowAnyResolvedIP != p.opts.AllowAnySSHResolvedIP {
+			return contract.CredentialSource{}, notFound()
+		}
+		if p.opts.AllowAnySSHResolvedIP {
+			if len(target.AllowedResolvedIPs) != 0 {
+				return contract.CredentialSource{}, notFound()
+			}
+		} else if !slices.Equal(target.AllowedResolvedIPs, p.opts.AllowedSSHResolvedIPs) {
 			return contract.CredentialSource{}, notFound()
 		}
 		if addr, err := netip.ParseAddr(host); err == nil && !p.opts.AllowAnySSHResolvedIP && !containsAddr(p.opts.AllowedSSHResolvedIPs, addr) {

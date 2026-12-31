@@ -209,9 +209,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
+      ],
       "reason": "W2 operator migration guide covering the 25 removed legacy TOML leaves and removed flags/environment.",
-      "destination_sha256": "b5d5834a537b0133b44bb99c89042fe435cf7b227662233ff523021cd94a2034"
+      "destination_sha256": "2aef2a007e356d0d2f3b2460718ba351702ee9dc02b1a0c1c1d7bb31bce50a96"
     },
     {
       "path": "docs/platforms.md",
@@ -363,10 +365,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
-        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "33ebd50e44b6dd9c6b87cd8bbe2621e232411d8dede6074e9a89d5200310d5ca"
+      "destination_sha256": "4cd23fe4803ce4cde2484ebf30b72b834268be92c26213622dc6eff572fda780"
     },
     {
       "path": "internal/access/policy_test.go",
@@ -378,10 +381,11 @@
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures",
-        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "1036691dd3e330d487b1aad0e3f1d6b557b0c9b2470292ea86d5d58600ffc66b"
+      "destination_sha256": "d30c0d18f637e26ba49122a677b7e978dbd5b3046bdb7ce39b40e3085764a59a"
     },
     {
       "path": "internal/app/actions.go",
@@ -565,10 +569,11 @@
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
         "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
-        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "670fe4f17a13611e196f54b2a23fea60b558ad82db218c051efd68473346632c"
+      "destination_sha256": "0913adb23e29485c394722adef0f3bd5a509ffdc9b31de9ab2a808b5ba6916dc"
     },
     {
       "path": "internal/config/http.go",
@@ -652,10 +657,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
-        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "1b7bcba26eba4fd5749b4c920dbaefe8de164040fe7c6b5450527ad44a93a710"
+      "destination_sha256": "63a43b138ca7fd57f61a06f32f7d7a5bee258020b54e954fd25145eefe037e7f"
     },
     {
       "path": "internal/config/schema.go",
@@ -7495,7 +7501,8 @@
         "2026-12-30: smoke: raise launch poll bound to 240 s and host_timeout to 300, add .done fail-fast in scenario 13, tail job .out on timeout, hash the staged binary once in job 52",
         "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping.",
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
-        "2026-12-31: IF-1 contract fixture records the wildcard fields"
+        "2026-12-31: IF-1 contract fixture records the wildcard fields",
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
