@@ -91,6 +91,8 @@ type rawSSH struct {
 	AllowedHosts           []string     `toml:"allowed_hosts"`
 	AllowedResolvedIPs     []string     `toml:"allowed_resolved_ips"`
 	AllowRawTargets        bool         `toml:"allow_raw_targets"`
+	KnownHostsFile         string       `toml:"known_hosts_file"`
+	PendingTrustFile       string       `toml:"pending_trust_file"`
 	MaxConnections         int64        `toml:"max_connections"`
 	MaxJobs                int64        `toml:"max_jobs"`
 	MaxJobsPerConnection   int64        `toml:"max_jobs_per_connection"`

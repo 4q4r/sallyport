@@ -13,11 +13,13 @@ import (
 )
 
 type sshPolicy struct {
-	enabled     bool
-	hosts       []string
-	resolved    []netip.Addr
-	resolvedSet map[netip.Addr]bool
-	allowAny    bool
+	enabled          bool
+	hosts            []string
+	resolved         []netip.Addr
+	resolvedSet      map[netip.Addr]bool
+	allowAny         bool
+	knownHostsFile   string
+	pendingTrustFile string
 }
 
 func buildPolicy(raw *rawConfig, dir string, limits contract.Limits) (contract.AccessPolicy, RDPToolPolicy, error) {
@@ -29,7 +31,7 @@ func buildPolicy(raw *rawConfig, dir string, limits contract.Limits) (contract.A
 	if err != nil {
 		return contract.AccessPolicy{}, RDPToolPolicy{}, err
 	}
-	sshPol, err := buildSSHPolicy(raw)
+	sshPol, err := buildSSHPolicy(raw, dir)
 	if err != nil {
 		return contract.AccessPolicy{}, RDPToolPolicy{}, err
 	}
@@ -55,6 +57,8 @@ func buildPolicy(raw *rawConfig, dir string, limits contract.Limits) (contract.A
 		AllowedSSHHosts:       sshPol.hosts,
 		AllowedSSHResolvedIPs: sshPol.resolved,
 		AllowAnySSHResolvedIP: sshPol.allowAny,
+		SSHKnownHostsFile:     sshPol.knownHostsFile,
+		SSHPendingTrustFile:   sshPol.pendingTrustFile,
 		Targets:               targets,
 		Credentials:           credentialList,
 		Grants:                grants,
@@ -190,15 +194,24 @@ func toolList(name string, values []string) ([]contract.ToolName, error) {
 	return out, nil
 }
 
-func buildSSHPolicy(raw *rawConfig) (sshPolicy, error) {
+func buildSSHPolicy(raw *rawConfig, dir string) (sshPolicy, error) {
+	knownHostsFile, err := resolveOperatorPath(dir, raw.SSH.KnownHostsFile)
+	if err != nil {
+		return sshPolicy{}, fmt.Errorf("ssh.known_hosts_file: %w", err)
+	}
+	pendingTrustFile, err := resolveOperatorPath(dir, raw.SSH.PendingTrustFile)
+	if err != nil {
+		return sshPolicy{}, fmt.Errorf("ssh.pending_trust_file: %w", err)
+	}
 	enabled := raw.SSH.AllowRawTargets || len(raw.SSH.AllowedHosts) > 0 || len(raw.SSH.AllowedResolvedIPs) > 0
 	for _, target := range raw.Targets {
 		if target.Protocol == string(protocolSSH) {
 			enabled = true
 		}
 	}
+	trust := sshPolicy{knownHostsFile: knownHostsFile, pendingTrustFile: pendingTrustFile}
 	if !enabled {
-		return sshPolicy{}, nil
+		return trust, nil
 	}
 	if len(raw.SSH.AllowedHosts) == 0 {
 		return sshPolicy{}, errors.New("ssh.allowed_hosts: at least one entry is required when SSH is enabled")
@@ -226,7 +239,7 @@ func buildSSHPolicy(raw *rawConfig) (sshPolicy, error) {
 	for _, addr := range resolved {
 		set[addr] = true
 	}
-	return sshPolicy{enabled: true, hosts: hosts, resolved: resolved, resolvedSet: set, allowAny: allowAny}, nil
+	return sshPolicy{enabled: true, hosts: hosts, resolved: resolved, resolvedSet: set, allowAny: allowAny, knownHostsFile: knownHostsFile, pendingTrustFile: pendingTrustFile}, nil
 }
 
 func buildTargets(raw map[string]rawTarget, dir string, limits contract.Limits, credentials map[string]contract.CredentialSource, sshPol sshPolicy, rdpTools RDPToolPolicy) ([]contract.Target, map[string]contract.Target, error) {

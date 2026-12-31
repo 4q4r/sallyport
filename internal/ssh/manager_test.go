@@ -172,6 +172,54 @@ func TestConnectRawSelectionAndValidation(t *testing.T) {
 	}
 }
 
+func TestRawTargetTrustVerification(t *testing.T) {
+	rawSelection := contract.TargetSelection{Raw: &contract.RawSSH{Host: "fixture.example.test", Port: 22, Username: fixtureUser, CredentialRef: "cred-1"}}
+
+	t.Run("configured known hosts passes validation and trust verification", func(t *testing.T) {
+		f := newFixture(t, func(f *fixture) {
+			f.target.ID = ""
+			f.target.Ref = ""
+		})
+		if _, err := f.mgr.Connect(context.Background(), f.call(), rawSelection); err != nil {
+			t.Fatalf("raw Connect: %v", err)
+		}
+		if stats := f.server.stats(); stats.AuthAttempts != 1 {
+			t.Fatalf("authentication attempts = %d, want 1", stats.AuthAttempts)
+		}
+	})
+
+	t.Run("unknown raw host parks pending entry", func(t *testing.T) {
+		f := newFixture(t, func(f *fixture) {
+			f.target.ID = ""
+			f.target.Ref = ""
+			f.seedTrust = false
+		})
+		_, err := f.mgr.Connect(context.Background(), f.call(), rawSelection)
+		fault := mustFault(t, err, "trust_required")
+		if !opaque(fault.Reference) {
+			t.Fatalf("trust reference = %q, want a pending id", fault.Reference)
+		}
+		entries, pendingErr := f.mgr.PendingTrust(context.Background())
+		if pendingErr != nil || len(entries) != 1 || entries[0].ID != fault.Reference {
+			t.Fatalf("PendingTrust = %v, %v", entries, pendingErr)
+		}
+		if stats := f.server.stats(); stats.AuthAttempts != 0 {
+			t.Fatalf("first-seen raw endpoint received %d auth attempts, want 0", stats.AuthAttempts)
+		}
+	})
+
+	t.Run("empty known hosts fails closed", func(t *testing.T) {
+		f := newFixture(t, func(f *fixture) {
+			f.target.ID = ""
+			f.target.Ref = ""
+			f.target.Trust.KnownHostsFile = ""
+		})
+		_, err := f.mgr.Connect(context.Background(), f.call(), rawSelection)
+		expectFault(t, err, "trust_required")
+		f.assertNoDownstream(t)
+	})
+}
+
 func TestConnectRequiresEffectGate(t *testing.T) {
 	f := newFixture(t, nil)
 	_, err := f.mgr.Connect(context.Background(), contract.Call{Owner: f.owner}, contract.TargetSelection{TargetID: f.target.ID})

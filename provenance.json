@@ -152,10 +152,11 @@
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
         "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
         "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping.",
-        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "38de8ba4077e02380647fe16755f6265683e8e4592680a4c4994e53c6431dcdd"
+      "destination_sha256": "435ccf6e9baed560140e5c8edfd718578a6023e2443b87bd016c9e67ff1ce646"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -197,10 +198,11 @@
         "2026-12-16: budget the duplicated JSON text's double escaping when validating rdp.inline_result_bytes",
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
         "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
-        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
       ],
       "reason": "W2 operator reference for the implemented unified configuration keys and defaults.",
-      "destination_sha256": "2977570304f4c5d6add37ce7daf3d52a85adec358ee1bb0ceb4d9c3165998990"
+      "destination_sha256": "6564556352aa69e590509338f5f23ee24701571b7a8cb510509ea9f90eddc863"
     },
     {
       "path": "docs/migration.md",
@@ -366,10 +368,11 @@
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
-        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests",
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "4cd23fe4803ce4cde2484ebf30b72b834268be92c26213622dc6eff572fda780"
+      "destination_sha256": "e6f0af969d3fbaa96727059196aa31cd109c12190601b13849cbb88a180dac76"
     },
     {
       "path": "internal/access/policy_test.go",
@@ -382,10 +385,11 @@
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures",
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
-        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests",
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "d30c0d18f637e26ba49122a677b7e978dbd5b3046bdb7ce39b40e3085764a59a"
+      "destination_sha256": "2bfcd526f5c286e0ad8a726db5f10fac2718d0fd0cc073c678af28916a74346d"
     },
     {
       "path": "internal/app/actions.go",
@@ -570,10 +574,11 @@
         "2026-12-16: model the 13x HTML-escaping worst case of the success response when validating rdp.inline_result_bytes",
         "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
-        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests",
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "0913adb23e29485c394722adef0f3bd5a509ffdc9b31de9ab2a808b5ba6916dc"
+      "destination_sha256": "e1af77bdd5953e2963393bfe6a0e8d5bced5c33ddbf5d9344654745baf73e0ca"
     },
     {
       "path": "internal/config/http.go",
@@ -658,10 +663,11 @@
       "modifications": [
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
-        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests",
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "63a43b138ca7fd57f61a06f32f7d7a5bee258020b54e954fd25145eefe037e7f"
+      "destination_sha256": "28d30c016c4a7d6194da5e4a04699a44f6b9ee1bff29b21f72e750d9fda984f0"
     },
     {
       "path": "internal/config/schema.go",
@@ -671,10 +677,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match"
+        "2026-12-16: raise the shipped output page defaults to 1 MiB within a 3 MiB response budget, count both emitted payload copies in the feasibility rules, and widen the published Page schema to match",
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
       ],
       "reason": "W2 strict unified TOML configuration schema, validation, aggregate limits and legacy migration diagnostics.",
-      "destination_sha256": "62c4895fb283c98f978e0abdcdfe5fe14658a921365d5ed2d898fde670b8ffe5"
+      "destination_sha256": "0d572c8c51d3a721108e4a0a80f623040c65e6ff2cc326d2e290893c64bc656f"
     },
     {
       "path": "internal/contract/gate_coverage_test.go",
@@ -759,10 +766,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1"
+        "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
       ],
       "reason": "New IF-1 shared contract DTO, receipt, serialization and conformance-test material authored for this repository; not copied as an upstream implementation file.",
-      "destination_sha256": "329fa7162f639a990c0e41539cd18d3953f4e5ffb10f8f7f96baace5cb9d5903"
+      "destination_sha256": "f4fa09672323517bd206302619f5d7e83ab0b039d9ca8d9d68e2125c2a333c51"
     },
     {
       "path": "internal/credential/acl_linux.go",
@@ -5409,9 +5417,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
+      ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "818fa8d9230cf119b67617242d08cb9567a3c35d4f675f838d7a826d833be28e"
+      "destination_sha256": "db522179ca7b467fb2e521582195b215cb25300bd7d2a1ae3505c4f880c4fec1"
     },
     {
       "path": "internal/ssh/repeat_test.go",
@@ -6895,10 +6905,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-31: IF-1 contract fixture records the wildcard fields"
+        "2026-12-31: IF-1 contract fixture records the wildcard fields",
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
       ],
       "reason": "New declaration fixture extracted from the reviewed IF-1 contract and checked against the corresponding committed W1 Go declarations.",
-      "destination_sha256": "9cdd179a9afc7bcaf60d9aad09dd8ddf13467e85f07dce48e4325b888bf83473"
+      "destination_sha256": "3824326fc2a71b8ac5a0684eeccf355320c2bd24af6969f800323802837bd0a4"
     },
     {
       "path": "testdata/contracts/if1-toolargs.go.txt",
@@ -7502,7 +7513,8 @@
         "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping.",
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
         "2026-12-31: IF-1 contract fixture records the wildcard fields",
-        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests"
+        "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests",
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
