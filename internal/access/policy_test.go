@@ -488,6 +488,109 @@ func TestRawCredentialResolvedIPListDefense(t *testing.T) {
 	}
 }
 
+func TestRawSSHTrustPolicyPropagation(t *testing.T) {
+	ctx := context.Background()
+	local := owner("local")
+	cred := []contract.CredentialSource{{Ref: "c", Kind: "ssh_key", KeyFile: "/tmp/opencode/key"}}
+	trust := contract.TrustPolicy{KnownHostsFile: "/etc/sallyport/known_hosts", PendingTrustFile: "/etc/sallyport/pending_trust"}
+	policy, err := NewPolicy(contract.AccessPolicy{
+		LocalPrincipal:        "local",
+		AllowRawSSH:           true,
+		AllowedSSHHosts:       []string{"*"},
+		AllowAnySSHResolvedIP: true,
+		SSHKnownHostsFile:     trust.KnownHostsFile,
+		SSHPendingTrustFile:   trust.PendingTrustFile,
+		Credentials:           cred,
+	})
+	if err != nil {
+		t.Fatalf("NewPolicy(raw SSH trust): %v", err)
+	}
+	target, err := policy.Resolve(ctx, local, contract.TargetSelection{Raw: &contract.RawSSH{
+		Host: "any.example.test", Username: "deploy", CredentialRef: "c",
+	}}, "ssh_execute")
+	if err != nil {
+		t.Fatalf("Resolve raw: %v", err)
+	}
+	if target.Trust != trust {
+		t.Fatalf("raw target trust = %#v, want %#v", target.Trust, trust)
+	}
+	canonical := contract.Binding{Owner: local, Target: target}
+	if err := policy.Check(ctx, local, canonical, "ssh_execute"); err != nil {
+		t.Fatalf("Check(canonical raw binding): %v", err)
+	}
+	if _, err := policy.Credential(ctx, local, target); err != nil {
+		t.Fatalf("Credential(canonical raw target): %v", err)
+	}
+	forgeries := []struct {
+		name   string
+		mutate func(*contract.Target)
+	}{
+		{"known_hosts", func(t *contract.Target) { t.Trust.KnownHostsFile = "/tmp/forged_known_hosts" }},
+		{"pending_trust", func(t *contract.Target) { t.Trust.PendingTrustFile = "/tmp/forged_pending_trust" }},
+		{"empty trust", func(t *contract.Target) { t.Trust = contract.TrustPolicy{} }},
+	}
+	for _, tc := range forgeries {
+		t.Run(tc.name, func(t *testing.T) {
+			forged := canonical
+			forged.Target = cloneTarget(target)
+			tc.mutate(&forged.Target)
+			requireAccessError(t, policy.Check(ctx, local, forged, "ssh_execute"), codeNotFound)
+			_, err := policy.Credential(ctx, local, forged.Target)
+			requireAccessError(t, err, codeNotFound)
+		})
+	}
+
+	plain, err := NewPolicy(contract.AccessPolicy{
+		LocalPrincipal:        "local",
+		AllowRawSSH:           true,
+		AllowedSSHHosts:       []string{"*"},
+		AllowAnySSHResolvedIP: true,
+		Credentials:           cred,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plainTarget, err := plain.Resolve(ctx, local, contract.TargetSelection{Raw: &contract.RawSSH{
+		Host: "any.example.test", Username: "deploy", CredentialRef: "c",
+	}}, "ssh_execute")
+	if err != nil {
+		t.Fatalf("Resolve raw without SSH trust files: %v", err)
+	}
+	if plainTarget.Trust != (contract.TrustPolicy{}) {
+		t.Fatalf("raw target trust without ssh.known_hosts_file = %#v, want empty", plainTarget.Trust)
+	}
+
+	namedTrust := contract.TrustPolicy{KnownHostsFile: "/profiles/known_hosts", PendingTrustFile: "/profiles/pending_trust"}
+	named, err := NewPolicy(contract.AccessPolicy{
+		LocalPrincipal:        "local",
+		AllowedSSHHosts:       []string{"*"},
+		AllowAnySSHResolvedIP: true,
+		SSHKnownHostsFile:     trust.KnownHostsFile,
+		SSHPendingTrustFile:   trust.PendingTrustFile,
+		Credentials:           cred,
+		Targets: []contract.Target{{
+			ID: "named", Protocol: "ssh", Mode: "remote", Host: "shell.example.test", Port: 22,
+			Username: "u", CredentialRef: "c", AllowAnyResolvedIP: true,
+			Tools: []contract.ToolName{"ssh_execute"}, Trust: namedTrust,
+		}},
+	})
+	if err != nil {
+		t.Fatalf("NewPolicy(named SSH trust): %v", err)
+	}
+	namedTarget, err := named.Resolve(ctx, local, contract.TargetSelection{TargetID: "named"}, "ssh_execute")
+	if err != nil {
+		t.Fatalf("Resolve named: %v", err)
+	}
+	if namedTarget.Trust != namedTrust {
+		t.Fatalf("named target trust = %#v, want %#v", namedTarget.Trust, namedTrust)
+	}
+	namedForged := namedTarget
+	namedForged.Trust.KnownHostsFile = trust.KnownHostsFile
+	requireAccessError(t, named.Check(ctx, local, contract.Binding{Owner: local, TargetID: namedTarget.ID, Target: namedForged}, "ssh_execute"), codeNotFound)
+	_, err = named.Credential(ctx, local, namedForged)
+	requireAccessError(t, err, codeNotFound)
+}
+
 func TestNonSSHTargetsRejectWildcardResolvedIPs(t *testing.T) {
 	remote := contract.AccessPolicy{
 		LocalPrincipal: "local",

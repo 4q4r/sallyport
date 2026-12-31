@@ -165,6 +165,9 @@ func TestLoadDefaults(t *testing.T) {
 	if policy.AllowRawSSH {
 		t.Fatal("AllowRawSSH = true by default")
 	}
+	if policy.SSHKnownHostsFile != "" || policy.SSHPendingTrustFile != "" {
+		t.Fatalf("default SSH trust paths = %q, %q", policy.SSHKnownHostsFile, policy.SSHPendingTrustFile)
+	}
 	if len(policy.Targets) != 0 || len(policy.Credentials) != 0 || len(policy.Grants) != 0 {
 		t.Fatalf("unexpected policy content: %#v", policy)
 	}
@@ -494,11 +497,93 @@ password_file = "secrets/win.pass"
 	}
 }
 
+func TestSSHTrustFilePaths(t *testing.T) {
+	dir := t.TempDir()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+
+	body := `
+[ssh]
+allowed_hosts = ["*"]
+allowed_resolved_ips = ["*"]
+known_hosts_file = "secrets/known_hosts"
+pending_trust_file = "secrets/pending_trust"
+
+[targets.linux]
+protocol = "ssh"
+mode = "remote"
+host = "shell.example.test"
+username = "deploy"
+credential_ref = "ssh-key"
+tools = ["ssh_execute"]
+
+[targets.linux.trust]
+known_hosts_file = "secrets/profile_known_hosts"
+
+[credentials.ssh-key]
+kind = "ssh_key"
+key_file = "secrets/id_ed25519"
+`
+	path := filepath.Join(dir, "sallyport.toml")
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	snap, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	policy := snap.Policy()
+	if policy.SSHKnownHostsFile != filepath.Join(dir, "secrets", "known_hosts") {
+		t.Fatalf("SSHKnownHostsFile = %q", policy.SSHKnownHostsFile)
+	}
+	if policy.SSHPendingTrustFile != filepath.Join(dir, "secrets", "pending_trust") {
+		t.Fatalf("SSHPendingTrustFile = %q", policy.SSHPendingTrustFile)
+	}
+	if len(policy.Targets) != 1 {
+		t.Fatalf("targets = %#v", policy.Targets)
+	}
+	wantProfileTrust := contract.TrustPolicy{KnownHostsFile: filepath.Join(dir, "secrets", "profile_known_hosts")}
+	if policy.Targets[0].Trust != wantProfileTrust {
+		t.Fatalf("named profile trust = %#v, want %#v", policy.Targets[0].Trust, wantProfileTrust)
+	}
+
+	cases := []struct {
+		name    string
+		set     bool
+		known   string
+		pending string
+		wantKH  string
+		wantPT  string
+	}{
+		{"absolute", true, filepath.Join(dir, "abs_known_hosts"), filepath.Join(dir, "abs_pending_trust"), filepath.Join(dir, "abs_known_hosts"), filepath.Join(dir, "abs_pending_trust")},
+		{"home", true, "~/ssh/known_hosts", "~/ssh/pending_trust", filepath.Join(home, "ssh", "known_hosts"), filepath.Join(home, "ssh", "pending_trust")},
+		{"omitted", false, "", "", "", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body := "[ssh]\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = [\"*\"]\n"
+			if tc.set {
+				body += fmt.Sprintf("known_hosts_file = %q\npending_trust_file = %q\n", tc.known, tc.pending)
+			}
+			policy := mustLoad(t, body).Policy()
+			if policy.SSHKnownHostsFile != tc.wantKH || policy.SSHPendingTrustFile != tc.wantPT {
+				t.Fatalf("SSH trust paths = %q, %q; want %q, %q", policy.SSHKnownHostsFile, policy.SSHPendingTrustFile, tc.wantKH, tc.wantPT)
+			}
+		})
+	}
+
+	mustFail(t, "[ssh]\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = [\"*\"]\nknown_hosts_file = \"bad\\u0007path\"\n", "ssh.known_hosts_file")
+	mustFail(t, "[ssh]\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = [\"*\"]\npending_trust_file = \"bad\\u0007path\"\n", "ssh.pending_trust_file")
+}
+
 func TestUnknownDuplicateWrongType(t *testing.T) {
 	mustFail(t, "[server]\nbogus = 1\n", "unknown configuration key")
 	mustFail(t, "[server.timeouts]\nrequest_seconds = 30\nrequest_seconds = 31\n", "already")
 	mustFail(t, "[ssh]\nmax_connections = \"16\"\n", "max_connections")
 	mustFail(t, "[ssh]\nmax_connections = 16.5\n", "max_connections")
+	mustFail(t, "[ssh]\nknown_hosts_file = 1\n", "known_hosts_file")
+	mustFail(t, "[ssh]\npending_trust = \"x\"\n", "unknown configuration key")
 	mustFail(t, "[rdp.tools]\ntier2_enabled = \"true\"\n", "tier2_enabled")
 	mustFail(t, "[targets.win]\nprotocol = \"rdp\"\nmode = \"remote\"\nhost = \"192.0.2.20\"\nusername = \"administrator\"\ncredential_ref = \"c\"\nbogus = true\n", "bogus")
 }

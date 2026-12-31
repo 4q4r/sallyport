@@ -128,6 +128,8 @@ lifetime is rejected instead of silently truncating a 600-second maximum run.
 | `allowed_hosts` | `[]` | Required nonempty when SSH is enabled. Whole-host globs: `*` spans dots, `?` is one character. `[]`, `{}`, escapes, schemes, userinfo, ports, slashes and CIDR syntax are rejected. |
 | `allowed_resolved_ips` | `[]` | Required nonempty when SSH is enabled. Exact IP literals only, or the sole entry `*` to permit any resolved address; no CIDR, zones or names. `*` must be the only entry. |
 | `allow_raw_targets` | `false` | Operator switch for raw SSH. Also requires at least one registered SSH credential. |
+| `known_hosts_file` | `""` | Raw-endpoint trust pair: known_hosts file for raw endpoints. Empty leaves raw endpoints failing closed with `trust_required`. Operator path rules apply (`~/` expansion, relative to the config file directory). |
+| `pending_trust_file` | `""` | Raw-endpoint trust pair: pending-trust file where first-seen raw host keys park for local `sallyport trust approve`. Optional. |
 | `max_connections` | `16` | Positive uint32. |
 | `max_jobs` | `256` | Positive uint32. |
 | `max_jobs_per_connection` | `50` | Positive; must not exceed `max_jobs`. |
@@ -310,6 +312,10 @@ raw_ssh = true
 For a local process-trust principal, raw SSH is gated only by `ssh.allow_raw_targets`, the global
 host/resolved-IP policy, and the existence of the selected registered SSH credential; the caller
 still selects an explicit `credential_ref` and cannot supply a secret value or arbitrary path.
+Raw endpoints take their host-key trust files from `[ssh] known_hosts_file` and
+`pending_trust_file` (named profiles keep `targets.<id>.trust`): without `known_hosts_file` a raw
+connect fails closed with `trust_required`, and with `pending_trust_file` set an unknown raw host
+key parks pending for `sallyport trust approve`.
 
 ## Incoming HTTP client IP policy (C1)
 

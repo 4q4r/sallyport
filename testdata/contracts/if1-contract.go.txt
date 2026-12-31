@@ -197,6 +197,8 @@ type AccessPolicy struct {
     AllowedSSHHosts []string
     AllowedSSHResolvedIPs []netip.Addr
     AllowAnySSHResolvedIP bool
+    SSHKnownHostsFile string
+    SSHPendingTrustFile string
     Targets []Target
     Credentials []CredentialSource
     Grants []Grant

@@ -308,6 +308,10 @@ func (p *Policy) resolveRaw(owner contract.Owner, raw *contract.RawSSH, tool con
 		AllowedResolvedIPs: append([]netip.Addr(nil), p.opts.AllowedSSHResolvedIPs...),
 		AllowAnyResolvedIP: p.opts.AllowAnySSHResolvedIP,
 		Tools:              []contract.ToolName{tool},
+		Trust: contract.TrustPolicy{
+			KnownHostsFile:   p.opts.SSHKnownHostsFile,
+			PendingTrustFile: p.opts.SSHPendingTrustFile,
+		},
 	}, nil
 }
 
@@ -381,6 +385,12 @@ func (p *Policy) Credential(ctx context.Context, owner contract.Owner, target co
 			return contract.CredentialSource{}, notFound()
 		}
 		if target.AllowAnyResolvedIP != p.opts.AllowAnySSHResolvedIP {
+			return contract.CredentialSource{}, notFound()
+		}
+		if target.Trust != (contract.TrustPolicy{
+			KnownHostsFile:   p.opts.SSHKnownHostsFile,
+			PendingTrustFile: p.opts.SSHPendingTrustFile,
+		}) {
 			return contract.CredentialSource{}, notFound()
 		}
 		if p.opts.AllowAnySSHResolvedIP {
