@@ -13,7 +13,7 @@ Sallyport is a single Go binary that opens one guarded door from an MCP client t
 
 [![Protocols](https://img.shields.io/badge/protocols-SSH%20%2B%20RDP-0078D4?style=for-the-badge)](#-system-architecture)
 [![Acceptance](https://img.shields.io/badge/acceptance-78%20records%20%C2%B7%200%20fail-success?style=for-the-badge)](#-testing-and-acceptance)
-[![Provenance](https://img.shields.io/badge/provenance-524%20files%20mapped-6e7781?style=for-the-badge)](#-provenance-and-licensing)
+[![Provenance](https://img.shields.io/badge/provenance-525%20files%20mapped-6e7781?style=for-the-badge)](#-provenance-and-licensing)
 [![Release](https://img.shields.io/badge/release-v0.1.2-2ea44f?style=for-the-badge&logo=github)](https://github.com/4q4r/sallyport/releases/tag/v0.1.2)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=for-the-badge)](LICENSE)
 
@@ -123,7 +123,7 @@ Request flows, numbered:
 
 ## 📦 Project tree
 
-The tracked tree is 524 files: 393 Go files with 120,194 lines of Go, and 131 non-Go files (contract fixtures, gate scripts, acceptance rows, notices, the provenance manifest).
+The tracked tree is 525 files: 394 Go files with 121,320 lines of Go, and 131 non-Go files (contract fixtures, gate scripts, acceptance rows, notices, the provenance manifest).
 
 ```text
 sallyport/
@@ -745,7 +745,7 @@ Every tracked file is mapped in `provenance.json` to a pinned upstream commit, a
 At this tree the verifier reports:
 
 ```text
-tracked=524 records=524 non-self=523 destination-hashed=523 sources=143: PASS
+tracked=525 records=525 non-self=524 destination-hashed=524 sources=143: PASS
 classes: imported-modified=106 imported-verbatim=37 new=381
 pins: ssh-mcp=672cb2971c470b8ecfc7a7148b9b80261b7b2469 win-rdp-mcp=bf2faaf5a7001b420f19259e17f9c627eea0c723
 ```
