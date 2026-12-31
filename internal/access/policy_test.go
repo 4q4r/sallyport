@@ -357,6 +357,135 @@ func TestNamedSSHWildcardPolicy(t *testing.T) {
 	if _, err := NewPolicy(policy(false, "shell.example.test", false, mustAddrs("203.0.113.99"))); err == nil {
 		t.Fatal("NewPolicy accepted exact target widening under exact global")
 	}
+	if _, err := NewPolicy(policy(true, "203.0.113.11", false, mustAddrs("203.0.113.10"))); err == nil {
+		t.Fatal("NewPolicy accepted an IP-literal target host outside its narrowed resolved-IP set")
+	}
+}
+
+func TestNamedWildcardSSHProfileResolveCheckCredential(t *testing.T) {
+	ctx := context.Background()
+	local := owner("local")
+	policy, err := NewPolicy(contract.AccessPolicy{
+		LocalPrincipal:        "local",
+		AllowedSSHHosts:       []string{"*.example.test"},
+		AllowAnySSHResolvedIP: true,
+		Credentials:           []contract.CredentialSource{{Ref: "c", Kind: "ssh_key", KeyFile: "/tmp/opencode/key"}},
+		Targets: []contract.Target{
+			{
+				ID: "wild", Protocol: "ssh", Mode: "remote", Host: "any.example.test", Port: 22,
+				Username: "u", CredentialRef: "c", AllowAnyResolvedIP: true,
+				Tools: []contract.ToolName{"ssh_execute"},
+			},
+			{
+				ID: "narrow", Protocol: "ssh", Mode: "remote", Host: "shell.example.test", Port: 22,
+				Username: "u", CredentialRef: "c", AllowedResolvedIPs: mustAddrs("192.0.2.10"),
+				Tools: []contract.ToolName{"ssh_execute"},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewPolicy: %v", err)
+	}
+
+	wild, err := policy.Resolve(ctx, local, contract.TargetSelection{TargetID: "wild"}, "ssh_execute")
+	if err != nil {
+		t.Fatalf("Resolve named wildcard profile: %v", err)
+	}
+	if !wild.AllowAnyResolvedIP || len(wild.AllowedResolvedIPs) != 0 {
+		t.Fatalf("resolved wildcard target = flag %v list %v", wild.AllowAnyResolvedIP, wild.AllowedResolvedIPs)
+	}
+	wildBinding := contract.Binding{Owner: local, TargetID: wild.ID, Target: wild}
+	if err := policy.Check(ctx, local, wildBinding, "ssh_execute"); err != nil {
+		t.Fatalf("Check(named wildcard binding): %v", err)
+	}
+	cred, err := policy.Credential(ctx, local, wild)
+	if err != nil || cred.Ref != "c" {
+		t.Fatalf("Credential(named wildcard): %q, %v", cred.Ref, err)
+	}
+	flipped := wildBinding
+	flipped.Target = cloneTarget(wild)
+	flipped.Target.AllowAnyResolvedIP = false
+	requireAccessError(t, policy.Check(ctx, local, flipped, "ssh_execute"), codeNotFound)
+	_, err = policy.Credential(ctx, local, flipped.Target)
+	requireAccessError(t, err, codeNotFound)
+
+	narrow, err := policy.Resolve(ctx, local, contract.TargetSelection{TargetID: "narrow"}, "ssh_execute")
+	if err != nil {
+		t.Fatalf("Resolve narrowed named profile: %v", err)
+	}
+	if narrow.AllowAnyResolvedIP || len(narrow.AllowedResolvedIPs) != 1 || narrow.AllowedResolvedIPs[0].String() != "192.0.2.10" {
+		t.Fatalf("resolved narrowed target = flag %v list %v", narrow.AllowAnyResolvedIP, narrow.AllowedResolvedIPs)
+	}
+	narrowBinding := contract.Binding{Owner: local, TargetID: narrow.ID, Target: narrow}
+	if err := policy.Check(ctx, local, narrowBinding, "ssh_execute"); err != nil {
+		t.Fatalf("Check(named narrowed binding): %v", err)
+	}
+	if _, err := policy.Credential(ctx, local, narrow); err != nil {
+		t.Fatalf("Credential(named narrowed): %v", err)
+	}
+	added := narrowBinding
+	added.Target = cloneTarget(narrow)
+	added.Target.AllowAnyResolvedIP = true
+	requireAccessError(t, policy.Check(ctx, local, added, "ssh_execute"), codeNotFound)
+	widenedList := narrowBinding
+	widenedList.Target = cloneTarget(narrow)
+	widenedList.Target.AllowedResolvedIPs = mustAddrs("203.0.113.10")
+	requireAccessError(t, policy.Check(ctx, local, widenedList, "ssh_execute"), codeNotFound)
+}
+
+func TestRawCredentialResolvedIPListDefense(t *testing.T) {
+	ctx := context.Background()
+	local := owner("local")
+	cred := []contract.CredentialSource{{Ref: "c", Kind: "ssh_key", KeyFile: "/tmp/opencode/key"}}
+	wildcard, err := NewPolicy(contract.AccessPolicy{
+		LocalPrincipal:        "local",
+		AllowRawSSH:           true,
+		AllowedSSHHosts:       []string{"*"},
+		AllowAnySSHResolvedIP: true,
+		Credentials:           cred,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wildTarget, err := wildcard.Resolve(ctx, local, contract.TargetSelection{Raw: &contract.RawSSH{
+		Host: "any.example.test", Username: "deploy", CredentialRef: "c",
+	}}, "ssh_execute")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := wildcard.Credential(ctx, local, wildTarget); err != nil {
+		t.Fatalf("Credential(wildcard raw): %v", err)
+	}
+	withList := cloneTarget(wildTarget)
+	withList.AllowedResolvedIPs = mustAddrs("192.0.2.30")
+	_, err = wildcard.Credential(ctx, local, withList)
+	requireAccessError(t, err, codeNotFound)
+
+	exact, err := NewPolicy(contract.AccessPolicy{
+		LocalPrincipal:        "local",
+		AllowRawSSH:           true,
+		AllowedSSHHosts:       []string{"*"},
+		AllowedSSHResolvedIPs: mustAddrs("192.0.2.30", "198.51.100.7"),
+		Credentials:           cred,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exactTarget, err := exact.Resolve(ctx, local, contract.TargetSelection{Raw: &contract.RawSSH{
+		Host: "any.example.test", Username: "deploy", CredentialRef: "c",
+	}}, "ssh_execute")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := exact.Credential(ctx, local, exactTarget); err != nil {
+		t.Fatalf("Credential(exact raw): %v", err)
+	}
+	for _, list := range [][]netip.Addr{mustAddrs("192.0.2.30"), mustAddrs("198.51.100.7", "192.0.2.30"), nil} {
+		forged := cloneTarget(exactTarget)
+		forged.AllowedResolvedIPs = list
+		_, err = exact.Credential(ctx, local, forged)
+		requireAccessError(t, err, codeNotFound)
+	}
 }
 
 func TestNonSSHTargetsRejectWildcardResolvedIPs(t *testing.T) {

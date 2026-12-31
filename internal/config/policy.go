@@ -381,12 +381,8 @@ func buildTarget(id string, raw rawTarget, dir string, limits contract.Limits, c
 			if !matchesAnyHost(sshPol.hosts, host) {
 				return target, fmt.Errorf("targets.%s.host: %q does not match any ssh.allowed_hosts entry", id, host)
 			}
-			if addr, err := netip.ParseAddr(host); err == nil && !sshPol.allowAny {
-				if !sshPol.resolvedSet[addr] {
-					return target, fmt.Errorf("targets.%s.host: IP host %s is not listed in ssh.allowed_resolved_ips", id, addr)
-				}
-			}
 			resolved := sshPol.resolved
+			resolvedSet := sshPol.resolvedSet
 			allowAny := sshPol.allowAny
 			if raw.AllowedResolvedIPs != nil {
 				if len(raw.AllowedResolvedIPs) == 0 {
@@ -401,6 +397,7 @@ func buildTarget(id string, raw rawTarget, dir string, limits contract.Limits, c
 						return target, fmt.Errorf("targets.%s.allowed_resolved_ips: wildcard \"*\" widens ssh.allowed_resolved_ips", id)
 					}
 					resolved = nil
+					resolvedSet = nil
 					allowAny = true
 				} else {
 					if !sshPol.allowAny {
@@ -411,7 +408,16 @@ func buildTarget(id string, raw rawTarget, dir string, limits contract.Limits, c
 						}
 					}
 					resolved = targetResolved
+					resolvedSet = make(map[netip.Addr]bool, len(targetResolved))
+					for _, addr := range targetResolved {
+						resolvedSet[addr] = true
+					}
 					allowAny = false
+				}
+			}
+			if addr, err := netip.ParseAddr(host); err == nil && !allowAny {
+				if !resolvedSet[addr] {
+					return target, fmt.Errorf("targets.%s.host: IP host %s is not listed in the effective allowed_resolved_ips set", id, addr)
 				}
 			}
 			target.AllowedResolvedIPs = append([]netip.Addr(nil), resolved...)

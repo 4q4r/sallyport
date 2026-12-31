@@ -869,6 +869,35 @@ func TestSSHResolvedIPWildcard(t *testing.T) {
 	}
 }
 
+func TestSSHWildcardNarrowedTargetIPLiteralHost(t *testing.T) {
+	sshCred := "[credentials.c]\nkind = \"ssh_key\"\nkey_file = \"secrets/id_ed25519\"\n"
+	body := func(host, narrowed string) string {
+		return "[targets.host]\nprotocol = \"ssh\"\nmode = \"remote\"\nhost = \"" + host + "\"\nusername = \"u\"\ncredential_ref = \"c\"\nallowed_resolved_ips = [\"" + narrowed + "\"]\n" +
+			sshCred + "[ssh]\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = [\"*\"]\n"
+	}
+
+	// Under a wildcard global, a target narrowed to exact IPs accepts an
+	// IP-literal host only when the effective narrowed set contains it.
+	accepted := mustLoad(t, body("192.0.2.10", "192.0.2.10"))
+	for _, target := range accepted.Policy().Targets {
+		if target.ID == "host" && (target.AllowAnyResolvedIP || len(target.AllowedResolvedIPs) != 1 || target.AllowedResolvedIPs[0].String() != "192.0.2.10") {
+			t.Fatalf("narrowed IP-literal target = %#v", target)
+		}
+	}
+	_, err := loadBody(t, body("192.0.2.30", "192.0.2.10"))
+	if err == nil || !strings.Contains(err.Error(), "effective allowed_resolved_ips") {
+		t.Fatalf("IP-literal host outside narrowed target set: err = %v, want effective allowed_resolved_ips error", err)
+	}
+	t.Logf("rejected 192.0.2.30 under narrowed [192.0.2.10]: %v", err)
+
+	// The same effective-policy rule holds when the global set is exact.
+	exactBody := "[targets.host]\nprotocol = \"ssh\"\nmode = \"remote\"\nhost = \"198.51.100.7\"\nusername = \"u\"\ncredential_ref = \"c\"\nallowed_resolved_ips = [\"192.0.2.30\"]\n" +
+		sshCred + "[ssh]\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = [\"192.0.2.30\", \"198.51.100.7\"]\n"
+	if _, err := loadBody(t, exactBody); err == nil || !strings.Contains(err.Error(), "effective allowed_resolved_ips") {
+		t.Fatalf("IP-literal host outside narrowed exact target set: err = %v, want effective allowed_resolved_ips error", err)
+	}
+}
+
 func TestProfileSelectionFailClosed(t *testing.T) {
 	validCred := "[credentials.c]\nkind = \"rdp_password\"\npassword_file = \"p\"\n"
 	validSSHCred := "[credentials.c]\nkind = \"ssh_password\"\npassword_file = \"p\"\n"

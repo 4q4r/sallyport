@@ -83,8 +83,8 @@ HTTP roles; there is no duplicate agent-specific runtime source.
 - Enforcement uses the actual request `RemoteAddr`, ignoring `Forwarded`, `X-Forwarded-For` and
   `X-Real-IP`. Only exact `/health` bypasses the IP restriction; PRM remains IP-filtered even
   though it does not require a Bearer token. OAuth-public paths are not an IP bypass list.
-- This policy is separate from outbound SSH `ssh.allowed_resolved_ips` (exact addresses only) and
-  from TLS, Host/Origin and OAuth identity.
+- This policy is separate from outbound SSH `ssh.allowed_resolved_ips` (exact addresses or the sole
+  wildcard `*`) and from TLS, Host/Origin and OAuth identity.
 
 ## Removed CLI flags
 
