@@ -307,7 +307,6 @@ func (p *Policy) resolveRaw(owner contract.Owner, raw *contract.RawSSH, tool con
 		CredentialRef:      raw.CredentialRef,
 		AllowedResolvedIPs: append([]netip.Addr(nil), p.opts.AllowedSSHResolvedIPs...),
 		AllowAnyResolvedIP: p.opts.AllowAnySSHResolvedIP,
-		Tools:              []contract.ToolName{tool},
 		Trust: contract.TrustPolicy{
 			KnownHostsFile:   p.opts.SSHKnownHostsFile,
 			PendingTrustFile: p.opts.SSHPendingTrustFile,

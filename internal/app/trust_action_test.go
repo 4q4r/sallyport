@@ -93,14 +93,19 @@ file_path = %q
 
 // trustRawActionConfig writes one raw-only configuration with the [ssh] trust
 // pair (no named targets), plus one pending record, and returns the config
-// path with the resolved known-hosts path. With withKnownHosts false it omits
-// ssh.known_hosts_file while keeping pending_trust_file.
-func trustRawActionConfig(t *testing.T, withKnownHosts bool) (string, string) {
+// path with the resolved known-hosts path. With allowRaw false raw SSH is
+// disabled; with withKnownHosts false it omits ssh.known_hosts_file while
+// keeping pending_trust_file.
+func trustRawActionConfig(t *testing.T, allowRaw, withKnownHosts bool) (string, string) {
 	t.Helper()
 	base := t.TempDir()
 	knownHosts := filepath.Join(base, "known_hosts")
 	pending := filepath.Join(base, "pending.jsonl")
-	sshSection := "allow_raw_targets = true\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = [\"*\"]\npending_trust_file = \"pending.jsonl\"\n"
+	raw := "false"
+	if allowRaw {
+		raw = "true"
+	}
+	sshSection := "allow_raw_targets = " + raw + "\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = [\"*\"]\npending_trust_file = \"pending.jsonl\"\n"
 	if withKnownHosts {
 		sshSection += "known_hosts_file = \"known_hosts\"\n"
 	}
@@ -188,7 +193,7 @@ func TestMainTrustUsesConfiguredTargetsWithoutAConnection(t *testing.T) {
 // standalone trust command can list and approve a raw endpoint's pending key
 // without any configured target profile.
 func TestMainTrustSeedsRawEndpointPairWithoutNamedTargets(t *testing.T) {
-	configPath, knownHostsPath := trustRawActionConfig(t, true)
+	configPath, knownHostsPath := trustRawActionConfig(t, true, true)
 	code, stdout, stderr := runMain(t, context.Background(), []string{"trust", "pending", "-config", configPath}, "")
 	if code != 0 {
 		t.Fatalf("trust pending exit = %d stderr %q", code, stderr)
@@ -228,12 +233,26 @@ func TestMainTrustSeedsRawEndpointPairWithoutNamedTargets(t *testing.T) {
 // without ssh.known_hosts_file does not register the raw pair, so pending rows
 // in ssh.pending_trust_file are not offered for approval.
 func TestMainTrustDoesNotSeedRawPairWithoutKnownHostsFile(t *testing.T) {
-	configPath, _ := trustRawActionConfig(t, false)
+	configPath, _ := trustRawActionConfig(t, true, false)
 	code, stdout, stderr := runMain(t, context.Background(), []string{"trust", "pending", "-config", configPath}, "")
 	if code != 0 {
 		t.Fatalf("trust pending exit = %d stderr %q", code, stderr)
 	}
 	if stdout != "" {
 		t.Fatalf("trust pending printed raw entries without ssh.known_hosts_file: %q", stdout)
+	}
+}
+
+// TestMainTrustDoesNotSeedRawPairWhenRawDisabled proves a configuration that
+// sets both [ssh] trust paths but disables raw SSH does not register the
+// synthetic carrier, so pending rows for raw endpoints are not offered.
+func TestMainTrustDoesNotSeedRawPairWhenRawDisabled(t *testing.T) {
+	configPath, _ := trustRawActionConfig(t, false, true)
+	code, stdout, stderr := runMain(t, context.Background(), []string{"trust", "pending", "-config", configPath}, "")
+	if code != 0 {
+		t.Fatalf("trust pending exit = %d stderr %q", code, stderr)
+	}
+	if stdout != "" {
+		t.Fatalf("trust pending printed raw entries while raw SSH is disabled: %q", stdout)
 	}
 }

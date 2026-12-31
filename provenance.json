@@ -153,10 +153,12 @@
         "2026-12-16: model the 19x image-MIME worst case (structured, duplicated text, and ImageContent mimeType) when validating rdp.inline_result_bytes",
         "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping.",
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
-        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)",
+        "2026-12-31: docs(readme): update tracked-tree counts to 525 files and composition test",
+        "2026-12-31: docs(readme): update provenance new-file class count to 382"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "435ccf6e9baed560140e5c8edfd718578a6023e2443b87bd016c9e67ff1ce646"
+      "destination_sha256": "04a70072f21dbf40a3982336f2fbf03ccef73ba4c017b0730252ed983b38beba"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -369,10 +371,11 @@
         "2026-12-11: W2 fix round: close independent review P2-1..P3-3: canonical raw-binding check, overflow-safe feasibility, shared cross-field relations after narrowing, list ceiling, named SSH revalidation, explicit-empty resolved-IP rejection.",
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
         "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests",
-        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)",
+        "2026-12-31: fix(access): make raw target identity tool-independent and gate raw trust carrier on allow_raw_targets"
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "e6f0af969d3fbaa96727059196aa31cd109c12190601b13849cbb88a180dac76"
+      "destination_sha256": "7a83437aa0623ea95665c55f338157967b702db94e569ecc1b5f71adadf7d8d1"
     },
     {
       "path": "internal/access/policy_test.go",
@@ -386,10 +389,11 @@
         "2026-12-11: chore(test): annotate GitGuardian false-positive fixtures",
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
         "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests",
-        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)",
+        "2026-12-31: fix(access): make raw target identity tool-independent and gate raw trust carrier on allow_raw_targets"
       ],
       "reason": "W2 immutable target/credential/grant authorization policy with typed denial errors.",
-      "destination_sha256": "2bfcd526f5c286e0ad8a726db5f10fac2718d0fd0cc073c678af28916a74346d"
+      "destination_sha256": "d435674b158b20574e345f1ae734160830ccab87f8fa3a3b382d525ea580a984"
     },
     {
       "path": "internal/app/actions.go",
@@ -413,10 +417,11 @@
       "source_sha256": null,
       "modifications": [
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
-        "2026-12-31: ssh: seed the raw-endpoint trust pair for the standalone trust command"
+        "2026-12-31: ssh: seed the raw-endpoint trust pair for the standalone trust command",
+        "2026-12-31: fix(access): make raw target identity tool-independent and gate raw trust carrier on allow_raw_targets"
       ],
       "reason": "W11: compose the unified Launch/Runtime surface and stdio/HTTP lifecycle.",
-      "destination_sha256": "29808c0ceb29511f8bcad32a99943890972e71fb9ffc83efd8038c65f9ef0350"
+      "destination_sha256": "a46cf4c3329bcad6c25fbd4e25a8a9ec49434202f477158f3eb1710fdd05cefb"
     },
     {
       "path": "internal/app/app_test.go",
@@ -540,10 +545,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-31: ssh: seed the raw-endpoint trust pair for the standalone trust command"
+        "2026-12-31: ssh: seed the raw-endpoint trust pair for the standalone trust command",
+        "2026-12-31: fix(access): make raw target identity tool-independent and gate raw trust carrier on allow_raw_targets"
       ],
       "reason": "Regression test covering the app trust action against operator trust pairs seeded at construction",
-      "destination_sha256": "e988feb25fbdd16171efbacb92f78c2fe4230b9a9de165fadf4cd613b6b5e0f2"
+      "destination_sha256": "e978e4ab03ac42925a304b354a7284f19f2943ad643f87f75882ecba6e7994b3"
     },
     {
       "path": "internal/config/config.go",
@@ -5368,10 +5374,12 @@
         "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
         "2026-12-15: tests: observe every contract-state gate candidate and DTO state producer in rdp, ssh and mcpserver",
         "2026-12-15: tests: reformat the ssh fixture after wiring the production input store",
-        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch"
+        "2026-12-15: merge: carry the state-vocabulary normalisation and its conformance guard into the W14 branch",
+        "2026-12-31: fix(access): make raw target identity tool-independent and gate raw trust carrier on allow_raw_targets",
+        "2026-12-31: test(ssh): format the composition fixture override"
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
-      "destination_sha256": "09d14482486a1c633409137e60a8fd9c599c7d45e46a254dc538413704beebad"
+      "destination_sha256": "70ce00b6feeb0bbfed17f62ec7b33b45b6ceb007413cd54fe89a54ff996d63be"
     },
     {
       "path": "internal/ssh/ids.go",
@@ -5425,6 +5433,17 @@
       ],
       "reason": "W6: isolated behavioral, protocol, race, leak, reset and fuzz coverage for the SSH manager.",
       "destination_sha256": "db522179ca7b467fb2e521582195b215cb25300bd7d2a1ae3505c4f880c4fec1"
+    },
+    {
+      "path": "internal/ssh/raw_binding_policy_test.go",
+      "classification": "new",
+      "source_repository": null,
+      "source_commit": null,
+      "source_path": null,
+      "source_sha256": null,
+      "modifications": [],
+      "reason": "composition test for raw endpoint follow-on tools through the real config, access policy and SSH manager chain",
+      "destination_sha256": "a62fe3f7779074c160ebb9df47cab9618a4e8d48fa1f6fd4c8638a94a896dc8c"
     },
     {
       "path": "internal/ssh/repeat_test.go",
@@ -7518,7 +7537,11 @@
         "2026-12-31: IF-1 contract fixture records the wildcard fields",
         "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests",
         "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)",
-        "2026-12-31: ssh: seed the raw-endpoint trust pair for the standalone trust command"
+        "2026-12-31: ssh: seed the raw-endpoint trust pair for the standalone trust command",
+        "2026-12-31: fix(access): make raw target identity tool-independent and gate raw trust carrier on allow_raw_targets",
+        "2026-12-31: test(ssh): format the composition fixture override",
+        "2026-12-31: docs(readme): update tracked-tree counts to 525 files and composition test",
+        "2026-12-31: docs(readme): update provenance new-file class count to 382"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
