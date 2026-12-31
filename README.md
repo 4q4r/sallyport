@@ -746,7 +746,7 @@ At this tree the verifier reports:
 
 ```text
 tracked=525 records=525 non-self=524 destination-hashed=524 sources=143: PASS
-classes: imported-modified=106 imported-verbatim=37 new=381
+classes: imported-modified=106 imported-verbatim=37 new=382
 pins: ssh-mcp=672cb2971c470b8ecfc7a7148b9b80261b7b2469 win-rdp-mcp=bf2faaf5a7001b420f19259e17f9c627eea0c723
 ```
 

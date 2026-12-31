@@ -154,10 +154,11 @@
         "2026-12-30: docs(release): add repo-format release workflow, goreleaser config and link-time version stamping.",
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
         "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)",
-        "2026-12-31: docs(readme): update tracked-tree counts to 525 files and composition test"
+        "2026-12-31: docs(readme): update tracked-tree counts to 525 files and composition test",
+        "2026-12-31: docs(readme): update provenance new-file class count to 382"
       ],
       "reason": "New honest bootstrap documentation, local checks and platform/runtime limitations.",
-      "destination_sha256": "46b4b3ec5c320e9f2af974bd28cb082286ecaaa265be64046b98a7e743967515"
+      "destination_sha256": "04a70072f21dbf40a3982336f2fbf03ccef73ba4c017b0730252ed983b38beba"
     },
     {
       "path": "cmd/provenance/main.go",
@@ -7539,7 +7540,8 @@
         "2026-12-31: ssh: seed the raw-endpoint trust pair for the standalone trust command",
         "2026-12-31: fix(access): make raw target identity tool-independent and gate raw trust carrier on allow_raw_targets",
         "2026-12-31: test(ssh): format the composition fixture override",
-        "2026-12-31: docs(readme): update tracked-tree counts to 525 files and composition test"
+        "2026-12-31: docs(readme): update tracked-tree counts to 525 files and composition test",
+        "2026-12-31: docs(readme): update provenance new-file class count to 382"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,
