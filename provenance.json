@@ -412,10 +412,11 @@
       "source_path": null,
       "source_sha256": null,
       "modifications": [
-        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified."
+        "2026-12-13: Merge main 2f406ef: union the manifest records; no records deleted or reclassified.",
+        "2026-12-31: ssh: seed the raw-endpoint trust pair for the standalone trust command"
       ],
       "reason": "W11: compose the unified Launch/Runtime surface and stdio/HTTP lifecycle.",
-      "destination_sha256": "61d94b41e49e3554ba765c353772086f55bed84f81d21ebf0951e05bac8712d8"
+      "destination_sha256": "29808c0ceb29511f8bcad32a99943890972e71fb9ffc83efd8038c65f9ef0350"
     },
     {
       "path": "internal/app/app_test.go",
@@ -538,9 +539,11 @@
       "source_commit": null,
       "source_path": null,
       "source_sha256": null,
-      "modifications": [],
+      "modifications": [
+        "2026-12-31: ssh: seed the raw-endpoint trust pair for the standalone trust command"
+      ],
       "reason": "Regression test covering the app trust action against operator trust pairs seeded at construction",
-      "destination_sha256": "2906bfa892785c4f52c9b8badfa4f844a7507f399aea05c184894e83c4067f85"
+      "destination_sha256": "e988feb25fbdd16171efbacb92f78c2fe4230b9a9de165fadf4cd613b6b5e0f2"
     },
     {
       "path": "internal/config/config.go",
@@ -7514,7 +7517,8 @@
         "2026-12-31: SSH allowed_resolved_ips wildcard (*) support for raw and named targets; README release badge v0.1.1",
         "2026-12-31: IF-1 contract fixture records the wildcard fields",
         "2026-12-31: SSH wildcard review minors: migration doc wording, effective IP-literal host check, raw Credential resolved-IP check, named wildcard tests",
-        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)"
+        "2026-12-31: ssh: add raw-endpoint trust files (ssh.known_hosts_file, ssh.pending_trust_file)",
+        "2026-12-31: ssh: seed the raw-endpoint trust pair for the standalone trust command"
       ],
       "reason": "New generated per-file provenance manifest; own content hash is recorded externally to avoid self-reference.",
       "destination_sha256": null,

@@ -326,6 +326,16 @@ func openBackends(
 	dialer := productionDialer()
 	clock := systemClock{}
 
+	// Trust seeding covers configured profiles and the raw-endpoint pair, so a
+	// short-lived trust command sees pending keys for raw-only configurations
+	// without any named target. The synthetic carrier never enters the policy.
+	trustTargets := append([]contract.Target(nil), policyConfig.Targets...)
+	if policyConfig.SSHKnownHostsFile != "" && policyConfig.SSHPendingTrustFile != "" {
+		trustTargets = append(trustTargets, contract.Target{Trust: contract.TrustPolicy{
+			KnownHostsFile:   policyConfig.SSHKnownHostsFile,
+			PendingTrustFile: policyConfig.SSHPendingTrustFile,
+		}})
+	}
 	sshManager, sshErr := ssh.NewManager(life,
 		ssh.Options{Limits: limits, Generation: generation},
 		ssh.Dependencies{
@@ -338,7 +348,7 @@ func openBackends(
 			Clock:        clock,
 			NewID:        newOpaqueID,
 			Jitter:       jitter,
-			TrustTargets: policyConfig.Targets,
+			TrustTargets: trustTargets,
 		},
 	)
 	if sshErr != nil {

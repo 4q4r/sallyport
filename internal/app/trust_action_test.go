@@ -91,6 +91,58 @@ file_path = %q
 	return path, knownHosts
 }
 
+// trustRawActionConfig writes one raw-only configuration with the [ssh] trust
+// pair (no named targets), plus one pending record, and returns the config
+// path with the resolved known-hosts path. With withKnownHosts false it omits
+// ssh.known_hosts_file while keeping pending_trust_file.
+func trustRawActionConfig(t *testing.T, withKnownHosts bool) (string, string) {
+	t.Helper()
+	base := t.TempDir()
+	knownHosts := filepath.Join(base, "known_hosts")
+	pending := filepath.Join(base, "pending.jsonl")
+	sshSection := "allow_raw_targets = true\nallowed_hosts = [\"*\"]\nallowed_resolved_ips = [\"*\"]\npending_trust_file = \"pending.jsonl\"\n"
+	if withKnownHosts {
+		sshSection += "known_hosts_file = \"known_hosts\"\n"
+	}
+	content := fmt.Sprintf(`
+[ssh]
+%s
+[credentials.c]
+kind = "ssh_password"
+password_file = "secrets/pass"
+
+[output]
+spool_directory = %q
+
+[input]
+staging_directory = %q
+
+[logging]
+destination = "file"
+file_path = %q
+`, sshSection, filepath.Join(base, "out"), filepath.Join(base, "in"), filepath.Join(base, "diagnostics.log"))
+	row, err := json.Marshal(pendingRow{
+		ID:          trustPendingID,
+		Host:        "203.0.113.77",
+		Port:        22,
+		Algorithm:   "ssh-ed25519",
+		Fingerprint: trustPendingFingerprint,
+		Key:         base64.StdEncoding.EncodeToString([]byte("fixture-host-key-bytes")),
+		KnownHosts:  knownHosts,
+	})
+	if err != nil {
+		t.Fatalf("encode the pending record: %v", err)
+	}
+	if err := os.WriteFile(pending, append(row, '\n'), 0o600); err != nil {
+		t.Fatalf("seeding the pending record: %v", err)
+	}
+	path := filepath.Join(base, "sallyport.toml")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatalf("writing the test configuration: %v", err)
+	}
+	return path, knownHosts
+}
+
 // TestMainTrustUsesConfiguredTargetsWithoutAConnection proves the process wires
 // the configured targets into the SSH facade, so a short-lived trust command
 // lists and approves the configured pending keys without connecting first.
@@ -128,5 +180,60 @@ func TestMainTrustUsesConfiguredTargetsWithoutAConnection(t *testing.T) {
 	}
 	if stdout != "" {
 		t.Fatalf("approved entry is still pending: %q", stdout)
+	}
+}
+
+// TestMainTrustSeedsRawEndpointPairWithoutNamedTargets proves a raw-only
+// configuration seeds the [ssh] trust pair into the SSH facade, so the
+// standalone trust command can list and approve a raw endpoint's pending key
+// without any configured target profile.
+func TestMainTrustSeedsRawEndpointPairWithoutNamedTargets(t *testing.T) {
+	configPath, knownHostsPath := trustRawActionConfig(t, true)
+	code, stdout, stderr := runMain(t, context.Background(), []string{"trust", "pending", "-config", configPath}, "")
+	if code != 0 {
+		t.Fatalf("trust pending exit = %d stderr %q", code, stderr)
+	}
+	want := trustPendingID + "\t203.0.113.77\t22\tssh-ed25519\t" + trustPendingFingerprint + "\n"
+	if stdout != want {
+		t.Fatalf("trust pending printed %q, want %q", stdout, want)
+	}
+	code, stdout, stderr = runMain(t, context.Background(), []string{
+		"trust", "approve", "-config", configPath,
+		"-id", trustPendingID, "-fingerprint", trustPendingFingerprint,
+	}, "")
+	if code != 0 {
+		t.Fatalf("trust approve exit = %d stderr %q", code, stderr)
+	}
+	if stdout != "approved\n" {
+		t.Fatalf("trust approve printed %q", stdout)
+	}
+	known, err := os.ReadFile(knownHostsPath)
+	if err != nil {
+		t.Fatalf("read known_hosts: %v", err)
+	}
+	wantKnown := "203.0.113.77 ssh-ed25519 " + base64.StdEncoding.EncodeToString([]byte("fixture-host-key-bytes")) + "\n"
+	if string(known) != wantKnown {
+		t.Fatalf("known_hosts = %q, want %q", known, wantKnown)
+	}
+	code, stdout, stderr = runMain(t, context.Background(), []string{"trust", "pending", "-config", configPath}, "")
+	if code != 0 {
+		t.Fatalf("trust pending exit = %d stderr %q", code, stderr)
+	}
+	if stdout != "" {
+		t.Fatalf("approved raw entry is still pending: %q", stdout)
+	}
+}
+
+// TestMainTrustDoesNotSeedRawPairWithoutKnownHostsFile proves a configuration
+// without ssh.known_hosts_file does not register the raw pair, so pending rows
+// in ssh.pending_trust_file are not offered for approval.
+func TestMainTrustDoesNotSeedRawPairWithoutKnownHostsFile(t *testing.T) {
+	configPath, _ := trustRawActionConfig(t, false)
+	code, stdout, stderr := runMain(t, context.Background(), []string{"trust", "pending", "-config", configPath}, "")
+	if code != 0 {
+		t.Fatalf("trust pending exit = %d stderr %q", code, stderr)
+	}
+	if stdout != "" {
+		t.Fatalf("trust pending printed raw entries without ssh.known_hosts_file: %q", stdout)
 	}
 }
